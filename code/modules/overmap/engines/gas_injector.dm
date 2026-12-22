@@ -310,6 +310,7 @@
 
 /datum/ship_engine/gas
 	name = "gas injector"
+	short_name = "Injector"
 	kind = SHIP_ENGINE_GAS
 	exhaust_type = /obj/item/projectile/fire_breath/shuttle_exhaust/gas
 
@@ -327,30 +328,38 @@
 	if(gas_injector_mix_quality(I.air_contents) <= 0)
 		return SHIP_ENGINE_NO_FUEL
 
+/// Its casing's integrity, which over-pressure wears down until it ruptures
+/datum/ship_engine/gas/health()
+	var/obj/machinery/atmospherics/unary/engine_injector/I = holder
+	if(!istype(I) || QDELETED(I) || (I.stat & BROKEN))
+		return holder ? 0 : null
+	return round(clamp(I.integrity, 0, 100))
+
 /datum/ship_engine/gas/thrust_now()
 	if(status() != SHIP_ENGINE_OK)
 		return 0
 	var/obj/machinery/atmospherics/unary/engine_injector/I = holder
 	return rated_thrust() * thrust_limit * I.pressure_factor() * gas_injector_mix_quality(I.air_contents)
 
-/datum/ship_engine/gas/burn(seconds)
+/datum/ship_engine/gas/burn(seconds, share = 1)
+	helm_share = share
 	last_thrust = 0
 	last_burn = 0
 	if(status() != SHIP_ENGINE_OK)
 		return 0
 	var/obj/machinery/atmospherics/unary/engine_injector/I = holder
-	last_thrust = I.burn(seconds, thrust_limit)
+	last_thrust = I.burn(seconds, thrust_limit * share)
 	return last_thrust
 
 /// Plasma and oxygen it takes in per second: the rest of what it takes in isn't fuel
-/datum/ship_engine/gas/burn_rate()
+/datum/ship_engine/gas/burn_rate(share = 1)
 	if(status() != SHIP_ENGINE_OK)
 		return 0
 	var/obj/machinery/atmospherics/unary/engine_injector/I = holder
 	var/total = I.air_contents.total_moles()
 	if(!total)
 		return 0
-	return I.intake_rate(thrust_limit) * (I.air_contents[GAS_PLASMA] + I.air_contents[GAS_OXYGEN]) / total
+	return I.intake_rate(thrust_limit * share) * (I.air_contents[GAS_PLASMA] + I.air_contents[GAS_OXYGEN]) / total
 
 /// Its pipe network, or its own gas when nothing's connected
 /datum/ship_engine/gas/fuel_source()

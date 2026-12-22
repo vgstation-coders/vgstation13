@@ -109,7 +109,7 @@
 
 	visible_message("<span class='notice'>\The [user] starts to insert \the [mmi_as_oc] into \the [src].</span>")
 
-	if(do_after(user, src, 40))
+	if(do_after(user, src, MECHA_PAI_MMI_INSERT_DELAY))
 		if(!occupant)
 			return mmi_moved_inside(mmi_as_oc,user)
 		else
@@ -167,10 +167,10 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(usr!=src.occupant)
+	if(!is_mech_operator(usr))
 		return
 	//pr_update_stats.start()
-	src.occupant << browse(src.get_stats_html(), "window=exosuit")
+	usr << browse(src.get_stats_html(), "window=exosuit")
 	return
 
 /*
@@ -199,7 +199,7 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(usr != src.occupant)
+	if(!is_mech_operator(usr))
 		return
 	lock_dir = !lock_dir
 
@@ -208,7 +208,7 @@
 		return
 	if(!istype(over_location) || over_location.density)
 		return
-	if(istype(occupant, /mob/living/carbon/brain))
+	if(istype(occupant, /mob/living/carbon/brain) || ispAI(occupant))
 		return
 	if(usr.incapacitated() || !occupant)
 		return
@@ -216,8 +216,9 @@
 		if(occupant.isUnconscious())
 			visible_message("<span class='notice'>[usr] starts pulling [occupant.name] out of \the [src].</span>")
 			if(do_after(usr, src, 30 SECONDS))
-				if(!occupant.isUnconscious())
-					visible_message("<span class='notice'>[occupant.name] woke up and pushed [usr] away.</span>")
+				if(!occupant || !occupant.isUnconscious())
+					if(occupant)
+						visible_message("<span class='notice'>[occupant.name] woke up and pushed [usr] away.</span>")
 					return
 				go_out(over_location)
 				add_fingerprint(usr)
@@ -233,6 +234,8 @@
 
 /obj/mecha/proc/empty_bad_contents(var/list/extra_stuff=null) //stuff that shouldn't be there, possibly caused by the driver dropping it while inside the mech
 	for(var/obj/O in src)
+		if(O == integratedpai)
+			continue
 		if(O in mech_parts) //One of our internal components
 			continue
 		if(O in equipment) //It's our equipment
@@ -242,12 +245,19 @@
 		O.forceMove(loc) //Somehow got inside, drop it.
 
 /obj/mecha/Exited(var/atom/movable/O) // Used for teleportation from within the mecha.
+	if(O == integratedpai && !ejecting_pai)
+		var/obj/item/device/paicard/card = integratedpai
+		integratedpai = null
+		verbs -= /atom/movable/proc/remove_pai
+		QDEL_NULL(pAImove_delayer)
+		pai_teardown(card)
 	if (O == occupant)
 		occupant << browse(null, "window=exosuit")
 		SStgui.close_uis(src)
 		remove_mech_spells()
 		if(occupant.client)
 			occupant.client.mouse_pointer_icon = initial(occupant.client.mouse_pointer_icon)
+		on_pilot_vacate(occupant)
 		//open topped handling
 		if(!enclosed)
 			handle_vis_exit()
@@ -280,6 +290,11 @@
 	else if(isbrain(occupant))
 		var/mob/living/carbon/brain/brain = occupant
 		mob_container = brain.container
+	else if(ispAI(occupant))
+		pai_release(exit)
+		for (var/datum/faction/F in factions_with_hud_icons)
+			F.update_hud_icons()
+		return
 	else
 		return
 

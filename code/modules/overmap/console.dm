@@ -61,16 +61,20 @@
 				entry["name"] = "Unidentified ship"
 				entry["sprite"] = null
 			entry["traveling"] = S.in_flight()
+			if(S.engine_driven)
+				// Flown by hand: it points along its heading, wherever its course goes
+				entry["heading"] = round(S.heading)
+				entry["hand_flown"] = TRUE
 			if(S.in_flight())
 				var/list/course = S.course_points()
-				if(S.course_visible_to(self))
+				if(S.course_visible_to(self) && (!S.engine_driven || S.has_course))
 					entry["route"] = overmap_points_payload(course)
-				else
+				else if(!S.engine_driven)
 					// Only which way it's flying, so its sprite still faces that way
 					var/list/next = course[1]
 					var/dist = overmap_distance(S.x, S.y, next[1], next[2])
 					if(dist > 0)
-						entry["facing"] = list("x" = round(S.x + (next[1] - S.x) / dist, 0.1), "y" = round(S.y + (next[2] - S.y) / dist, 0.1))
+						entry["facing"] = list("x" = round(S.x + overmap_dx(S.x, next[1]) / dist, 0.1), "y" = round(S.y + overmap_dy(S.y, next[2]) / dist, 0.1))
 		if(console && O != self)
 			console.overmap_plot_info(entry, O, self)
 		objects += list(entry)
@@ -80,8 +84,9 @@
 	var/departing_to = null
 	var/datum/shuttle/shuttle = self?.shuttle
 	if(traveling)
-		course = self.course_points()
-	else if(shuttle?.moving && shuttle.destination_port)
+		if(!self.engine_driven || self.has_course)
+			course = self.course_points()
+	else if(shuttle?.moving && shuttle.destination_port && !self.spooling)
 		var/list/pos = self.destination_position(shuttle.destination_port)
 		if(pos)
 			course = list()
@@ -90,11 +95,12 @@
 			course += list(pos)
 			departing_to = self.destination_name(shuttle.destination_port)
 
+	var/free_flight = traveling && self.engine_driven && !self.has_course
 	var/list/travel = list(
 		"active" = traveling,
-		"dest_name" = traveling ? self.target_name() : null,
-		"dest_id" = traveling ? self.target?.id : null,
-		"eta_s" = traveling ? round(self.get_eta() / 10) : null,
+		"dest_name" = traveling && !free_flight ? self.target_name() : null,
+		"dest_id" = traveling && !free_flight ? self.target?.id : null,
+		"eta_s" = traveling ? overmap_eta_s(self.get_eta()) : null,
 		"holding" = traveling && self.holding,
 		"route" = overmap_points_payload(course),
 		"departing_to" = departing_to,
@@ -104,6 +110,7 @@
 	return list(
 		"width" = OM.width,
 		"height" = OM.height,
+		"wraps" = OM.navigable,
 		"self_id" = self?.id,
 		"self_name" = self?.name,
 		"here_id" = here?.id,
@@ -113,8 +120,9 @@
 		"offmap" = self?.state == OVERMAP_SHIP_OFFMAP,
 		"objects" = objects,
 		"travel" = travel,
-		"can_reroute" = !!self?.can_reroute,
+		"can_reroute" = !!self?.may_reroute(),
 		"can_stop" = !!self?.parking_port,
+		"hand_flown" = !!self?.engine_driven,
 		"range" = self?.range || 0,
 		"mothership_id" = self?.mothership?.id,
 		"selected" = null,
@@ -154,6 +162,18 @@
 			"in_range" = self.in_range(W[1], W[2]),
 		))
 	.["waypoints"] = waypoints
+
+	// The rendezvous point of a request we sent or got, or of one agreed, for the chart's marker
+	var/datum/shuttle_dock_request/R = shuttle.rendezvous_request
+	if(!R && shuttle.pending_request?.rendezvous)
+		R = shuttle.pending_request
+	.["rendezvous"] = R ? list(
+		"x" = R.rendezvous[1],
+		"y" = R.rendezvous[2],
+		"with" = R.other(shuttle).name,
+		"agreed" = R.state == SDR_STATE_MEETING,
+		"range" = SHIP_DOCK_RANGE,
+	) : null
 
 	.["selected"] = overmap_selected
 	if(overmap_selected == "point" && overmap_point)
@@ -239,6 +259,8 @@
 	if(self.state == OVERMAP_SHIP_OFFMAP)
 		announce("The [self.name] is outside the sector.")
 		return
+	// A course plotted while spooling up from a stop replaces the spool-up: the ship leaves on the course instead
+	self.cancel_spool()
 	var/list/waypoints = overmap_waypoints.Copy()
 	if(!self.waypoints_in_range(waypoints))
 		announce("A waypoint is out of range. Small craft must stay within [self.range] units of the [self.mothership.name].")
@@ -362,6 +384,8 @@
 	var/datum/overmap_object/ship/self = get_overmap_ship()
 	if(!self || self.state != OVERMAP_SHIP_TRAVELING)
 		return null
+	if(self.engine_driven)
+		return self.helm_progress()
 	var/eta = self.get_eta()
 	var/elapsed = world.time - self.depart_time
 	var/total = elapsed + eta
