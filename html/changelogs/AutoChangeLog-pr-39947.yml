@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- rscadd: Grilles now crackle with electric arcs and a crackling sound for a couple
-    of seconds after shocking someone.
