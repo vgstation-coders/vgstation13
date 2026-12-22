@@ -21,6 +21,16 @@ CONTRIBUTING TO VGSTATION
 
 It is also suggested that you hop into irc.rizon.net #vgstation to discuss your changes, or if you need help.
 
+# Review levels
+
+The "Review level" check on your PR shows how much human review it needs, and whether it has had it. It only informs for now, and doesn't block merging.
+
+1. **Contained:** nothing players would notice. Passing CI is enough.
+2. **Player-facing:** the changelog has anything besides `bugfix` and `spellcheck` entries. Someone else with write access approves it if it's good for the game.
+3. **High-risk:** it changes a file listed in [CODEOWNERS](.github/CODEOWNERS), such as saves, bans or CI scripts. One of that file's owners, other than you, reads that part and approves it. If you change those files again afterwards, they need another look.
+
+If a PR deserves more review than its level says, add the `Review level 2` or `Review level 3` label, or ask someone who can. Labels only raise the level.
+
 # Other considerations
 
 * If you're working with PNG and/or DMI files, you might want to check out and install the `pre-commit` git hook found [here](tools/git-hooks). This will automatically run `optipng` (if you have it) on your added/modified files, shaving off some bytes here and there.

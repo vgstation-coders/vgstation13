@@ -1,0 +1,61 @@
+# The high-risk files: where a mistake can wipe saves, hand out rights, let someone in, or take down the server or CI.
+# A pull request that changes one is review level 3 ("Review levels" in CONTRIBUTING.md), so one of its owners, other
+# than the author, should read that part and approve it. GitHub also requests a review from every owner on a matching
+# line, so keep this list short: ordinary code doesn't belong here, however important it is.
+#
+# GitHub and tools/ci/review_level.py both read this file. The script only knows these patterns, which all start at the
+# root of the repository: /folder/, /path/to/file, and * for any part of one name. The last line that matches a file wins.
+# Owners need write access, or GitHub ignores them.
+
+# Saves, preferences and databases
+/SQL/                                                    @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/players2_empty.sqlite                                   @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/__DEFINES/preferences.dm                                @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/controllers/subsystem/dbcore.dm                    @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/client/preferences/                        @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/migrations/                                @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/mob/new_player/preferences_setup.dm        @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+
+# Admin rights, bans and logins (the DB* folder is "DB ban": a pattern can't have a space in it)
+/code/modules/admin/DB*/                                 @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/admin/IsBanned.dm                          @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/admin/NewBan.dm                            @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/admin/admin_ranks.dm                       @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/admin/ban*.dm                              @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/admin/holder2.dm                           @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/admin/newbanjob.dm                         @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/admin/permissionverbs/                     @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/client/opendream_accounts.dm               @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+
+# What clients send to the server
+/code/controllers/subsystem/tgui.dm                      @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/datums/browser.dm                                  @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/datums/helper_datums/topic_input.dm                @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/admin/topic.dm                             @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/client/client_procs.dm                     @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/html_interface/href_multipart_handler.*    @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/tgui/                                      @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+
+# Core of the server
+/__DEFINES/MC.dm                                         @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/controllers/mc/                                    @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/controllers/subsystem/garbage.dm                   @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/controllers/subsystem/timer.dm                     @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/world.dm                                           @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+
+# Scripts and tools that run or update the live server
+/.tgs.yml                                                @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/__DEFINES/tgs*.dm                                       @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/modules/tgs/                                       @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/code/tgs_event_handler.dm                               @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/tools/opendream_server/                                 @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/tools/tgs_scripts/                                      @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+
+# CI and build scripts, including this file and the review level check
+/.github/                                                @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/dependencies.sh                                         @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/tools/bootstrap/                                        @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/tools/build/                                            @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/tools/changelog/                                        @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/tools/ci/                                               @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
+/tools/travis/                                           @west3436 @DamianX @ShiftyRail @Exxion @jwhitak @Inorien
