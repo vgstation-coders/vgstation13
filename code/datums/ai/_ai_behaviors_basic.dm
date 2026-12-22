@@ -662,27 +662,29 @@
 	// A keep-distance stance mirrors walk_away(): stop at flee_distance measured
 	// from the threat. The full flee instead runs to the map edge in that
 	// direction.
+	var/blocked = controller.ai_movement.take_blocked(controller)
 	var/turf/flee_turf
 	if(gate_on_distance)
 		flee_turf = pick_retreat_turf(pawn, threat, away_dir, max(1, round(safe_distance() - get_dist(pawn, threat))), safe_distance())
 	else
 		flee_turf = get_edge_target_turf(pawn, away_dir)
-		// walk_away() slid along whatever blocked the straight line.
+		var/turf/here = get_turf(pawn)
 		var/turf/ahead = get_step(pawn, away_dir)
-		if(!ahead || is_blocked_turf(ahead, pawn))
-			flee_turf = pick_retreat_turf(pawn, threat, away_dir, flee_distance, flee_distance)
-			if(!flee_turf)
-				// Cornered: walk_away() kept shuffling along the walls.
-				var/list/sidesteps = list()
-				for(var/dir in alldirs)
-					var/turf/side = get_step(pawn, dir)
-					if(side && !is_blocked_turf(side, pawn) && get_dist(side, threat) >= get_dist(pawn, threat))
-						sidesteps += side
-				if(length(sidesteps))
-					flee_turf = pick(sidesteps)
-	if(!flee_turf)
-		return AI_BEHAVIOR_FAILED
-	if(controller.ai_movement.take_blocked(controller))
+		if(blocked || !ahead || is_blocked_turf(ahead, pawn))
+			// walk_away() slid along a wall and shuffled in a corner: take the
+			// open side step farthest from the threat that is no closer to it.
+			blocked = FALSE
+			flee_turf = null
+			var/best_dist = 0
+			for(var/dir in shuffle(cardinal))
+				var/turf/side = get_step(pawn, dir)
+				if(!side || is_blocked_turf(side, pawn) || here.LinkBlockedWithAccess(side, pawn) || get_dist(side, threat) < get_dist(pawn, threat))
+					continue
+				var/dist = get_dist_euclidian(side, threat)
+				if(dist > best_dist)
+					best_dist = dist
+					flee_turf = side
+	if(!flee_turf || blocked)
 		return AI_BEHAVIOR_FAILED
 	if(controller.ai_movement.needs_repath(controller, flee_turf) && !controller.ai_movement.start_moving_towards(controller, flee_turf, max_distance))
 		return AI_BEHAVIOR_FAILED
