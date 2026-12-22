@@ -1,0 +1,7 @@
+author: jknpj
+delete-after: true
+changes:
+- rscadd: Personal AIs can pilot or co-pilot exosuits using the Exosuit Control program.
+- bugfix: Prevents people outside an exosuit from unloading cargo or triggering the
+    honker. Also fixes errors with tankless exosuits connected to ports and pilots
+    leaving during drag-out.
