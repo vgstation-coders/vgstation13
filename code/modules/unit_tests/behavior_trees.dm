@@ -1391,6 +1391,18 @@ var/unit_test_bt_pass_index = 0
 	unit_test_bt_ss_pass(P.ai_controller)
 	TEST_ASSERT(P.parrot_sleep_dur > P.parrot_sleep_max - 10 SECONDS && P.parrot_sleep_dur < P.parrot_sleep_max, "the parrot's perch timer ran on while it was frozen ([P.parrot_sleep_dur])")
 
+/datum/unit_test/behavior_tree_retaliator_forgets_downed_enemy/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/retaliate/clown/C = allocate(/mob/living/simple_animal/hostile/retaliate/clown, pair[1])
+	var/mob/living/carbon/monkey/M = allocate(/mob/living/carbon/monkey, pair[2])
+	C.enemies += M
+	var/datum/ai_controller/controller = C.ai_controller || C.use_hostile_tree()
+	controller.find_target_now()
+	TEST_ASSERT(M in C.enemies, "a conscious enemy was forgotten")
+	M.stat = UNCONSCIOUS
+	controller.find_target_now()
+	TEST_ASSERT(!(M in C.enemies), "an unconscious enemy stayed on the list")
+
 /datum/unit_test/behavior_tree_scp_173_skips_base_life/start()
 	var/mob/living/simple_animal/scp_173/S = allocate(/mob/living/simple_animal/scp_173, get_test_centre())
 	S.health = 0

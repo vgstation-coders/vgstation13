@@ -192,6 +192,9 @@ var/list/bt_faction_skip_by_type = list()
 	var/mob/living/simple_animal/hostile/retaliate/retaliator = pawn
 	if(!istype(retaliator))
 		return list()
+	for(var/mob/living/enemy in retaliator.ListTargets() & retaliator.enemies)
+		if(enemy.stat && !enemy.reagents?.has_reagent(KILLERPHEROMONES))
+			retaliator.enemies -= enemy
 	if(retaliator.hostile)
 		return ..()
 	if(!length(retaliator.enemies))
