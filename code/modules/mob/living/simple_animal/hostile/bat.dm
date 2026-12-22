@@ -60,16 +60,6 @@
 	if(target)
 		emote("me",, "flutters towards [target]!")
 
-/mob/living/simple_animal/hostile/scarybat/CanAttack(var/atom/the_target)
-	if(!istype(the_target, /mob/living))
-		return FALSE
-	var/mob/living/L = the_target
-	if (L.mind && vamp_fac)
-		for (var/R in L.mind.antag_roles)
-			if (L.mind.antag_roles[R] in vamp_fac.members)
-				return FALSE
-	return ..()
-
 /mob/living/simple_animal/hostile/scarybat/AttackingTarget()
 	. =..()
 	var/mob/living/L = .
@@ -82,15 +72,6 @@
 	faction = "cult"
 
 	supernatural = TRUE
-
-
-/mob/living/simple_animal/hostile/scarybat/cult/CanAttack(var/atom/the_target)
-	//IF WE ARE CULT MONSTERS (those who spawn after Nar-Sie has risen) THEN WE DON'T ATTACK CULTISTS
-	if(ismob(the_target))
-		var/mob/M = the_target
-		if(isanycultist(M))
-			return FALSE
-	return ..()
 
 
 /mob/living/simple_animal/hostile/scarybat/cult/CanAttack(var/atom/the_target)

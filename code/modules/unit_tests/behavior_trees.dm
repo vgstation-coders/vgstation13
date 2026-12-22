@@ -1414,6 +1414,16 @@ var/unit_test_bt_pass_index = 0
 	L.psychic_support()
 	TEST_ASSERT_EQUAL(S.target, M, "the leader did not hand its target to a soldier")
 
+/datum/unit_test/behavior_tree_scarybat_attacks_occupied_mech/start()
+	var/list/pair = unit_test_bt_floor_pair()
+	var/mob/living/simple_animal/hostile/scarybat/B = allocate(/mob/living/simple_animal/hostile/scarybat, pair[1])
+	var/obj/mecha/working/ripley/R = allocate(/obj/mecha/working/ripley, pair[2])
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, pair[2])
+	R.occupant = H
+	var/can = B.CanAttack(R)
+	R.occupant = null
+	TEST_ASSERT(can, "a scarybat ignored an occupied mech")
+
 /datum/unit_test/behavior_tree_scp_173_skips_base_life/start()
 	var/mob/living/simple_animal/scp_173/S = allocate(/mob/living/simple_animal/scp_173, get_test_centre())
 	S.health = 0
