@@ -217,6 +217,12 @@
 	if(pawn && pawn.stat == DEAD)
 		set_ai_status(AI_STATUS_OFF)
 		return
+	// Legacy ran no AI for an unconscious pawn or an invulnerable hostile. The
+	// status stays on because nothing would switch it back when the pawn wakes.
+	if(pawn && (pawn.stat || (istype(pawn, /mob/living/simple_animal/hostile) && (pawn.flags & INVULNERABLE))))
+		if(ai_movement)
+			ai_movement.stop_moving_towards(src)
+		return
 	// The tree runs independently of Life(), so it must also stop a chase when the
 	// mob becomes pacified.
 	if(istype(pawn, /mob/living/simple_animal/hostile))
@@ -417,7 +423,7 @@
 /// an answer immediately; it does not wait for the finder's once-a-second slot
 /// and does not move that slot.
 /datum/ai_controller/proc/find_target_now()
-	if(ai_status == AI_STATUS_OFF)
+	if(ai_status == AI_STATUS_OFF || pawn?.stat)
 		return null
 	wake()
 	if(!default_acquire_node)
