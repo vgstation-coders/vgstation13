@@ -30,6 +30,15 @@
 	pill.try_feed(H, H)
 	TEST_ASSERT_EQUAL(!!H.reagents.has_reagent(SUGAR), expected, "Swallowing a pill went wrong for a [who].")
 
+	var/obj/item/weapon/reagent_containers/food/condiment/condiment = allocate(/obj/item/weapon/reagent_containers/food/condiment)
+	condiment.reagents.add_reagent(SUGAR, 5)
+	TEST_ASSERT_EQUAL(!!condiment.attack(H, H), expected, "Swallowing a condiment went wrong for a [who].")
+
+	// Feeding somebody else takes time, so only ask whether it would start
+	var/mob/living/carbon/human/feeder = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/reagent_containers/food/drinks/bottle/whiskey/bottle = allocate(/obj/item/weapon/reagent_containers/food/drinks/bottle/whiskey)
+	TEST_ASSERT_EQUAL(!!bottle.can_swallow(H, feeder), expected, "Being fed from a bottle went wrong for a [who].")
+
 /// Unathi do not sweat (#28041).
 /datum/unit_test/species_traits/sweat_needs_glands/start()
 	var/turf/simulated/T = get_test_centre()
@@ -43,6 +52,13 @@
 	for(var/i in 1 to 50)
 		effect.activate(human)
 	TEST_ASSERT(T.is_wet(), "a human did not sweat")
+
+/// Plasmamen have no teeth to lose, and tooth decay runtimed looking for them.
+/datum/unit_test/species_traits/tooth_decay_without_teeth/start()
+	var/datum/disease2/effect/toothdecay/effect = allocate(/datum/disease2/effect/toothdecay)
+	var/mob/living/carbon/human/plasmaman = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Plasmaman")
+	effect.activate(plasmaman)
+	TEST_ASSERT_EQUAL(effect.affect_voice_active, 1, "Tooth decay did not activate on a plasmaman.")
 
 /// Skeletal vox had eyes to damage, unlike other skellingtons (#35226).
 /datum/unit_test/species_traits/skeletal_vox_have_no_eyes/start()
