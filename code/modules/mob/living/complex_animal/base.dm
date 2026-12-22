@@ -798,6 +798,8 @@
 		animal.food_target = null
 		animal.ai_stop_moving()
 		return AI_BEHAVIOR_FAILED
+	if(!hunt_time && !animal.food_target)
+		animal.visible_message("<b>\the [animal]</b> looks hungry...")
 	hunt_time += seconds_per_tick SECONDS
 	var/atom/targ = animal.food_target
 	if(!targ || QDELETED(targ) || !animal.verify_target(targ, 16, TRUE) || (hunt_time > 20 SECONDS && SPT_PROB_PER(25, 2, seconds_per_tick)))

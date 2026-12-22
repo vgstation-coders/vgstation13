@@ -1429,6 +1429,19 @@ var/unit_test_bt_pass_index = 0
 	C.master = allocate(/mob/living/carbon/human, get_step(get_test_centre(), EAST))
 	TEST_ASSERT(!C.ai_get_follow_target(), "a chicken follows its master")
 
+/mob/living/simple_animal/complex/bear/unit_test_msg
+	var/said = ""
+
+/mob/living/simple_animal/complex/bear/unit_test_msg/visible_message(message)
+	said += message
+
+/datum/unit_test/behavior_tree_complex_animal_says_it_is_hungry/start()
+	var/mob/living/simple_animal/complex/bear/unit_test_msg/B = unit_test_bt_complex_bear(get_test_centre(), /mob/living/simple_animal/complex/bear/unit_test_msg)
+	B.nutrition = B.max_food * 0.3
+	for(var/i in 1 to 24)
+		unit_test_bt_ss_pass(B.ai_controller)
+	TEST_ASSERT(findtext(B.said, "looks hungry"), "a hungry complex animal gave no tell")
+
 /datum/unit_test/behavior_tree_scp_173_skips_base_life/start()
 	var/mob/living/simple_animal/scp_173/S = allocate(/mob/living/simple_animal/scp_173, get_test_centre())
 	S.health = 0
