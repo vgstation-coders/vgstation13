@@ -8,7 +8,7 @@
 	var/datum/virtual_z/v
 	var/hidden = FALSE
 	var/list/placed_bounds = list() // list of list(x_min, y_min, x_max, y_max) for vault positions
-	var/list/shuttle_reservation = null // list(x_min, y_min, x_max, y_max) - pre-reserved shuttle landing zone
+	var/list/shuttle_reservations = list() // shuttle datum -> list(x_min, y_min, x_max, y_max) of its landing zone
 	var/list/shuttle_docking_ports = list() // shuttle datum -> docking port
 
 /datum/encounter/New()
@@ -37,6 +37,61 @@
 	)
 	return pick(descriptions)
 
+/// Picks a random free box of the given size, at least edge tiles from every edge of the vlevel and 2 tiles from every vault and landing zone.
+/// Returns list(x_min, y_min, x_max, y_max), or null if it finds none
+/datum/encounter/proc/find_free_bounds(width, height, edge)
+	var/x_lo = v.x_min + edge
+	var/x_hi = v.x_max - edge - width + 1
+	var/y_lo = v.y_min + edge
+	var/y_hi = v.y_max - edge - height + 1
+	if(x_hi < x_lo || y_hi < y_lo)
+		return null
+
+	var/list/taken = placed_bounds.Copy()
+	for(var/shuttle in shuttle_reservations)
+		taken += list(shuttle_reservations[shuttle])
+
+	for(var/attempt in 1 to 100)
+		var/x1 = rand(x_lo, x_hi)
+		var/y1 = rand(y_lo, y_hi)
+		var/x2 = x1 + width - 1
+		var/y2 = y1 + height - 1
+		var/valid = TRUE
+		for(var/list/bounds in taken)
+			if(x1 - 2 <= bounds[3] && x2 + 2 >= bounds[1] && y1 - 2 <= bounds[4] && y2 + 2 >= bounds[2])
+				valid = FALSE
+				break
+		if(valid)
+			return list(x1, y1, x2, y2)
+	return null
+
+/// Returns the landing zone kept free for the given shuttle, picking one if it has none yet or no longer fits in it
+/datum/encounter/proc/reserve_shuttle_bounds(datum/shuttle/shuttle)
+	if(!shuttle.linked_port || !shuttle.linked_area)
+		return null
+	var/list/dims = shuttle.get_size()
+	if(!dims)
+		return null
+	var/list/bounds = shuttle_reservations[shuttle]
+	if(bounds && bounds[3] - bounds[1] + 1 == dims[1] && bounds[4] - bounds[2] + 1 == dims[2])
+		return bounds
+	shuttle_reservations -= shuttle
+	bounds = find_free_bounds(dims[1], dims[2], ENCOUNTER_EDGE_BUFFER)
+	if(bounds)
+		shuttle_reservations[shuttle] = bounds
+	return bounds
+
+/// Drops a deleted shuttle's docking port and frees its landing zone, unless its wreck may still be there
+/datum/encounter/proc/forget_shuttle(datum/shuttle/shuttle)
+	var/obj/docking_port/destination/dock = shuttle_docking_ports[shuttle]
+	var/list/bounds = shuttle_reservations[shuttle]
+	if(dock && bounds && shuttle.current_port == dock)
+		placed_bounds += list(bounds)
+	shuttle_reservations -= shuttle
+	shuttle_docking_ports -= shuttle
+	if(dock)
+		qdel(dock)
+
 /// Creates or returns an existing docking port for the given shuttle on this encounter's vlevel
 /datum/encounter/proc/get_shuttle_docking_port(datum/shuttle/shuttle)
 	if(!shuttle?.linked_port || !shuttle.linked_area || !v)
@@ -48,65 +103,16 @@
 		return existing
 	shuttle_docking_ports -= shuttle
 
-	var/list/dims = shuttle.get_size()
-	if(!dims)
-		return null
-	var/shuttle_width = dims[1]
-	var/shuttle_height = dims[2]
-
 	var/list/offsets = shuttle.get_docking_port_offset()
 	if(!offsets || offsets.len < 2)
 		return null
-	var/port_offset_x = offsets[1]
-	var/port_offset_y = offsets[2]
 
-	var/buffer = 7
-	if(v.size_x < shuttle_width + 2 * buffer || v.size_y < shuttle_height + 2 * buffer)
-		return null
-
-	var/bl_x = 0
-	var/bl_y = 0
-	var/found = FALSE
-
-	// Use pre-reserved shuttle landing zone if available
-	if(shuttle_reservation)
-		// The reservation stores the exclusion zone (shuttle bbox + 2-turf buffer)
-		// Recover the shuttle bottom-left from the exclusion bounds
-		bl_x = shuttle_reservation[1] + 2
-		bl_y = shuttle_reservation[2] + 2
-		found = TRUE
-	else
-		// No reservation - find a position that doesn't overlap vaults
-		var/safe_x_min = v.x_min + buffer
-		var/safe_x_max = v.x_max - shuttle_width - buffer + 1
-		var/safe_y_min = v.y_min + buffer
-		var/safe_y_max = v.y_max - shuttle_height - buffer + 1
-
-		for(var/attempt = 1 to 50)
-			var/try_x = rand(safe_x_min, safe_x_max)
-			var/try_y = rand(safe_y_min, safe_y_max)
-			var/shuttle_x_max = try_x + shuttle_width + 1
-			var/shuttle_y_max = try_y + shuttle_height + 1
-			var/shuttle_x_min = try_x - 2
-			var/shuttle_y_min = try_y - 2
-
-			var/valid = TRUE
-			for(var/list/bounds in placed_bounds)
-				if(!(shuttle_x_max < bounds[1] || shuttle_x_min > bounds[3] || shuttle_y_max < bounds[2] || shuttle_y_min > bounds[4]))
-					valid = FALSE
-					break
-
-			if(valid)
-				bl_x = try_x
-				bl_y = try_y
-				found = TRUE
-				break
-
-	if(!found)
+	var/list/bounds = reserve_shuttle_bounds(shuttle)
+	if(!bounds)
 		return null
 
 	// Place docking port
-	var/turf/port_base = locate(bl_x + port_offset_x, bl_y + port_offset_y, v.z())
+	var/turf/port_base = locate(bounds[1] + offsets[1], bounds[2] + offsets[2], v.z())
 	var/turf/port_turf = get_step(port_base, shuttle.linked_port.dir)
 	var/port_dir = turn(shuttle.linked_port.dir, 180)
 
@@ -126,6 +132,8 @@
 #define PLANET_SCANNER_SCAN_MODULE_EFFICIENCY 0.75 // Energy efficiency per scanning module tier
 #define PLANET_SCANNER_TICK_DURATION 2 // Seconds per process tick
 #define PLANET_SCANNER_DISK_PRINT_COOLDOWN 30 SECONDS // Cooldown between disk prints
+#define PLANET_SCANNER_ENCOUNTER_CHANCE 20 // Percent chance that an active scan finds an encounter instead of a planet
+#define PLANET_SCANNER_PASSIVE_ENCOUNTER_CHANCE 50 // Same, for passive scans in hyperspace
 
 // Power constants (Watts) for different capacitor tiers
 #define POWER_T1 10000 // 10 kW
@@ -225,7 +233,17 @@
 /// Calculate the energy required for the next scan
 /// Energy requirement doubles with each completed scan, modified by efficiency upgrades
 /obj/machinery/planet_scanner/proc/calculate_required_energy()
-	required_scan_energy = round(PLANET_SCANNER_BASE_ENERGY_COST * (PLANET_SCANNER_ENERGY_EXPONENT ** scans_completed) * energy_efficiency_modifier)
+	required_scan_energy = round(PLANET_SCANNER_BASE_ENERGY_COST * (PLANET_SCANNER_ENERGY_EXPONENT ** scans_completed) * energy_efficiency_modifier * get_scan_time_multiplier())
+
+/// How much longer scans take in this sector
+/obj/machinery/planet_scanner/proc/get_scan_time_multiplier()
+	return sector_modifier ? sector_modifier.scan_time_multiplier : 1
+
+/// Percent chance that a scan finds an encounter instead of a planet, after the sector modifier
+/obj/machinery/planet_scanner/proc/get_encounter_chance(base_chance)
+	if(!sector_modifier)
+		return base_chance
+	return clamp(base_chance + sector_modifier.encounter_chance_bonus, 0, 100)
 
 /// Get the amount of power available from the area's APC
 /// Returns: Available power in Watts, or 0 if no APC is available
@@ -517,7 +535,7 @@
 	use_power = MACHINE_POWER_USE_IDLE // Stop consuming power
 	SSmapping.scanning = FALSE
 
-	if(prob(20)) // 20% chance of detecting an encounter instead of a planet
+	if(prob(get_encounter_chance(PLANET_SCANNER_ENCOUNTER_CHANCE)))
 		spawn_new_encounter()
 		finalize_scan()
 	else
@@ -548,8 +566,7 @@
 
 /// Select a random planet type from available types
 /obj/machinery/planet_scanner/proc/select_random_planet_type()
-	var/list/available_planets = SSmapping.planet_types.Copy()
-	return pick(available_planets)
+	return SSmapping.pick_planet_type()
 
 /// Spawn a new encounter zone
 /obj/machinery/planet_scanner/proc/spawn_new_encounter()
@@ -643,7 +660,7 @@
 
 /// Reduce exponential growth by 50% - use 1.5 exponent instead of 2
 /obj/machinery/planet_scanner/shuttle/calculate_required_energy()
-	required_scan_energy = round(PLANET_SCANNER_BASE_ENERGY_COST * (1.5 ** scans_completed) * energy_efficiency_modifier)
+	required_scan_energy = round(PLANET_SCANNER_BASE_ENERGY_COST * (1.5 ** scans_completed) * energy_efficiency_modifier * get_scan_time_multiplier())
 
 /// Override to also require shuttle to be in space
 /obj/machinery/planet_scanner/shuttle/can_start_scan()
@@ -669,7 +686,7 @@
 			update_icon()
 		// 50% chance each tick to advance by 1/150 - averages ~10 min (300 ticks) to complete
 		if(prob(50))
-			passive_scan_progress += 1.0 / 150
+			passive_scan_progress += 1.0 / (150 * get_scan_time_multiplier())
 		if(passive_scan_progress >= 1.0)
 			complete_passive_scan()
 	else if(passive_scanning && !waiting_for_generation)
@@ -688,7 +705,7 @@
 
 	SSmapping.scanning = TRUE
 
-	if(prob(50))
+	if(prob(get_encounter_chance(PLANET_SCANNER_PASSIVE_ENCOUNTER_CHANCE)))
 		spawn_new_encounter()
 		SSmapping.scanning = FALSE
 		scans_completed++
@@ -870,6 +887,8 @@
 #undef PLANET_SCANNER_SCAN_MODULE_EFFICIENCY
 #undef PLANET_SCANNER_TICK_DURATION
 #undef PLANET_SCANNER_DISK_PRINT_COOLDOWN
+#undef PLANET_SCANNER_ENCOUNTER_CHANCE
+#undef PLANET_SCANNER_PASSIVE_ENCOUNTER_CHANCE
 #undef POWER_T1
 #undef POWER_T1_MIXED
 #undef POWER_T2

@@ -507,7 +507,7 @@
 	var/datum/emergency_shuttle/odyssey/E = emergency_shuttle
 	TEST_ASSERT(istype(E), "The emergency shuttle controller is [emergency_shuttle ? emergency_shuttle.type : "missing"], not the Odyssey's")
 	TEST_ASSERT(!E.online && !E.departed && !E.shutdown, "The Recall Jump is already under way or disabled, can't check it starts")
-	// Only the consoles aboard lose power. The NT Outpost's and Central Command's keep working, as they do in a round.
+	// Only the consoles aboard lose power. Central Command's and any at the home port keep working, as they do in a round.
 	var/list/consoles = list()
 	var/working_elsewhere = 0
 	for(var/obj/machinery/computer/communications/C in machines)

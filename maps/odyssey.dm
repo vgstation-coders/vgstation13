@@ -64,6 +64,7 @@
 	planet_residents_ignore_population = TRUE
 	shuttle_call_label = "Begin Recall Jump"
 	shuttle_cancel_label = "Cancel Recall Jump"
+	has_sector_modifier = TRUE //See odyssey/sector_modifiers.dm
 
 	event_whitelist = list(
 		// Odyssey-native events
@@ -157,8 +158,7 @@
 
 // The Orbital Reef (see odyssey/reef.dm), where the Odyssey starts the round docked
 /datum/zLevel/dynamic/odyssey/post_mapload()
-	var/datum/virtual_z/new_vz = new(src, REEF_MAX_X, REEF_MAX_Y, 1, 1, skip_turf_setup = FALSE)
-	new_vz.id = 1
+	var/datum/virtual_z/new_vz = new(src, REEF_MAX_X, REEF_MAX_Y, 1, 1, skip_turf_setup = FALSE, base_id = 1)
 	new_vz.name = "Orbital Reef"
 	new_vz.level_type = VZ_SPACE
 	new_vz.gps_allowed = TRUE
@@ -217,6 +217,7 @@
 #include "odyssey/shuttles.dm"
 #include "odyssey/reef.dm"
 #include "odyssey/events.dm"
+#include "odyssey/sector_modifiers.dm"
 #include "odyssey/jobs.dm"
 #include "odyssey/overmap.dm"
 #include "odyssey/unit_tests.dm"

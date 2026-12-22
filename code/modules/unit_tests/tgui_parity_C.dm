@@ -442,6 +442,20 @@
 	if(!console.printing)
 		TEST_FAIL("print did not latch the printer")
 
+/// TGUI shows markup in a name as written, so jobs, accesses and card skins must reach it as plain text
+/datum/unit_test/identification_computer_plain_names/start()
+	var/mob/living/carbon/human/user = parity_human()
+	for(var/console_type in list(/obj/machinery/computer/card, /obj/machinery/computer/card/centcom))
+		var/obj/machinery/computer/card/console = allocate(console_type)
+		console.scan = parity_id(list(access_change_ids, access_cent_captain))
+		console.modify = parity_id(list())
+		var/list/data = console.ui_data(user)
+		TEST_ASSERT(length(data["head_jobs"]), "[console_type] lists no head jobs")
+		TEST_ASSERT(length(data["regions"]) || length(data["all_centcom_access"]), "[console_type] lists no accesses")
+		for(var/key in data - "manifest") // The manifest is HTML
+			if(islist(data[key]) && findtext(json_encode(data[key]), "&nbsp"))
+				TEST_FAIL("[console_type] sends &nbsp in [key]")
+
 // ---------------------------------------------------------------------------
 // Command and security: PDA terminal
 // ---------------------------------------------------------------------------
@@ -926,6 +940,18 @@
 	parity_click(machine, "ejectBeaker", null, user)
 	if(machine.container)
 		TEST_FAIL("ejectBeaker did not detach the loaded container")
+
+/obj/machinery/chem_dispenser/scp_294/unit_test/ask_for_liquid(mob/user)
+	return "A cup of Water"
+
+/// The dispenser SCP-294 is a child of must leave the Input button to it, and the typed liquid ends up in a cup.
+/datum/unit_test/scp_294_input_dispenses/start()
+	var/mob/living/carbon/human/user = parity_human()
+	var/obj/machinery/chem_dispenser/scp_294/machine = allocate(/obj/machinery/chem_dispenser/scp_294/unit_test)
+	machine.stat = 0
+	parity_click(machine, "input", list("input" = 1), user)
+	TEST_ASSERT_NOTNULL(machine.container, "Input did not put a paper cup in the machine.")
+	TEST_ASSERT_EQUAL(machine.container.reagents.get_reagent_amount(WATER), 10, "Input did not fill the paper cup with the liquid asked for.")
 
 // ---------------------------------------------------------------------------
 // Items and misc: XGM debug panel

@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Telescience can target every planet and space sector by its GPS Z coordinate.

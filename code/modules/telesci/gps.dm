@@ -178,7 +178,7 @@ var/list/all_GPS_list = list()
 			else
 				gpstag = new_tag
 				update_name()
-				SStgui.try_update_ui(ui.user, src, ui)
+				SStgui.try_update_ui(usr, src) // Not ui: it can be closed while the prompt is open
 			return TRUE
 		if("toggle_refresh")
 			autorefreshing = !autorefreshing

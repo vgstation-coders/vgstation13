@@ -131,6 +131,7 @@
 
 /obj/machinery/dna_scannernew/Destroy()
 
+	locked = FALSE // A locked scanner won't eject, and would delete its occupant
 	go_out() //Eject everything
 
 	if(connected.len)
@@ -661,7 +662,7 @@
 // Split out of the block-label editor so the colour step can be exercised by
 // tests: it is the BYOND colour picker, as it was before the TGUI conversion.
 /obj/machinery/computer/scan_consolenew/proc/prompt_block_label_name(mob/user, current)
-	return tgui_input_text(user, "New Label:", "Edit Label", current, MAX_NAME_LEN)
+	return tgui_input_text(user, "New Label:", "Edit Label", html_decode(current), MAX_NAME_LEN, encode = FALSE) // the caller sanitizes it
 
 /obj/machinery/computer/scan_consolenew/proc/prompt_block_label_color(mob/user, current)
 	return input(user, "Select Tab Color", "Edit Label", current) as color|null
@@ -768,14 +769,16 @@
 		var/block = src.connected.occupant.dna.GetUISubBlock(src.selected_ui_block,src.selected_ui_subblock)
 
 		irradiating = src.radiation_duration
-		var/lock_state = src.connected.locked
-		src.connected.locked = 1
+		var/obj/machinery/dna_scannernew/scanner = connected // Either one can be destroyed during the pulse
+		var/lock_state = scanner.locked
+		scanner.locked = 1
 
 		SStgui.update_uis(src)
 		sleep(10*src.radiation_duration)
 		irradiating = 0
+		scanner.locked = lock_state
 
-		if (!src.connected.occupant)
+		if (!src.connected?.occupant)
 			return TRUE
 
 		if (prob((80 + (src.radiation_duration / 2))))
@@ -791,7 +794,6 @@
 				randmuti(src.connected.occupant)
 				src.connected.occupant.UpdateAppearance()
 			src.connected.occupant.radiation += ((src.radiation_intensity*2)+src.radiation_duration)
-		src.connected.locked = lock_state
 		return TRUE
 
 	if (action == "injectRejuvenators")
@@ -822,14 +824,16 @@
 		var/block = src.connected.occupant.dna.GetSESubBlock(src.selected_se_block,src.selected_se_subblock)
 
 		irradiating = src.radiation_duration
-		var/lock_state = src.connected.locked
-		src.connected.locked = 1
+		var/obj/machinery/dna_scannernew/scanner = connected // Either one can be destroyed during the pulse
+		var/lock_state = scanner.locked
+		scanner.locked = 1
 
 		SStgui.update_uis(src)
 		sleep(10*src.radiation_duration)
 		irradiating = 0
+		scanner.locked = lock_state
 
-		if(src.connected.occupant)
+		if(src.connected?.occupant)
 			if (prob((80 + (src.radiation_duration / 2))))
 				var/real_SE_block=selected_se_block
 				block = miniscramble(block, src.radiation_intensity, src.radiation_duration)
@@ -850,7 +854,6 @@
 				else
 					randmuti(src.connected.occupant)
 					src.connected.occupant.UpdateAppearance()
-		src.connected.locked = lock_state
 		return TRUE
 
 	if (action == "ejectBeaker")
@@ -987,7 +990,7 @@
 
 		if (bufferOption == "changeLabel")
 			var/datum/dna2/record/buf = src.buffers[bufferId]
-			var/raw_label = tgui_input_text(usr, "New Label:", "Edit Label", buf.name, MAX_NAME_LEN)
+			var/raw_label = tgui_input_text(usr, "New Label:", "Edit Label", html_decode(buf.name), MAX_NAME_LEN, encode = FALSE) // sanitized below
 			if(isnull(raw_label) || !can_act(usr))
 				return TRUE
 			var/new_label = copytext(sanitize(raw_label), 1, MAX_NAME_LEN)
@@ -1003,14 +1006,14 @@
 				return TRUE
 
 			irradiating = 2
-			var/lock_state = src.connected.locked
-			src.connected.locked = 1
+			var/obj/machinery/dna_scannernew/scanner = connected
+			var/lock_state = scanner.locked
+			scanner.locked = 1
 
 			sleep(2 SECONDS)
 
 			irradiating = 0
-			if(src.connected)
-				src.connected.locked = lock_state
+			scanner.locked = lock_state
 			if(!src.connected || !src.connected.occupant || !src.connected.occupant.dna)
 				return TRUE
 
@@ -1047,7 +1050,7 @@
 					else
 						selectedbuf=buf.dna.UI
 					var/blk = tgui_input_list(usr,"Select Block","Block", all_dna_blocks(selectedbuf))
-					if(!isnull(blk) && injector_ready && can_act(usr))
+					if(!isnull(blk) && injector_ready && connected && can_act(usr))
 						success = setInjectorBlock(I,blk,buf)
 						name_to_give += " (Block [find_block_number(blk)])"
 					else
@@ -1086,14 +1089,16 @@
 		to_chat(user, "<span class='notice'>The organism inside does not have DNA.</span>")
 		return 1
 	irradiating = src.radiation_duration
-	var/lock_state = src.connected.locked
-	src.connected.locked = 1//lock it
+	var/obj/machinery/dna_scannernew/scanner = connected
+	var/lock_state = scanner.locked
+	scanner.locked = 1//lock it
 
 	SStgui.update_uis(src)
 	sleep(10*src.radiation_duration) // sleep for radiation_duration seconds
 	irradiating = 0
+	scanner.locked = lock_state
 
-	if(!src.connected.occupant)
+	if(!src.connected?.occupant)
 		return 1
 
 	if (prob(95))
@@ -1108,7 +1113,6 @@
 			randmuti(src.connected.occupant)
 
 	src.connected.occupant.radiation += ((src.radiation_intensity*3)+src.radiation_duration*3)
-	src.connected.locked = lock_state
 	SStgui.update_uis(src)
 
 /obj/machinery/computer/scan_consolenew/proc/setInjectorReady()

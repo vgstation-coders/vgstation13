@@ -597,8 +597,10 @@ a {
 	return handle_multitool_topic(href,href_list,usr)
 
 /// The checks the old /obj/machinery/Topic ran before an act, split out so an act that blocks
-/// on a prompt can run them again: the user may have died or walked off while it was open.
+/// on a prompt can run them again: the user may have died or walked off, or the machine been destroyed, while it was open.
 /obj/machinery/proc/can_act(var/mob/user)
+	if(gcDestroyed)
+		return FALSE
 	if(!ui_while_inoperable && (stat & (BROKEN|NOPOWER|FORCEDISABLE)))
 		return FALSE
 	// Like the old Topic: only an admin ghost (or any ghost on a ghost_write machine) skips the user

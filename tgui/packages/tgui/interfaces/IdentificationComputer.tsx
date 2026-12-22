@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
+import { decodeHtmlEntities } from 'tgui-core/string';
 
 import { useBackend } from '../backend';
 import { ClassicButton, ClassicHtml, ClassicWindow } from '../layouts';
 
 type Job = {
-  display_name: string;
   job: string;
 };
 
@@ -20,7 +20,6 @@ type Region = {
 };
 
 type Skin = {
-  display_name: string;
   skin: string;
 };
 
@@ -52,10 +51,6 @@ type Data = {
   target_owner: string;
   target_rank: string;
 };
-
-const accessSpan = (desc: string) => (
-  <span>{desc.replace(/&nbsp;?/g, '\u00A0')}</span>
-);
 
 export const IdentificationComputer = () => {
   const { act, data } = useBackend<Data>();
@@ -127,7 +122,7 @@ export const IdentificationComputer = () => {
             <div className="itemLabel">Target Identity:</div>
             <div className="itemContent">
               <ClassicButton icon="eject" onClick={() => act('modify')}>
-                {data.target_name}
+                {decodeHtmlEntities(data.target_name)}
               </ClassicButton>
             </div>
           </div>
@@ -135,7 +130,7 @@ export const IdentificationComputer = () => {
             <div className="itemLabel">Authorized Identity:</div>
             <div className="itemContent">
               <ClassicButton icon="eject" onClick={() => act('scan')}>
-                {data.scan_name}
+                {decodeHtmlEntities(data.scan_name)}
               </ClassicButton>
             </div>
           </div>
@@ -208,7 +203,7 @@ export const IdentificationComputer = () => {
                       setShowJobs(!showJobs);
                     }}
                   >
-                    {data.target_rank}
+                    {decodeHtmlEntities(data.target_rank)}
                   </a>
                 </span>
               </div>
@@ -299,7 +294,7 @@ export const IdentificationComputer = () => {
                             })
                           }
                         >
-                          {accessSpan(access.desc)}
+                          {access.desc}
                         </ClassicButton>
                       </div>
                     ))}
@@ -339,7 +334,7 @@ export const IdentificationComputer = () => {
                                 })
                               }
                             >
-                              {accessSpan(access.desc)}
+                              {access.desc}
                             </ClassicButton>
                           </div>
                         ))}
@@ -396,13 +391,13 @@ const JobRow = (props: {
           )}
           {!custom &&
             (jobs.length
-              ? jobs.map((job) => (
+              ? cells[0].map((job) => (
                   <ClassicButton
                     key={job.job}
                     disabled={targetRank === job.job}
                     onClick={() => act('assign', { assign_target: job.job })}
                   >
-                    {job.display_name}
+                    {job.job}
                   </ClassicButton>
                 ))
               : '(Blocked by demotion chip)')}
@@ -419,7 +414,7 @@ const JobRow = (props: {
                   disabled={targetRank === job.job}
                   onClick={() => act('assign', { assign_target: job.job })}
                 >
-                  {job.display_name}
+                  {job.job}
                 </ClassicButton>
               ))}
             </td>
@@ -447,7 +442,7 @@ const SkinList = (props: {
             selected={current === skin.skin}
             onClick={() => act('skin', { skin_target: skin.skin })}
           >
-            {skin.display_name}
+            {skin.skin}
           </ClassicButton>
         </div>
       ))}

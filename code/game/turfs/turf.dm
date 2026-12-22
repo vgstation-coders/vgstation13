@@ -516,6 +516,9 @@ var/highest_player_entry = 0
 
 //Creates a new turf
 /turf/proc/ChangeTurf(var/turf/N, var/tell_universe=1, var/force_lighting_update = 0, var/allow = 1,var/defer_edges = FALSE)
+	if (!N || !allow)
+		return
+
 	var/area/original_area = loc
 	if(loc)
 		var/area/A = loc
@@ -524,9 +527,6 @@ var/highest_player_entry = 0
 			turf_flags |= SHUTTLE_TURF
 
 	var/preserved_shuttle_flag = turf_flags & SHUTTLE_TURF
-
-	if (!N || !allow)
-		return
 
 	if(istype(src, /turf/simulated/floor))
 		original_area.total_floors--
@@ -682,10 +682,13 @@ var/highest_player_entry = 0
 			NewTurf.affecting_lights=list()
 			NewTurf.lighting_clear_overlay()
 			NewTurf.lighting_build_overlay()
+			// On OpenDream the sky over an outdoor area lights it, see update_opendream_sky()
+#ifndef OPENDREAM_SKY_EXISTS
 			var/datum/virtual_z/refresh_vz = NewTurf.get_virtual_z()
 			var/refresh_power = refresh_vz?.current_light_power || SSDayNight.next_light_power
 			var/refresh_tod = refresh_vz?.current_timeOfDay || SSDayNight.current_timeOfDay
 			NewTurf.set_light(SSDayNight.next_light_range, refresh_power, refresh_tod)
+#endif
 
 
 
@@ -777,7 +780,8 @@ var/highest_player_entry = 0
 	if(area_base)
 		return area_base
 
-	return get_base_turf(z)
+	var/datum/virtual_z/vz = get_virtual_z()
+	return vz?.base_turf || get_base_turf(z)
 
 /turf/proc/ReplaceWithLattice()
 	src.ChangeTurf(get_underlying_turf())
@@ -847,7 +851,7 @@ var/highest_player_entry = 0
 /turf/proc/cultify()
 	if(istype(src, get_underlying_turf())) //Don't cultify the base turf, ever
 		return
-	ChangeTurf(get_base_turf(src.z))
+	ChangeTurf(get_underlying_turf())
 
 /turf/proc/decultify()
 	update_icon()

@@ -1,3 +1,5 @@
+import { decodeHtmlEntities } from 'tgui-core/string';
+
 import { useBackend } from '../backend';
 import { ClassicButton, ClassicHtml, ClassicWindow } from '../layouts';
 
@@ -340,7 +342,9 @@ const StatusScreen = (props: {
                   Line 1:
                 </ClassicButton>
               </div>
-              <div className="statusValue">{stat_display.line_1}</div>
+              <div className="statusValue">
+                {decodeHtmlEntities(stat_display.line_1)}
+              </div>
             </div>
             <div className="line">
               <div className="statusLabel">
@@ -348,7 +352,9 @@ const StatusScreen = (props: {
                   Line 2:
                 </ClassicButton>
               </div>
-              <div className="statusValue">{stat_display.line_2}</div>
+              <div className="statusValue">
+                {decodeHtmlEntities(stat_display.line_2)}
+              </div>
             </div>
           </>
         )}

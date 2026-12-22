@@ -122,6 +122,14 @@
 		return FALSE
 	return ..()
 
+/// Icon state in icons/turf/planet_backdrops.dmi, drawn behind the stars for ships in this planet's orbit
+/datum/overmap_object/poi/planet/proc/backdrop_state()
+	var/static/list/backdrop_states
+	if(!backdrop_states)
+		backdrop_states = icon_states('icons/turf/planet_backdrops.dmi')
+	var/state = planet?.icon_state
+	return (state in backdrop_states) ? state : "moon"
+
 /datum/overmap_object/poi/planet/can_host(datum/shuttle/S)
 	return S?.linked_port && planet?.v
 

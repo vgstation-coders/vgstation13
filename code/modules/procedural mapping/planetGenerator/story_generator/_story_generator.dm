@@ -447,6 +447,7 @@ var/list/datum/story_theme/story_themes = list()
 		var/datum/story_theme/ST = new theme_type()
 		story_themes += ST
 
+// Returns a new theme, since it holds the story of one ruin
 /proc/get_compatible_story_theme(var/ruin_theme_flags)
 	initialize_story_themes()
 	var/list/compatible = list()
@@ -455,7 +456,8 @@ var/list/datum/story_theme/story_themes = list()
 			compatible += ST
 	if(!compatible.len)
 		return null
-	return pick(compatible)
+	var/datum/story_theme/picked = pick(compatible)
+	return new picked.type
 
 /proc/get_ruins_for_theme(var/theme_flag)
 	var/list/compatible = list()

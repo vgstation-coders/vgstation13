@@ -451,6 +451,43 @@
 
 	TEST_ASSERT_EQUAL(parity_act(machine, "ejectOccupant", list(), ui), TRUE, "dna ejectOccupant: handled")
 
+/// The scanner or the console can be destroyed during a pulse, which locks the scanner. Its occupant
+/// gets out all the same. A runtime fails the test.
+/datum/unit_test/tgui_parity_b/dna_scanner_destroyed/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/machinery/computer/scan_consolenew/machine = allocate(/obj/machinery/computer/scan_consolenew)
+	var/datum/tgui/ui = parity_ui(user, machine, "DnaModifier")
+	machine.stat = 0
+	machine.radiation_duration = 0.2
+	var/obj/machinery/dna_scannernew/scanner
+	var/mob/living/carbon/human/occupant
+	for(var/pulse in list("pulseRadiation", "pulseUIRadiation", "pulseSERadiation"))
+		scanner = allocate(/obj/machinery/dna_scannernew)
+		machine.connected = scanner
+		scanner.connected |= machine
+		occupant = allocate(/mob/living/carbon/human)
+		scanner.put_in(occupant)
+		spawn()
+			parity_act(machine, pulse, list(), ui)
+		sleep(1)
+		parity_expect(machine.irradiating, machine.radiation_duration, "dna [pulse]: irradiating")
+		qdel(scanner)
+		sleep(3)
+		parity_expect(machine.irradiating, 0, "dna [pulse] without a scanner: ended")
+		parity_expect(isturf(occupant.loc), TRUE, "dna [pulse] without a scanner: occupant ejected")
+
+	scanner = allocate(/obj/machinery/dna_scannernew)
+	machine.connected = scanner
+	scanner.connected |= machine
+	scanner.put_in(occupant)
+	spawn()
+		parity_act(machine, "pulseRadiation", list(), ui)
+	sleep(1)
+	parity_expect(scanner.locked, TRUE, "dna console destroyed: scanner locked before")
+	qdel(machine)
+	sleep(3)
+	parity_expect(scanner.locked, FALSE, "dna console destroyed: scanner unlocked after")
+
 // ---------------------------------------------------------------------------
 // Chemical and condiment dispensers
 // ---------------------------------------------------------------------------
@@ -678,19 +715,27 @@
 // Disposal bin and compactor
 // ---------------------------------------------------------------------------
 
-// New() schedules handle_trunk() with spawn(5), which fires after the test has deleted the bin.
-// The tests call it themselves, so the deferred call is dropped once the bin is gone.
-/obj/machinery/disposal/unit_test/handle_trunk()
-	if(loc)
-		..()
+// New() waits before it looks for a trunk. A runtime fails the test.
+/datum/unit_test/tgui_parity_b/disposal_deleted_early/start()
+	qdel(allocate(/obj/machinery/disposal))
+	sleep(6)
 
-/obj/machinery/disposal/compactor/unit_test/handle_trunk()
-	if(loc)
-		..()
+// Nor does a flush, which waits for its animation.
+/datum/unit_test/tgui_parity_b/disposal_deleted_flushing/start()
+	var/obj/machinery/disposal/bin = allocate(/obj/machinery/disposal)
+	var/obj/machinery/disposal/deliveryChute/chute = allocate(/obj/machinery/disposal/deliveryChute)
+	spawn()
+		bin.flush()
+	spawn()
+		chute.flush()
+	sleep(1)
+	qdel(bin)
+	qdel(chute)
+	sleep(15)
 
 /datum/unit_test/tgui_parity_b/disposal_bin/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/disposal/unit_test/machine = allocate(/obj/machinery/disposal/unit_test)
+	var/obj/machinery/disposal/machine = allocate(/obj/machinery/disposal)
 	// New() looks for the trunk from a spawn(); do it now instead of waiting for it.
 	machine.handle_trunk()
 	var/datum/tgui/ui = parity_ui(user, machine, "DisposalBin")
@@ -716,7 +761,7 @@
 
 /datum/unit_test/tgui_parity_b/compactor/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
-	var/obj/machinery/disposal/compactor/unit_test/machine = allocate(/obj/machinery/disposal/compactor/unit_test)
+	var/obj/machinery/disposal/compactor/machine = allocate(/obj/machinery/disposal/compactor)
 	// New() looks for the trunk from a spawn(); do it now instead of waiting for it.
 	machine.handle_trunk()
 	var/datum/tgui/ui = parity_ui(user, machine, "DisposalBin")
@@ -869,7 +914,24 @@
 	TEST_ASSERT_EQUAL(parity_act(song, "modifyline", list("modifyline" = 1), ui), TRUE, "instrument modifyline: handled")
 	TEST_ASSERT_EQUAL(song.lines[1], "c", "instrument modifyline: unchanged when the prompt is dismissed")
 	TEST_ASSERT_EQUAL(parity_act(song, "import", list(), ui), TRUE, "instrument import: handled")
+	sleep(1) // An import replaces the lines in a spawn()
 	TEST_ASSERT_EQUAL(song.lines.len, 2, "instrument import: unchanged when the prompt is dismissed")
+
+// The song outlives a wait that its instrument doesn't. A runtime fails the test.
+/datum/unit_test/tgui_parity_b/instrument_destroyed/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/structure/piano/piano = allocate(/obj/structure/piano)
+	var/datum/song/song = piano.song
+	var/datum/tgui/ui = parity_ui(user, song, "Instrument")
+	TEST_ASSERT_EQUAL(song.can_edit(user), TRUE, "instrument destroyed: player can edit the song before")
+
+	song.lines = list("c")
+	TEST_ASSERT_EQUAL(parity_act(song, "play", list(), ui), TRUE, "instrument destroyed: playing")
+	sleep(1)
+	TEST_ASSERT_EQUAL(song.playing, 1, "instrument destroyed: still on the last note")
+	qdel(piano)
+	TEST_ASSERT_EQUAL(song.can_edit(user), FALSE, "instrument destroyed: nothing left to edit after")
+	sleep(song.tempo + 1) // playsong() ends and tries to update the window
 
 // The old custom status proc: restrained or lying users were read-only,
 // telekinetics reached the instrument at range, 2-4 tiles were not interactive
@@ -1016,3 +1078,37 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "scan_start", list(), ui), TRUE, "mind machine scan_start without pods: refused")
 	TEST_ASSERT_EQUAL(machine.currentlySwapping, 0, "mind machine scan_start without pods: nothing started")
 	TEST_ASSERT_EQUAL(islist(machine.ui_data(user)), TRUE, "mind machine ui_data without pods: built")
+
+/// A pod can be destroyed while the hub scans, and the other one still opens after. A runtime fails the test.
+/datum/unit_test/tgui_parity_b/mind_machine/pod_destroyed/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/machinery/mind_machine/mind_machine_hub/machine = allocate(/obj/machinery/mind_machine/mind_machine_hub, get_test_turf(2, 2))
+	allocate(/obj/machinery/mind_machine/mind_machine_pod, get_test_turf(1, 2))
+	allocate(/obj/machinery/mind_machine/mind_machine_pod, get_test_turf(3, 2))
+	var/datum/tgui/ui = parity_ui(user, machine, "MindMachine")
+	machine.stat = 0
+	machine.findConnections()
+	machine.connectOne.put_in(allocate(/mob/living/carbon/human))
+	machine.connectTwo.put_in(allocate(/mob/living/carbon/human))
+	spawn()
+		parity_act(machine, "scan_start", list(), ui)
+	sleep(1)
+	TEST_ASSERT_EQUAL(machine.currentlySwapping, TRUE, "mind machine pod destroyed: scanning")
+	qdel(machine.connectOne)
+	sleep(2 SECONDS)
+	TEST_ASSERT_EQUAL(machine.currentlySwapping, FALSE, "mind machine pod destroyed: scan ended")
+	machine.unlockPods()
+	TEST_ASSERT_EQUAL(machine.lockedPods, FALSE, "mind machine pod destroyed: the other pod unlocked")
+
+/// The hub can be destroyed too. Nothing else unlocks the pods, so they open without it.
+/datum/unit_test/tgui_parity_b/mind_machine/hub_destroyed/start()
+	var/obj/machinery/mind_machine/mind_machine_hub/machine = allocate(/obj/machinery/mind_machine/mind_machine_hub, get_test_turf(2, 2))
+	var/obj/machinery/mind_machine/mind_machine_pod/pod = allocate(/obj/machinery/mind_machine/mind_machine_pod, get_test_turf(1, 2))
+	allocate(/obj/machinery/mind_machine/mind_machine_pod, get_test_turf(3, 2))
+	machine.findConnections()
+	var/mob/living/carbon/human/occupant = allocate(/mob/living/carbon/human)
+	pod.put_in(occupant)
+	machine.lockedPods = TRUE
+	qdel(machine)
+	pod.relaymove(occupant)
+	TEST_ASSERT_EQUAL(isturf(occupant.loc), TRUE, "mind machine hub destroyed: occupant out of the pod")

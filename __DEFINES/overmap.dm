@@ -91,3 +91,53 @@
 
 /// Thrust (kN) of one free engine: a stock gas injector at full burn
 #define FREE_ENGINE_THRUST GAS_INJECTOR_THRUST
+
+// The helm of ships on engines, flown by hand. See code/modules/overmap/engines/helm.dm.
+/// How often the overmap moves ships while a ship on engines is in hyperspace, and the rest of the time
+#define OVERMAP_FAST_TICK (0.2 SECONDS)
+#define OVERMAP_SLOW_TICK (1 SECONDS)
+/// Degrees a turn button turns the heading
+#define SHIP_HELM_TURN_STEP 15
+/// Degrees a second a ship of SHIP_HELM_TURN_MASS floor tiles turns. Heavier ships turn slower, by the square root of their mass.
+#define SHIP_HELM_TURN_RATE 45
+#define SHIP_HELM_TURN_MASS 400
+/// No ship turns slower or faster than these, in degrees a second
+#define SHIP_HELM_MIN_TURN_RATE 10
+#define SHIP_HELM_MAX_TURN_RATE 90
+/// Share of full throttle a second that Full ahead and Ease to stop move the throttle by
+#define SHIP_HELM_RAMP_RATE 0.1
+/// How long a ship stopped in deep space spools up before it leaves when it's throttled up
+#define SHIP_HELM_SPOOL_TIME (10 SECONDS)
+/// A ship that stops within this many chart units of its target arrives there instead of dropping out
+#define SHIP_HELM_ARRIVAL_RANGE 2
+/// A waypoint is flown through once the ship passes within this many chart units of it
+#define SHIP_HELM_WAYPOINT_RANGE 1
+/// The ETA shows while the heading is within this many degrees of the chevron
+#define SHIP_HELM_ETA_ARC 10
+/// Gas sensors a console's Fuel list reads at most
+#define SHIP_HELM_MAX_FUEL_SENSORS 4
+/// Ships stopped within this many chart units of each other can dock. Farther apart, they agree on a rendezvous point first.
+#define SHIP_DOCK_RANGE 2
+
+// Hyperspace speed bands: the streaks around a ship flown through hyperspace flicker slower at a lower throttle. Each
+// band's speedspace states in icons/turf/space.dmi hold the same frames longer.
+/// The stock streaks, a frame a tick
+#define HYPERSPACE_FAST ""
+/// A frame every 2 ticks
+#define HYPERSPACE_MEDIUM "medium"
+/// A frame every 3 ticks
+#define HYPERSPACE_SLOW "slow"
+/// Shares of full throttle from which the streaks go medium, then fast
+#define HYPERSPACE_MEDIUM_THROTTLE (1/3)
+#define HYPERSPACE_FAST_THROTTLE (2/3)
+
+// Jolts: a sudden change of speed, as a share of the ship's rated speed, knocks people about
+/// From this share people trip
+#define SHIP_JOLT_TRIP_SHARE 0.2
+/// From this share people are thrown
+#define SHIP_JOLT_THROW_SHARE 0.5
+#define SHIP_JOLT_NONE 0
+#define SHIP_JOLT_TRIP 1
+#define SHIP_JOLT_THROW 2
+/// Tiles a jolt throws people
+#define SHIP_JOLT_THROW_RANGE 3

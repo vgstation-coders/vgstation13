@@ -335,7 +335,7 @@
 	speech.job = fakeid
 	speech.name = fakename
 	speech.speaker = machine.hack_overlay	// This is dumb, but a speaker object is needed. Passing the machine itself would cause it to "beep" instead of "say".
-	Broadcast_Message(speech, 0, 0, 0 , list(T.z))
+	Broadcast_Message(speech, 0, 0, 0 , list(T.z), list(T.get_virtual_z()))
 
 //--------------------------------------------------------
 

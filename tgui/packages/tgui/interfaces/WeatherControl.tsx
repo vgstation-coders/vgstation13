@@ -1,5 +1,5 @@
 import { useBackend } from '../backend';
-import { ClassicButton, ClassicWindow } from '../layouts';
+import { ClassicButton, ClassicHtml, ClassicWindow } from '../layouts';
 
 type Data = {
   crystals: number;
@@ -38,12 +38,14 @@ export const WeatherControl = () => {
               <div className="line">
                 <div className="statusLabel">Current snowfall:</div>
                 <div className="statusValue">
-                  {currentweather} ({remaining_time})
+                  <ClassicHtml html={currentweather} /> ({remaining_time})
                 </div>
               </div>
               <div className="line">
                 <div className="statusLabel">Forecast:</div>
-                <div className="statusValue">{forecast}</div>
+                <div className="statusValue">
+                  <ClassicHtml html={forecast} />
+                </div>
               </div>
             </div>
           </div>

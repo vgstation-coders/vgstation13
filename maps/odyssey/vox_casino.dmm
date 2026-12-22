@@ -1,4 +1,13 @@
 //MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"ab" = (
+/obj/machinery/airlock_sensor{
+	id_tag = "vox_eva_ext_airlock_sensor";
+	master_tag = "vox_eva_airlock_control";
+	pixel_y = -24;
+	req_access_txt = "140"
+	},
+/turf/space,
+/area)
 "au" = (
 /obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
 	dir = 4;
@@ -2708,7 +2717,7 @@ PD
 PD
 PD
 PD
-PD
+ab
 Ld
 aD
 Vp
