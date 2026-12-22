@@ -45,6 +45,7 @@
 #include "pai_bioscan.dm"
 #include "pai_hologram.dm"
 #include "pai_href.dm"
+#include "pai_mech.dm"
 #include "pai_mining_drone.dm"
 #include "pai_translator.dm"
 #include "pai_wirejack.dm"
