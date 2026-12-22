@@ -33,6 +33,7 @@
 #include "languages.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"
+#include "mecha_construction.dm"
 #include "mind_ui.dm"
 #include "mind_ui_schema.dm"
 #include "mirror_reflection.dm"
