@@ -1,6 +1,6 @@
 ---
 name: vg-pr-description
-description: Write a vgstation13 pull request title and body the way the repo's contributors write them, with a short plain title, the four template sections at a few lines each, optional self-label tags and usually a one-entry changelog. Use whenever drafting, opening or editing a PR on vgstation-coders/vgstation13, or when asked to shorten one. Run as /vg-pr-description for the current branch, or /vg-pr-description <PR number> to rewrite an existing PR.
+description: Write a vgstation13 pull request title and body the way the repo's contributors write them, with a short plain title, the four template sections at a few lines each and usually a one-entry changelog, and give it the labels that fit. Use whenever drafting, opening or editing a PR on vgstation-coders/vgstation13, or when asked to shorten one. Run as /vg-pr-description for the current branch, or /vg-pr-description <PR number> to rewrite an existing PR.
 argument-hint: "[PR number]"
 ---
 
@@ -9,7 +9,8 @@ argument-hint: "[PR number]"
 Argument: `$ARGUMENTS`.
 
 - **Empty**: describe the current branch against `Bleeding-Edge`, for a new PR.
-- **A PR number**: rewrite that PR's title and body on `vgstation-coders/vgstation13`.
+- **A PR number**: rewrite that PR's title and body on `vgstation-coders/vgstation13`, and add any
+  labels it's missing.
 
 These conventions come from the 6,023 PRs that 161 contributors got merged from 2020 through
 2025. Half the titles were 37 characters or shorter. Half the bodies were under about 350
@@ -22,7 +23,7 @@ were one or two plain sentences. Write like them.
 ```
 <title>
 
-<optional: label tags such as [bugfix]>
+<label tags, such as [bugfix]>
 <optional: one screenshot or GIF, or one line such as "Depends on #<PR>.">
 
 ## What this does
@@ -47,10 +48,11 @@ were one or two plain sentences. Write like them.
   The rest are short noun phrases ("Meta medbay fixes").
 - No bracket tags (they go in the body), no trailing period and no issue number.
 
-### Label tags
+### Labels
 
-Labels come from square-bracket tags on the first line of the body. They're optional, and about a
-quarter of recent PRs use them. When you add them, use one or two that fit:
+Every PR gets the labels that fit it. Go by what the diff does, and use each one that applies,
+usually one or two. On a new PR, write them as square-bracket tags on the first line of the body.
+A bot turns those into labels when the PR opens, even if the author can't add labels:
 
 - Kind of change: `[bugfix]`, `[tweak]`, `[content]`, `[qol]`, `[balance]`, `[hotfix]`,
   `[consistency]`, `[oversight]`, `[runtime]`, `[performance]`, `[system]`, `[administration]`,
@@ -59,7 +61,11 @@ quarter of recent PRs use them. When you add them, use one or two that fit:
 - Maps: the map's own tag, such as `[box]`, `[meta]`, `[roid]`, `[packed]` or `[vault]`, or
   `[general]` for mapping that isn't tied to one map.
 
-Leave `[tested]` (the "100% tested" label) and `[wip]` for the author to add.
+The bot doesn't read tags that are edited in later, and some labels, such as `OpenDream` and
+`Tools`, aren't in this list. Step 6 adds those directly.
+
+Leave `[tested]` (the "100% tested" label), `[wip]` and the `🦠 Vibecode` label for the author to
+add, and leave out labels that are an opinion or a decision, such as `Controversial`.
 
 ### What this does
 
@@ -129,13 +135,22 @@ About one in seven add a screenshot. A short numbered list suits reproduction st
    - The changelog has one entry unless there are separate changes players will notice.
 4. **When rewriting an existing PR,** keep the author's own testing lines, screenshots and credits
    word for word unless asked to change them. If you can't tell who wrote a line, ask.
-5. **Show** the title and body to the user. Post only when they say to, or when their request
-   already asked you to open or update the PR.
+5. **Show** the title, body and labels to the user. Post only when they say to, or when their
+   request already asked you to open or update the PR. That covers the labels too.
    - New PR:
      `gh pr create --repo vgstation-coders/vgstation13 --base Bleeding-Edge --head "$(gh api user --jq .login):<branch>" --title "<title>" --body-file <file>`
    - Existing PR:
      `gh api -X PATCH repos/vgstation-coders/vgstation13/pulls/<N> -F body=@<file> -f title="<title>" --jq .html_url`.
      Don't use `gh pr edit`, which fails on this repo.
+6. **Label.** Every PR you post leaves this step with the labels that fit it.
+   - See what it has, on a new PR about 10 seconds after opening it, so the bot is done:
+     `gh pr view <N> --repo vgstation-coders/vgstation13 --json labels --jq '.labels[].name'`.
+   - Add what's missing, and don't remove any:
+     `gh api repos/vgstation-coders/vgstation13/issues/<N>/labels -f 'labels[]=Bug / Fix' -f 'labels[]=UI' --jq '.[].name'`.
+     Copy the names exactly from `gh label list --repo vgstation-coders/vgstation13 --limit 200`,
+     because a misspelt one can create a new label.
+   - If GitHub refuses because the user can't label PRs there, don't work around it. Tell them
+     which labels the PR still needs.
 
 ## Example
 
