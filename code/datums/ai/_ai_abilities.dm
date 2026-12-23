@@ -2,6 +2,7 @@
 	/// 0 allows a use on every tick.
 	var/cooldown_deciseconds = 0
 	var/next_use_time = 0
+	var/used_at = 0
 
 /datum/ai_ability/proc/can_use(datum/ai_controller/controller)
 	return world.time + AI_PASS_SLACK >= next_use_time
@@ -11,6 +12,7 @@
 	return AI_BEHAVIOR_FAILED
 
 /datum/ai_ability/proc/start_cooldown(datum/ai_controller/controller)
+	used_at = world.time
 	if(cooldown_deciseconds > 0)
 		next_use_time = world.time + cooldown_deciseconds
 
@@ -19,15 +21,21 @@
 	cooldown_deciseconds = AI_ACTION_INTERVAL
 
 /datum/ai_ability/ranged_attack/can_use(datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/hostile = controller.pawn
+	if(!istype(hostile) || hostile.ai_hold_spent())
+		return FALSE
+	// Legacy shot on the Life() that counted ranged_cooldown down to zero: that many whole intervals after the shot.
+	if(hostile.ranged_cooldown > 0)
+		next_use_time = max(next_use_time, used_at + (hostile.ranged_cooldown + round((world.time - used_at) / AI_ACTION_INTERVAL)) * AI_ACTION_INTERVAL)
+		return FALSE
 	if(!..())
 		return FALSE
 	// Legacy made one choice per Life(): a shot from two tiles or a bite when adjacent.
 	if(world.time + AI_PASS_SLACK < controller.blackboard[BB_NEXT_ATTACK_TIME])
 		return FALSE
-	var/mob/living/simple_animal/hostile/hostile = controller.pawn
 	// projectiletype is optional: mobs like the mummy priests override Shoot()
 	// with a spell instead of firing a projectile.
-	if(!istype(hostile) || !hostile.ranged_mode())
+	if(!hostile.ranged_mode())
 		return FALSE
 	// Vox raiders check their target to decide whether to shoot or collect loot.
 	var/atom/aim = controller.blackboard[BB_TARGET]
@@ -36,9 +44,7 @@
 		hostile.target = aim
 	var/can_fire = hostile.ranged_mode()
 	hostile.target = old_target
-	if(!can_fire)
-		return FALSE
-	return hostile.ranged_cooldown <= 0
+	return can_fire
 
 /datum/ai_ability/ranged_attack/perform(datum/ai_controller/controller, atom/target)
 	var/mob/living/simple_animal/hostile/hostile = controller.pawn

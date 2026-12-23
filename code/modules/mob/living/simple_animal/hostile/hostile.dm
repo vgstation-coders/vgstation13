@@ -37,6 +37,8 @@
 	var/atom/lastloc //Where we were the last time the chase was checked.
 	var/interest_since = 0 //Since when we have been at lastloc without a reason to stay interested.
 	var/interest_checked = 0
+	var/interest_holding = FALSE //Whether the last interest check was for a mob holding its distance.
+	var/interest_from = 0 //When the tree's finder last took a target: legacy's decisions came every action interval from there.
 	var/interest_spent = FALSE //Set when a mob holding its distance gave up: legacy left hostile_interest at zero until it moved.
 
 	var/can_ventcrawl = FALSE // If the mob can ventcrawl
@@ -382,23 +384,33 @@
 /// Gives up after standing still for hostile_interest action intervals: a chase out of sight of its target, or a mob `holding` its distance; returns TRUE if it did.
 /mob/living/simple_animal/hostile/proc/ai_lose_interest(atom/anchor, holding = FALSE)
 	var/window = hostile_interest * AI_ACTION_INTERVAL
-	var/stuck = loc == lastloc && world.time - interest_checked <= window && !anchor.Adjacent(src) && !(environment_smash_flags & OPEN_DOOR_SMART)
+	var/drains = !anchor.Adjacent(src) && !(environment_smash_flags & OPEN_DOOR_SMART)
+	var/stuck = drains && loc == lastloc && world.time - interest_checked <= window
 	interest_checked = world.time
-	if(stuck && world.time - interest_since < window)
+	interest_holding = holding && drains
+	if(stuck && !(holding ? ai_hold_spent() : world.time - interest_since >= window))
 		return FALSE
 	lastloc = loc
-	interest_since = world.time
+	// Legacy saw that a holder had moved on its next Life(), and counted from there.
+	interest_since = interest_holding ? interest_from + CEILING(max(last_moved - interest_from, 0), AI_ACTION_INTERVAL) : world.time
 	if(!stuck || (!holding && can_see(src, anchor, vision_range)))
 		return FALSE
 	interest_spent = holding
 	LoseTarget()
 	return TRUE
 
+/// Whether a mob holding its distance is giving up on this pass; legacy checked that before it shot.
+/mob/living/simple_animal/hostile/proc/ai_hold_spent()
+	return interest_holding && loc == lastloc && world.time + AI_PASS_SLACK >= interest_since + hostile_interest * AI_ACTION_INTERVAL
+
 /// Legacy dropped a new target at once while hostile_interest was spent, until the mob moved or the target stood next to it.
 /mob/living/simple_animal/hostile/proc/ai_interest_spent(atom/candidate)
 	if(interest_spent && loc == lastloc && !candidate.Adjacent(src))
 		return TRUE
 	interest_spent = FALSE
+	// Legacy's acquiring tick was its first interest check.
+	lastloc = loc
+	interest_from = interest_since = interest_checked = world.time
 	return FALSE
 
 //////////////END HOSTILE MOB TARGETTING AND AGGRESSION////////////

@@ -687,6 +687,7 @@ var/unit_test_bt_pass_index = 0
 		var/mob/living/simple_animal/hostile/chaser = controller.pawn
 		chaser.interest_since -= ds
 		chaser.interest_checked -= ds
+		chaser.interest_from -= ds
 	if(controller.next_pass_time)
 		controller.next_pass_time -= ds
 	var/list/to_visit = controller.behavior_nodes ? controller.behavior_nodes.Copy() : list()
@@ -715,6 +716,7 @@ var/unit_test_bt_pass_index = 0
 			var/datum/bt_node/ai_behavior/use_ability/ability_leaf = node
 			if(ability_leaf.ability)
 				ability_leaf.ability.next_use_time -= ds
+				ability_leaf.ability.used_at -= ds
 		var/list/children = node.get_children()
 		if(children)
 			to_visit += children
