@@ -25,7 +25,6 @@
 	element_types_to_spawn = list(
 		/obj/abstract/mind_ui_element/zmap_base,
 		/obj/abstract/mind_ui_element/zmap_legend,
-		/obj/abstract/mind_ui_element/zmap_legend_text,
 		/obj/abstract/mind_ui_element/hoverable/close/zlevel_map,
 		/obj/abstract/mind_ui_element/hoverable/movable/move/zlevel_map,
 		)
@@ -49,7 +48,8 @@
 	if(!istype(z_to_show))
 		return
 	// Determine viewer's current vLevel for highlighting
-	var/datum/virtual_z/viewer_vz = mind.current?.get_virtual_z()
+	var/mob/viewer = GetUser()
+	var/datum/virtual_z/viewer_vz = viewer?.get_virtual_z()
 	for(var/datum/virtual_z/vz in z_to_show.virtual_z_levels)
 		AddElement(new /obj/abstract/mind_ui_element/hoverable/virtual_z_display(null, src, vz, vz == viewer_vz))
 
@@ -89,28 +89,18 @@
 		swatch.Blend(entry[2], ICON_MULTIPLY)
 		legend.Blend(swatch, ICON_OVERLAY, 4, y_pos - 6)
 
+		// Each label is its own maptext, so that it lines up with its swatch. Maptext has no line height in pixels.
+		var/image/label = image(icon = null)
+		label.maptext = {"<span style="font-family:'Small Fonts';font-size:7px;color:white;-dm-text-outline:1px black;">[entry[1]]</span>"}
+		label.maptext_x = 15
+		label.maptext_y = y_pos - 8
+		label.maptext_width = 65
+		label.maptext_height = 12
+		overlays += label
+
 		y_pos -= 10
 
 	icon = legend
-
-	UpdateUIScreenLoc()
-
-/obj/abstract/mind_ui_element/zmap_legend_text
-	layer = MIND_UI_FRONT
-	offset_x = ZMAP_UI_SIZE/2 + 14
-	offset_y = ZMAP_UI_SIZE/2 - 70
-
-/obj/abstract/mind_ui_element/zmap_legend_text/New(turf/loc, var/datum/mind_ui/P)
-	. = ..(loc, P)
-
-	var/icon/text_bg = new /icon('icons/ui/zlevel_map/1x1.dmi', "pixel")
-	text_bg.Scale(66, 60)
-	text_bg.Blend(rgb(0, 0, 0, 0), ICON_MULTIPLY) // Transparent background
-	icon = text_bg
-
-	maptext_width = 66
-	maptext_height = 60
-	maptext = {"<div style=\"font-family: Fixedsys, monospace; font-size: 7pt; color: white; line-height: 10px; padding-top: 4px;\">Transit<br>Parking<br>Planet<br>Protected<br>Space</div>"}
 
 	UpdateUIScreenLoc()
 
