@@ -695,6 +695,10 @@
 			if(dist > best_dist)
 				best_dist = dist
 				flee_turf = side
+		// Legacy's interest ran out while it stepped out and back between two tiles: a step that gains no distance is standing its ground.
+		var/mob/living/simple_animal/hostile/shuffler = pawn
+		if(gate_on_distance && flee_turf && istype(shuffler) && best_dist <= get_dist_euclidian(here, threat) && shuffler.ai_lose_interest(threat, TRUE))
+			return AI_BEHAVIOR_FAILED
 	if(!flee_turf || blocked)
 		return AI_BEHAVIOR_FAILED
 	if(controller.ai_movement.needs_repath(controller, flee_turf) && !controller.ai_movement.start_moving_towards(controller, flee_turf, max_distance))

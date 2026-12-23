@@ -1942,16 +1942,18 @@ var/unit_test_bt_pass_index = 0
 		unit_test_bt_pass(H.ai_controller)
 	TEST_ASSERT(H.ranged_cooldown == 8, "a cooldown brought to zero did not bring the next shot forward")
 
-/datum/unit_test/behavior_tree_cornered_ranged_mob_keeps_shooting/start()
+/datum/unit_test/behavior_tree_retreating_ranged_mob_keeps_shot_rate/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
-	for(var/turf/T in orange(1, line[1]) - line[2] - get_step(line[1], NORTHEAST))
+	R.environment_smash_flags = 0
+	var/turf/side = get_step(line[1], NORTH)
+	for(var/turf/T in orange(1, line[1]) - side - get_step(line[1], NORTHEAST))
 		allocate(/obj/structure/grille, T)
 	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[4])
 	prey.maxHealth = prey.health = 100000
 	R.GiveTarget(prey)
 	var/shots = 0
-	// The walker is not run here, so the mob stays on its tile with its retreat planned.
+	// The walker is not run: this pins the shots of a mob with a retreat planned, not where it goes. In play it walks off through the side tile.
 	// Life() counts the cooldown down right after a shot, then every 2 s.
 	var/life_phase = -1
 	for(var/i in 1 to 60)
@@ -1962,11 +1964,30 @@ var/unit_test_bt_pass_index = 0
 			life_phase = i % 8
 		if(i % 8 == life_phase)
 			R.ranged_cooldown = max(R.ranged_cooldown - 1, 0)
-	TEST_ASSERT(R.target == prey && shots == 3, "a cornered ranged mob with an open tile fired [shots] times in 15 s, not 3, and [R.target ? "kept" : "lost"] its target")
-	allocate(/obj/structure/grille, line[2])
+	TEST_ASSERT(R.target == prey && shots == 3, "a ranged mob with a retreat planned fired [shots] times in 15 s, not 3, and [R.target ? "kept" : "lost"] its target")
+	allocate(/obj/structure/grille, side)
 	for(var/i in 1 to 24)
 		unit_test_bt_pass(R.ai_controller)
 	TEST_ASSERT(!R.target, "a ranged mob with only a diagonal gap left kept a target that legacy dropped")
+
+/datum/unit_test/behavior_tree_shuffling_ranged_mob_loses_interest/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[2])
+	R.environment_smash_flags = 0
+	R.ranged_cooldown = 100
+	// A closed cell of two tiles: all it can do is step out and back.
+	for(var/turf/T in (orange(1, line[1]) | orange(1, line[2])) - line[1] - line[2])
+		allocate(/obj/structure/grille, T)
+	R.GiveTarget(allocate(/mob/living/carbon/monkey, line[5]))
+	var/datum/ai_movement/basic/movement = R.ai_controller.ai_movement
+	var/moves = 0
+	for(var/i in 1 to 28)
+		var/turf/was = R.loc
+		unit_test_bt_pass(R.ai_controller)
+		movement.next_step_time -= R.ai_controller
+		movement.process(R.ai_controller)
+		moves += R.loc != was
+	TEST_ASSERT(moves > 2 && !R.target, "a ranged mob stepping between two tiles made [moves] steps and [R.target ? "kept" : "lost"] its target in 7 s")
 
 /datum/unit_test/behavior_tree_cornered_ranged_mob_slides_out/start()
 	var/list/line = unit_test_bt_corridor()
