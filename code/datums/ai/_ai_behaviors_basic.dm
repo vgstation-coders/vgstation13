@@ -687,17 +687,20 @@
 		flee_turf = null
 		var/turf/here = get_turf(pawn)
 		var/best_dist = 0
+		var/open_sides = 0
 		for(var/dir in shuffle(cardinal))
 			var/turf/side = get_step(pawn, dir)
 			if(!side || is_blocked_turf(side, pawn) || here.LinkBlockedWithAccess(side, pawn) || (!gate_on_distance && get_dist(side, threat) < get_dist(pawn, threat)))
 				continue
+			open_sides++
 			var/dist = get_dist_euclidian(side, threat)
 			if(dist > best_dist)
 				best_dist = dist
 				flee_turf = side
-		// Legacy's interest ran out while it stepped out and back between two tiles: a step that gains no distance is standing its ground.
+		// Legacy's interest ran out while it stepped out and back between two tiles: its only step, gaining no distance, is standing its ground.
+		// With two steps open, as in a room corner, step_away() took either and legacy kept its target.
 		var/mob/living/simple_animal/hostile/shuffler = pawn
-		if(gate_on_distance && flee_turf && istype(shuffler) && best_dist <= get_dist_euclidian(here, threat) && shuffler.ai_lose_interest(threat, TRUE))
+		if(gate_on_distance && open_sides == 1 && istype(shuffler) && best_dist <= get_dist_euclidian(here, threat) && shuffler.ai_lose_interest(threat, TRUE))
 			return AI_BEHAVIOR_FAILED
 	if(!flee_turf || blocked)
 		return AI_BEHAVIOR_FAILED

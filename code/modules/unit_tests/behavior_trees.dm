@@ -1989,6 +1989,25 @@ var/unit_test_bt_pass_index = 0
 		moves += R.loc != was
 	TEST_ASSERT(moves > 2 && !R.target, "a ranged mob stepping between two tiles made [moves] steps and [R.target ? "kept" : "lost"] its target in 7 s")
 
+/datum/unit_test/behavior_tree_ranged_mob_in_room_corner_keeps_target/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
+	R.environment_smash_flags = 0
+	R.ranged_cooldown = 100
+	for(var/dir in list(WEST, SOUTH, SOUTHWEST, NORTHWEST, SOUTHEAST))
+		allocate(/obj/structure/grille, get_step(line[1], dir))
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, get_test_turf(4, 7))
+	R.GiveTarget(prey)
+	var/datum/ai_movement/basic/movement = R.ai_controller.ai_movement
+	var/moves = 0
+	for(var/i in 1 to 40)
+		var/turf/was = R.loc
+		unit_test_bt_pass(R.ai_controller)
+		movement.next_step_time -= R.ai_controller
+		movement.process(R.ai_controller)
+		moves += R.loc != was
+	TEST_ASSERT(moves > 2 && R.target == prey, "a ranged mob shuffling in a room corner made [moves] steps and [R.target ? "kept" : "lost"] its target in 10 s")
+
 /datum/unit_test/behavior_tree_smashing_holder_keeps_interest/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/hivebot/range/H = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])

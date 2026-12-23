@@ -429,8 +429,10 @@ childless and it fails every tick.
   it retreats, and a mob without `retreat_distance` (the goliath) keeps closing
   until it can punch. A retreat that finds no farther tile, or whose step was
   blocked, slides to the open cardinal tile farthest from the target, closer or
-  not, as `walk_away()` did; a slide that gains no distance also counts against
-  the mob's interest, so one that only steps out and back gives its target up. `use_ability` is checked before the retreat so a backing-off mob
+  not, as `walk_away()` did. When that tile is the only open one and gains no
+  distance, the step also counts against the mob's interest, so one shut in a
+  space of two tiles gives its target up. In a room corner two tiles are open
+  and it keeps its target, as legacy did. `use_ability` is checked before the retreat so a backing-off mob
   still fires, mirroring legacy `MoveToTarget()` (OpenFire, then walk_away). Both
   the retreat and the chase are non-blocking: they seed a path, report success
   and let `SSai_movement` step the pawn, so the selector re-checks `use_ability`
