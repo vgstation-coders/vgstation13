@@ -19,15 +19,29 @@
 /// The mob's own cooldown can make it wait longer.
 /datum/ai_ability/ranged_attack
 	cooldown_deciseconds = AI_ACTION_INTERVAL
+	/// The pawn's ranged_cooldown on the last pass that found it counting.
+	var/watched
+	/// How much sooner than a whole interval after the shot the first Life() counted the cooldown down.
+	var/owed = 0
+
+/datum/ai_ability/ranged_attack/start_cooldown(datum/ai_controller/controller)
+	..()
+	watched = null
+	owed = 0
 
 /datum/ai_ability/ranged_attack/can_use(datum/ai_controller/controller)
 	var/mob/living/simple_animal/hostile/hostile = controller.pawn
 	if(!istype(hostile) || hostile.ai_hold_spent())
 		return FALSE
-	// Legacy shot on the Life() that counted ranged_cooldown down to zero: that many whole intervals after the shot.
 	if(hostile.ranged_cooldown > 0)
-		next_use_time = max(next_use_time, used_at + (hostile.ranged_cooldown + round((world.time - used_at) / AI_ACTION_INTERVAL)) * AI_ACTION_INTERVAL)
+		if(!isnull(watched) && hostile.ranged_cooldown < watched && !owed)
+			owed = max(used_at + AI_ACTION_INTERVAL - world.time, 0)
+		watched = hostile.ranged_cooldown
 		return FALSE
+	// Legacy's first cooldown tick came a whole Life() after the shot, so the time it came early here is waited out at the end.
+	if(owed)
+		next_use_time = world.time + owed
+		owed = 0
 	if(!..())
 		return FALSE
 	// Legacy made one choice per Life(): a shot from two tiles or a bite when adjacent.

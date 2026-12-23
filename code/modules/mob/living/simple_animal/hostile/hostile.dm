@@ -385,14 +385,15 @@
 /mob/living/simple_animal/hostile/proc/ai_lose_interest(atom/anchor, holding = FALSE)
 	var/window = hostile_interest * AI_ACTION_INTERVAL
 	var/drains = !anchor.Adjacent(src) && !(environment_smash_flags & OPEN_DOOR_SMART)
-	var/stuck = drains && loc == lastloc && world.time - interest_checked <= window
+	var/lapsed = world.time - interest_checked > window
+	var/stuck = drains && loc == lastloc && !lapsed
 	interest_checked = world.time
 	interest_holding = holding && drains
 	if(stuck && !(holding ? ai_hold_spent() : world.time - interest_since >= window))
 		return FALSE
 	lastloc = loc
 	// Legacy saw that a holder had moved on its next Life(), and counted from there.
-	interest_since = interest_holding ? interest_from + CEILING(max(last_moved - interest_from, 0), AI_ACTION_INTERVAL) : world.time
+	interest_since = (interest_holding && !lapsed) ? interest_from + CEILING(max(last_moved - interest_from, 0), AI_ACTION_INTERVAL) : world.time
 	if(!stuck || (!holding && can_see(src, anchor, vision_range)))
 		return FALSE
 	interest_spent = holding

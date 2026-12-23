@@ -688,6 +688,7 @@ var/unit_test_bt_pass_index = 0
 		chaser.interest_since -= ds
 		chaser.interest_checked -= ds
 		chaser.interest_from -= ds
+		chaser.last_moved -= ds
 	if(controller.next_pass_time)
 		controller.next_pass_time -= ds
 	var/list/to_visit = controller.behavior_nodes ? controller.behavior_nodes.Copy() : list()
@@ -1910,6 +1911,36 @@ var/unit_test_bt_pass_index = 0
 	for(var/i in 1 to 8)
 		unit_test_bt_pass(H.ai_controller)
 	TEST_ASSERT(H.target == prey, "it did not take the target again once it had moved")
+
+/datum/unit_test/behavior_tree_holder_keeps_target_that_steps_back/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/range/H = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
+	H.wander = FALSE
+	H.retreat_distance = 0
+	H.melee_damage_lower = H.melee_damage_upper = 0
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[2])
+	H.GiveTarget(prey)
+	for(var/i in 1 to 30)
+		unit_test_bt_pass(H.ai_controller)
+	prey.forceMove(line[4])
+	for(var/i in 1 to 10)
+		unit_test_bt_pass(H.ai_controller)
+	TEST_ASSERT(H.target == prey && H.ranged_cooldown > 0, "a holder dropped a target that stepped back before it could shoot")
+
+/datum/unit_test/behavior_tree_lowered_ranged_cooldown_brings_shot_forward/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/range/H = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
+	H.wander = FALSE
+	H.retreat_distance = 0
+	H.ranged_cooldown_cap = 8
+	H.GiveTarget(allocate(/mob/living/carbon/monkey, line[5]))
+	for(var/i in 1 to 3)
+		unit_test_bt_pass(H.ai_controller)
+	TEST_ASSERT(H.ranged_cooldown == 8, "the hivebot did not shoot")
+	H.ranged_cooldown = 0
+	for(var/i in 1 to 8)
+		unit_test_bt_pass(H.ai_controller)
+	TEST_ASSERT(H.ranged_cooldown == 8, "a cooldown brought to zero did not bring the next shot forward")
 
 /datum/unit_test/mob_pausing/behavior_tree_skips_paused_pawn/start()
 	var/datum/virtual_z/V = test_vlevel()
