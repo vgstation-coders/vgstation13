@@ -94,7 +94,7 @@
 		client.screen |= contents
 		if(hud_used)
 			update_internals()
-			hud_used.hidden_inventory_update() 	//Updates the screenloc of the items on the 'other' inventory bar
+			hud_used.update_inventory_slots(list(HUD_GROUP_TOGGLEABLE_INVENTORY)) 	//Updates the screenloc of the items on the 'other' inventory bar
 
 /mob/living/carbon/proc/update_inv_by_slot(slot_flags)
 	if(slot_flags & SLOT_BACK)

@@ -38,6 +38,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	var/obj/abstract/screen/cult_tattoo_display // /vg/
 	var/list/obj/abstract/screen/hand_hud_objects = list()
 	var/hand_style_applied = FALSE	// Whether the hand buttons follow the player's UI color and alpha
+	var/list/datum/inventory_slot/inventory_slots = list()	// The equipment slots of this HUD, see add_inventory_slot()
 	var/obj/abstract/screen/action_intent
 	var/obj/abstract/screen/move_intent
 	var/obj/abstract/screen/streamer_display // Sponsored
@@ -82,6 +83,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	cult_Act_display = null
 	cult_tattoo_display = null
 	hand_hud_objects = null
+	inventory_slots = null
 	action_intent = null
 	move_intent = null
 	adding = null
@@ -93,81 +95,22 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	return ..()
 
 
-/datum/hud/proc/hidden_inventory_update()
+// Puts the items that sit in the slots of the HUD on the place of their slot button, or takes them off the screen when
+// that part of the HUD is hidden. groups limits the update to the slots of those groups, by default all slots are updated.
+/datum/hud/proc/update_inventory_slots(list/groups)
 	if(!mymob)
 		return
 
-	if(ishuman(mymob))
-		var/mob/living/carbon/human/H = mymob
-		if(inventory_shown && hud_shown)
-			if(H.shoes)
-				H.shoes.screen_loc = ui_shoes
-			if(H.gloves)
-				H.gloves.screen_loc = ui_gloves
-			if(H.ears)
-				H.ears.screen_loc = ui_ears
-			if(H.glasses)
-				H.glasses.screen_loc = ui_glasses
-			if(H.w_uniform)
-				H.w_uniform.screen_loc = ui_iclothing
-			if(H.wear_suit)
-				H.wear_suit.screen_loc = ui_oclothing
-			if(H.wear_mask)
-				H.wear_mask.screen_loc = ui_mask
-			if(H.head)
-				H.head.screen_loc = ui_head
-		else
-			if(H.shoes)
-				H.shoes.screen_loc = null
-			if(H.gloves)
-				H.gloves.screen_loc = null
-			if(H.ears)
-				H.ears.screen_loc = null
-			if(H.glasses)
-				H.glasses.screen_loc = null
-			if(H.w_uniform)
-				H.w_uniform.screen_loc = null
-			if(H.wear_suit)
-				H.wear_suit.screen_loc = null
-			if(H.wear_mask)
-				H.wear_mask.screen_loc = null
-			if(H.head)
-				H.head.screen_loc = null
-
-
-/datum/hud/proc/persistant_inventory_update()
-	if(!mymob)
-		return
-
-	if(ishuman(mymob))
-		var/mob/living/carbon/human/H = mymob
-		if(hud_shown)
-			if(H.s_store)
-				H.s_store.screen_loc = ui_sstore1
-			if(H.wear_id)
-				H.wear_id.screen_loc = ui_id
-			if(H.belt)
-				H.belt.screen_loc = ui_belt
-			if(H.back)
-				H.back.screen_loc = ui_back
-			if(H.l_store)
-				H.l_store.screen_loc = ui_storage1
-			if(H.r_store)
-				H.r_store.screen_loc = ui_storage2
-		else
-			if(H.s_store)
-				H.s_store.screen_loc = null
-			if(H.wear_id)
-				H.wear_id.screen_loc = null
-			if(H.belt)
-				H.belt.screen_loc = null
-			if(H.back)
-				H.back.screen_loc = null
-			if(H.l_store)
-				H.l_store.screen_loc = null
-			if(H.r_store)
-				H.r_store.screen_loc = null
-
+	for(var/datum/inventory_slot/slot in inventory_slots)
+		if(groups && !(slot.group in groups))
+			continue
+		var/obj/item/I = mymob.get_item_by_slot(slot.slot_id)
+		if(!I)
+			continue
+		var/shown = hud_shown
+		if(slot.group == HUD_GROUP_TOGGLEABLE_INVENTORY)
+			shown = inventory_shown && hud_shown
+		I.screen_loc = shown ? slot.screen_loc : null
 /*
 	Screen object registry
 
@@ -353,6 +296,10 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	inv_box.icon_state = button_icon_state
 	return inv_box
 
+// Builds the button of a slot from its datum and remembers the datum, so update_inventory_slots() can place the item of the slot.
+/datum/hud/proc/add_inventory_slot(datum/inventory_slot/slot, ui_icon, apply_style = FALSE)
+	inventory_slots += slot
+	return add_inventory_button(slot.get_hud_key(), slot.group, slot.name, slot.slot_id, slot.icon_state, slot.screen_loc, slot.dir, ui_icon, apply_style)
 // The two small buttons that swap the active hand.
 /datum/hud/proc/add_swap_hand_buttons(ui_icon, apply_style = FALSE, loc1 = ui_swaphand1, loc2 = ui_swaphand2)
 	var/obj/abstract/screen/using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_1", HUD_GROUP_STATIC, ui_icon, loc1, apply_style)
@@ -436,8 +383,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 				src.hud_used.action_intent.screen_loc = ui_acti //Restore intent selection to the original position
 				src.client.screen += src.zone_sel				//This one is a special snowflake
 
-			hud_used.hidden_inventory_update()
-			hud_used.persistant_inventory_update()
+			hud_used.update_inventory_slots()
 			update_action_buttons(TRUE)
 		else
 			to_chat(usr, "<span class='warning'>Inventory hiding is currently only supported for human mobs, sorry.</span>")
