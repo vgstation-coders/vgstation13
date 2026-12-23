@@ -20,11 +20,23 @@
 	appearance_flags = NO_CLIENT_COLOR
 	plane = HUD_PLANE
 
+	// The HUD this object was registered in with /datum/hud/proc/add_screen_object(), the key it is stored under and its group.
+	var/datum/hud/registered_hud
+	var/hud_key
+	var/hud_group
+
+	// Set for the status displays that are hidden together with the rest of the HUD by F12 even though they are not in a hidden group.
+	var/hides_with_hud = FALSE
+
 	var/pointer_to_list
 	var/pointer_to_secondary_list
 	var/pointer_to_var
 
 /obj/abstract/screen/Destroy()
+	// Objects made by add_screen_object() unregister themselves, the HUD keeps no stale references to them.
+	if(registered_hud)
+		registered_hud.remove_screen_object(src)
+
 	// Screens live in many places, in many lists, and many vars.
 	// Ideally, you should want to null the screen vars when the parent object is qdeleted.
 	// However, this cannot always be possible due to either technical debt, or in some cases the screen object being deleted without its parent being deleted.
@@ -256,6 +268,7 @@
 	name = "damage zone"
 	icon_state = "zone_sel"
 	screen_loc = ui_zonesel
+	hides_with_hud = TRUE
 	var/selecting = LIMB_CHEST
 
 /obj/abstract/screen/zone_sel/Click(location, control,params)

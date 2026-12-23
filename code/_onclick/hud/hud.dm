@@ -5,8 +5,24 @@
 */
 var/global/obj/abstract/screen/clicker/catcher = new()
 
+// The groups the screen objects of a HUD are sorted into, see /datum/hud/proc/add_screen_object().
+#define HUD_GROUP_STATIC "static"	// Parts of the HUD that are always visible, the F12 toggle hides them
+#define HUD_GROUP_TOGGLEABLE_INVENTORY "toggleable_inventory"	// The pop-up inventory, shown and hidden with the toggle button
+#define HUD_GROUP_HOTKEYS "hotkeys"	// Buttons that duplicate a hotkey, the player can hide them
+#define HUD_GROUP_INFO "info"	// Status displays (health, internals...) that stay visible when the rest of the HUD is hidden
+
 /datum/hud
 	var/mob/mymob
+
+	// The look the player picked in the preferences, used by add_screen_object()
+	var/ui_style = 'icons/mob/screen1_Midnight.dmi'
+	var/ui_color
+	var/ui_alpha = 255
+
+	// Every screen object of this HUD, by its key (hud_key => screen object)
+	var/list/screen_objects = list()
+	// The same objects sorted by group (group => list of screen objects)
+	var/list/screen_groups = list()
 
 	var/obj/abstract/screen/grab_intent
 	var/obj/abstract/screen/hurt_intent
@@ -27,6 +43,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	var/obj/abstract/screen/cult_Act_display // /vg/
 	var/obj/abstract/screen/cult_tattoo_display // /vg/
 	var/list/obj/abstract/screen/hand_hud_objects = list()
+	var/hand_style_applied = FALSE	// Whether the hand buttons follow the player's UI color and alpha
 	var/obj/abstract/screen/action_intent
 	var/obj/abstract/screen/move_intent
 	var/obj/abstract/screen/streamer_display // Sponsored
@@ -35,13 +52,19 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	var/obj/abstract/screen/movable/action_button/hide_toggle/hide_actions_toggle
 	var/action_buttons_hidden = FALSE
 
-	var/list/adding
-	var/list/other
+	// Older names for the lists in screen_groups. These are the very same list objects, never assign to them.
+	var/list/adding	// HUD_GROUP_STATIC
+	var/list/other	// HUD_GROUP_TOGGLEABLE_INVENTORY
 	var/obj/abstract/screen/holomap/holomap_obj
-	var/list/obj/abstract/screen/hotkeybuttons
+	var/list/obj/abstract/screen/hotkeybuttons	// HUD_GROUP_HOTKEYS
 
 /datum/hud/New(mob/owner)
 	mymob = owner
+
+	adding = screen_groups[HUD_GROUP_STATIC] = list()
+	other = screen_groups[HUD_GROUP_TOGGLEABLE_INVENTORY] = list()
+	hotkeybuttons = screen_groups[HUD_GROUP_HOTKEYS] = list()
+	screen_groups[HUD_GROUP_INFO] = list()
 
 	hide_actions_toggle = new
 	hide_actions_toggle.InitialiseIcon(src)
@@ -50,6 +73,12 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	..()
 
 /datum/hud/Destroy()
+	for(var/hud_key in screen_objects)
+		var/obj/abstract/screen/S = screen_objects[hud_key]
+		if(S)
+			S.registered_hud = null
+	screen_objects = null
+	screen_groups = null
 	grab_intent = null
 	hurt_intent = null
 	disarm_intent = null
@@ -145,14 +174,102 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			if(H.r_store)
 				H.r_store.screen_loc = null
 
-/datum/hud/proc/init_hand_icons(var/new_icon, var/new_color, var/new_alpha)
+/*
+	Screen object registry
+
+	Every screen object a HUD creates goes through add_screen_object(). It sits in screen_objects under its key and in
+	screen_groups under its group, and it removes itself from both when it is deleted (see /obj/abstract/screen/Destroy).
+*/
+
+/datum/hud/proc/apply_ui_style(obj/abstract/screen/S)
+	// Gives the object the color and alpha of the player's UI choice. Only the elements that opt in get them,
+	// the others keep their own look (fixed icons like screen1.dmi, the colored race and role huds...).
+	if(ui_color)
+		S.color = ui_color
+	if(ui_alpha)
+		S.alpha = ui_alpha
+
+// type_or_obj: the type of the screen object to create, or an existing screen object to register.
+// hud_key: the name the object can be found under in screen_objects. Adding a second object under a key that is
+//   in use unregisters the old one, but does not delete it.
+// group: one of the HUD_GROUP_ defines.
+// ui_icon: the icon file to use. Leave it out to keep the icon of the object.
+// ui_loc: the screen_loc to use. Leave it out to keep the screen_loc of the object.
+// apply_style: TRUE if the object follows the color and alpha the player chose in the preferences.
+// var_pointer: a pointer (&mymob.healths) to the var that holds the object. The var is set to the object now and set
+//   back to null when the object is deleted.
+/datum/hud/proc/add_screen_object(type_or_obj, hud_key, group, ui_icon, ui_loc, apply_style = FALSE, var_pointer)
+	var/obj/abstract/screen/S
+	if(ispath(type_or_obj))
+		S = new type_or_obj
+	else
+		S = type_or_obj
+
+	if(ui_icon)
+		S.icon = ui_icon
+	if(ui_loc)
+		S.screen_loc = ui_loc
+	if(apply_style)
+		apply_ui_style(S)
+
+	var/obj/abstract/screen/old = screen_objects[hud_key]
+	if(old && old != S)
+		remove_screen_object(old)
+	S.registered_hud = src
+	S.hud_key = hud_key
+	S.hud_group = group
+	screen_objects[hud_key] = S
+	var/list/group_list = screen_groups[group]
+	if(!group_list)
+		group_list = screen_groups[group] = list()
+	group_list += S
+
+	if(var_pointer)
+		*var_pointer = S
+		S.pointer_to_var = var_pointer
+	return S
+
+// Takes the object out of the registry. This does not delete it and does not touch the client's screen.
+/datum/hud/proc/remove_screen_object(obj/abstract/screen/S)
+	if(screen_objects && screen_objects[S.hud_key] == S)
+		screen_objects -= S.hud_key
+	if(screen_groups)
+		var/list/group_list = screen_groups[S.hud_group]
+		if(group_list)
+			group_list -= S
+	if(hand_hud_objects)
+		hand_hud_objects -= S
+	S.registered_hud = null
+
+// Adds the intent selector and, if it is asked for, the four small clickable quarters on top of it.
+// ui_icon is the icon file of the selector, icon_state its starting state.
+/datum/hud/proc/add_intent_selector(ui_icon, icon_state, corners = TRUE)
+	add_screen_object(/obj/abstract/screen/act_intent, "act_intent", HUD_GROUP_STATIC, ui_icon, ui_acti, FALSE, &action_intent)
+	action_intent.icon_state = icon_state
+	if(!corners)
+		return
+
+	var/obj/abstract/screen/act_intent_corner/corner
+	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/help, "help_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &help_intent)
+	corner.make_click_icon(ui_icon)
+	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/disarm, "disarm_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &disarm_intent)
+	corner.make_click_icon(ui_icon)
+	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/grab, "grab_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &grab_intent)
+	corner.make_click_icon(ui_icon)
+	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/harm, "harm_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &hurt_intent)
+	corner.make_click_icon(ui_icon)
+
+// The buttons that show what each hand holds. apply_style is remembered so update_hand_icons() can rebuild them alike.
+/datum/hud/proc/init_hand_icons(new_icon, apply_style = FALSE)
+	hand_style_applied = apply_style
 	for(var/i = 1 to mymob.held_items.len) //Hands
 		var/limb_name = mymob.get_index_limb_name(i)
-		var/obj/abstract/screen/inventory/inv_box
+		var/hand_type = /obj/abstract/screen/inventory/held_item
 		if(limb_name == "hand") // Hands past the first two have no left/right name, see held_item/extra
-			inv_box = new /obj/abstract/screen/inventory/held_item/extra
-		else
-			inv_box = new /obj/abstract/screen/inventory/held_item
+			hand_type = /obj/abstract/screen/inventory/held_item/extra
+
+		var/obj/abstract/screen/inventory/inv_box = add_screen_object(hand_type, "hand_[i]", HUD_GROUP_STATIC, new_icon ? new_icon : 'icons/mob/screen1_White.dmi', mymob.get_held_item_ui_location(i), apply_style)
+		if(hand_type == /obj/abstract/screen/inventory/held_item)
 			inv_box.name = limb_name
 
 		if(mymob.get_direction_by_index(i) == "right_hand")
@@ -160,55 +277,35 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		else
 			inv_box.dir = EAST
 
-		inv_box.icon = new_icon ? new_icon : 'icons/mob/screen1_White.dmi'
 		if(mymob && mymob.active_hand == i)
 			inv_box.icon_state = "hand_active"
-		inv_box.screen_loc = mymob.get_held_item_ui_location(i)
 		inv_box.slot_id = null
 		inv_box.hand_index = i
-		inv_box.layer = HUD_BASE_LAYER
-		inv_box.color = new_color ? new_color : inv_box.color
-		inv_box.alpha = new_alpha ? new_alpha : inv_box.alpha
-		src.hand_hud_objects += inv_box
-		src.adding += inv_box
-
-		inv_box.pointer_to_list = &src.hand_hud_objects
-		inv_box.pointer_to_secondary_list = &src.adding
+		hand_hud_objects += inv_box
 
 /datum/hud/proc/update_hand_icons()
 	var/obj/abstract/screen/inventory/example = locate(/obj/abstract/screen/inventory) in hand_hud_objects
 
 	var/new_icon = 'icons/mob/screen1_White.dmi'
-	var/new_color = null
-	var/new_alpha = 255
-
 	if(example)
 		new_icon = example.icon
-		new_color = example.color
-		new_alpha = example.alpha
 
 	for(var/obj/abstract/screen/inventory/IN in hand_hud_objects)
 		if(mymob.client)
-			adding -= IN
 			mymob.client.screen -= IN
 
-		hand_hud_objects -= IN
+		remove_screen_object(IN)
 		qdel(IN)
 
 	if(mymob.client)
-		adding = list()
-		init_hand_icons(new_icon, new_color, new_alpha)
-		mymob.client.screen += adding
-
+		init_hand_icons(new_icon, hand_style_applied)
+		mymob.client.screen += hand_hud_objects
 /datum/hud/proc/instantiate()
 	if(!ismob(mymob))
 		return FALSE
 	if(!mymob.client)
 		return FALSE
 
-	var/ui_style
-	var/ui_color
-	var/ui_alpha
 	if(!mymob.client.prefs)
 		ui_style = ui_style2icon("Midnight")
 		ui_color = null
@@ -219,7 +316,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		ui_alpha = mymob.client.prefs.get_pref(/datum/preference_setting/numerical/UI_style_alpha)
 
 	if(ishuman(mymob))
-		human_hud(ui_style, ui_color, ui_alpha) // Pass the player the UI style chosen in preferences
+		human_hud()
 	else if(ismonkey(mymob))
 		monkey_hud(ui_style)
 	else if(iscorgi(mymob))
