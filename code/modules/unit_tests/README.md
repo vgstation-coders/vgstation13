@@ -73,6 +73,8 @@ CI fails while a test is focused, so remove `TEST_FOCUS` before you commit.
 # Nightly tests
 A test too slow to run on every PR sets `nightly = TRUE`. It only runs when `UNIT_TESTS_ONLY` picks it, or when it is focused with `TEST_FOCUS`. The nightly workflow (`.github/workflows/nightly.yml`) does that every night, and on PRs that change those tests. You can also start it from the Actions tab, on your fork too. To run one locally, `#define UNIT_TESTS_ONLY /datum/unit_test/create_and_destroy` along with the other unit test defines.
 
+`forged_links.dm` is run by its own workflow, `.github/workflows/security.yml`, and needs a list of links first. See "Forged links" below.
+
 # Hard deletions
 `create_and_destroy.dm` is a nightly test. It makes and `qdel()`s every `/atom/movable` type, then looks for anything still alive 30 seconds later, which the garbage collector would hard delete. The nightly workflow uploads its log. It logs one line per problem:
 - `HARDDEL: <type> | <what it left>: <references>; <var holding it>; ...` is a hard deletion, with the vars still holding the object. "itself" means the type's own instance.
@@ -82,6 +84,11 @@ A test too slow to run on every PR sets `nightly = TRUE`. It only runs when `UNI
 - `HARDDEL-FIXED` is a type on the known list that left nothing behind, and that no other type left alive either. A few random-loot types show up here in some runs without being fixed.
 
 Types in `create_and_destroy_known.dm` are the backlog and don't fail the test. To fix one, clear the reference named in its `HARDDEL` line in `Destroy()`, run the test, and delete the types you fixed that it reports as `HARDDEL-FIXED`.
+
+# Forged links
+A player can send any link to any object at any time, so `Topic()` has to check that they could have the window open. `forged_links.dm` is a nightly test of that. It sends the links of every `/obj` type as someone out of reach, dead, unconscious or a ghost, and reports each type that a link changed.
+
+To run it locally, run `python tools/ci/list_links.py`, then the test as above. Its `NOT COVERED` line lists the types where the links did nothing even for a healthy person beside the object, usually because the object needs something in it first. Test those by hand.
 
 # Why would I want to do this?
 The guarantees that the DM compiler can grant you are not many: code that compiles doesn't necessarily mean it will do what you intended it to, at run-time.

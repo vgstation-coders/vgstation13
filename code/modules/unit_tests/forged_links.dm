@@ -2,7 +2,8 @@
 // any time, so Topic() has to check them itself. .github/workflows/security.yml runs this every night, alone.
 //
 // Run python3 tools/ci/list_links.py first: it lists the links. Each goes to a new object, so this only sees what an
-// object does right after it is made. tgui windows are in tgui_parity_click.dm.
+// object does right after it is made. Where even a healthy person beside the object changes nothing, a hole can't be seen
+// either: those types are logged as NOT COVERED. Nor does it cover tgui windows, which use ui_act().
 
 #define FORGED_LINKS_FILE "data/links.lk"
 
@@ -14,10 +15,13 @@
 /datum/unit_test/forged_links/start()
 	TEST_ASSERT(fexists(FORGED_LINKS_FILE), "Run python3 tools/ci/list_links.py first.")
 	var/list/table = json_decode(file2text(FORGED_LINKS_FILE))
+	var/types = 0
+	var/list/not_covered = list()
 	for(var/type_name in table)
 		var/path = text2path(type_name)
 		if(!path) // In a file that isn't compiled
 			continue
+		types++
 		var/list/senders = list(
 			"out of reach" = new /mob/living/carbon/human(get_test_turf(0, 5)),
 			"dead" = new /mob/living/carbon/human(run_loc_bottom_left),
@@ -40,7 +44,25 @@
 			qdel(senders[who])
 		if(length(worked_for))
 			TEST_FAIL("[path]: a link worked for someone who is [english_list(worked_for)]. It changed: [english_list(changed)].")
-		for(var/atom/movable/leftover in run_loc_bottom_left)
+		else if(!works_when_allowed(path, table[type_name]))
+			not_covered += path
+		clear_turf()
+	world.log << "NOT COVERED: [length(not_covered)] of [types] types may have holes this test can't see: [jointext(not_covered, ", ")]"
+
+/// Whether any of the links changes something for a healthy person beside the object.
+/datum/unit_test/forged_links/proc/works_when_allowed(path, list/links)
+	for(var/link in links)
+		var/mob/living/carbon/human/healthy = new(run_loc_bottom_left) // A new one each time, as a link may hurt or move them
+		var/list/changed = send(path, healthy, link)
+		qdel(healthy)
+		clear_turf()
+		if(length(changed))
+			return TRUE
+	return FALSE
+
+/datum/unit_test/forged_links/proc/clear_turf()
+	for(var/atom/movable/leftover in run_loc_bottom_left)
+		if(!is_test_area_fixture(leftover))
 			qdel(leftover)
 
 /// Returns the names of the vars the link changed.

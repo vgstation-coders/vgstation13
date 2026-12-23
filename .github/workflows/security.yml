@@ -18,7 +18,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: security-${{github.head_ref || github.run_id}}
+  # By pull request number: head_ref is only the branch name, which PRs from different forks can share.
+  group: security-${{github.event.pull_request.number || github.run_id}}
   cancel-in-progress: true
 
 jobs:
@@ -50,12 +51,12 @@ jobs:
       - name: Test the check
         run: python tools/ci/check_security_test.py
 
-      # A PR only hears about the files it changes.
+      # A PR only hears about the files it changes, a renamed file's old name included.
       - name: Look for risky patterns
         run: |
           files=()
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            mapfile -d '' files < <(git diff --name-only -z HEAD^1 HEAD)
+            mapfile -d '' files < <(git diff --name-only --no-renames -z HEAD^1 HEAD)
           fi
           python tools/ci/check_security.py "${files[@]}"
 
@@ -139,6 +140,8 @@ jobs:
           {
             echo "### Links that work for someone who can't have the window open"
             sed -n 's/^::error.*title=.*forged_links::/- /p' test.log
+            echo
+            sed -n 's/^NOT COVERED: //p' test.log
           } >> "$GITHUB_STEP_SUMMARY"
           # Fails the job if the test didn't get to the end, not for what it found.
           grep -q '^UNIT TESTS FINISHED' test.log

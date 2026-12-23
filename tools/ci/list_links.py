@@ -9,7 +9,7 @@ switch(href_list["choice"]) or value it is compared with becomes a link of its o
 import json
 import re
 
-from check_security import ROOT, TOPIC, without_comments
+from check_security import FOLDERS, ROOT, TOPIC, without_comments
 
 KEY = re.compile(r'href_list\["(\w+)"\]')
 COMPARED = re.compile(r'href_list\["(\w+)"\]\s*==\s*"([^"\[]*)"')
@@ -27,7 +27,7 @@ def links(body):
 
 def main():
     table = {}
-    for path in sorted((ROOT / "code").rglob("*.dm")):
+    for path in sorted(path for folder in FOLDERS for path in (ROOT / folder).rglob("*.dm")):
         text = path.read_text(encoding="utf-8", errors="replace").replace("\r\n", "\n")
         if "/Topic(" in text and "unit_tests" not in path.parts:
             for owner, body in TOPIC.findall(without_comments(text)):
