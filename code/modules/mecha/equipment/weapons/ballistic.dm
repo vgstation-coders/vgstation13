@@ -40,19 +40,6 @@
 		return " \[Feed: empty\]"
 	return " \[Feed: [feed_count]/[feed_capacity] [feed_round_name()]\] - <a href='?src=\ref[src];hold_feed=1'>[feed_held ? "Use" : "Hold"]</a> - <a href='?src=\ref[src];unload_feed=1'>Unload</a>"
 
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/get_tgui_controls()
-	if(!feed_capacity)
-		return ..()
-	return list(
-		"readouts" = list(
-			tgui_readout("Feed", feed_count ? "[feed_count]/[feed_capacity] [feed_round_name()]" : "Empty"),
-		),
-		"buttons" = list(
-			tgui_button("hold_feed", feed_held ? "Use feed" : "Hold feed", "pause", list("hold_feed" = TRUE), feed_held, !feed_count),
-			tgui_button("unload_feed", "Unload feed", "eject", list("unload_feed" = TRUE), FALSE, !feed_count),
-		),
-	)
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/rearm()
 	if(projectiles < max_projectiles)
 		var/projectiles_to_add = max_projectiles - projectiles

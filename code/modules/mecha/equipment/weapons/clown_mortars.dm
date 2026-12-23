@@ -8,7 +8,6 @@
 	max_projectiles = 15
 	missile_speed = 1.5
 	projectile_energy_cost = 100
-	feed_calibers = null
 	feed_capacity = 0
 	equip_cooldown = 20
 
@@ -40,7 +39,6 @@
 	max_projectiles = 15
 	missile_speed = 1.5
 	projectile_energy_cost = 100
-	feed_calibers = null
 	feed_capacity = 0
 	equip_cooldown = 10
 
@@ -73,7 +71,6 @@
 	max_projectiles = 15
 	missile_speed = 0.75 //for maximum pie-traveling
 	projectile_energy_cost = 100
-	feed_calibers = null
 	feed_capacity = 0
 	equip_cooldown = 5
 	range = MELEE|RANGED

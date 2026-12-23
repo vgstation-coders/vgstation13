@@ -62,7 +62,6 @@
 	max_projectiles = 6
 	missile_speed = 1.5
 	projectile_energy_cost = 800
-	feed_calibers = null
 	feed_capacity = 0
 	equip_cooldown = 60
 	var/det_time = 20
