@@ -107,10 +107,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		var/obj/item/I = mymob.get_item_by_slot(slot.slot_id)
 		if(!I)
 			continue
-		var/shown = hud_shown
-		if(slot.group == HUD_GROUP_TOGGLEABLE_INVENTORY)
-			shown = inventory_shown && hud_shown
-		I.screen_loc = shown ? slot.screen_loc : null
+		I.screen_loc = (hud_shown && is_group_wanted(slot.group)) ? slot.screen_loc : null
 /*
 	Screen object registry
 
@@ -342,6 +339,45 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	reload_fullscreen()
 	update_parallax_existence()
 
+// Whether the player wants the objects of a group on screen while the HUD is shown.
+/datum/hud/proc/is_group_wanted(group)
+	switch(group)
+		if(HUD_GROUP_TOGGLEABLE_INVENTORY)
+			return inventory_shown
+		if(HUD_GROUP_HOTKEYS)
+			return !hotkey_ui_hidden
+	return TRUE
+
+// Hides or shows the HUD, this is what F12 does. The hands, the intent selector and the status displays stay visible.
+/datum/hud/proc/toggle_hud_shown()
+	var/client/C = mymob.client
+	if(hud_shown)
+		hud_shown = FALSE
+		for(var/group in list(HUD_GROUP_STATIC, HUD_GROUP_TOGGLEABLE_INVENTORY, HUD_GROUP_HOTKEYS))
+			C.screen -= screen_groups[group]
+
+		//Due to some poor coding some things need special treatment:
+		//These ones are a part of the groups above but we want them to stay
+		C.screen += hand_hud_objects
+		C.screen += action_intent		//we want the intent swticher visible
+		action_intent.screen_loc = ui_acti_alt	//move this to the alternative position, where zone_select usually is.
+
+		//These ones are status displays that are not in the groups above but we want them gone.
+		for(var/obj/abstract/screen/S in screen_groups[HUD_GROUP_INFO])
+			if(S.hides_with_hud)
+				C.screen -= S
+
+	else
+		hud_shown = TRUE
+		for(var/group in list(HUD_GROUP_STATIC, HUD_GROUP_TOGGLEABLE_INVENTORY, HUD_GROUP_HOTKEYS))
+			if(is_group_wanted(group))
+				C.screen += screen_groups[group]
+
+		action_intent.screen_loc = ui_acti //Restore intent selection to the original position
+		for(var/obj/abstract/screen/S in screen_groups[HUD_GROUP_INFO])
+			if(S.hides_with_hud)
+				C.screen += S
+
 //Triggered when F12 is pressed (Unless someone changed something in the DMF)
 /mob/verb/button_pressed_F12()
 	set name = "F12"
@@ -352,36 +388,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			if(!src.client)
 				return
 
-			if(hud_used.hud_shown)
-				hud_used.hud_shown = FALSE
-				if(src.hud_used.adding)
-					src.client.screen -= src.hud_used.adding
-				if(src.hud_used.other)
-					src.client.screen -= src.hud_used.other
-				if(src.hud_used.hotkeybuttons)
-					src.client.screen -= src.hud_used.hotkeybuttons
-
-				//Due to some poor coding some things need special treatment:
-				//These ones are a part of 'adding', 'other' or 'hotkeybuttons' but we want them to stay
-				src.client.screen += src.hud_used.hand_hud_objects
-				src.client.screen += src.hud_used.action_intent		//we want the intent swticher visible
-				src.hud_used.action_intent.screen_loc = ui_acti_alt	//move this to the alternative position, where zone_select usually is.
-
-				//These ones are not a part of 'adding', 'other' or 'hotkeybuttons' but we want them gone.
-				src.client.screen -= src.zone_sel	//zone_sel is a mob variable for some reason.
-
-			else
-				hud_used.hud_shown = TRUE
-				if(src.hud_used.adding)
-					src.client.screen += src.hud_used.adding
-				if(src.hud_used.other && src.hud_used.inventory_shown)
-					src.client.screen += src.hud_used.other
-				if(src.hud_used.hotkeybuttons && !src.hud_used.hotkey_ui_hidden)
-					src.client.screen += src.hud_used.hotkeybuttons
-
-
-				src.hud_used.action_intent.screen_loc = ui_acti //Restore intent selection to the original position
-				src.client.screen += src.zone_sel				//This one is a special snowflake
+			hud_used.toggle_hud_shown()
 
 			hud_used.update_inventory_slots()
 			update_action_buttons(TRUE)
@@ -389,7 +396,6 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			to_chat(usr, "<span class='warning'>Inventory hiding is currently only supported for human mobs, sorry.</span>")
 	else
 		to_chat(usr, "<span class='warning'>This mob type does not use a HUD.</span>")
-
 /datum/hud/proc/toggle_show_schematics_display(var/list/override = null,clear = 0, var/obj/item/device/rcd/R)
 	if(!isliving(mymob))
 		return
