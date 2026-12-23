@@ -2,7 +2,7 @@ name: Performance
 
 # Measures how much work the server does to start and to run a quiet round, with and without a pull request, and
 # writes the comparison to the job summary. It only reports: a slower result never fails the job. The job fails if
-# the change can't be measured, because it doesn't compile or the server stops early.
+# the change can't be measured, because it doesn't compile or the server stops early three times.
 #
 # tools/ci/performance.py explains what is compared and why, and has the thresholds.
 #
@@ -40,7 +40,7 @@ jobs:
     runs-on: ubuntu-24.04
     # Scheduled runs only on the main repository, not on every fork.
     if: github.event_name != 'schedule' || github.repository == 'vgstation-coders/vgstation13'
-    timeout-minutes: 20
+    timeout-minutes: 30 # Three runs of up to 5 minutes, after compiling for up to 5
     permissions:
       contents: read
       actions: read # To download the history that the last nightly run left
@@ -110,6 +110,7 @@ jobs:
         run: tools/travis/install_rust_g.sh ~/rust-g
 
       # Both at once, on this one machine: that is quicker, and what slows one of them down slows the other too.
+      # Runs again, twice at most, if a run doesn't finish or a result passes its threshold.
       - name: Measure
         run: |
           tools/travis/install-byond.sh

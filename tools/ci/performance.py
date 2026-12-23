@@ -4,9 +4,10 @@ Used by .github/workflows/performance.yml.
 
 Usage:
   tools/ci/performance.py measure <results_dir> base=<checkout> head=<checkout>
-      Builds both checkouts with tools/ci/performance_benchmark.dm in them, runs them side by side, and writes
-      base.json, head.json and the logs to <results_dir>. The checkouts are modified in place, so don't give it a
-      working copy you care about. Needs DreamMaker and DreamDaemon on the PATH (dm and dd on Windows).
+      Builds both checkouts with tools/ci/performance_benchmark.dm in them and runs them side by side, up to three
+      times. Writes runs.json, the logs, and run-<n>/base.json and head.json to <results_dir>. The checkouts are
+      modified in place and every other untracked or ignored file in them is deleted, so don't give it a working
+      copy you care about. Needs DreamMaker and DreamDaemon on the PATH (dm and dd on Windows).
   tools/ci/performance.py compare <results_dir>
       Writes a Markdown report, to the job summary too when it runs in GitHub Actions.
   tools/ci/performance.py history <results_dir> <history.csv> <date> <commit>
@@ -22,7 +23,11 @@ What is compared
 
 Thresholds
   A result past its threshold is worth a look. It isn't an error: new content costs something, and nothing here fails
-  the job because of it.
+  the job because of it, unless BLOCKING is turned on.
+
+Runs
+  When a run doesn't finish, or a result passes its threshold, both versions run again, without being compiled again,
+  until a run is clean or there were MAX_RUNS. Only what passed its threshold in every finished run is pointed out.
 """
 import csv
 import itertools
@@ -31,8 +36,8 @@ import os
 import shutil
 import subprocess
 import sys
-import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 VG_DIR = Path(__file__).resolve().parents[2]
@@ -41,9 +46,12 @@ BENCHMARK = "tools/ci/performance_benchmark.dm"
 COMPILE_OPTIONS = "__DEFINES/__compile_options.dm"
 CONFIG = "tools/travis/config/config.txt"
 RESULTS = "data/performance"
-# Seconds. In CI they took 17 and 127 when this was written.
-COMPILE_TIMEOUT = 600
-RUN_TIMEOUT = 600
+# Seconds. In CI they took 17 and 127 when this was written. The job's timeout-minutes has to cover MAX_RUNS runs.
+COMPILE_TIMEOUT = 300
+RUN_TIMEOUT = 300
+MAX_RUNS = 3
+# Whether `compare` fails the job for what passed its threshold in every run. Times never do.
+BLOCKING = False
 
 # How much a result may grow before the report points it out: by this share, and by at least this amount.
 # Two runs of the same code differ by up to 0.01% in the calls to start the server, 0.05% in those of the round and
@@ -62,6 +70,7 @@ THRESHOLDS = {
     "seconds": (2.0, 0.5),
 }
 MAX_ROWS = 10
+SECONDS_TABLE = "Seconds in a proc itself"
 
 
 def annotate(level, message):
@@ -84,7 +93,22 @@ def prepare(checkout):
     # Without holidays, which put other things on the station and so would change the results from day to day.
     config = (VG_DIR / CONFIG).read_text(encoding="utf-8")
     (checkout / "config/config.txt").write_text(config.replace("ALLOW_HOLIDAYS", ""), encoding="utf-8")
-    shutil.rmtree(checkout / RESULTS, ignore_errors=True)
+    # What reset() goes back to.
+    git(checkout, "add", "--update")
+    git(checkout, "add", "--force", BENCHMARK, "config/config.txt")
+
+
+def git(checkout, *args):
+    subprocess.run(["git", *args], cwd=checkout, check=True, stdout=subprocess.DEVNULL)
+
+
+def reset(checkout, results_dir):
+    """Puts a checkout back as it was before the server ran, so that nothing it saved reaches the next run."""
+    keep = ["/vgstation13.dmb", "/vgstation13.rsc"]
+    if results_dir.is_relative_to(checkout):
+        keep.append("/" + results_dir.relative_to(checkout).as_posix())
+    git(checkout, "checkout", "--", ".")
+    git(checkout, "clean", "-ffdxq", *("--exclude=" + path for path in keep))
 
 
 def run_logged(command, checkout, log, timeout, done=None):
@@ -122,10 +146,9 @@ def read_profile(path):
     return procs
 
 
-def measure(name, checkout, results_dir, tools, problems):
-    compiler, server = tools
+def compile_checkout(name, checkout, results_dir, compiler):
+    """Returns what went wrong, or None."""
     prepare(checkout)
-
     dmb = checkout / "vgstation13.dmb"
     dmb.unlink(missing_ok=True)
     compile_log = results_dir / (name + "-compile.log")
@@ -133,46 +156,79 @@ def measure(name, checkout, results_dir, tools, problems):
     if seconds is None or not dmb.exists():
         lines = compile_log.read_text(errors="replace").splitlines()
         errors = [line for line in lines if ":error" in line] or lines[-1:]
-        problems[name] = "it did not compile. " + " | ".join(errors[:3])
-        return
+        return "it did not compile. " + " | ".join(errors[:3])
     print("{}: compiled in {:.0f} s".format(name, seconds), flush=True)
+    return None
 
+
+def run_benchmark(name, checkout, results_dir, run_dir, server):
+    """Returns what went wrong, or None."""
+    reset(checkout, results_dir)
+    dmb = checkout / "vgstation13.dmb"
     # The world takes half a minute to delete itself, so it isn't waited for once the results are there.
     done = checkout / RESULTS / "done"
-    server_log = results_dir / (name + "-server.log")
+    server_log = run_dir / (name + "-server.log")
     seconds = run_logged([server, dmb.name, "-close", "-trusted"], checkout, server_log, RUN_TIMEOUT, done)
     if not done.exists():
-        problems[name] = "the server stopped before the benchmark finished. See {}.".format(server_log.name)
-        return
-    print("{}: ran in {:.0f} s".format(name, seconds), flush=True)
+        return "the server stopped before the benchmark finished. See {}/{}.".format(run_dir.name, server_log.name)
+    print("{}: {} took {:.0f} s".format(name, run_dir.name, seconds), flush=True)
 
     results = read_json(checkout / RESULTS / "results.json")
     results["startup_procs"] = read_profile(checkout / RESULTS / "startup.json")
     results["round_procs"] = read_profile(checkout / RESULTS / "round.json")
     results["files"] = {suffix: dmb.with_suffix(suffix).stat().st_size for suffix in (".dmb", ".rsc")}
-    (results_dir / (name + ".json")).write_text(json.dumps(results), encoding="utf-8")
+    (run_dir / (name + ".json")).write_text(json.dumps(results), encoding="utf-8")
+    return None
+
+
+def side_by_side(function, checkouts, *args):
+    """Calls the function for every checkout at once. Returns what went wrong, by name."""
+    with ThreadPoolExecutor() as pool:
+        calls = {name: pool.submit(function, name, checkout, *args) for name, checkout in checkouts.items()}
+    return {name: call.result() for name, call in calls.items() if call.result()}
 
 
 def measure_all(results_dir, checkouts):
     windows = sys.platform in ("win32", "cygwin")
-    tools = [shutil.which(tool) for tool in (("dm", "dd") if windows else ("DreamMaker", "DreamDaemon"))]
-    if not all(tools):
+    compiler, server = (shutil.which(tool) for tool in (("dm", "dd") if windows else ("DreamMaker", "DreamDaemon")))
+    if not compiler or not server:
         annotate("error", "BYOND's compiler and server are not on the PATH.")
         return 1
-    results_dir.mkdir(parents=True, exist_ok=True)
-    problems = {}
-    threads = [threading.Thread(target=measure, args=(name, checkout, results_dir, tools, problems))
-               for name, checkout in checkouts.items()]
-    for thread in threads:
-        thread.start()
-    for thread in threads:
-        thread.join()
+    shutil.rmtree(results_dir, ignore_errors=True)
+    results_dir.mkdir(parents=True)
+
+    # A compile error would only happen again, so it isn't retried.
+    problems = side_by_side(compile_checkout, checkouts, results_dir, compiler)
+    compiled = {name: checkout for name, checkout in checkouts.items() if name not in problems}
+    runs = []
+    while "head" in compiled and len(runs) < MAX_RUNS:
+        run_dir = results_dir / "run-{}".format(len(runs) + 1)
+        run_dir.mkdir()
+        run_problems = side_by_side(run_benchmark, compiled, results_dir, run_dir, server)
+        runs.append(run_problems)
+        for name, problem in run_problems.items():
+            annotate("warning", "{}, {}: {}".format(name, run_dir.name, problem))
+        if run_problems:
+            continue
+        if "base" not in compiled:
+            break
+        flagged = passed(compare(*read_run(run_dir)))
+        print("{}: {} results passed their threshold".format(run_dir.name, len(flagged)), flush=True)
+        if not flagged:
+            break
+    (results_dir / "runs.json").write_text(json.dumps(runs), encoding="utf-8")
+
     for name in checkouts:
-        if not (results_dir / (name + ".json")).exists():
-            # The base's problems aren't those of the change, so they don't fail the job.
-            annotate("warning" if name == "base" else "error", "Could not measure {}: {}".format(
-                name, problems.get(name, "this script failed, see above.")))
-    return 0 if (results_dir / "head.json").exists() else 1
+        if runs and name not in problems and not any(results_dir.glob("run-*/{}.json".format(name))):
+            problems[name] = "no run finished."
+    for name, problem in problems.items():
+        # The base's problems aren't those of the change, so they don't fail the job.
+        annotate("warning" if name == "base" else "error", "Could not measure {}: {}".format(name, problem))
+    return 1 if "head" in problems else 0
+
+
+def read_run(run_dir):
+    return [read_json(run_dir / name) for name in ("base.json", "head.json")]
 
 
 # Comparing
@@ -222,11 +278,11 @@ def change(base, head):
     return "{:+.2%}".format(share) if abs(share) >= 0.0001 else "0%"
 
 
-def table(title, rows):
-    """Rows of (name, base, head, whether it passed its threshold), with those that did in bold."""
+def table(title, rows, flagged):
+    """Rows of (name, base, head, whether it passed its threshold), with those in `flagged` in bold."""
     lines = ["", "| {} | Base | This change | Difference |".format(title), "| --- | ---: | ---: | ---: |"]
-    for name, base, head, passed in rows:
-        difference = "**{}**".format(change(base, head)) if passed else change(base, head)
+    for name, base, head, _ in rows:
+        difference = "**{}**".format(change(base, head)) if (title, name) in flagged else change(base, head)
         lines.append("| {} | {} | {} | {} |".format(name, number(base), number(head), difference))
     return lines
 
@@ -265,6 +321,7 @@ def biggest_first(*rows):
 
 
 def compare(base, head):
+    """The rows of each table of the report, by its title."""
     base_totals, head_totals = totals(base), totals(head)
     total_rows = []
     for name, old in base_totals.items():
@@ -282,25 +339,75 @@ def compare(base, head):
         changed("round", "seconds", 0.5, proc_seconds(base, "round"), proc_seconds(head, "round")))
     slow_rows = [row for row in slow_rows if row[3]]
 
-    passed = sum(row[3] for row in total_rows + subsystem_rows + proc_rows)
+    return {
+        "Total": total_rows,
+        "Subsystem, proc calls": subsystem_rows,
+        "Proc, calls": proc_rows,
+        SECONDS_TABLE: slow_rows,
+    }
+
+
+def passed(tables):
+    """The table and name of each result that passed its threshold."""
+    return {(title, row[0]) for title, rows in tables.items() for row in rows if row[3]}
+
+
+def plural(count, noun):
+    return "{} {}{}".format(count, noun, "" if count == 1 else "s")
+
+
+def report(results_dir):
+    """Returns the report, and what passed its threshold in every finished run."""
     lines = ["## Performance", ""]
-    if passed:
-        lines.append("**{} result{} passed the suggested threshold**, in bold below. That is worth a look, but isn't "
-                     "always a problem: new content costs something.".format(passed, "" if passed == 1 else "s"))
+    runs_file = results_dir / "runs.json"
+    runs = read_json(runs_file) if runs_file.exists() else []
+    finished = []
+    for number_of_run in range(1, len(runs) + 1):
+        run_dir = results_dir / "run-{}".format(number_of_run)
+        if all((run_dir / name).exists() for name in ("base.json", "head.json")):
+            finished.append(compare(*read_run(run_dir)))
+    if not finished:
+        lines.append("There is no run in which both versions could be measured, so there is nothing to compare.")
+        return "\n".join(lines) + "\n", set()
+
+    results = [passed(tables) for tables in finished]
+    flagged = set.intersection(*results)
+    not_repeated = set.union(*results) - flagged
+    if flagged:
+        lines.append("**{} passed the suggested threshold**, in bold below. That is worth a look, but isn't always a "
+                     "problem: new content costs something.".format(plural(len(flagged), "result")))
+    elif not_repeated:
+        lines.append("**Nothing passed the suggested thresholds in every run.**")
     else:
         lines.append("**Nothing passed the suggested thresholds.**")
-    lines += table("Total", total_rows)
-    for title, rows in (("Subsystem, proc calls", subsystem_rows), ("Proc, calls", proc_rows)):
-        if not rows:
+    ran = "It took {}.".format(plural(len(runs), "run"))
+    if len(finished) < len(runs):
+        ran += " {} of them did not finish.".format(len(runs) - len(finished))
+    if len(finished) > 1:
+        ran += " The numbers are from the last finished run."
+    lines += ["", ran]
+    if not_repeated:
+        names = ["{} ({})".format(name, title.lower()) for title, name in sorted(not_repeated)]
+        lines += ["", "Passed a threshold in one run but not in all, so probably chance: {}{}.".format(
+            ", ".join(names[:MAX_ROWS]), " and {} more".format(len(names) - MAX_ROWS) if len(names) > MAX_ROWS else "")]
+
+    for title, rows in finished[-1].items():
+        if title == SECONDS_TABLE:
+            # Times are only worth showing when they repeat.
+            rows = [row for row in rows if (title, row[0]) in flagged]
+            if not rows:
+                continue
+        elif not rows:
             lines += ["", "{}: no change of 1% or more.".format(title)]
             continue
-        lines += table(title, rows[:MAX_ROWS])
-        if len(rows) > MAX_ROWS:
-            lines += ["", "{} smaller changes are not shown.".format(len(rows) - MAX_ROWS)]
-    if slow_rows:
-        lines += table("Seconds in a proc itself", slow_rows[:MAX_ROWS])
-        lines += ["", "Times differ from run to run, so a proc in this last table may be there by chance."]
-    return "\n".join(lines) + "\n"
+        rows = sorted(rows, key=lambda row: (title, row[0]) not in flagged) if title != "Total" else rows
+        shown = rows if title == "Total" else rows[:MAX_ROWS]
+        lines += table(title, shown, flagged)
+        if len(rows) > len(shown):
+            lines += ["", "{} smaller changes are not shown.".format(len(rows) - len(shown))]
+        if title == SECONDS_TABLE:
+            lines += ["", "Times are much less exact than calls, so check these before relying on them."]
+    return "\n".join(lines) + "\n", flagged
 
 
 def add_to_history(results, history, date, commit):
@@ -326,18 +433,17 @@ def main():
         checkouts = dict(arg.split("=", 1) for arg in args[1:])
         return measure_all(Path(args[0]).resolve(), {name: Path(path).resolve() for name, path in checkouts.items()})
     if command == "compare" and len(args) == 1:
-        paths = [Path(args[0]) / name for name in ("base.json", "head.json")]
-        if all(path.exists() for path in paths):
-            report = compare(*map(read_json, paths))
-        else:
-            report = "## Performance\n\nOne of the two versions could not be measured, so there is nothing to compare.\n"
-        print(report)
+        text, flagged = report(Path(args[0]))
+        print(text)
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as file:
-                file.write(report)
+                file.write(text)
+        if BLOCKING and any(title != SECONDS_TABLE for title, _ in flagged):
+            return 1
         return 0
     if command == "history" and len(args) == 4:
-        add_to_history(read_json(Path(args[0]) / "head.json"), Path(args[1]), *args[2:])
+        last = max(Path(args[0]).glob("run-*/head.json"))
+        add_to_history(read_json(last), Path(args[1]), *args[2:])
         return 0
     print(__doc__)
     return 2
