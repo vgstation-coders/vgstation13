@@ -1,9 +1,6 @@
-// The special feed: a hopper on some exosuit ballistic weapons that takes hand ammunition and fires it before the stock rounds.
-
 /datum/unit_test/mecha_feed
 	abstract_type = /datum/unit_test/mecha_feed
 
-/// A Gygax with a pilot and one weapon that never waits out its cooldown.
 /datum/unit_test/mecha_feed/proc/armed_gygax(weapon_type)
 	var/turf/T = get_test_centre()
 	var/obj/mecha/combat/gygax/M = allocate(/obj/mecha/combat/gygax, T)
@@ -12,12 +9,11 @@
 	G.equip_cooldown = 0
 	return G
 
-/// Puts count live casings of casing_type in the hopper, through the same proc that loads a loose round.
 /datum/unit_test/mecha_feed/proc/feed(obj/item/mecha_parts/mecha_equipment/weapon/ballistic/G, casing_type, count)
 	for(var/i in 1 to count)
 		G.feed_insert(allocate(casing_type, get_test_centre()))
 
-/// The projectiles of the given type now on T. They are deleted with the test, before they fly anywhere.
+/// Also tracks them for cleanup, so they never fly anywhere.
 /datum/unit_test/mecha_feed/proc/projectiles_on(turf/T, projectile_type)
 	. = list()
 	for(var/obj/item/projectile/P in T)
@@ -25,7 +21,7 @@
 		if(P.type == projectile_type)
 			. += P
 
-/// A Gygax that remembers what it told its pilot. A test pilot has no client to read it.
+/// A test pilot has no client, so this records what it is told.
 /obj/mecha/combat/gygax/feed_test_listener
 	var/list/heard = list()
 
@@ -36,7 +32,6 @@
 /datum/unit_test/mecha_feed/proc/target_turf()
 	return get_step(get_step(get_test_centre(), EAST), EAST)
 
-// Only the three weapons meant to have a hopper have one. The launchers that inherit from the missile rack do not.
 /datum/unit_test/mecha_feed/only_on_feed_weapons/start()
 	var/list/feed_weapons = list(
 		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot,
@@ -51,7 +46,6 @@
 		if(!(weapon_type in feed_weapons) && capacity)
 			TEST_FAIL("[weapon_type] has a special feed hopper of [capacity] rounds, but cannot fire from one.")
 
-// Every ballistic weapon still spawns full, wherever it is made: on a map, in a kit or already fitted.
 /datum/unit_test/mecha_feed/weapons_spawn_full/start()
 	var/turf/T = get_test_centre()
 	for(var/weapon_type in existing_typesof(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic))
@@ -73,7 +67,6 @@
 		if(!fitted)
 			TEST_FAIL("[mech_type] has no ballistic weapons, so nothing was checked on it.")
 
-// The random weapon of the killdozer kit still hands out loaded weapons.
 /datum/unit_test/mecha_feed/random_weapon_is_loaded/start()
 	var/turf/T = get_test_centre()
 	for(var/i in 1 to MECHA_RANDOM_TEST_SAMPLES)
@@ -87,7 +80,6 @@
 			TEST_FAIL("The random weapon spawner made \a [G.type] with [G.projectiles] of [G.max_projectiles] rounds and [G.feed_count] in its special feed.")
 		qdel(W)
 
-// Rearming from the cell works as before, and ignores the hopper.
 /datum/unit_test/mecha_feed/power_rearm_unchanged/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot)
 	var/obj/mecha/M = G.chassis
@@ -99,7 +91,6 @@
 	TEST_ASSERT_EQUAL(charge - M.get_charge(), 3 * G.projectile_energy_cost, "The charge three rearmed rounds cost")
 	TEST_ASSERT_EQUAL(G.feed_count, 2, "The rounds in the special feed after rearming")
 
-// A loose round goes in from the hand, on the weapon itself.
 /datum/unit_test/mecha_feed/load_single_round/start()
 	var/turf/T = get_test_centre()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
@@ -116,7 +107,6 @@
 	if(G.contents.len)
 		TEST_FAIL("The weapon holds [G.contents.len] objects after loading.")
 
-// Boxes of shells are storage items, boxes of bullets are ammo boxes. Both pour in, and what does not fit stays in the box.
 /datum/unit_test/mecha_feed/load_from_boxes/start()
 	var/turf/T = get_test_centre()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/shotgun = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot, T)
@@ -139,7 +129,6 @@
 	TEST_ASSERT_EQUAL(autocannon.feed_count, autocannon.feed_capacity, "Rounds in the Ultra AC 2's hopper once full")
 	TEST_ASSERT_EQUAL(bullets.stored_ammo.len, 1, "Bullets left in the box")
 
-// The hopper holds one kind of round. Other kinds, other calibers and spent casings stay out.
 /datum/unit_test/mecha_feed/one_kind_at_a_time/start()
 	var/turf/T = get_test_centre()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/G = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot, T)
@@ -162,12 +151,10 @@
 	if(QDELETED(other))
 		TEST_FAIL("The refused buckshot shell was used up.")
 
-	// Unloading is how the kind is changed.
 	G.unload_feed()
 	TEST_ASSERT_EQUAL(G.feed_insert(other), 1, "A buckshot shell loaded after unloading the stun shells")
 	TEST_ASSERT_EQUAL(G.feed_type, /obj/item/ammo_casing/shotgun/buckshot, "The kind of round in the hopper after the swap")
 
-// The hopper is fired first, then the stock rounds. Holding the feed fires stock rounds and keeps the hopper.
 /datum/unit_test/mecha_feed/fires_hopper_first/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg)
 	var/turf/T = get_turf(G.chassis)
@@ -203,7 +190,6 @@
 	G.action(target)
 	TEST_ASSERT_EQUAL(length(projectiles_on(T, /obj/item/projectile/bullet/weakbullet/mech)), 2, "Stock rounds in flight after firing a weapon that is out of everything")
 
-// A burst runs out of the hopper and carries on with stock rounds.
 /datum/unit_test/mecha_feed/burst_crosses_over/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg)
 	var/turf/T = get_turf(G.chassis)
@@ -215,7 +201,6 @@
 	TEST_ASSERT_EQUAL(length(projectiles_on(T, /obj/item/projectile/bullet/auto380)), 1, ".380 bullets fired by the burst")
 	TEST_ASSERT_EQUAL(length(projectiles_on(T, /obj/item/projectile/bullet/weakbullet/mech)), 1, "Stock rounds fired by the burst")
 
-// The Scattershot fires any 12 gauge shell.
 /datum/unit_test/mecha_feed/scattershot_fires_shells/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot)
 	var/turf/T = get_turf(G.chassis)
@@ -238,7 +223,6 @@
 			qdel(P)
 	TEST_ASSERT_EQUAL(G.projectiles, G.max_projectiles, "Stock rounds after firing only from the hopper")
 
-// The missile rack fires the ammolathe's rockets.
 /datum/unit_test/mecha_feed/missile_rack_fires_rockets/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack)
 	var/turf/T = get_turf(G.chassis)
@@ -262,7 +246,6 @@
 	var/obj/item/ammo_casing/rocket_rpg/nikita/guided = allocate(/obj/item/ammo_casing/rocket_rpg/nikita, T)
 	TEST_ASSERT_EQUAL(G.feed_insert(guided), 0, "A guided missile, which needs its own launcher, loaded into the missile rack")
 
-// Unloading gives the rounds back as live casings and empties the hopper.
 /datum/unit_test/mecha_feed/unload/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot)
 	var/turf/T = get_turf(G.chassis)
@@ -281,7 +264,6 @@
 		TEST_FAIL("The feed is still held after its hopper was unloaded.")
 	TEST_ASSERT_EQUAL(G.unload_feed(), 0, "Rounds unloaded from an empty hopper")
 
-	//A weapon that is not fitted is unloaded by using it in the hand.
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/loose = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg, T)
 	feed(loose, /obj/item/ammo_casing/c380auto/rubber, 3)
@@ -293,7 +275,6 @@
 	TEST_ASSERT_EQUAL(bullets, 3, "Rubber bullets on the floor after unloading the loose Ultra AC 2")
 	TEST_ASSERT_EQUAL(loose.feed_count, 0, "Rounds in the loose Ultra AC 2 after unloading")
 
-// A loaded weapon can be destroyed, alone, mid-burst or with its exosuit, without leaving anything behind.
 /datum/unit_test/mecha_feed/destroyed_while_loaded/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg)
 	var/obj/mecha/M = G.chassis
@@ -305,7 +286,6 @@
 	if(!length(G.active_timers))
 		TEST_FAIL("The burst scheduled no further round, so there was nothing pending when the weapon was destroyed.")
 	qdel(G)
-	//What the burst's timer would do if it still ran. A runtime here fails the test.
 	G.fire_burst_round(target, target, G.projectiles_per_shot - 1)
 	TEST_ASSERT_EQUAL(length(projectiles_on(T, /obj/item/projectile/bullet/auto380/rubber)), fired, "Rubber bullets in flight after the weapon was destroyed mid-burst")
 	if(G in M.equipment)
@@ -325,7 +305,6 @@
 		TEST_FAIL("A loaded weapon still points at its destroyed exosuit.")
 	qdel(second)
 
-// The exosuit's log and the admin and attack log lines say which round was fired.
 /datum/unit_test/mecha_feed/logs_name_the_round/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot)
 	var/obj/mecha/M = G.chassis
@@ -345,7 +324,6 @@
 	if(!findtext(G.describe_shot("stun shell", /obj/item/ammo_casing/shotgun/stunshell), "stun shell"))
 		TEST_FAIL("The admin and attack log text does not name the round: [G.describe_shot("stun shell", /obj/item/ammo_casing/shotgun/stunshell)]")
 
-	//Two shells can share a name. The admin and attack logs still tell them apart, and say what the stock round is.
 	var/list/descriptions = list(G.describe_shot(G.next_round_name(), G.next_round_type()))
 	if(!findtext(descriptions[1], "[G.projectile]"))
 		TEST_FAIL("The admin and attack log text does not give the stock round's type: [descriptions[1]]")
@@ -360,7 +338,6 @@
 		G.feed_type = null
 		G.feed_count = 0
 
-	//.380 casings share one name, so they are told apart by their description.
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/autocannon = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg, T)
 	var/list/names = list()
 	for(var/bullet_type in list(
@@ -378,7 +355,6 @@
 		autocannon.feed_count = 0
 	TEST_ASSERT_EQUAL(names[3], ".380AUTO rubber bullet", "What a rubber .380 round is called")
 
-// Ammunition used on the exosuit reaches the weapon that takes it, and the next one when the first is full.
 /datum/unit_test/mecha_feed/loaded_through_the_exosuit/start()
 	var/turf/T = get_test_centre()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
@@ -408,7 +384,6 @@
 		TEST_FAIL("A shell offered to an exosuit whose hoppers are full left the loader's hand.")
 	TEST_ASSERT_EQUAL(M.health, health, "The exosuit's integrity after a shell it had no room for was used on it")
 
-// A special round leaves the exosuit that fired it without hitting it.
 /datum/unit_test/mecha_feed/does_not_hit_the_firing_exosuit
 	abstract_type = /datum/unit_test/mecha_feed/does_not_hit_the_firing_exosuit
 	var/weapon_type
@@ -439,7 +414,6 @@
 		TEST_FAIL("[weapon_type] fired no [round_type] to follow.")
 		return
 	var/obj/item/projectile/P = in_flight[1]
-	//The first step of its flight, as process_step() takes it.
 	if(P.dist_x > P.dist_y)
 		P.bresenham_step(P.dist_x, P.dist_y, P.dx, P.dy)
 	else
@@ -450,7 +424,6 @@
 		TEST_FAIL("\A [round_type] fired from [weapon_type] did not leave the exosuit's tile.")
 	TEST_ASSERT_EQUAL(M.health, health, "The exosuit's integrity after firing \a [round_type]")
 
-// The pilot is told when someone loads the hopper, and by whom if they can see them.
 /datum/unit_test/mecha_feed/pilot_told_of_loading/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/combat/gygax/feed_test_listener/M = allocate(/obj/mecha/combat/gygax/feed_test_listener, T)
@@ -480,7 +453,6 @@
 	if(findtext(notice, "[loader]") || !findtext(notice, "Someone") || !findtext(notice, "stun shell"))
 		TEST_FAIL("The pilot's notice for a loader they cannot see is wrong: [notice]")
 
-// A locked container does not give up its shells.
 /datum/unit_test/mecha_feed/locked_storage_stays_shut/start()
 	var/turf/T = get_test_centre()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/G = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot, T)
@@ -490,7 +462,6 @@
 	TEST_ASSERT_EQUAL(G.feed_insert(shells), 0, "Shells loaded from a locked container")
 	TEST_ASSERT_EQUAL(shells.contents.len, in_box, "Shells left in the locked container")
 
-// A weapon taken off the exosuit mid-burst stops firing.
 /datum/unit_test/mecha_feed/detached_mid_burst/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg)
 	var/turf/T = get_turf(G.chassis)
@@ -500,12 +471,10 @@
 	var/fired = length(projectiles_on(T, /obj/item/projectile/bullet/auto380/rubber))
 	TEST_ASSERT_EQUAL(fired, 1, "Rubber bullets fired on the click")
 	G.detach(T)
-	//What the burst's timer does next. A runtime here fails the test.
 	G.fire_burst_round(target, target, G.projectiles_per_shot - 1)
 	TEST_ASSERT_EQUAL(length(projectiles_on(T, /obj/item/projectile/bullet/auto380/rubber)), fired, "Rubber bullets in flight after the weapon was detached mid-burst")
 	TEST_ASSERT_EQUAL(G.feed_count, 5, "Rounds left in the detached weapon's hopper")
 
-// Every casing a hopper accepts turns into a projectile, and holding the hopper sends the weapon back to its stock rounds.
 /datum/unit_test/mecha_feed/every_accepted_round_fires/start()
 	var/checked = 0
 	for(var/weapon_type in list(
@@ -541,3 +510,51 @@
 	S.action(target_turf())
 	TEST_ASSERT_EQUAL(S.feed_count, 1, "Rounds in the hopper after a shot once it was released")
 	projectiles_on(T, null)
+
+/datum/unit_test/mecha_feed/cockpit_links/start()
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot)
+	var/obj/mecha/M = G.chassis
+	var/turf/T = get_turf(M)
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human, T)
+	var/list/hold = list("hold_feed" = "1")
+	var/list/unload = list("unload_feed" = "1")
+
+	usr = M.occupant
+	G.Topic("", hold)
+	G.Topic("", unload)
+	usr = null
+	TEST_ASSERT_EQUAL(G.feed_held, FALSE, "Whether an empty hopper can be held")
+	if(findtext(G.get_equip_info(), "hold_feed") || findtext(G.get_equip_info(), "unload_feed"))
+		TEST_FAIL("The readout of an empty hopper offers Hold or Unload: [G.get_equip_info()]")
+
+	feed(G, /obj/item/ammo_casing/shotgun/stunshell, 3)
+	if(!findtext(G.get_equip_info(), "hold_feed=1") || !findtext(G.get_equip_info(), "unload_feed=1"))
+		TEST_FAIL("The readout of a loaded hopper lacks the Hold or Unload link: [G.get_equip_info()]")
+
+	usr = bystander
+	G.Topic("", hold)
+	G.Topic("", unload)
+	usr = null
+	TEST_ASSERT_EQUAL(G.feed_held, FALSE, "Whether someone outside the exosuit can hold the hopper")
+	TEST_ASSERT_EQUAL(G.feed_count, 3, "Rounds in the hopper after someone outside tried to unload it")
+
+	usr = M.occupant
+	G.Topic("", hold)
+	usr = null
+	TEST_ASSERT_EQUAL(G.feed_held, TRUE, "Whether the pilot's Hold link holds the hopper")
+	if(!findtext(G.get_equip_info(), ">Use<"))
+		TEST_FAIL("The readout of a held hopper does not offer Use: [G.get_equip_info()]")
+	usr = M.occupant
+	G.Topic("", hold)
+	usr = null
+	TEST_ASSERT_EQUAL(G.feed_held, FALSE, "Whether the pilot's Use link releases the hopper")
+
+	usr = M.occupant
+	G.Topic("", unload)
+	usr = null
+	TEST_ASSERT_EQUAL(G.feed_count, 0, "Rounds in the hopper after the pilot's Unload link")
+	var/dropped = 0
+	for(var/obj/item/ammo_casing/shotgun/stunshell/shell in T)
+		allocated |= shell
+		dropped++
+	TEST_ASSERT_EQUAL(dropped, 3, "Stun shells dropped by the pilot's Unload link")

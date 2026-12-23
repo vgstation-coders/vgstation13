@@ -27,11 +27,8 @@
 /// Sample count for the wormhole lifetime range check (unit test).
 #define MECHA_RANDOM_TEST_SAMPLES 30
 
-/// How long it takes to pour a box or magazine into a weapon's special feed hopper.
 #define MECHA_FEED_LOAD_TIME (2 SECONDS)
 
-/// Deciseconds between the rounds of an Ultra AC 2 burst.
 #define MECHA_LMG_BURST_INTERVAL 2
 
-/// Volume of the click when rounds go into a hopper.
 #define MECHA_FEED_SOUND_VOLUME 50

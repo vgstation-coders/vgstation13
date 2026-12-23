@@ -6,23 +6,15 @@
 	var/projectiles
 	var/projectile_energy_cost
 	var/rearmable = TRUE
-	/// How loud fire_sound plays.
 	var/fire_volume = 50
-	/// What the logs call the round this weapon makes out of power.
 	var/stock_round_name = "round"
-	// Special feed: an optional hopper of hand ammunition, fired before the stock rounds.
-	// It holds one kind of round at a time, as a count. The casings are used up when they are loaded.
-	/// Calibers the hopper takes, written like a gun's: list(GAUGE12 = TRUE). Null on a weapon without a hopper.
 	var/list/feed_calibers
 	var/feed_capacity = 0
-	/// What the hopper takes, in plain words.
 	var/feed_ammo_name
-	/// Casing type in the hopper. Null while it is empty.
+	/// The hopper holds a casing type and a count, not casings.
 	var/feed_type
 	var/feed_count = 0
-	/// The pilot is saving the hopper and firing stock rounds.
 	var/feed_held = FALSE
-	/// Someone is pouring a box in.
 	var/feed_busy = FALSE
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/New()
@@ -102,7 +94,7 @@
 	if(unloaded)
 		to_chat(user, "<span class='notice'>You unload [unloaded] [unloaded_name]\s from \the [src].</span>")
 
-// Ammunition used on the exosuit goes to the first weapon with room for it.
+// Leave it for another weapon that has room.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/on_mech_attackby(obj/item/W, mob/user)
 	var/list/rounds = feed_rounds_in(W)
 	if(!rounds.len)
@@ -116,7 +108,6 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/feed_ready()
 	return feed_count && !feed_held
 
-/// The live rounds W offers that fit the hopper: W itself, or what a box, magazine or storage item holds.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/feed_rounds_in(obj/item/W)
 	. = list()
 	if(!feed_capacity)
@@ -135,7 +126,6 @@
 		if(AC.BB && feed_calibers[AC.caliber])
 			. += AC
 
-/// Which of those rounds the hopper would take now. It only mixes with what it already holds, and an empty one takes the kind of the first round.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/feed_takeable(list/rounds)
 	. = list()
 	var/kind = feed_type
@@ -148,7 +138,6 @@
 		if(AC.type == kind)
 			. += AC
 
-/// Uses up the rounds W offers and counts them into the hopper. Returns how many went in.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/feed_insert(obj/item/W)
 	var/list/taken = feed_takeable(feed_rounds_in(W))
 	if(!taken.len)
@@ -168,7 +157,7 @@
 	update_equip_info()
 	return taken.len
 
-/// A player loads W into the hopper. Returns TRUE if W was ammunition for this weapon, whether or not it went in.
+/// TRUE if W was ammunition for this weapon, whether or not it went in.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/load_feed(obj/item/W, mob/user)
 	var/list/rounds = feed_rounds_in(W)
 	if(!rounds.len)
@@ -202,11 +191,10 @@
 		log_attack(feed_loaded_record(user, loaded))
 	return TRUE
 
-/// The attack log's record of user loading the hopper. The pilot cannot read it, so it carries the loader's key and the casing type.
+/// Attack log only: the pilot can read the exosuit log, so that one does not name the loader.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/feed_loaded_record(mob/user, loaded)
 	return "[key_name(user)] loaded [loaded] [feed_round_name()]\s ([feed_type]) into \a [src][chassis ? " on [chassis]" : ""] ([formatLocation(chassis || src)])"
 
-/// What the pilot is told when user loads the hopper. A loader the pilot cannot see is not named.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/feed_loaded_notice(mob/user, loaded)
 	var/mob/pilot = chassis?.occupant
 	var/loader = "Someone"
@@ -214,7 +202,6 @@
 		loader = "[user]"
 	return "[loader] loaded [loaded] [feed_round_name()]\s into \the [src]."
 
-/// Drops what the hopper holds, as fresh casings, where the weapon is. Returns how many.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/unload_feed()
 	var/turf/T = get_turf(src)
 	if(!feed_count || !T)
@@ -237,7 +224,7 @@
 	occupant_message(feed_held ? "Holding the special feed. Firing [stock_round_name]s." : "Firing [feed_round_name()]s from the special feed.")
 	update_equip_info()
 
-/// What to call a round of the hopper's kind. A casing with only the generic name is told apart by its description.
+/// Casings with only the generic name are told apart by their description.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/feed_round_name()
 	var/obj/item/ammo_casing/casing = feed_type
 	var/obj/item/ammo_casing/generic = /obj/item/ammo_casing
@@ -255,11 +242,9 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/next_round_name()
 	return feed_ready() ? feed_round_name() : stock_round_name
 
-/// The casing the next shot comes from, or what the weapon makes out of power. Names can be shared or faked, types cannot.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/next_round_type()
 	return feed_ready() ? feed_type : projectile
 
-/// Takes the next round, from the hopper first, and makes its projectile at where. Null when both are empty.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/take_round(atom/where)
 	var/round_type
 	if(feed_ready())
@@ -283,11 +268,10 @@
 	A.OnFired()
 	A.process()
 
-/// The weapon and the round it fired, as the admin and attack logs name them. The type is there because two rounds can share a name.
+/// Carries the type because two shells can share a name.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/describe_shot(round_name, round_type)
 	return "\a [src] ([round_name], [round_type])"
 
-/// Records a shot in the exosuit's log, the admin log and the attack log, naming the round that was fired.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/proc/log_shot(atom/target, round_name, round_type)
 	log_message("Fired from [src.name] ([round_name]), targeting [target].")
 	message_admins("[key_name_and_info(chassis.occupant)] fired [describe_shot(round_name, round_type)] towards [target] ([formatJumpTo(chassis)])")
@@ -359,7 +343,6 @@
 	start_cooldown()
 	return
 
-/// Fires one round of a burst, then schedules the next.
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/proc/fire_burst_round(atom/target, turf/targloc, rounds_left)
 	if(QDELETED(src) || !chassis)
 		return
