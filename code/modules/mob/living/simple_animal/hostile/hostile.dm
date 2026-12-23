@@ -385,10 +385,6 @@
 /mob/living/simple_animal/hostile/proc/ai_lose_interest(atom/anchor, holding = FALSE)
 	var/window = hostile_interest * AI_ACTION_INTERVAL
 	var/drains = !anchor.Adjacent(src) && !(environment_smash_flags & OPEN_DOOR_SMART)
-	// Legacy's walk_away() kept such a mob stepping, and every step renewed its interest.
-	if(holding && drains && ai_backing_away(anchor))
-		drains = FALSE
-		interest_from = world.time
 	var/lapsed = world.time - interest_checked > window
 	var/stuck = drains && loc == lastloc && !lapsed
 	interest_checked = world.time
@@ -403,17 +399,6 @@
 	interest_spent = holding
 	LoseTarget()
 	return TRUE
-
-/// Whether legacy would be stepping away from a target inside retreat_distance, which it did whenever a cardinal step was open.
-/mob/living/simple_animal/hostile/proc/ai_backing_away(atom/threat)
-	if(!retreat_distance || !canmove || get_dist(src, threat) > retreat_distance || !space_check())
-		return FALSE
-	var/turf/here = get_turf(src)
-	for(var/dir in cardinal)
-		var/turf/side = get_step(src, dir)
-		if(side && !is_blocked_turf(side, src) && !here.LinkBlockedWithAccess(side, src))
-			return TRUE
-	return FALSE
 
 /// Whether a mob holding its distance is giving up on this pass; legacy checked that before it shot.
 /mob/living/simple_animal/hostile/proc/ai_hold_spent()

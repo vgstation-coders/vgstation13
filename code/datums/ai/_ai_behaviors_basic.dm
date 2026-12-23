@@ -672,26 +672,29 @@
 	// direction.
 	var/blocked = controller.ai_movement.take_blocked(controller)
 	var/turf/flee_turf
+	var/slide
 	if(gate_on_distance)
 		flee_turf = pick_retreat_turf(pawn, threat, away_dir, max(1, round(safe_distance() - get_dist(pawn, threat))), safe_distance())
+		slide = blocked || !flee_turf
 	else
 		flee_turf = get_edge_target_turf(pawn, away_dir)
-		var/turf/here = get_turf(pawn)
 		var/turf/ahead = get_step(pawn, away_dir)
-		if(blocked || !ahead || is_blocked_turf(ahead, pawn))
-			// walk_away() slid along a wall and shuffled in a corner: take the
-			// open side step farthest from the threat that is no closer to it.
-			blocked = FALSE
-			flee_turf = null
-			var/best_dist = 0
-			for(var/dir in shuffle(cardinal))
-				var/turf/side = get_step(pawn, dir)
-				if(!side || is_blocked_turf(side, pawn) || here.LinkBlockedWithAccess(side, pawn) || get_dist(side, threat) < get_dist(pawn, threat))
-					continue
-				var/dist = get_dist_euclidian(side, threat)
-				if(dist > best_dist)
-					best_dist = dist
-					flee_turf = side
+		slide = blocked || !ahead || is_blocked_turf(ahead, pawn)
+	if(slide)
+		// walk_away() slid along a wall and shuffled in a corner: take the open side step farthest from the threat.
+		// A full flee takes none that is closer to it; a retreat took any, as step_away() did.
+		blocked = FALSE
+		flee_turf = null
+		var/turf/here = get_turf(pawn)
+		var/best_dist = 0
+		for(var/dir in shuffle(cardinal))
+			var/turf/side = get_step(pawn, dir)
+			if(!side || is_blocked_turf(side, pawn) || here.LinkBlockedWithAccess(side, pawn) || (!gate_on_distance && get_dist(side, threat) < get_dist(pawn, threat)))
+				continue
+			var/dist = get_dist_euclidian(side, threat)
+			if(dist > best_dist)
+				best_dist = dist
+				flee_turf = side
 	if(!flee_turf || blocked)
 		return AI_BEHAVIOR_FAILED
 	if(controller.ai_movement.needs_repath(controller, flee_turf) && !controller.ai_movement.start_moving_towards(controller, flee_turf, max_distance))

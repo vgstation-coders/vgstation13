@@ -1951,6 +1951,7 @@ var/unit_test_bt_pass_index = 0
 	prey.maxHealth = prey.health = 100000
 	R.GiveTarget(prey)
 	var/shots = 0
+	// The walker is not run here, so the mob stays on its tile with its retreat planned.
 	// Life() counts the cooldown down right after a shot, then every 2 s.
 	var/life_phase = -1
 	for(var/i in 1 to 60)
@@ -1966,6 +1967,25 @@ var/unit_test_bt_pass_index = 0
 	for(var/i in 1 to 24)
 		unit_test_bt_pass(R.ai_controller)
 	TEST_ASSERT(!R.target, "a ranged mob with only a diagonal gap left kept a target that legacy dropped")
+
+/datum/unit_test/behavior_tree_cornered_ranged_mob_slides_out/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[2])
+	// Walls to the west and south, and a target that stands next to it.
+	for(var/dir in alldirs - list(NORTH, EAST, NORTHEAST))
+		allocate(/obj/structure/grille, get_step(line[2], dir))
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[3])
+	prey.maxHealth = prey.health = 100000
+	R.GiveTarget(prey)
+	var/datum/ai_movement/basic/movement = R.ai_controller.ai_movement
+	var/bites = 0
+	for(var/i in 1 to 40)
+		var/before = prey.health
+		unit_test_bt_pass(R.ai_controller)
+		bites += prey.health < before
+		movement.next_step_time -= R.ai_controller
+		movement.process(R.ai_controller)
+	TEST_ASSERT(get_dist(R, prey) > 1 && R.ranged_cooldown > 0 && bites <= 1, "a cornered ranged mob bit [bites] times and ended [get_dist(R, prey)] tiles from a target that stood next to it")
 
 /datum/unit_test/mob_pausing/behavior_tree_skips_paused_pawn/start()
 	var/datum/virtual_z/V = test_vlevel()
