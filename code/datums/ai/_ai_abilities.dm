@@ -27,7 +27,7 @@
 /datum/ai_ability/ranged_attack/start_cooldown(datum/ai_controller/controller)
 	..()
 	var/mob/living/simple_animal/hostile/hostile = controller.pawn
-	watched = max(hostile.ranged_cooldown, hostile.ranged_cooldown_cap)
+	watched = istype(hostile) ? max(hostile.ranged_cooldown, hostile.ranged_cooldown_cap) : null
 	owed = 0
 
 /datum/ai_ability/ranged_attack/can_use(datum/ai_controller/controller)

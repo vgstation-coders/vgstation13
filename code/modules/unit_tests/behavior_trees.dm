@@ -1945,7 +1945,7 @@ var/unit_test_bt_pass_index = 0
 /datum/unit_test/behavior_tree_cornered_ranged_mob_keeps_shooting/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
-	for(var/turf/T in orange(1, R) - line[2])
+	for(var/turf/T in orange(1, line[1]) - line[2] - get_step(line[1], NORTHEAST))
 		allocate(/obj/structure/grille, T)
 	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[4])
 	prey.maxHealth = prey.health = 100000
@@ -1965,7 +1965,7 @@ var/unit_test_bt_pass_index = 0
 	allocate(/obj/structure/grille, line[2])
 	for(var/i in 1 to 24)
 		unit_test_bt_pass(R.ai_controller)
-	TEST_ASSERT(!R.target, "a penned ranged mob kept a target that legacy dropped")
+	TEST_ASSERT(!R.target, "a ranged mob with only a diagonal gap left kept a target that legacy dropped")
 
 /datum/unit_test/mob_pausing/behavior_tree_skips_paused_pawn/start()
 	var/datum/virtual_z/V = test_vlevel()

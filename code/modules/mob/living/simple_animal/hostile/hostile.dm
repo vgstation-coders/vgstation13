@@ -404,12 +404,14 @@
 	LoseTarget()
 	return TRUE
 
-/// Whether legacy would be stepping away from a target inside retreat_distance, which it did whenever any tile next to it was open.
+/// Whether legacy would be stepping away from a target inside retreat_distance, which it did whenever a cardinal step was open.
 /mob/living/simple_animal/hostile/proc/ai_backing_away(atom/threat)
-	if(!retreat_distance || !canmove || get_dist(src, threat) > retreat_distance)
+	if(!retreat_distance || !canmove || get_dist(src, threat) > retreat_distance || !space_check())
 		return FALSE
-	for(var/turf/T in orange(1, src))
-		if(!is_blocked_turf(T, src))
+	var/turf/here = get_turf(src)
+	for(var/dir in cardinal)
+		var/turf/side = get_step(src, dir)
+		if(side && !is_blocked_turf(side, src) && !here.LinkBlockedWithAccess(side, src))
 			return TRUE
 	return FALSE
 
