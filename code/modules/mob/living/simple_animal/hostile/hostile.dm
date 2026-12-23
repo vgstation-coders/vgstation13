@@ -37,6 +37,7 @@
 	var/atom/lastloc //Where we were the last time the chase was checked.
 	var/interest_since = 0 //Since when we have been at lastloc without a reason to stay interested.
 	var/interest_checked = 0
+	var/interest_spent = FALSE //Set when a mob holding its distance gave up: legacy left hostile_interest at zero until it moved.
 
 	var/can_ventcrawl = FALSE // If the mob can ventcrawl
 	var/avoids_poisonous = FALSE
@@ -378,8 +379,8 @@
 		if(old_target)
 			ai_target_lost(old_target)
 
-/// Gives up a chase that has stood still for hostile_interest action intervals without seeing the target; returns TRUE if it did.
-/mob/living/simple_animal/hostile/proc/ai_lose_interest(atom/anchor)
+/// Gives up after standing still for hostile_interest action intervals: a chase out of sight of its target, or a mob `holding` its distance; returns TRUE if it did.
+/mob/living/simple_animal/hostile/proc/ai_lose_interest(atom/anchor, holding = FALSE)
 	var/window = hostile_interest * AI_ACTION_INTERVAL
 	var/stuck = loc == lastloc && world.time - interest_checked <= window && !anchor.Adjacent(src) && !(environment_smash_flags & OPEN_DOOR_SMART)
 	interest_checked = world.time
@@ -387,10 +388,18 @@
 		return FALSE
 	lastloc = loc
 	interest_since = world.time
-	if(!stuck || can_see(src, anchor, vision_range))
+	if(!stuck || (!holding && can_see(src, anchor, vision_range)))
 		return FALSE
+	interest_spent = holding
 	LoseTarget()
 	return TRUE
+
+/// Legacy dropped a new target at once while hostile_interest was spent, until the mob moved or the target stood next to it.
+/mob/living/simple_animal/hostile/proc/ai_interest_spent(atom/candidate)
+	if(interest_spent && loc == lastloc && !candidate.Adjacent(src))
+		return TRUE
+	interest_spent = FALSE
+	return FALSE
 
 //////////////END HOSTILE MOB TARGETTING AND AGGRESSION////////////
 

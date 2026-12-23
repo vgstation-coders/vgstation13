@@ -375,6 +375,9 @@
 		validator.drop_target(controller, existing)
 
 	var/atom/picked = source.pick_target(controller, pawn, source.find_targets(controller, pawn, get_search_range(pawn)))
+	var/mob/living/simple_animal/hostile/spent = pawn
+	if(picked && istype(spent) && spent.ai_interest_spent(picked))
+		picked = null
 	if(!picked)
 		controller.blackboard.Remove(target_key)
 		controller.target_acquirer = null
@@ -494,6 +497,11 @@
 	if(get_dist(pawn, anchor) <= stop_distance && (stop_distance > 1 || anchor.Adjacent(pawn)))
 		if(controller.ai_movement)
 			controller.ai_movement.stop_moving_towards(controller)
+		// Legacy lost interest in a target it only stood and watched from its chosen distance.
+		var/mob/living/simple_animal/hostile/holder = pawn
+		if(stop_distance > 1 && !anchor.Adjacent(pawn) && holder.ai_lose_interest(anchor, TRUE))
+			chase_target = null
+			return AI_BEHAVIOR_FAILED
 		return AI_BEHAVIOR_SUCCEEDED
 
 	if(!controller.ai_movement)

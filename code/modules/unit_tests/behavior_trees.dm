@@ -1893,6 +1893,17 @@ var/unit_test_bt_pass_index = 0
 	H.interest_checked = world.time
 	TEST_ASSERT(!H.ai_lose_interest(prey) && H.target == prey, "a standing ranged mob lost a target it could see")
 
+/datum/unit_test/behavior_tree_standoff_mob_loses_interest/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/strong/H = allocate(/mob/living/simple_animal/hostile/hivebot/strong, line[1])
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[5])
+	H.GiveTarget(prey)
+	H.ai_lose_interest(prey, TRUE)
+	H.interest_since -= 10 * AI_ACTION_INTERVAL
+	H.interest_checked = world.time
+	TEST_ASSERT(H.ai_lose_interest(prey, TRUE) && !H.target, "a mob holding its distance kept a target it only watched")
+	TEST_ASSERT(H.ai_interest_spent(prey), "it took the target again without moving")
+
 /datum/unit_test/behavior_tree_smasher_keeps_target_behind_table/start()
 	var/mob/living/simple_animal/hostile/carp/C = unit_test_bt_stuck_chase(/obj/structure/table)
 	C.environment_smash_flags = SMASH_LIGHT_STRUCTURES
