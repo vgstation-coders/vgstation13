@@ -34,12 +34,6 @@
 	name = "plating"
 	},
 /area/shack)
-"h" = (
-/obj/machinery/power/apc{
-	dir = 4
-	},
-/turf/simulated/wall,
-/area/shack)
 "n" = (
 /turf/template_noop,
 /area/shack)
@@ -94,6 +88,10 @@
 	pixel_y = 1
 	},
 /obj/item/weapon/cell/potato/soviet,
+/obj/machinery/power/apc{
+	dir = 4;
+	pixel_x = 32
+	},
 /turf/simulated/floor/plating/airless{
 	name = "plating"
 	},
@@ -309,7 +307,7 @@ n
 (7,1,1) = {"
 y
 y
-h
+y
 y
 y
 y
