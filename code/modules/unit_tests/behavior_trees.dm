@@ -1904,6 +1904,14 @@ var/unit_test_bt_pass_index = 0
 	TEST_ASSERT(H.ai_lose_interest(prey, TRUE) && !H.target, "a mob holding its distance kept a target it only watched")
 	TEST_ASSERT(H.ai_interest_spent(prey), "it took the target again without moving")
 
+/datum/unit_test/mob_pausing/behavior_tree_skips_paused_pawn/start()
+	var/datum/virtual_z/V = test_vlevel()
+	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, test_turf(V))
+	TEST_ASSERT(!unit_test_bt_ss_pass(B.ai_controller), "the tree ran for a bear on a paused vLevel")
+	V.last_occupied = world.time
+	SSmob.update_vlevels()
+	TEST_ASSERT(unit_test_bt_ss_pass(B.ai_controller), "the tree did not run once the vLevel had a player")
+
 /datum/unit_test/behavior_tree_smasher_keeps_target_behind_table/start()
 	var/mob/living/simple_animal/hostile/carp/C = unit_test_bt_stuck_chase(/obj/structure/table)
 	C.environment_smash_flags = SMASH_LIGHT_STRUCTURES

@@ -174,6 +174,10 @@ var/list/ai_controllers_pending = list()
 
 		if(!controller || controller.gcDestroyed || controller.ai_status == AI_STATUS_OFF)
 			continue
+		// SSmob runs no Life() for these, so the tree must not act for them either.
+		if(controller.pawn && SSmob.is_paused(controller.pawn))
+			controller.ai_movement?.stop_moving_towards(controller)
+			continue
 		// The idle schedule: nothing to decide before next_pass_time. The skipped
 		// time is handed to the next pass through last_select_behaviors_time below.
 		if(controller.next_pass_time && world.time + AI_PASS_SLACK < controller.next_pass_time)
