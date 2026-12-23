@@ -105,12 +105,7 @@
 		to_chat(src, "<span class='red'>Error: Admin-PM: Non-admin to non-admin PM communication is forbidden.</span>")
 		return
 
-	var/receive_message = ""
-
-	if(holder && !C.holder)
-		receive_message = "<font color='[receive_color]' size='4'><b>-- Administrator private message --</b></font>\n"
-
-	receive_message = "<font color='[receive_color]'>[receive_pm_type] PM from-<b>[key_name(src, C, C.holder ? 1 : 0)]</b>: [msg]</font>"
+	var/receive_message = "<font color='[receive_color]'>[receive_pm_type] PM from-<b>[key_name(src, C, C.holder ? 1 : 0)]</b>: [msg]</font>"
 	C.output_to_special_tab(receive_message, force_focus = TRUE)
 
 	output_to_special_tab("<span class='notice'>[send_pm_type]PM to-<b>[key_name(C, src, holder ? 1 : 0)]</b>: [msg]</span>")
