@@ -8,6 +8,8 @@
 	max_projectiles = 15
 	missile_speed = 1.5
 	projectile_energy_cost = 100
+	feed_calibers = null
+	feed_capacity = 0
 	equip_cooldown = 20
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/banana_mortar/can_attach(obj/mecha/combat/honker/M as obj)
@@ -38,6 +40,8 @@
 	max_projectiles = 15
 	missile_speed = 1.5
 	projectile_energy_cost = 100
+	feed_calibers = null
+	feed_capacity = 0
 	equip_cooldown = 10
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/mousetrap_mortar/can_attach(obj/mecha/combat/honker/M as obj)
@@ -69,6 +73,8 @@
 	max_projectiles = 15
 	missile_speed = 0.75 //for maximum pie-traveling
 	projectile_energy_cost = 100
+	feed_calibers = null
+	feed_capacity = 0
 	equip_cooldown = 5
 	range = MELEE|RANGED
 
