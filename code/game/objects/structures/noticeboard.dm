@@ -47,10 +47,10 @@
 
 /obj/structure/noticeboard/Topic(href, href_list)
 	..()
+	if(usr.incapacitated() || !in_range(src, usr))	//For when a player is handcuffed or walks away while they have the notice window open
+		return
 	usr.set_machine(src)
 	if(href_list["remove"])
-		if((usr.stat || usr.restrained() || !in_range(src, usr)))	//For when a player is handcuffed while they have the notice window open
-			return
 		var/obj/item/P = locate(href_list["remove"])
 		if((P && P.loc == src))
 			P.forceMove(get_turf(src))	//dump paper on the floor because you're a clumsy fuck
@@ -60,8 +60,6 @@
 			icon_state = "nboard0[notices]"
 
 	if(href_list["write"])
-		if((usr.stat || usr.restrained() || !in_range(src, usr))) //For when a player is handcuffed while they have the notice window open
-			return
 		var/obj/item/P = locate(href_list["write"])
 
 		if((P && P.loc == src)) //ifthe paper's on the board

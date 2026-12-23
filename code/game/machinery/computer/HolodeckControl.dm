@@ -200,6 +200,8 @@
 	if(..())
 		return 1
 	if(href_list["toggle_holopeople"])
+		if(!isAdminGhost(usr))
+			return
 		holopeople_enabled = !holopeople_enabled
 		src.updateUsrDialog()
 

@@ -102,6 +102,10 @@
 	else
 		..()
 
+// Whether the answer to a prompt still counts: the user may have walked off or been knocked out while it was open.
+/obj/item/device/eftpos/proc/can_answer(mob/user)
+	return !QDELETED(src) && !QDELETED(user) && !user.incapacitated() && in_range(src, user)
+
 /obj/item/device/eftpos/Topic(var/href, var/href_list)
 	if(..())
 		return TRUE
@@ -109,8 +113,12 @@
 		switch(href_list["choice"])
 			if("change_code")
 				var/attempt_code = input("Re-enter the current EFTPOS access code", "Confirm old EFTPOS code") as num
+				if(!can_answer(usr))
+					return TRUE
 				if(attempt_code == access_code)
 					var/trycode = input("Enter a new access code for this device (4-6 digits, numbers only)", "Enter new EFTPOS code") as num
+					if(!can_answer(usr))
+						return TRUE
 					if(trycode >= 1000 && trycode <= 999999)
 						access_code = trycode
 					else
@@ -120,8 +128,13 @@
 					to_chat(usr, "[bicon(src)] <span class='warning'>Incorrect code entered.</span>")
 			if("change_id")
 				var/attempt_code = text2num(input("Re-enter the current EFTPOS access code", "Confirm EFTPOS code"))
+				if(!can_answer(usr))
+					return TRUE
 				if(attempt_code == access_code)
-					eftpos_name = input("Enter a new terminal ID for this device", "Enter new EFTPOS ID") + " EFTPOS scanner"
+					var/new_name = input("Enter a new terminal ID for this device", "Enter new EFTPOS ID")
+					if(!can_answer(usr))
+						return TRUE
+					eftpos_name = new_name + " EFTPOS scanner"
 					print_reference()
 				else
 					to_chat(usr, "[bicon(src)] <span class='warning'>Incorrect code entered.</span>")
@@ -131,13 +144,20 @@
 				if(linked_db)
 					var/attempt_account_num = input("Enter account number to pay EFTPOS charges into", "New account number") as num
 					var/attempt_pin = input("Enter pin code", "Account pin") as num
+					if(!can_answer(usr))
+						return TRUE
 					linked_account = linked_db.attempt_account_access(attempt_account_num, attempt_pin, 1)
 				else
 					to_chat(usr, "[bicon(src)] <span class='warning'>Unable to connect to accounts database.</span>")
 			if("trans_purpose")
-				transaction_purpose = input("Enter reason for EFTPOS transaction", "Transaction purpose")
+				var/new_purpose = input("Enter reason for EFTPOS transaction", "Transaction purpose")
+				if(!can_answer(usr))
+					return TRUE
+				transaction_purpose = new_purpose
 			if("trans_value")
 				var/try_num = input("Enter amount for EFTPOS transaction", "Transaction amount") as num
+				if(!can_answer(usr))
+					return TRUE
 				if(try_num < 0)
 					alert("That is not a valid amount!")
 				else
@@ -145,6 +165,8 @@
 			if("toggle_lock")
 				if(transaction_locked)
 					var/attempt_code = input("Enter EFTPOS access code", "Reset Transaction") as num
+					if(!can_answer(usr))
+						return TRUE
 					if(attempt_code == access_code)
 						transaction_locked = 0
 						transaction_paid = 0

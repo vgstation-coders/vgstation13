@@ -144,15 +144,15 @@
 //	to_chat(world, "OnClose [user]: [windowid] : ["on-close=\".windowclose [param]\""]")
 
 
+// Whether a link does nothing but close a window, like the one windowclosed() sends. It needs no checks on the user.
+/proc/is_close_link(list/href_list)
+	return href_list["close"] == "1" && !length(href_list - list("close", "src"))
+
 // the on-close client verb
 // called when a browser popup window is closed after registering with proc/onclose()
 // if a valid atom reference is supplied, call the atom's Topic() with "close=1"
 // otherwise, just reset the client mob's machine var.
 //
-// Whether a link does nothing but close a window, like the one windowclosed() sends. It needs no checks on the user.
-/proc/is_close_link(list/href_list)
-	return href_list["close"] == "1" && !length(href_list - list("close", "src"))
-
 /client/verb/windowclosed(var/atomref as text)
 	set hidden = 1						// hide this verb from the user's panel
 	set name = ".windowclose"			// no autocomplete on cmd line

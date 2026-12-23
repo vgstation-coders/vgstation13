@@ -177,13 +177,14 @@
 
 
 /obj/item/device/rcd/rpd/Topic(var/href, var/list/href_list)
-	if(..())
+	// Before ..(), which passes the link on to the selected schematic: paint_pipes says it handled every link.
+	if(can_use_menu(usr) && toggle_slime_mode(href_list))
 		return TRUE
-	return toggle_slime_mode(href_list)
+	return ..()
 
 /obj/item/device/rcd/rpd/proc/toggle_slime_mode(var/list/href_list)
 	if (href_list["toggle_auto"])
-		autowrench=has_slimes & SLIME_METAL ? !autowrench : 0
+		autowrench=has_slimes & SLIME_YELLOW ? !autowrench : 0
 		rebuild_ui()
 		return TRUE
 	if (href_list["toggle_multi"])
@@ -199,8 +200,6 @@
 	if(href_list["close"])
 		return
 	if(usr.incapacitated() || usr.isStunned() || usr.loc != src.loc.loc)
-		return TRUE
-	if(toggle_slime_mode(href_list))
 		return TRUE
 
 	if (href_list["schematic"])

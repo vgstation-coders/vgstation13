@@ -18,6 +18,13 @@
 	if(href_list["press"])
 		presses++
 
+// Counts how often it was shown to someone.
+/obj/item/weapon/paper/link_check_test
+	var/reads = 0
+
+/obj/item/weapon/paper/link_check_test/show_text(mob/user, links = FALSE, starred = FALSE)
+	reads++
+
 /datum/unit_test/link_checks
 	abstract_type = /datum/unit_test/link_checks
 	var/mob/living/carbon/human/near
@@ -61,7 +68,6 @@
 	TEST_ASSERT(!is_close_link(list("src" = "a", "close" = "Clown")), "A link that closes a job is a close link")
 
 /datum/unit_test/link_checks/machines/start()
-	check(allocate(/obj/machinery/computer/HolodeckControl), list("toggle_holopeople" = "1"), "holopeople_enabled")
 	check(allocate(/obj/structure/turret/gun_turret), list("scan_range" = "-1"), "scan_range")
 	check(allocate(/obj/machinery/replicator), list("activate" = "1"), "icon_state")
 	var/obj/machinery/computer/arcade/arcade = allocate(/obj/machinery/computer/arcade)
@@ -72,6 +78,10 @@
 	check(allocate(/datum/automation/set_passive_gate_state, console), list("set_state" = "1"), "state")
 	check(allocate(/datum/automation/set_tvalve_state, console), list("set_state" = "1"), "state")
 	check(allocate(/datum/automation/set_conditional_valve_status, console), list("set_enable" = "1"), "enable")
+	var/obj/machinery/computer/HolodeckControl/holodeck = allocate(/obj/machinery/computer/HolodeckControl)
+	var/holopeople_enabled = holodeck.holopeople_enabled
+	press(near, holodeck, list("toggle_holopeople" = "1"))
+	TEST_ASSERT_EQUAL(holodeck.holopeople_enabled, holopeople_enabled, "Someone who is not an admin ghost toggled advanced holograms")
 
 /datum/unit_test/link_checks/items/start()
 	var/obj/item/device/eftpos/eftpos = allocate(/obj/item/device/eftpos)
@@ -89,8 +99,14 @@
 	check(paper, list("picture" = "1"), "img")
 	check(allocate(/obj/item/device/rcd/matter/engineering), list("clear_images" = "1"), "loaded_clients", held = TRUE)
 	var/obj/item/device/rcd/rpd/rpd = allocate(/obj/item/device/rcd/rpd)
-	rpd.has_slimes = SLIME_METAL
+	rpd.has_slimes = SLIME_YELLOW
 	check(rpd, list("toggle_auto" = "1"), "autowrench", held = TRUE)
+	rpd.has_slimes = SLIME_METAL
+	check(rpd, list("toggle_multi" = "1"), "build_all", held = TRUE)
+	rpd.has_slimes = SLIME_METAL|SLIME_YELLOW
+	rpd.selected = allocate(/datum/rcd_schematic/paint_pipes, rpd) // Says it handled every link it gets.
+	check(rpd, list("toggle_auto" = "1"), "autowrench", held = TRUE)
+	check(rpd, list("toggle_multi" = "1"), "build_all", held = TRUE)
 	check(allocate(/obj/item/device/rcd/borg/engineering), list("clear_images" = "1"), "loaded_clients", held = TRUE)
 
 /datum/unit_test/link_checks/exosuit/start()
@@ -99,7 +115,7 @@
 	var/mob/living/carbon/human/driver = allocate(/mob/living/carbon/human, exosuit)
 	var/obj/item/device/rcd/matter/engineering/mech/rcd = equipment.RCD
 	var/obj/item/device/rcd/rpd/mech/rpd = equipment.RPD
-	rpd.has_slimes = SLIME_METAL
+	rpd.has_slimes = SLIME_YELLOW
 	var/clients = rcd.loaded_clients
 	press(driver, rcd, list("clear_images" = "1"))
 	TEST_ASSERT(rcd.loaded_clients != clients, "An exosuit's driver could not use its RCD's menu")
@@ -124,9 +140,19 @@
 	near = allocate(/mob/living/carbon/human)
 	far = allocate(/mob/living/carbon/human, get_test_turf(0, 5))
 	var/obj/structure/noticeboard/board = allocate(/obj/structure/noticeboard)
-	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper, board)
+	var/obj/item/weapon/paper/link_check_test/paper = allocate(/obj/item/weapon/paper/link_check_test, board)
+	press(far, board, list("read" = "\ref[paper]"))
+	TEST_ASSERT_EQUAL(paper.reads, 0, "Someone out of reach read a paper on the noticeboard")
 	press(far, board, list("remove" = "\ref[paper]"))
 	TEST_ASSERT_EQUAL(paper.loc, board, "Someone out of reach took a paper off the noticeboard")
+	near.stunned = 10
+	press(near, board, list("read" = "\ref[paper]"))
+	TEST_ASSERT_EQUAL(paper.reads, 0, "Someone stunned read a paper on the noticeboard")
+	press(near, board, list("remove" = "\ref[paper]"))
+	TEST_ASSERT_EQUAL(paper.loc, board, "Someone stunned took a paper off the noticeboard")
+	near.stunned = 0
+	press(near, board, list("read" = "\ref[paper]"))
+	TEST_ASSERT_EQUAL(paper.reads, 1, "A paper on the noticeboard could not be read")
 	press(near, board, list("remove" = "\ref[paper]"))
 	TEST_ASSERT(paper.loc != board, "A paper could not be taken off the noticeboard")
 	var/obj/structure/filingcabinet/cabinet = allocate(/obj/structure/filingcabinet)
