@@ -35,7 +35,7 @@
 
 	add_health_display(slime_icon, ui_construct_health, "slime_health0")
 	add_pull_display(slime_icon, ui_construct_pull)
-	add_zone_selector(slime_icon)
+	add_zone_selector(slime_icon, FALSE, FALSE)
 
 	mymob.client.reset_screen()
 

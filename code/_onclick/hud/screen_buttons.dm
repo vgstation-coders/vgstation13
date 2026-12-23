@@ -5,6 +5,8 @@
 	implements its own Click(). The base /obj/abstract/screen/Click() only does the checks that every screen
 	object shares (no user, map specific UI) and returns TRUE when the click was fully handled by them.
 	Subtypes start with "if(..()) return 1" and then do their own work.
+	The inventory buttons are the exception: they never call ..() first, because the click handling they replace did not
+	do those checks either (it went straight to the delayer and incapacitated checks), and they keep that order.
 */
 
 ///////////////////////////////////////// Generic buttons /////////////////////////////////////////

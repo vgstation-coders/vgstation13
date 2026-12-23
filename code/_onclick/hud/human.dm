@@ -32,7 +32,7 @@
 
 	add_health_display(ui_style)
 	add_screen_object(/obj/abstract/screen/pull, "pull", HUD_GROUP_HOTKEYS, ui_style, ui_pull_resist, FALSE, &mymob.pullin)
-	add_zone_selector(ui_style, TRUE)
+	add_zone_selector(ui_style, TRUE, FALSE)
 	add_gun_buttons()
 
 	mymob.client.reset_screen()

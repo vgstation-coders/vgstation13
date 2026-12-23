@@ -32,13 +32,14 @@
 	if(MO.canWearBack)
 		add_inventory_button("back", HUD_GROUP_STATIC, "back", slot_back, "equip", ui_back, NORTHEAST, ui_style)
 
-	add_screen_object(/obj/abstract/screen/internals, "internals", HUD_GROUP_INFO, null, ui_internal, FALSE, &mymob.internals)
+	add_screen_object(/obj/abstract/screen/internals, "internals", HUD_GROUP_INFO, null, ui_internal, FALSE, &mymob.internals, FALSE)
 	MO.update_internals()
 
-	add_health_display(ui_style)
-	add_pull_display(ui_style)
-	add_zone_selector(ui_style)
-	add_gun_buttons()
+	// The monkey HUD never cleared these vars when its objects were deleted, so it still does not
+	add_health_display(ui_style, ui_health, null, FALSE)
+	add_pull_display(ui_style, ui_pull_resist, FALSE)
+	add_zone_selector(ui_style, FALSE, FALSE)
+	add_gun_buttons(FALSE)
 
 	mymob.client.reset_screen()
 

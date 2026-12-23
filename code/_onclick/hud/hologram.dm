@@ -23,10 +23,10 @@
 
 	add_health_display(hologram_icon)
 	add_pull_display(hologram_icon)
-	add_zone_selector(hologram_icon)
+	add_zone_selector(hologram_icon, FALSE, FALSE)
 
 	//Handle the gun settings buttons
-	add_gun_buttons()
+	add_gun_buttons(FALSE)
 
 	mymob.client.reset_screen()
 

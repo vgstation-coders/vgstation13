@@ -14,7 +14,7 @@
 */
 
 //The groups the screen objects of a HUD are sorted into, see /datum/hud/proc/add_screen_object()
-#define HUD_GROUP_STATIC "static"	//Parts of the HUD that are always visible, the F12 toggle hides them
+#define HUD_GROUP_STATIC "static"	//The main part of the HUD. It is on screen unless the player hides the HUD with F12
 #define HUD_GROUP_TOGGLEABLE_INVENTORY "toggleable_inventory"	//The pop-up inventory, shown and hidden with the toggle button
 #define HUD_GROUP_HOTKEYS "hotkeys"	//Buttons that duplicate a hotkey, the player can hide them
 #define HUD_GROUP_INFO "info"	//Status displays (health, internals...) that stay visible when the rest of the HUD is hidden

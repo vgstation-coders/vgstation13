@@ -33,7 +33,7 @@
 	add_zone_selector(martian_icon)
 
 	//Handle the gun settings buttons
-	add_gun_buttons()
+	add_gun_buttons(FALSE)
 
 	mymob.client.reset_screen()
 

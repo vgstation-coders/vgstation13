@@ -108,6 +108,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		if(!I)
 			continue
 		I.screen_loc = (hud_shown && is_group_wanted(slot.group)) ? slot.screen_loc : null
+
 /*
 	Screen object registry
 
@@ -130,9 +131,10 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 // ui_icon: the icon file to use. Leave it out to keep the icon of the object.
 // ui_loc: the screen_loc to use. Leave it out to keep the screen_loc of the object.
 // apply_style: TRUE if the object follows the color and alpha the player chose in the preferences.
-// var_pointer: a pointer (&mymob.healths) to the var that holds the object. The var is set to the object now and set
-//   back to null when the object is deleted.
-/datum/hud/proc/add_screen_object(type_or_obj, hud_key, group, ui_icon, ui_loc, apply_style = FALSE, var_pointer)
+// var_pointer: a pointer (&mymob.healths) to the var that holds the object. The var is set to the object now.
+// clear_var: TRUE if the var is also set back to null when the object is deleted. Leave it FALSE for the vars that the
+//   rest of the code expects to stay set after the HUD is rebuilt (like the zone selector of a possessed NPC).
+/datum/hud/proc/add_screen_object(type_or_obj, hud_key, group, ui_icon, ui_loc, apply_style = FALSE, var_pointer, clear_var = TRUE)
 	var/obj/abstract/screen/S
 	if(ispath(type_or_obj))
 		S = new type_or_obj
@@ -160,10 +162,12 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 
 	if(var_pointer)
 		*var_pointer = S
-		S.pointer_to_var = var_pointer
+		if(clear_var)
+			S.pointer_to_var = var_pointer
 	return S
 
 // Takes the object out of the registry. This does not delete it and does not touch the client's screen.
+// The object forgets its var pointer, so deleting it later cannot clear a var that holds a newer object.
 /datum/hud/proc/remove_screen_object(obj/abstract/screen/S)
 	if(screen_objects && screen_objects[S.hud_key] == S)
 		screen_objects -= S.hud_key
@@ -174,6 +178,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	if(hand_hud_objects)
 		hand_hud_objects -= S
 	S.registered_hud = null
+	S.pointer_to_var = null
 
 // Adds the intent selector and, if it is asked for, the four small clickable quarters on top of it.
 // ui_icon is the icon file of the selector, icon_state its starting state.
@@ -246,25 +251,27 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	move_intent.icon_state = (mymob.m_intent == "run" ? "running" : "walking")
 
 // The health indicator of the mob. icon_state is optional, the health icons are named differently for some mobs.
-/datum/hud/proc/add_health_display(ui_icon, ui_loc = ui_health, icon_state)
-	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen/health, "health", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.healths)
+/datum/hud/proc/add_health_display(ui_icon, ui_loc = ui_health, icon_state, clear_var = TRUE)
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen/health, "health", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.healths, clear_var)
 	if(icon_state)
 		S.icon_state = icon_state
 	return S
 
 // The pull indicator of mobs that do not have it with the hotkey buttons.
-/datum/hud/proc/add_pull_display(ui_icon, ui_loc = ui_pull_resist)
-	return add_screen_object(/obj/abstract/screen/pull, "pull", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.pullin)
+/datum/hud/proc/add_pull_display(ui_icon, ui_loc = ui_pull_resist, clear_var = TRUE)
+	return add_screen_object(/obj/abstract/screen/pull, "pull", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.pullin, clear_var)
 
 // The body part selector. Some mobs keep the default icon, so ui_icon can be left out.
-/datum/hud/proc/add_zone_selector(ui_icon, apply_style = FALSE)
-	var/obj/abstract/screen/zone_sel/S = add_screen_object(/obj/abstract/screen/zone_sel, "zone_sel", HUD_GROUP_INFO, ui_icon, null, apply_style, &mymob.zone_sel)
+// clear_var is FALSE for the mobs whose combat code keeps reading zone_sel.selecting after the HUD is gone (a possessed
+// NPC that ghosts, for one), so deleting the selector must not null mymob.zone_sel for them.
+/datum/hud/proc/add_zone_selector(ui_icon, apply_style = FALSE, clear_var = TRUE)
+	var/obj/abstract/screen/zone_sel/S = add_screen_object(/obj/abstract/screen/zone_sel, "zone_sel", HUD_GROUP_INFO, ui_icon, null, apply_style, &mymob.zone_sel, clear_var)
 	S.update_icon()
 	return S
 
 // The gun mode button, plus the buttons for the permissions that show up while aiming at someone.
-/datum/hud/proc/add_gun_buttons()
-	add_screen_object(/obj/abstract/screen/gun/mode, "gun_mode", HUD_GROUP_INFO, null, null, FALSE, &mymob.gun_setting_icon)
+/datum/hud/proc/add_gun_buttons(clear_var = TRUE)
+	add_screen_object(/obj/abstract/screen/gun/mode, "gun_mode", HUD_GROUP_INFO, null, null, FALSE, &mymob.gun_setting_icon, clear_var)
 
 	if (mymob.client)
 		if (mymob.client.gun_mode) // If in aim mode, correct the sprite
@@ -297,12 +304,14 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 /datum/hud/proc/add_inventory_slot(datum/inventory_slot/slot, ui_icon, apply_style = FALSE)
 	inventory_slots += slot
 	return add_inventory_button(slot.get_hud_key(), slot.group, slot.name, slot.slot_id, slot.icon_state, slot.screen_loc, slot.dir, ui_icon, apply_style)
+
 // The two small buttons that swap the active hand.
 /datum/hud/proc/add_swap_hand_buttons(ui_icon, apply_style = FALSE, loc1 = ui_swaphand1, loc2 = ui_swaphand2)
 	var/obj/abstract/screen/using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_1", HUD_GROUP_STATIC, ui_icon, loc1, apply_style)
 	using.icon_state = "hand1"
 	using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_2", HUD_GROUP_STATIC, ui_icon, loc2, apply_style)
 	using.icon_state = "hand2"
+
 /datum/hud/proc/instantiate()
 	if(!ismob(mymob))
 		return FALSE
@@ -396,6 +405,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			to_chat(usr, "<span class='warning'>Inventory hiding is currently only supported for human mobs, sorry.</span>")
 	else
 		to_chat(usr, "<span class='warning'>This mob type does not use a HUD.</span>")
+
 /datum/hud/proc/toggle_show_schematics_display(var/list/override = null,clear = 0, var/obj/item/device/rcd/R)
 	if(!isliving(mymob))
 		return

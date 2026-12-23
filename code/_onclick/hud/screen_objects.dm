@@ -33,6 +33,10 @@
 	var/pointer_to_var
 
 /obj/abstract/screen/Destroy()
+	// Unregistering makes the object forget its var pointer, so keep it for the clean up below.
+	// An object that was replaced by a newer one in the registry has no pointer left and leaves the var alone.
+	var/pointer = pointer_to_var
+
 	// Objects made by add_screen_object() unregister themselves, the HUD keeps no stale references to them.
 	if(registered_hud)
 		registered_hud.remove_screen_object(src)
@@ -53,8 +57,8 @@
 
 	// This block is wrapped in try/catch because if you use pointers wrong it throws a runtime and could crash the entire Destroy() proc. Better be safe than sorry.
 	try
-		if (pointer_to_var)
-			*pointer_to_var = null
+		if (pointer)
+			*pointer = null
 	catch (var/exception/E)
 		log_debug("Error in handling screen objects pointers. [E.name] at file [E.file] and [E.line]")
 

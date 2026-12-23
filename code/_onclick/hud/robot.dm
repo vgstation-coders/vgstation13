@@ -37,15 +37,16 @@
 
 	add_pull_display(robot_icon, ui_borg_pull)
 
-	add_zone_selector(robot_icon)
+	add_zone_selector(robot_icon, FALSE, FALSE)
 
 	//Handle the gun settings buttons
-	add_gun_buttons()
+	add_gun_buttons(FALSE)
 
 	mymob.client.reset_screen()
 
 	mymob.client.screen += list( mymob.store_icon, mymob.zone_sel, mymob.hands, mymob.healths, mymob.pullin, mymob.gun_setting_icon, mymob.camera_icon, mymob.album_icon)
 	mymob.client.screen += src.adding + src.other
+
 /datum/hud/proc/toggle_show_robot_modules()
 	if(!isrobot(mymob))
 		return
