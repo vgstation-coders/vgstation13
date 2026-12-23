@@ -9,8 +9,7 @@
 	var/obj/abstract/screen/inventory/inv_box
 
 	// Radio
-	using = new /obj/abstract/screen
-	using.name = "radio"		// Name it
+	using = new /obj/abstract/screen/robot_radio
 	using.dir = SOUTHWEST		// Set its direction
 	using.icon = 'icons/mob/screen1_robot.dmi'	// Pick the base icon
 	using.icon_state = "radio"	// Pick the icon state
@@ -20,8 +19,7 @@
 	using.pointer_to_list = &adding
 
 	// Module select
-	using = new /obj/abstract/screen
-	using.name = INV_SLOT_TOOL
+	using = new /obj/abstract/screen/mommi_tool
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "inv1"
@@ -32,8 +30,7 @@
 	using.pointer_to_list = &adding
 	using.pointer_to_var = &M.inv_tool
 
-	using = new /obj/abstract/screen
-	using.name = INV_SLOT_SIGHT
+	using = new /obj/abstract/screen/robot_sight
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "sight"
@@ -58,8 +55,7 @@
 	inv_box.pointer_to_list = &adding
 
 	// Intent
-	using = new /obj/abstract/screen
-	using.name = "act_intent"
+	using = new /obj/abstract/screen/act_intent
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent)
@@ -71,26 +67,23 @@
 	using.pointer_to_var = &action_intent
 
 	// Health
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_robot.dmi'
 	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_borg_health
 
 	mymob.healths.pointer_to_var = &mymob.healths
 
 	// Installed Module
-	mymob.hands = new /obj/abstract/screen
+	mymob.hands = new /obj/abstract/screen/robot_module
 	mymob.hands.icon = 'icons/mob/screen1_robot.dmi'
 	mymob.hands.icon_state = "nomod"
-	mymob.hands.name = "module"
 	mymob.hands.screen_loc = ui_mommi_module
 
 	mymob.hands.pointer_to_var = &mymob.healths
 
 	// Module Panel
-	using = new /obj/abstract/screen
-	using.name = "panel"
+	using = new /obj/abstract/screen/robot_panel
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "panel"
 	using.screen_loc = ui_borg_panel
@@ -112,19 +105,17 @@
 	using.pointer_to_var = &M.robot_modules_background
 
 	// Store
-	mymob.store_icon = new /obj/abstract/screen
+	mymob.store_icon = new /obj/abstract/screen/robot_store
 	mymob.store_icon.icon = 'icons/mob/screen1_robot.dmi'
 	mymob.store_icon.icon_state = "store"
-	mymob.store_icon.name = "store"
 	mymob.store_icon.screen_loc = ui_mommi_store
 
 	mymob.store_icon.pointer_to_var = &mymob.store_icon
 
 	// Pulling
-	mymob.pullin = new /obj/abstract/screen
+	mymob.pullin = new /obj/abstract/screen/pull
 	mymob.pullin.icon = 'icons/mob/screen1_robot.dmi'
 	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
 	mymob.pullin.screen_loc = ui_borg_pull
 
 	mymob.pullin.pointer_to_var = &mymob.pullin

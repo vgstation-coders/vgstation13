@@ -9,8 +9,7 @@
 	var/obj/abstract/screen/using
 
 //Camera list
-	using = new /obj/abstract/screen/nocontext
-	using.name = "Show Camera List"
+	using = new /obj/abstract/screen/nocontext/ai/camera_list
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "camera"
 	using.screen_loc = ui_ai_camera_list
@@ -18,8 +17,7 @@
 	using.pointer_to_list = &adding
 
 //Track
-	using = new /obj/abstract/screen/nocontext
-	using.name = "Track With Camera"
+	using = new /obj/abstract/screen/nocontext/ai/track_with_camera
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "track"
 	using.screen_loc = ui_ai_track_with_camera
@@ -27,8 +25,7 @@
 	using.pointer_to_list = &adding
 
 //Camera light
-	using = new /obj/abstract/screen/nocontext
-	using.name = "Toggle Camera Light"
+	using = new /obj/abstract/screen/nocontext/ai/camera_light
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "camera_light"
 	using.screen_loc = ui_ai_camera_light
@@ -36,8 +33,7 @@
 	using.pointer_to_list = &adding
 
 //Crew Manifest
-	using = new /obj/abstract/screen/nocontext
-	using.name = "Show Crew Manifest"
+	using = new /obj/abstract/screen/nocontext/ai/crew_manifest
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "manifest"
 	using.screen_loc = ui_ai_crew_manifest
@@ -45,8 +41,7 @@
 	using.pointer_to_list = &adding
 
 //Alerts
-	using = new /obj/abstract/screen/nocontext
-	using.name = "Show Alerts"
+	using = new /obj/abstract/screen/nocontext/ai/alerts
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "alerts"
 	using.screen_loc = ui_ai_alerts
@@ -54,8 +49,7 @@
 	using.pointer_to_list = &adding
 
 //Announcement
-	using = new /obj/abstract/screen/nocontext
-	using.name = "Announcement"
+	using = new /obj/abstract/screen/nocontext/ai/announcement
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "announcement"
 	using.screen_loc = ui_ai_announcement
@@ -63,8 +57,7 @@
 	using.pointer_to_list = &adding
 
 //Shuttle
-	using = new /obj/abstract/screen/nocontext
-	using.name = "(Re)Call Emergency Shuttle"
+	using = new /obj/abstract/screen/nocontext/ai/shuttle
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "call_shuttle"
 	using.screen_loc = ui_ai_shuttle
@@ -72,8 +65,7 @@
 	using.pointer_to_list = &adding
 
 //Laws
-	using = new /obj/abstract/screen/nocontext
-	using.name = "State Laws"
+	using = new /obj/abstract/screen/nocontext/ai/state_laws
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "state_laws"
 	using.screen_loc = ui_ai_state_laws
@@ -81,8 +73,7 @@
 	using.pointer_to_list = &adding
 
 //PDA message
-	using = new /obj/abstract/screen/nocontext
-	using.name = "PDA - Send Message"
+	using = new /obj/abstract/screen/nocontext/ai/pda_send
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "pda_send"
 	using.screen_loc = ui_ai_pda_send
@@ -90,8 +81,7 @@
 	using.pointer_to_list = &adding
 
 //PDA log
-	using = new /obj/abstract/screen/nocontext
-	using.name = "PDA - Show Message Log"
+	using = new /obj/abstract/screen/nocontext/ai/pda_log
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "pda_receive"
 	using.screen_loc = ui_ai_pda_log
@@ -99,8 +89,7 @@
 	using.pointer_to_list = &adding
 
 //Take image
-	using = new /obj/abstract/screen/nocontext
-	using.name = "Take Image"
+	using = new /obj/abstract/screen/nocontext/ai/take_image
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "take_picture"
 	using.screen_loc = ui_ai_take_picture
@@ -108,8 +97,7 @@
 	using.pointer_to_list = &adding
 
 //View images
-	using = new /obj/abstract/screen/nocontext
-	using.name = "View Images"
+	using = new /obj/abstract/screen/nocontext/ai/view_images
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "view_images"
 	using.screen_loc = ui_ai_view_images
@@ -117,8 +105,7 @@
 	using.pointer_to_list = &adding
 
 //Radio Configuration
-	using = new /obj/abstract/screen/nocontext
-	using.name = "Configure Radio"
+	using = new /obj/abstract/screen/nocontext/ai/configure_radio
 	using.icon = 'icons/mob/screen_ai.dmi'
 	using.icon_state = "change_radio"
 	using.screen_loc = ui_ai_config_radio

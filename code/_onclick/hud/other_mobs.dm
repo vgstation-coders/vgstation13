@@ -17,18 +17,16 @@
 
 /datum/hud/proc/corgi_hud()
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_corgi.dmi'
 	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_health
 
 	mymob.healths.pointer_to_var = &mymob.healths
 
-	mymob.pullin = new /obj/abstract/screen
+	mymob.pullin = new /obj/abstract/screen/pull
 	mymob.pullin.icon = 'icons/mob/screen1_corgi.dmi'
 	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
 	mymob.pullin.screen_loc = ui_construct_pull
 
 	mymob.pullin.pointer_to_var = &mymob.pullin
@@ -41,18 +39,16 @@
 
 /datum/hud/proc/slime_hud()
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_slime.dmi'
 	mymob.healths.icon_state = "slime_health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_construct_health
 
 	mymob.healths.pointer_to_var = &mymob.healths
 
-	mymob.pullin = new /obj/abstract/screen
+	mymob.pullin = new /obj/abstract/screen/pull
 	mymob.pullin.icon = 'icons/mob/screen1_slime.dmi'
 	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
 	mymob.pullin.screen_loc = ui_construct_pull
 
 	mymob.pullin.pointer_to_var = &mymob.pullin
@@ -68,18 +64,16 @@
 
 /datum/hud/proc/shade_hud()
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_shade.dmi'
 	mymob.healths.icon_state = "shade_health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_construct_health
 
 	mymob.healths.pointer_to_var = &mymob.healths
 
-	mymob.pullin = new /obj/abstract/screen
+	mymob.pullin = new /obj/abstract/screen/pull
 	mymob.pullin.icon = 'icons/mob/screen1_shade.dmi'
 	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
 	mymob.pullin.screen_loc = ui_construct_pull
 
 	mymob.pullin.pointer_to_var = &mymob.pullin
@@ -107,10 +101,9 @@
 
 /datum/hud/proc/borer_hud()
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_borer.dmi'
 	mymob.healths.icon_state = "borer_health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_construct_health
 	mymob.healths.pointer_to_var = &mymob.healths2
 
@@ -137,17 +130,15 @@
 		constructtype = "harvester"
 
 	if(constructtype)
-		mymob.healths = new /obj/abstract/screen
+		mymob.healths = new /obj/abstract/screen/health
 		mymob.healths.icon = 'icons/mob/screen1_construct.dmi'
 		mymob.healths.icon_state = "[constructtype]_health0"
-		mymob.healths.name = "health"
 		mymob.healths.screen_loc = ui_construct_health
 		mymob.healths.pointer_to_var = &mymob.healths
 
-		mymob.pullin = new /obj/abstract/screen
+		mymob.pullin = new /obj/abstract/screen/pull
 		mymob.pullin.icon = 'icons/mob/screen1_construct.dmi'
 		mymob.pullin.icon_state = "pull0"
-		mymob.pullin.name = "pull"
 		mymob.pullin.screen_loc = ui_construct_pull
 		mymob.pullin.pointer_to_var = &mymob.pullin
 
@@ -266,17 +257,15 @@
 
 /datum/hud/proc/spider_hud()
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_spider.dmi'
 	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_construct_health
 	mymob.healths.pointer_to_var = &mymob.healths
 
-	mymob.pullin = new /obj/abstract/screen
+	mymob.pullin = new /obj/abstract/screen/pull
 	mymob.pullin.icon = 'icons/mob/screen1_spider.dmi'
 	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
 	mymob.pullin.screen_loc = ui_construct_pull
 	mymob.pullin.pointer_to_var = &mymob.pullin
 
@@ -320,10 +309,9 @@
 
 /datum/hud/proc/pulsedemon_hud()
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_pulsedemon.dmi'
 	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_health
 	mymob.healths.pointer_to_var = &mymob.healths
 
@@ -339,10 +327,9 @@
 
 /datum/hud/proc/grue_hud()
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_grue.dmi'
 	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_health
 	mymob.healths.pointer_to_var = &mymob.healths
 

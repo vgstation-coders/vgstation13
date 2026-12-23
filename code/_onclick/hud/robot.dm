@@ -6,8 +6,7 @@
 	var/mob/living/silicon/robot/R = mymob
 
 //Radio
-	using = new /obj/abstract/screen
-	using.name = "radio"
+	using = new /obj/abstract/screen/robot_radio
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "radio"
@@ -18,8 +17,7 @@
 
 //Module select
 
-	using = new /obj/abstract/screen
-	using.name = INV_SLOT_SIGHT
+	using = new /obj/abstract/screen/robot_sight
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "sight"
@@ -31,8 +29,7 @@
 	using.pointer_to_list = &adding
 
 
-	using = new /obj/abstract/screen
-	using.name = "module1"
+	using = new /obj/abstract/screen/robot_inv_slot/slot1
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "inv1"
@@ -43,8 +40,7 @@
 	using.pointer_to_var = &R.inv1
 	using.pointer_to_list = &adding
 
-	using = new /obj/abstract/screen
-	using.name = "module2"
+	using = new /obj/abstract/screen/robot_inv_slot/slot2
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "inv2"
@@ -55,8 +51,7 @@
 	using.pointer_to_var = &R.inv2
 	using.pointer_to_list = &adding
 
-	using = new /obj/abstract/screen
-	using.name = "module3"
+	using = new /obj/abstract/screen/robot_inv_slot/slot3
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "inv3"
@@ -81,8 +76,7 @@
 //End of module select
 
 //Intent
-	using = new /obj/abstract/screen
-	using.name = "act_intent"
+	using = new /obj/abstract/screen/act_intent
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent)
@@ -94,8 +88,7 @@
 	using.pointer_to_list = &adding
 
 	//Module Panel
-	using = new /obj/abstract/screen
-	using.name = "panel"
+	using = new /obj/abstract/screen/robot_panel
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "panel"
 	using.screen_loc = ui_borg_panel
@@ -105,58 +98,52 @@
 	using.pointer_to_list = &adding
 
 //Health
-	using = new /obj/abstract/screen
+	using = new /obj/abstract/screen/health
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "health0"
-	using.name = "health"
 	using.screen_loc = ui_borg_health
 
 	mymob.healths = using
 	using.pointer_to_var = &mymob.healths
 
 //Installed Module
-	using = new /obj/abstract/screen
+	using = new /obj/abstract/screen/robot_module
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "nomod"
-	using.name = "module"
 	using.screen_loc = ui_borg_module
 
 	mymob.hands = using
 	mymob.hands.pointer_to_var = &mymob.hands
 
 //Store
-	using = new /obj/abstract/screen
+	using = new /obj/abstract/screen/robot_store
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "store"
-	using.name = "store"
 	using.screen_loc = ui_borg_store
 
 	mymob.store_icon = using
 	using.pointer_to_var = &mymob.store_icon
 
 //Photography stuff
-	using = new /obj/abstract/screen
+	using = new /obj/abstract/screen/robot_take_image
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "camera"
-	using.name = "Take Image"
 	using.screen_loc = ui_borg_camera
 	mymob.camera_icon = using
 
 	using.pointer_to_var = &mymob.camera_icon
 
-	using = new /obj/abstract/screen
+	using = new /obj/abstract/screen/robot_view_images
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "album"
-	using.name = "View Images"
 	using.screen_loc = ui_borg_album
 	mymob.album_icon = using
 
 	using.pointer_to_var  = &mymob.album_icon
 
-	using = new /obj/abstract/screen
+	using = new /obj/abstract/screen/pull
 	using.icon = 'icons/mob/screen1_robot.dmi'
 	using.icon_state = "pull0"
-	using.name = "pull"
 	using.screen_loc = ui_borg_pull
 	mymob.pullin = using
 

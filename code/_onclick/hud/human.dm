@@ -8,8 +8,7 @@
 	var/obj/abstract/screen/using
 	var/obj/abstract/screen/inventory/inv_box
 
-	using = new /obj/abstract/screen
-	using.name = "act_intent"
+	using = new /obj/abstract/screen/act_intent
 	using.dir = SOUTHWEST
 	using.icon = ui_style
 	using.icon_state = "intent_"+mymob.a_intent
@@ -26,8 +25,7 @@
 	ico = new(ui_style, "black")
 	ico.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, -1,-1,-1,-1)
 	ico.DrawBox(rgb(255,255,255,1),1,ico.Height()/2,ico.Width()/2,ico.Height())
-	using = new /obj/abstract/screen(src)
-	using.name = "help"
+	using = new /obj/abstract/screen/act_intent_corner/help(src)
 	using.icon = ico
 	using.screen_loc = ui_acti
 	using.layer = HUD_ABOVE_ITEM_LAYER
@@ -40,8 +38,7 @@
 	ico = new(ui_style, "black")
 	ico.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, -1,-1,-1,-1)
 	ico.DrawBox(rgb(255,255,255,1),ico.Width()/2,ico.Height()/2,ico.Width(),ico.Height())
-	using = new /obj/abstract/screen(src)
-	using.name = "disarm"
+	using = new /obj/abstract/screen/act_intent_corner/disarm(src)
 	using.icon = ico
 	using.screen_loc = ui_acti
 	using.layer = HUD_ABOVE_ITEM_LAYER
@@ -54,8 +51,7 @@
 	ico = new(ui_style, "black")
 	ico.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, -1,-1,-1,-1)
 	ico.DrawBox(rgb(255,255,255,1),ico.Width()/2,1,ico.Width(),ico.Height()/2)
-	using = new /obj/abstract/screen(src)
-	using.name = "grab"
+	using = new /obj/abstract/screen/act_intent_corner/grab(src)
 	using.icon = ico
 	using.screen_loc = ui_acti
 	using.layer = HUD_ABOVE_ITEM_LAYER
@@ -68,8 +64,7 @@
 	ico = new(ui_style, "black")
 	ico.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, -1,-1,-1,-1)
 	ico.DrawBox(rgb(255,255,255,1),1,1,ico.Width()/2,ico.Height()/2)
-	using = new /obj/abstract/screen(src)
-	using.name = "harm"
+	using = new /obj/abstract/screen/act_intent_corner/harm(src)
 	using.icon = ico
 	using.screen_loc = ui_acti
 	using.layer = HUD_ABOVE_ITEM_LAYER
@@ -81,8 +76,7 @@
 
 //end intent small hud objects
 
-	using = new /obj/abstract/screen
-	using.name = "mov_intent"
+	using = new /obj/abstract/screen/move_intent
 	using.dir = SOUTHWEST
 	using.icon = ui_style
 	using.icon_state = (mymob.m_intent == "run" ? "running" : "walking")
@@ -95,8 +89,7 @@
 	using.pointer_to_list = &src.adding
 	using.pointer_to_var = &move_intent
 
-	using = new /obj/abstract/screen
-	using.name = "drop"
+	using = new /obj/abstract/screen/drop
 	using.icon = ui_style
 	using.icon_state = "act_drop"
 	using.screen_loc = ui_drop_throw
@@ -137,8 +130,7 @@
 
 	init_hand_icons(ui_style, ui_color, ui_alpha)
 
-	using = new /obj/abstract/screen/inventory
-	using.name = "hand"
+	using = new /obj/abstract/screen/inventory/swap_hand
 	using.dir = SOUTH
 	using.icon = ui_style
 	using.icon_state = "hand1"
@@ -150,8 +142,7 @@
 
 	using.pointer_to_list = &src.adding
 
-	using = new /obj/abstract/screen/inventory
-	using.name = "hand"
+	using = new /obj/abstract/screen/inventory/swap_hand
 	using.dir = SOUTH
 	using.icon = ui_style
 	using.icon_state = "hand2"
@@ -245,8 +236,7 @@
 
 	inv_box.pointer_to_list = &src.adding
 
-	using = new /obj/abstract/screen
-	using.name = "resist"
+	using = new /obj/abstract/screen/resist
 	using.icon = ui_style
 	using.icon_state = "act_resist"
 	using.screen_loc = ui_pull_resist
@@ -257,8 +247,7 @@
 
 	using.pointer_to_list = &src.hotkeybuttons
 
-	using = new /obj/abstract/screen
-	using.name = "rest"
+	using = new /obj/abstract/screen/rest
 	using.icon = ui_style
 	using.icon_state = (mymob.resting ? "act_rest_on" : "act_rest_off")
 	using.screen_loc = ui_rest
@@ -270,8 +259,7 @@
 
 	using.pointer_to_list = &src.hotkeybuttons
 
-	using = new /obj/abstract/screen
-	using.name = "toggle"
+	using = new /obj/abstract/screen/toggle_inventory
 	using.icon = ui_style
 	using.icon_state = "other"
 	using.screen_loc = ui_inventory
@@ -281,8 +269,7 @@
 
 	using.pointer_to_list = &src.adding
 
-	using = new /obj/abstract/screen
-	using.name = "equip"
+	using = new /obj/abstract/screen/equip
 	using.icon = ui_style
 	using.icon_state = "act_equip"
 	using.screen_loc = ui_equip
@@ -370,10 +357,9 @@
 
 	inv_box.pointer_to_list = &src.adding
 
-	mymob.throw_icon = new /obj/abstract/screen
+	mymob.throw_icon = new /obj/abstract/screen/throw_toggle
 	mymob.throw_icon.icon = ui_style
 	mymob.throw_icon.icon_state = "act_throw_off"
-	mymob.throw_icon.name = "throw"
 	mymob.throw_icon.screen_loc = ui_drop_throw
 	mymob.throw_icon.color = ui_color
 	mymob.throw_icon.alpha = ui_alpha
@@ -382,8 +368,7 @@
 	mymob.throw_icon.pointer_to_list = &src.hotkeybuttons
 	mymob.throw_icon.pointer_to_var = &mymob.throw_icon
 
-	mymob.kick_icon = new /obj/abstract/screen
-	mymob.kick_icon.name = "kick"
+	mymob.kick_icon = new /obj/abstract/screen/kick
 	mymob.kick_icon.icon = ui_style
 	mymob.kick_icon.icon_state = "act_kick"
 	mymob.kick_icon.screen_loc = ui_kick_bite
@@ -394,8 +379,7 @@
 	mymob.kick_icon.pointer_to_list = &src.hotkeybuttons
 	mymob.kick_icon.pointer_to_var = &mymob.kick_icon
 
-	mymob.bite_icon = new /obj/abstract/screen
-	mymob.bite_icon.name = "bite"
+	mymob.bite_icon = new /obj/abstract/screen/bite
 	mymob.bite_icon.icon = ui_style
 	mymob.bite_icon.icon_state = "act_bite"
 	mymob.bite_icon.screen_loc = ui_kick_bite
@@ -406,30 +390,27 @@
 	mymob.bite_icon.pointer_to_list = &src.hotkeybuttons
 	mymob.bite_icon.pointer_to_var = &mymob.bite_icon
 
-	mymob.internals = new /obj/abstract/screen
+	mymob.internals = new /obj/abstract/screen/internals
 	mymob.internals.icon = 'icons/mob/screen1.dmi'
 	if(iscarbon(mymob))
 		var/mob/living/carbon/C = mymob
 		C.update_internals()
 	else
 		mymob.internals.icon_state = "internal-oxy-0"
-	mymob.internals.name = "internal"
 	mymob.internals.screen_loc = ui_internal
 
 	mymob.internals.pointer_to_var = &mymob.internals
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = ui_style
 	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_health
 
 	mymob.healths.pointer_to_var = &mymob.healths
 
-	mymob.pullin = new /obj/abstract/screen
+	mymob.pullin = new /obj/abstract/screen/pull
 	mymob.pullin.icon = ui_style
 	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
 	mymob.pullin.screen_loc = ui_pull_resist
 	src.hotkeybuttons += mymob.pullin
 

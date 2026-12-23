@@ -5,8 +5,7 @@
 
 	var/obj/abstract/screen/using
 
-	using = new /obj/abstract/screen
-	using.name = "act_intent"
+	using = new /obj/abstract/screen/act_intent
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_alien.dmi'
 	using.icon_state = (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent)
@@ -17,8 +16,7 @@
 	using.pointer_to_var = &action_intent
 	using.pointer_to_list = &adding
 
-	using = new /obj/abstract/screen
-	using.name = "mov_intent"
+	using = new /obj/abstract/screen/move_intent
 	using.dir = SOUTHWEST
 	using.icon = 'icons/mob/screen1_alien.dmi'
 	using.icon_state = (mymob.m_intent == "run" ? "running" : "walking")
@@ -29,18 +27,16 @@
 	using.pointer_to_var = &move_intent
 	using.pointer_to_list = &adding
 
-	mymob.healths = new /obj/abstract/screen
+	mymob.healths = new /obj/abstract/screen/health
 	mymob.healths.icon = 'icons/mob/screen1_alien.dmi'
 	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
 	mymob.healths.screen_loc = ui_alien_health
 
 	mymob.healths.pointer_to_var = &mymob.healths
 
-	mymob.pullin = new /obj/abstract/screen
+	mymob.pullin = new /obj/abstract/screen/pull
 	mymob.pullin.icon = 'icons/mob/screen1_alien.dmi'
 	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
 	mymob.pullin.screen_loc = ui_pull_resist
 
 	mymob.pullin.pointer_to_var = &mymob.pullin

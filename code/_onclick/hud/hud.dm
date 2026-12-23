@@ -147,8 +147,13 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 
 /datum/hud/proc/init_hand_icons(var/new_icon, var/new_color, var/new_alpha)
 	for(var/i = 1 to mymob.held_items.len) //Hands
-		var/obj/abstract/screen/inventory/inv_box = new /obj/abstract/screen/inventory
-		inv_box.name = "[mymob.get_index_limb_name(i)]"
+		var/limb_name = mymob.get_index_limb_name(i)
+		var/obj/abstract/screen/inventory/inv_box
+		if(limb_name == "hand") // Hands past the first two have no left/right name, see held_item/extra
+			inv_box = new /obj/abstract/screen/inventory/held_item/extra
+		else
+			inv_box = new /obj/abstract/screen/inventory/held_item
+			inv_box.name = limb_name
 
 		if(mymob.get_direction_by_index(i) == "right_hand")
 			inv_box.dir = WEST
@@ -156,7 +161,6 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			inv_box.dir = EAST
 
 		inv_box.icon = new_icon ? new_icon : 'icons/mob/screen1_White.dmi'
-		inv_box.icon_state = "hand_inactive"
 		if(mymob && mymob.active_hand == i)
 			inv_box.icon_state = "hand_active"
 		inv_box.screen_loc = mymob.get_held_item_ui_location(i)
