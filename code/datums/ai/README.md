@@ -432,11 +432,11 @@ childless and it fails every tick.
   not, as `walk_away()` did. When that tile is the only open one and gains no
   distance, the step also counts against the mob's interest, so one shut in a
   space of two tiles gives its target up. In a room corner two tiles are open
-  and it keeps its target, as legacy did. `use_ability` is checked before the retreat so a backing-off mob
-  still fires, mirroring legacy `MoveToTarget()` (OpenFire, then walk_away). Both
-  the retreat and the chase are non-blocking: they seed a path, report success
-  and let `SSai_movement` step the pawn, so the selector re-checks `use_ability`
-  every planning tick. A RUNNING chase/retreat used to pin the selector and a
+  and it keeps its target, as legacy did. `use_ability` is checked before the
+  retreat so a backing-off mob still fires, mirroring legacy `MoveToTarget()`
+  (OpenFire, then walk_away). Both the retreat and the chase are non-blocking:
+  they seed a path, report success and let `SSai_movement` step the pawn, so
+  the selector re-checks `use_ability` every planning tick. A RUNNING chase/retreat used to pin the selector and a
   ranged mob stopped firing as soon as it started walking. The retreat goal is
   `retreat_distance` measured from the target (like `walk_away()`), not the map
   edge, so backing off stops at the keep distance.

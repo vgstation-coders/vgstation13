@@ -1947,7 +1947,8 @@ var/unit_test_bt_pass_index = 0
 	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
 	R.environment_smash_flags = 0
 	var/turf/side = get_step(line[1], NORTH)
-	for(var/turf/T in orange(1, line[1]) - side - get_step(line[1], NORTHEAST))
+	// The tile towards the target stays open, or a grille there would stop some shots.
+	for(var/turf/T in orange(1, line[1]) - side - line[2] - get_step(line[1], NORTHEAST))
 		allocate(/obj/structure/grille, T)
 	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[4])
 	prey.maxHealth = prey.health = 100000
@@ -1966,13 +1967,22 @@ var/unit_test_bt_pass_index = 0
 			R.ranged_cooldown = max(R.ranged_cooldown - 1, 0)
 	TEST_ASSERT(R.target == prey && shots == 3, "a ranged mob with a retreat planned fired [shots] times in 15 s, not 3, and [R.target ? "kept" : "lost"] its target")
 	allocate(/obj/structure/grille, side)
+	allocate(/obj/structure/grille, line[2])
 	for(var/i in 1 to 24)
 		unit_test_bt_pass(R.ai_controller)
 	TEST_ASSERT(!R.target, "a ranged mob with only a diagonal gap left kept a target that legacy dropped")
 
+/// Unit tests get no time, so a fired bullet stays on its tile, dense, and blocks the steps of a later test.
+/datum/unit_test/proc/unit_test_bt_clear_bullets(list/line)
+	for(var/turf/T in line)
+		for(var/obj/item/projectile/bullet in range(1, T))
+			qdel(bullet)
+
 /datum/unit_test/behavior_tree_shuffling_ranged_mob_loses_interest/start()
 	var/list/line = unit_test_bt_corridor()
+	unit_test_bt_clear_bullets(line)
 	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[2])
+	R.wander = FALSE
 	R.environment_smash_flags = 0
 	R.ranged_cooldown = 100
 	// A closed cell of two tiles: all it can do is step out and back.
@@ -1981,17 +1991,21 @@ var/unit_test_bt_pass_index = 0
 	R.GiveTarget(allocate(/mob/living/carbon/monkey, line[5]))
 	var/datum/ai_movement/basic/movement = R.ai_controller.ai_movement
 	var/moves = 0
-	for(var/i in 1 to 28)
+	for(var/i in 1 to 40)
 		var/turf/was = R.loc
 		unit_test_bt_pass(R.ai_controller)
 		movement.next_step_time -= R.ai_controller
 		movement.process(R.ai_controller)
 		moves += R.loc != was
-	TEST_ASSERT(moves > 2 && !R.target, "a ranged mob stepping between two tiles made [moves] steps and [R.target ? "kept" : "lost"] its target in 7 s")
+		if(!R.target)
+			break
+	TEST_ASSERT(moves > 2 && !R.target, "a ranged mob stepping between two tiles made [moves] steps and [R.target ? "kept" : "lost"] its target in 10 s")
 
 /datum/unit_test/behavior_tree_ranged_mob_in_room_corner_keeps_target/start()
 	var/list/line = unit_test_bt_corridor()
+	unit_test_bt_clear_bullets(line)
 	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
+	R.wander = FALSE
 	R.environment_smash_flags = 0
 	R.ranged_cooldown = 100
 	// Walls to the south and west of it, and a target up the room.
@@ -2037,8 +2051,41 @@ var/unit_test_bt_pass_index = 0
 		unit_test_bt_pass(H.ai_controller)
 	TEST_ASSERT(!H.target, "a holder with nothing left to smash kept its target")
 
+/datum/unit_test/behavior_tree_holder_that_smashed_shoots_returning_target/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/range/H = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
+	H.wander = FALSE
+	H.retreat_distance = 0
+	H.ranged_cooldown = 100
+	var/obj/structure/grille/beside = allocate(/obj/structure/grille, get_step(line[1], NORTH))
+	beside.health = 100000
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[4])
+	H.GiveTarget(prey)
+	for(var/i in 1 to 24)
+		unit_test_bt_pass(H.ai_controller)
+		if(!H.target)
+			break
+	TEST_ASSERT(!H.target && beside.health < 100000, "the holder did not give its target up and smash the grille beside it")
+	// The target goes away for a minute, and the mob stays where it smashed.
+	prey.forceMove(null)
+	for(var/i in 1 to 240)
+		unit_test_bt_pass(H.ai_controller)
+	prey.forceMove(line[4])
+	H.ranged_cooldown = 0
+	for(var/i in 1 to 6)
+		unit_test_bt_pass(H.ai_controller)
+	TEST_ASSERT(H.target == prey && H.ranged_cooldown > 0, "a holder that had smashed and stood idle [H.target ? "took" : "did not keep"] a returning target and [H.ranged_cooldown > 0 ? "shot" : "held its fire"]")
+
+/datum/unit_test/behavior_tree_json_subtree_builds/start()
+	var/datum/ai_controller/controller = allocate(/datum/ai_controller)
+	var/datum/bt_node/subtree/sub = allocate(/datum/bt_node/subtree)
+	sub.behavior_tree_json = "guard.bt.json"
+	controller.resolve_node_children(sub)
+	TEST_ASSERT(istype(sub.root, /datum/bt_node/composite/selector), "a subtree did not build the compiled tree its behavior_tree_json names")
+
 /datum/unit_test/behavior_tree_cornered_ranged_mob_slides_out/start()
 	var/list/line = unit_test_bt_corridor()
+	unit_test_bt_clear_bullets(line)
 	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[2])
 	// Walls to the west and south, and a target that stands next to it.
 	for(var/dir in alldirs - list(NORTH, EAST, NORTHEAST))

@@ -420,8 +420,8 @@
 		return TRUE
 	interest_spent = FALSE
 	// Legacy's acquiring tick was its first interest check; one that had smashed and not moved counted on from the smash.
-	if(!interest_smashed || loc != lastloc)
-		interest_since = world.time
+	// Its count stood still while it had no target, so no more than that one tick is held against it.
+	interest_since = (interest_smashed && loc == lastloc) ? max(interest_since, world.time - AI_ACTION_INTERVAL) : world.time
 	interest_smashed = FALSE
 	lastloc = loc
 	interest_from = interest_checked = world.time
