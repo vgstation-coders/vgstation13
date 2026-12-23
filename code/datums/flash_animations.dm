@@ -40,66 +40,95 @@ var/flash_pixel_offsets = list(
 	)
 )
 
-/proc/flash_object_animation(var/mob/user, var/obj/item/target, var/animation_type=FLASH_ID_ANIM)
+// Returns FALSE if a plain flash is already showing; animation_type is ignored without show_hands.
+/proc/flash_object_animation(var/mob/user, var/obj/item/target, var/animation_type=FLASH_ID_ANIM, var/show_hands=TRUE)
 	// Credit to pgmzeta of Goonstation for the base hand flash sprite under CC-BY-NC-SA. Modifications made so that
 	// the pixels align better with /vg/'s diagonal card as well as to fit other item shapes and other species.
-	var/hand_flash_icon_state
-	var/pixel_x_offset
-	var/pixel_y_offset
+	var/image/hand_image = null
+	var/pixel_x_offset = 0
+	var/pixel_y_offset = 0
 
-	var/species_tag = "base"
-	if(isvox(user))
-		species_tag = "vox"
-	var/hand_shape = flash_pixel_offsets[species_tag][animation_type]["hand_shape"]
+	if(!show_hands && user.object_flash_copy)
+		return FALSE
 
-	if(user.active_hand == 1)
-		hand_flash_icon_state = "hold_[hand_shape]_[species_tag]_right"
-		pixel_x_offset = flash_pixel_offsets[species_tag][animation_type]["right"]["x"]
-		pixel_y_offset = flash_pixel_offsets[species_tag][animation_type]["right"]["y"]
-	else
-		hand_flash_icon_state = "hold_[hand_shape]_[species_tag]_left"
-		pixel_x_offset = flash_pixel_offsets[species_tag][animation_type]["left"]["x"]
-		pixel_y_offset = flash_pixel_offsets[species_tag][animation_type]["left"]["y"]
+	if(show_hands)
+		var/hand_flash_icon_state
 
-	var/hand_color = rgb(255, 202, 149)
-	if(ishuman(user))
-		var/mob/living/carbon/human/h = user
+		var/species_tag = "base"
+		if(isvox(user))
+			species_tag = "vox"
+		var/hand_shape = flash_pixel_offsets[species_tag][animation_type]["hand_shape"]
 
-		var/obj/item/equipped_external_suit = h.wear_suit
-		if(istype(equipped_external_suit) && equipped_external_suit.body_parts_covered & HANDS)
-
-			hand_color = AverageColor(getFlatIcon(equipped_external_suit))
+		if(user.active_hand == 1)
+			hand_flash_icon_state = "hold_[hand_shape]_[species_tag]_right"
+			pixel_x_offset = flash_pixel_offsets[species_tag][animation_type]["right"]["x"]
+			pixel_y_offset = flash_pixel_offsets[species_tag][animation_type]["right"]["y"]
 		else
-			var/obj/item/equipped_gloves = h.gloves
-			if(istype(equipped_gloves) && equipped_gloves.body_parts_covered & HANDS)
-				hand_color = AverageColor(getFlatIcon(equipped_gloves))
-			else
-				hand_color = h.get_skin_color()
+			hand_flash_icon_state = "hold_[hand_shape]_[species_tag]_left"
+			pixel_x_offset = flash_pixel_offsets[species_tag][animation_type]["left"]["x"]
+			pixel_y_offset = flash_pixel_offsets[species_tag][animation_type]["left"]["y"]
 
-	var/image/hand_image = image("icon"='icons/effects/effects.dmi', "icon_state"=hand_flash_icon_state, "layer"=MOB_LAYER+1)
-	hand_image.color = hand_color
-	hand_image.pixel_x += pixel_x_offset
-	hand_image.pixel_y += pixel_y_offset
+		var/hand_color = rgb(255, 202, 149)
+		if(ishuman(user))
+			var/mob/living/carbon/human/h = user
+
+			var/obj/item/equipped_external_suit = h.wear_suit
+			if(istype(equipped_external_suit) && equipped_external_suit.body_parts_covered & HANDS)
+
+				hand_color = AverageColor(getFlatIcon(equipped_external_suit))
+			else
+				var/obj/item/equipped_gloves = h.gloves
+				if(istype(equipped_gloves) && equipped_gloves.body_parts_covered & HANDS)
+					hand_color = AverageColor(getFlatIcon(equipped_gloves))
+				else
+					hand_color = h.get_skin_color()
+
+		hand_image = image("icon"='icons/effects/effects.dmi', "icon_state"=hand_flash_icon_state, "layer"=MOB_LAYER+1)
+		hand_image.color = hand_color
+		hand_image.pixel_x += pixel_x_offset
+		hand_image.pixel_y += pixel_y_offset
 	user.dir = SOUTH
 
 	var/cached_vis_flags = target.vis_flags
-	target.vis_flags |= (VIS_INHERIT_ID | VIS_INHERIT_PLANE | VIS_INHERIT_LAYER)
-	target.pixel_x += pixel_x_offset
-	target.pixel_y += pixel_y_offset
+	var/mutable_appearance/item_copy = null
+	if(show_hands)
+		target.vis_flags |= (VIS_INHERIT_ID | VIS_INHERIT_PLANE | VIS_INHERIT_LAYER)
+		target.pixel_x += pixel_x_offset
+		target.pixel_y += pixel_y_offset
 
-	user.vis_contents += target
-	user.overlays += hand_image
+		user.vis_contents += target
+		user.overlays += hand_image
+	else
+		// Held items are HUD objects, which vis_contents doesn't draw, so draw a copy.
+		item_copy = new /mutable_appearance(target.appearance)
+		item_copy.plane = FLOAT_PLANE
+		item_copy.layer = MOB_LAYER + 1
+		user.overlays += item_copy
+		user.object_flash_copy = item_copy
+
+	// Scheduled first, so an error below can't leave the copy stuck.
+	spawn(5)
+		end_flash_object_animation(user, target, hand_image, cached_vis_flags, pixel_x_offset, pixel_y_offset, item_copy)
 
 	user.delayNextMove(0.5 SECONDS)
-	playsound(user, 'sound/weapons/whip_crack.ogg', 40, 1)
+	if(show_hands)
+		playsound(user, 'sound/weapons/whip_crack.ogg', 40, 1)
+	return TRUE
 
-	spawn(5)
+/proc/end_flash_object_animation(var/mob/user, var/obj/item/target, var/image/hand_image, var/cached_vis_flags, var/pixel_x_offset, var/pixel_y_offset, var/mutable_appearance/item_copy)
+	if(item_copy)
 		if(user != null)
-			user.overlays -= hand_image
+			user.overlays -= item_copy
+			if(user.object_flash_copy == item_copy)
+				user.object_flash_copy = null
+		return
 
-		if(target != null)
-			if(user != null)
-				user.vis_contents -= target
-			target.vis_flags = cached_vis_flags
-			target.pixel_x -= pixel_x_offset
-			target.pixel_y -= pixel_y_offset
+	if(user != null && hand_image)
+		user.overlays -= hand_image
+
+	if(target != null)
+		if(user != null)
+			user.vis_contents -= target
+		target.vis_flags = cached_vis_flags
+		target.pixel_x -= pixel_x_offset
+		target.pixel_y -= pixel_y_offset

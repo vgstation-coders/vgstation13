@@ -242,6 +242,21 @@ var/runechat_icon = null
 	// Display visual above source
 	new /datum/chatmessage(raw_message, speaker, src, extra_classes)
 
+// Viewers are counted from the turf, since a mob inside a locker or a mech has no x and y of its own.
+/mob/proc/runechat_to_viewers(msg)
+	if(isinvisible(src))
+		return
+	var/turf/T = get_turf(src)
+	if(!T)
+		return
+	for(var/z0 in GetOpenConnectedZlevels(T))
+		for(var/mob/O in viewers(world.view, locate(T.x, T.y, z0)))
+			if(O.wants_runechat_on_map())
+				O.create_chat_message(src, null, msg, "", list("italics"))
+
+/mob/proc/wants_runechat_on_map()
+	return client && client.prefs.get_pref(/datum/preference_setting/toggle/mob_chat_on_map) && stat != UNCONSCIOUS
+
 // Tweak these defines to change the available color ranges
 #define CM_COLOR_SAT_MIN	0.6
 #define CM_COLOR_SAT_MAX	0.95

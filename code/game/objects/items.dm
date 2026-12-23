@@ -1404,8 +1404,33 @@ var/global/objects_thrown_when_explode = FALSE
 	if(abstract)
 		return
 
+	var/hidden_item = isinvisible(src)
 	for (var/mob/M in view(user))
-		M.show_message("[user] holds up [src]. <a HREF='?src=\ref[M];lookitem=\ref[src]'>Take a closer look.</a>",1)
+		if(hidden_item)
+			M.show_message(hidden_showoff_line(user), 1)
+		else
+			M.show_message("[user] holds up [src]. <a HREF='?src=\ref[M];lookitem=\ref[src]'>Take a closer look.</a>",1)
+
+	// Borgs and MoMMIs count module slots as held, so only items in real hands are shown.
+	if(user.incapacitated() || isinvisible(user) || !(src in user.held_items))
+		return
+
+	// An invisible item would flash as nothing, so it only gets the blurb
+	if(hidden_item)
+		user.runechat_to_viewers(hidden_showoff_line(user, include_name = FALSE))
+		return
+
+	// No hands: the hand sprites are shaped for IDs and badges and look wrong on other items.
+	if(flash_object_animation(user, src, show_hands = FALSE))
+		user.runechat_to_viewers("holds up [src]")
+
+/obj/item/proc/hidden_showoff_line(mob/user, include_name = TRUE)
+	var/datum/gender/user_gender = genders[user.gender]
+	var/their = user_gender ? user_gender.getHis() : "their"
+	var/tail = "holds up [their] empty hand with great confidence."
+	if(include_name)
+		return "[user] [tail]"
+	return tail
 
 /mob/living/carbon/verb/showoff()
 	set name = "Show Held Item"
