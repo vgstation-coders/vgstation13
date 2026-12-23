@@ -1895,14 +1895,19 @@ var/unit_test_bt_pass_index = 0
 
 /datum/unit_test/behavior_tree_standoff_mob_loses_interest/start()
 	var/list/line = unit_test_bt_corridor()
-	var/mob/living/simple_animal/hostile/hivebot/strong/H = allocate(/mob/living/simple_animal/hostile/hivebot/strong, line[1])
+	var/mob/living/simple_animal/hostile/hivebot/range/H = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
+	H.wander = FALSE
+	H.retreat_distance = 0
+	H.ranged_cooldown = 100
 	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[5])
 	H.GiveTarget(prey)
-	H.ai_lose_interest(prey, TRUE)
-	H.interest_since -= 10 * AI_ACTION_INTERVAL
-	H.interest_checked = world.time
-	TEST_ASSERT(H.ai_lose_interest(prey, TRUE) && !H.target, "a mob holding its distance kept a target it only watched")
-	TEST_ASSERT(H.ai_interest_spent(prey), "it took the target again without moving")
+	for(var/i in 1 to 40)
+		unit_test_bt_pass(H.ai_controller)
+	TEST_ASSERT(!H.target, "a mob holding its distance kept a target it only watched")
+	H.forceMove(line[2])
+	for(var/i in 1 to 8)
+		unit_test_bt_pass(H.ai_controller)
+	TEST_ASSERT(H.target == prey, "it did not take the target again once it had moved")
 
 /datum/unit_test/mob_pausing/behavior_tree_skips_paused_pawn/start()
 	var/datum/virtual_z/V = test_vlevel()

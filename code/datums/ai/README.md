@@ -473,7 +473,9 @@ childless and it fails every tick.
   is about to start. `backing_off(threat, distance)` on the controller holds the
   choice between backing off and closing in for one action interval.
   `ai_lose_interest(anchor)` drops a chase that stood still out of sight of its
-  target for `hostile_interest` action intervals.
+  target for `hostile_interest` action intervals. A ranged mob that stands at
+  its `minimum_distance` drops a target it can see as well, as legacy did, and
+  takes no new one that is not adjacent until it has moved.
 - **Target sources are polled, not event driven.** The tree's finder asks its
   `target_source` for candidates on each run (once a second while no target is
   stored), so sources are cheap filters instead of signal subscriptions.
