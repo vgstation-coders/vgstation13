@@ -19,6 +19,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 
 	// Output.
 	var/list/products              // Possible fruit/other product paths.
+	var/list/spliced_product_looks = list()
 	var/list/mutants               // Possible predefined mutant varieties, if any.
 	var/list/chems=list()          // Chemicals that plant produces in products/injects into victim in (Total units, Potency)
 	var/list/consume_gasses=list() // The plant will absorb these gasses during its life.
@@ -247,6 +248,15 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	plant_icon_state = "produce"
 	growth_stages = seed.growth_stages
 
+/datum/seed/proc/remember_product_looks(list/spliced_products)
+	for(var/product in spliced_products)
+		if(!ispath(product, /obj/item/weapon/reagent_containers/food/snacks/grown))
+			continue
+		var/obj/item/weapon/reagent_containers/food/snacks/grown/fruit = product
+		var/datum/seed/native_seed = SSplant.seeds[initial(fruit.plantname)]
+		if(native_seed)
+			spliced_product_looks[product] = list(native_seed.plant_dmi, native_seed.plant_icon_state)
+
 //Random mutations moved to hydroponics_mutations.dm!
 
 //Mutates a specific trait/set of traits. Used by the Bioballistic Delivery System.
@@ -295,7 +305,10 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 			if(gene.values[1])
 				if(!products || mode == GENEGUN_MODE_PURGE)
 					products = list()
+				if(mode == GENEGUN_MODE_PURGE)
+					spliced_product_looks = list()
 				products |= gene.values[1]
+				remember_product_looks(gene.values[1])
 			switch(mode)
 				if(GENEGUN_MODE_PURGE)
 					thorny 				= gene.values[2]
@@ -639,6 +652,8 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	//Copy over everything else.
 	if(products)
 		new_seed.products = products.Copy()
+	if(spliced_product_looks)
+		new_seed.spliced_product_looks = spliced_product_looks.Copy()
 	if(products_per_maturation_level)
 		new_seed.products_per_maturation_level = products_per_maturation_level.Copy()
 	if(mutants)

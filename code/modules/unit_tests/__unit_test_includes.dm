@@ -86,6 +86,7 @@
 #include "skin_tone.dm"
 #include "smelting.dm"
 #include "spiders.dm"
+#include "spliced_fruit_icon.dm"
 #include "sqlite_prefs.dm"
 #include "state_laws.dm"
 #include "suffocation.dm"
