@@ -379,7 +379,7 @@ var/init_station_funds = 0
 /obj/machinery/account_database/Topic(var/href, var/href_list)
 	if(..())
 		return 1
-	if(!access_level && !isAdminGhost(usr) && !is_malf_owner(usr) && href_list["choice"] != "insert_card")
+	if(!access_level && !isAdminGhost(usr) && !is_malf_owner(usr) && (href_list["toggle_activated"] || href_list["choice"] != "insert_card"))
 		return 1
 	if(href_list["toggle_activated"])
 		activated = !activated

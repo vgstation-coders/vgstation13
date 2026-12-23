@@ -192,6 +192,8 @@
 				authenticated = 1
 		if("logout")
 			authenticated = 0
+			temp = null // A dossier has no link back to the login
+			canclear = 1
 		if("clear")
 			if(canclear)
 				temp = null
