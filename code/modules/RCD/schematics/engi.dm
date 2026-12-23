@@ -606,6 +606,7 @@
 	for(var/client/C in clients)
 		C.screen.Remove(ourobj)
 	QDEL_NULL(ourobj)
+	master = null
 	..()
 
 /datum/selection_schematic/access_schematic

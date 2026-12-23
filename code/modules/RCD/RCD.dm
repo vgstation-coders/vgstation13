@@ -90,6 +90,9 @@
 	schematics   = null
 	interface    = null
 	data         = null
+	// Every grouping and grouped schematic points back at us through linked_rcd.
+	schem_groups   = null
+	selected_schem = null
 
 	. = ..()
 
