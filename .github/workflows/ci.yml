@@ -7,20 +7,12 @@ on:
     branches: [ Bleeding-Edge ]
     paths-ignore:
     - 'html/changelogs/**'
+  # No paths filter here: a required check in a workflow that doesn't run stays pending forever. The changes job filters instead.
   pull_request:
     branches: [ Bleeding-Edge ]
-    paths:
-    - '**.dm'
-    - '**.dmf'
-    - '**.dmm'
-    - '**.dmi'
-    - 'vgstation13.dme'
-    - 'dependencies.sh'
-    - '.github/workflows/**'
-    - 'tools/ci/**'
-    - 'tools/ticked_file_enforcement/**'
-    - 'tools/travis/**'
-    - 'tools/byond_link_world/**'
+  # A merge queue tests each group with this event, and waits for "CI passed".
+  merge_group:
+    types: [ checks_requested ]
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -31,12 +23,37 @@ env:
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
+  # Skips the other jobs on a pull request that changes no game code or CI files. Everything else runs them,
+  # and so does a pull request whose files can't be listed.
+  changes:
+    name: Check changed files
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - name: Look for code changes
+        id: filter
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+        run: |
+          code=true
+          # The API lists at most 3000 files.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] && (( CHANGED_FILES <= 3000 )) &&
+             files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" \
+               --jq '.[] | .filename, (.previous_filename // empty)'); then
+            grep -qE '\.(dm|dmf|dmm|dmi)$|^(vgstation13\.dme|dependencies\.sh)$|^(\.github/workflows|tools/(ci|ticked_file_enforcement|travis|byond_link_world))/' <<< "$files" || code=false
+          fi
+          echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+
   lint:
     name: Run linters
     # The type of runner that the job will run on
     runs-on: ubuntu-24.04
-    # Don't run this job if the commit message contains that string.
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    needs: changes
+    # Don't run this job if the commit message contains that string. Only pushes have head_commit.
+    if: "!cancelled() && needs.changes.outputs.code != 'false' && !contains(github.event.head_commit.message, '[ci skip]')"
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
@@ -98,26 +115,12 @@ jobs:
       - name: Make sure test maps or vaults aren't ticked
         run: find -name '*.dme' -exec cat {} \; | awk '/maps\\test.*|\.dmm/ { exit 1 }'
 
-      # OpenDream linting
-      - name: Setup .NET SDK
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: 10.x
-      - name: Install OpenDream
-        uses: robinraju/release-downloader@v1.13
-        with:
-          repository: "vgstation-coders/OpenDream"
-          tag: "latest"
-          fileName: "DMCompiler_linux-x64.tar.gz"
-          extract: true
-      - name: Run OpenDream
-        run: ./DMCompiler_linux-x64/DMCompiler vgstation13.dme --suppress-unimplemented --define=CIBUILDING --version=516.1655 | bash tools/ci/annotate_od.sh
-
   build:
     name: ${{matrix.job-name}}
     runs-on: ubuntu-24.04
-    # Don't run this job if the commit message contains that string.
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    needs: changes
+    # Don't run this job if the commit message contains that string. Only pushes have head_commit.
+    if: "!cancelled() && needs.changes.outputs.code != 'false' && !contains(github.event.head_commit.message, '[ci skip]')"
     strategy:
       matrix:
         include:
@@ -205,15 +208,41 @@ jobs:
           # Fails the job unless the world reports that every test ran and passed.
           tools/travis/run_tests.py 2>&1
 
+  # Compiles the game with OpenDream's compiler, from OpenDream's latest release.
+  # "CI passed" doesn't need this, for the same reason as the OpenDream tests below: a new release can fail it.
+  opendream-lint:
+    name: Run OpenDream linter
+    needs: changes
+    runs-on: ubuntu-24.04
+    if: "!cancelled() && needs.changes.outputs.code != 'false' && github.event_name != 'merge_group' && !contains(github.event.head_commit.message, '[ci skip]')"
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
+      - name: Install OpenDream
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: "vgstation-coders/OpenDream"
+          tag: "latest"
+          fileName: "DMCompiler_linux-x64.tar.gz"
+          extract: true
+      - name: Run OpenDream
+        run: ./DMCompiler_linux-x64/DMCompiler vgstation13.dme --suppress-unimplemented --define=CIBUILDING --version=516.1655 | bash tools/ci/annotate_od.sh
+
   # The same unit tests, run on OpenDream (vgstation-coders/OpenDream master, which the OpenDream server runs).
   # A runtime or failed unit test fails the job, unless tools/ci/opendream_known_problems/<map>.txt lists it as a
   # problem the map already has on OpenDream: tools/ci/opendream_map_test.py explains that file, and prints the line
-  # to add when a failure is OpenDream's fault rather than the change's. No check is required on Bleeding-Edge, so a
-  # failure here doesn't block a merge.
+  # to add when a failure is OpenDream's fault rather than the change's.
+  # "CI passed" doesn't need these jobs, as OpenDream's moving master can fail them for any pull request, so a
+  # failure here doesn't block a merge. A merge queue skips them: the push to Bleeding-Edge runs them.
   opendream-build:
     name: Build OpenDream
+    needs: changes
     runs-on: ubuntu-24.04
-    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    if: "!cancelled() && needs.changes.outputs.code != 'false' && github.event_name != 'merge_group' && !contains(github.event.head_commit.message, '[ci skip]')"
     outputs:
       sha: ${{ steps.opendream.outputs.sha }}
     steps:
@@ -261,6 +290,8 @@ jobs:
   opendream-tests:
     name: ${{matrix.job-name}}
     needs: opendream-build
+    # Not the default success(), which would also skip this if the changes job failed.
+    if: "!cancelled() && needs.opendream-build.result == 'success'"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
@@ -317,3 +348,15 @@ jobs:
           name: opendream-${{ matrix.map-override || 'tests' }}-logs
           path: logs/
           if-no-files-found: warn
+
+  # The one check to require on Bleeding-Edge. A matrix job skipped as a whole reports under its unexpanded name,
+  # so the jobs above can't safely be required one by one.
+  passed:
+    name: CI passed
+    needs: [ changes, lint, build ]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fail if a job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
