@@ -436,10 +436,11 @@ childless and it fails every tick.
   retreat so a backing-off mob still fires, mirroring legacy `MoveToTarget()`
   (OpenFire, then walk_away). Both the retreat and the chase are non-blocking:
   they seed a path, report success and let `SSai_movement` step the pawn, so
-  the selector re-checks `use_ability` every planning tick. A RUNNING chase/retreat used to pin the selector and a
-  ranged mob stopped firing as soon as it started walking. The retreat goal is
-  `retreat_distance` measured from the target (like `walk_away()`), not the map
-  edge, so backing off stops at the keep distance.
+  the selector re-checks `use_ability` every planning tick. A RUNNING
+  chase/retreat used to pin the selector and a ranged mob stopped firing as
+  soon as it started walking. The retreat goal is `retreat_distance` measured
+  from the target (like `walk_away()`), not the map edge, so backing off stops
+  at the keep distance.
 - **The rampage hog dashes at the legacy 2 s cadence.** Its tree is the
   `rampage_dash` leaf alone. Every 2 s (`ai_action_due()`) it takes the random
   wander step first, path or not, then spends `dashspeed` path steps (~1.5
