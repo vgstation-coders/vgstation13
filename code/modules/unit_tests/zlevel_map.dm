@@ -65,6 +65,14 @@
 	var/obj/abstract/mind_ui_element/hoverable/virtual_z_display/D = get_displays(W)[V]
 	TEST_ASSERT(findtext(D.tooltip_title, "You are here"), "The map doesn't mark the vLevel that the ghost is on.")
 
+	// The mark follows the ghost while the map is open
+	ghost.forceMove(get_turf(body))
+	D = get_displays(W)[V]
+	TEST_ASSERT(!findtext(D.tooltip_title, "You are here"), "The map still marks the vLevel that the ghost left.")
+	manager.handle_act("jump", list("ref" = "\ref[V]"))
+	D = get_displays(W)[V]
+	TEST_ASSERT(findtext(D.tooltip_title, "You are here"), "The map doesn't mark the vLevel that the ghost jumped to.")
+
 	manager.handle_act("show_map", list("ref" = "\ref[Z]"))
 	TEST_ASSERT(W.gcDestroyed, "Asking for the open map again didn't close it.")
 

@@ -28,6 +28,7 @@
 		/obj/abstract/mind_ui_element/hoverable/close/zlevel_map,
 		/obj/abstract/mind_ui_element/hoverable/movable/move/zlevel_map,
 		)
+	var/datum/virtual_z/marked_vz // The one that "You are here" was last drawn for
 
 /datum/mind_ui/window/zlevel_map/GetState(var/mob/user)
 	return admin_state
@@ -42,6 +43,15 @@
 	if (!gcDestroyed)
 		RebuildMap()
 
+// Moves "You are here" along when the viewer changes level. That isn't left to /event/v_transition, which flying ghosts don't cause.
+/datum/mind_ui/window/zlevel_map/OnTrackedMoved(var/atom/movable/mover)
+	..()
+	if (gcDestroyed)
+		return
+	var/mob/viewer = GetUser()
+	if (viewer?.get_virtual_z() != marked_vz)
+		Refresh()
+
 /datum/mind_ui/window/zlevel_map/proc/RebuildMap()
 	ClearElements(/obj/abstract/mind_ui_element/hoverable/virtual_z_display)
 	var/datum/zLevel/z_to_show = host
@@ -49,9 +59,9 @@
 		return
 	// Determine viewer's current vLevel for highlighting
 	var/mob/viewer = GetUser()
-	var/datum/virtual_z/viewer_vz = viewer?.get_virtual_z()
+	marked_vz = viewer?.get_virtual_z()
 	for(var/datum/virtual_z/vz in z_to_show.virtual_z_levels)
-		AddElement(new /obj/abstract/mind_ui_element/hoverable/virtual_z_display(null, src, vz, vz == viewer_vz))
+		AddElement(new /obj/abstract/mind_ui_element/hoverable/virtual_z_display(null, src, vz, vz == marked_vz))
 
 //------------------------------------------------------------
 
@@ -170,10 +180,9 @@
 	var/center_y = round((v.y_min + v.y_max) / 2)
 	var/turf/T = locate(center_x, center_y, v.parent_z.z)
 	if(T && user)
-		user.forceMove(T)
+		user.forceMove(T) // Changing level redraws the map, which deletes this element
 		log_admin("[key_name(user)] jumped to vZ-[v.id] ([v.name]) at [center_x],[center_y],[v.parent_z.z].")
 		message_admins("<span class='notice'>[key_name_admin(user)] jumped to vZ-[v.id] ([v.name]).</span>", 1)
-		parent?.Refresh() // moves the "You are here" highlight. Deletes this element, so don't use src afterwards.
 
 //------------------------------------------------------------
 
