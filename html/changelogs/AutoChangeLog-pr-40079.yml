@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Drifting off the station's edge no longer leads back to it after the blood
-    cult is defeated.

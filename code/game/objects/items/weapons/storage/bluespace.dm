@@ -75,8 +75,8 @@
 		for(var/obj/item/weapon/storage/backpack/holding/H in Hs)
 			qdel(H)
 	qdel(src)
-	var/datum/zLevel/ourzLevel = map.zLevels[user.z]
-	if(ourzLevel.bluespace_jammed && !is_on_shuttle(usr))
+	var/datum/virtual_z/vz = T?.get_virtual_z()
+	if(vz?.bluespace_jammed && !is_on_shuttle(usr))
 		//Stop breaking into centcomm via dungeons you shits
 		message_admins("[key_name_admin(user)] detonated [counted_english_list(Hs)] and [src], creating an explosion.")
 		log_game("[key_name(user)] detonated [counted_english_list(Hs)] and [src], creating an explosion.")

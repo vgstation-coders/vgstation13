@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Airlock controllers close the doors they opened again.
-- bugfix: Fixed miswired airlocks on ten maps.

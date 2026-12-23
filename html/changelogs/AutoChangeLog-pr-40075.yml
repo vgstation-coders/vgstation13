@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Radio relays and automated radio alerts no longer carry over to unrelated
-    places in space.

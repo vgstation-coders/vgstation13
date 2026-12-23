@@ -90,6 +90,7 @@
 			v_data["name"] = V.name
 			v_data["ref"] = "\ref[V]"
 			v_data["active"] = V.active
+			v_data["canPause"] = V.can_pause()
 			v_data["sizeX"] = V.size_x
 			v_data["sizeY"] = V.size_y
 
@@ -100,7 +101,7 @@
 			var/paused_mobs = 0
 
 			for(var/mob/living/L in mobs_list)
-				if(L.paused)
+				if(SSmob.is_paused(L))
 					paused_mobs++
 				else
 					processing_mobs++

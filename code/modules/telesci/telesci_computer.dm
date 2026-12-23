@@ -392,15 +392,10 @@ var/list/telesci_warnings = list(
 		visible_message("<span class='warning'>[bicon(src)] \The [src] buzzes: there is nothing at that Z coordinate.</span>")
 		return
 
-	var/trueX = x_co + x_off - x_player_off + get_world_x_offset(z_co)
-	var/trueY = y_co + y_off - y_player_off + get_world_y_offset(z_co)
 	var/datum/virtual_z/vz = map.getVLevel(z_co)
-	trueX = clamp(vz.x(trueX), vz.x_min, vz.x_max)
-	trueY = clamp(vz.y(trueY), vz.y_min, vz.y_max)
-
-	var/turf/target = locate(trueX, trueY, vz.z())
+	var/turf/target = vz.turf_at_display_coords(x_co + x_off - x_player_off, y_co + y_off - y_player_off)
 	var/area/A=target.loc
-	if(A && A.jammed)
+	if(ignores_jamming ? A.jammed : teleport_jam_level(target))
 		if(!telepad.amplifier || A.jammed==SUPER_JAMMED || vz.teleJammed==VZ_TELEPORTATION_FORBIDDEN)
 			src.visible_message("<span class='warning'>[bicon(src)] \The [src] turns on and the lights dim. You can see a faint shape, but it loses focus and the telepad shuts off with a buzz.  Perhaps you need more signal strength?", "<span class='warning'>You hear something buzz.</span></span>")
 			return

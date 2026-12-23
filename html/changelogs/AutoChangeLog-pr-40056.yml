@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: The crew monitor holomap no longer stays on a cyborg's screen after it moves
-    out of range of the console.

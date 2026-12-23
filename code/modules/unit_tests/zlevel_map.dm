@@ -31,6 +31,11 @@
 	var/datum/virtual_z/first = map.addVLevel(20)
 	W = M.OpenWindow(/datum/mind_ui/window/zlevel_map/unit_test, first.parent_z)
 	var/datum/virtual_z/second = map.addVLevel(20)
+	if(second.parent_z != first.parent_z) // The first took the last room on its z-level, so try again on the next one
+		W.Close()
+		first = second
+		W = M.OpenWindow(/datum/mind_ui/window/zlevel_map/unit_test, first.parent_z)
+		second = map.addVLevel(20)
 	TEST_ASSERT_EQUAL(second.parent_z, first.parent_z, "Two small vLevels aren't packed onto the same z-level.")
 	sleep(3)
 	TEST_ASSERT(get_displays(W)[second], "The open map doesn't show a new vLevel.")
