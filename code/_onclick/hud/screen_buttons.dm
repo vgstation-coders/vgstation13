@@ -159,6 +159,11 @@
 	name = "health"
 	icon_state = "health0"
 
+// The dark panel behind the module list of cyborgs and behind the schematics of the RCD. It is nameless and does nothing when clicked.
+/obj/abstract/screen/modules_background
+	icon_state = "block"
+	dir = SOUTHWEST
+
 ///////////////////////////////////////// Intent selector /////////////////////////////////////////
 
 /obj/abstract/screen/act_intent

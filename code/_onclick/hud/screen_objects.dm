@@ -28,8 +28,8 @@
 	// Set for the status displays that are hidden together with the rest of the HUD by F12 even though they are not in a hidden group.
 	var/hides_with_hud = FALSE
 
-	var/pointer_to_list
-	var/pointer_to_secondary_list
+	// A pointer (&mob.var) to the var that holds this object, which is set to null when the object is deleted.
+	// Objects made by add_screen_object() get this from its var_pointer argument.
 	var/pointer_to_var
 
 /obj/abstract/screen/Destroy()
@@ -55,20 +55,10 @@
 	try
 		if (pointer_to_var)
 			*pointer_to_var = null
-		if (pointer_to_list)
-			var/list/L = *pointer_to_list
-			if (islist(L))
-				L -= src
-		if (pointer_to_secondary_list)
-			var/list/L = *pointer_to_secondary_list
-			if (islist(L))
-				L -= src
 	catch (var/exception/E)
 		log_debug("Error in handling screen objects pointers. [E.name] at file [E.file] and [E.line]")
 
 	pointer_to_var = null
-	pointer_to_list = null
-	pointer_to_secondary_list = null
 
 	animate(src)
 	master = null

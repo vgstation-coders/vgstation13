@@ -5,12 +5,6 @@
 */
 var/global/obj/abstract/screen/clicker/catcher = new()
 
-// The groups the screen objects of a HUD are sorted into, see /datum/hud/proc/add_screen_object().
-#define HUD_GROUP_STATIC "static"	// Parts of the HUD that are always visible, the F12 toggle hides them
-#define HUD_GROUP_TOGGLEABLE_INVENTORY "toggleable_inventory"	// The pop-up inventory, shown and hidden with the toggle button
-#define HUD_GROUP_HOTKEYS "hotkeys"	// Buttons that duplicate a hotkey, the player can hide them
-#define HUD_GROUP_INFO "info"	// Status displays (health, internals...) that stay visible when the rest of the HUD is hidden
-
 /datum/hud
 	var/mob/mymob
 
@@ -300,6 +294,71 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	if(mymob.client)
 		init_hand_icons(new_icon, hand_style_applied)
 		mymob.client.screen += hand_hud_objects
+
+// Creates the screen objects of this kind of HUD and gives them to the client. Every kind of mob that has its own
+// HUD gets a subtype of /datum/hud that overrides this and is named by the mob's hud_type var.
+/datum/hud/proc/initialize_screen_objects()
+	return
+
+// The movement intent button
+/datum/hud/proc/add_move_intent(ui_icon, apply_style = FALSE)
+	add_screen_object(/obj/abstract/screen/move_intent, "move_intent", HUD_GROUP_STATIC, ui_icon, ui_movi, apply_style, &move_intent)
+	move_intent.icon_state = (mymob.m_intent == "run" ? "running" : "walking")
+
+// The health indicator of the mob. icon_state is optional, the health icons are named differently for some mobs.
+/datum/hud/proc/add_health_display(ui_icon, ui_loc = ui_health, icon_state)
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen/health, "health", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.healths)
+	if(icon_state)
+		S.icon_state = icon_state
+	return S
+
+// The pull indicator of mobs that do not have it with the hotkey buttons.
+/datum/hud/proc/add_pull_display(ui_icon, ui_loc = ui_pull_resist)
+	return add_screen_object(/obj/abstract/screen/pull, "pull", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.pullin)
+
+// The body part selector. Some mobs keep the default icon, so ui_icon can be left out.
+/datum/hud/proc/add_zone_selector(ui_icon, apply_style = FALSE)
+	var/obj/abstract/screen/zone_sel/S = add_screen_object(/obj/abstract/screen/zone_sel, "zone_sel", HUD_GROUP_INFO, ui_icon, null, apply_style, &mymob.zone_sel)
+	S.update_icon()
+	return S
+
+// The gun mode button, plus the buttons for the permissions that show up while aiming at someone.
+/datum/hud/proc/add_gun_buttons()
+	add_screen_object(/obj/abstract/screen/gun/mode, "gun_mode", HUD_GROUP_INFO, null, null, FALSE, &mymob.gun_setting_icon)
+
+	if (mymob.client)
+		if (mymob.client.gun_mode) // If in aim mode, correct the sprite
+			mymob.gun_setting_icon.dir = 2
+	for(var/obj/item/weapon/gun/G in mymob) // If targeting someone, display other buttons
+		if (G.target)
+			mymob.item_use_icon = add_screen_object(/obj/abstract/screen/gun/item, "gun_item", HUD_GROUP_STATIC)
+			if (mymob.client.target_can_click)
+				mymob.item_use_icon.dir = 1
+
+			if (mymob.client.target_can_move)
+				mymob.gun_run_icon = add_screen_object(/obj/abstract/screen/gun/run, "gun_run", HUD_GROUP_STATIC)
+				if (mymob.client.target_can_run)
+					mymob.gun_run_icon.dir = 1
+
+			mymob.gun_move_icon = add_screen_object(/obj/abstract/screen/gun/move, "gun_move", HUD_GROUP_STATIC)
+			if (mymob.client.target_can_move)
+				mymob.gun_move_icon.dir = 1
+
+// A button for one equipment slot. dir picks the sprite of the button, some icons only have a background in one direction.
+/datum/hud/proc/add_inventory_button(hud_key, group, button_name, slot, button_icon_state, button_loc, button_dir = SOUTH, ui_icon, apply_style = FALSE)
+	var/obj/abstract/screen/inventory/inv_box = add_screen_object(/obj/abstract/screen/inventory, hud_key, group, ui_icon, button_loc, apply_style)
+	inv_box.name = button_name
+	inv_box.dir = button_dir
+	inv_box.slot_id = slot
+	inv_box.icon_state = button_icon_state
+	return inv_box
+
+// The two small buttons that swap the active hand.
+/datum/hud/proc/add_swap_hand_buttons(ui_icon, apply_style = FALSE, loc1 = ui_swaphand1, loc2 = ui_swaphand2)
+	var/obj/abstract/screen/using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_1", HUD_GROUP_STATIC, ui_icon, loc1, apply_style)
+	using.icon_state = "hand1"
+	using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_2", HUD_GROUP_STATIC, ui_icon, loc2, apply_style)
+	using.icon_state = "hand2"
 /datum/hud/proc/instantiate()
 	if(!ismob(mymob))
 		return FALSE
@@ -315,71 +374,21 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		ui_color = mymob.client.prefs.get_pref(/datum/preference_setting/string/UI_style_color)
 		ui_alpha = mymob.client.prefs.get_pref(/datum/preference_setting/numerical/UI_style_alpha)
 
-	if(ishuman(mymob))
-		human_hud()
-	else if(ismonkey(mymob))
-		monkey_hud(ui_style)
-	else if(iscorgi(mymob))
-		corgi_hud()
-	else if(ispulsedemon(mymob))
-		pulsedemon_hud()
-	else if(isbrain(mymob))
-		brain_hud(ui_style)
-	else if(islarva(mymob))
-		larva_hud()
-	else if(isalien(mymob))
-		alien_hud()
-	else if(isAI(mymob))
-		ai_hud()
-	else if(isMoMMI(mymob))
-		mommi_hud()
-	else if(isrobot(mymob))
-		robot_hud()
-	else if(isobserver(mymob))
-		ghost_hud()
-	else if(isslime(mymob))
-		slime_hud()
-	else if(isborer(mymob))
-		borer_hud()
-	else if(isconstruct(mymob))
-		construct_hud()
-	else if(isshade(mymob))
-		shade_hud()
-	else if(isspider(mymob))
-		spider_hud()
-	else if(ispAI(mymob))
-		pai_hud()
-	else if(ismartian(mymob))
-		martian_hud()
-	else if(ishologram(mymob))
-		hologram_hud()
-	else if(isgrinch(mymob))
-		grinch_hud()
-	else if(isgrue(mymob))
-		grue_hud()
-
+	initialize_screen_objects()
 	var/datum/role/cultist/C = iscultist(mymob)
 	if (C)
 		C.update_cult_hud()
 
 	if(isliving(mymob))
-		var/obj/abstract/screen/using
-		using = new /obj/abstract/screen
-		using.dir = SOUTHWEST
-		using.icon = 'icons/mob/screen1.dmi'
-		using.icon_state = "block"
-		src.adding += using
-		mymob:schematics_background = using
+		var/mob/living/L = mymob
+		L.schematics_background = add_screen_object(/obj/abstract/screen/modules_background, "schematics_background", HUD_GROUP_STATIC)
 
-	holomap_obj = new /obj/abstract/screen/holomap
+	add_screen_object(/obj/abstract/screen/holomap, "holomap", HUD_GROUP_INFO, null, "SOUTH,WEST", FALSE, &holomap_obj)
 	holomap_obj.name = "holomap"
 	holomap_obj.icon = null
 	holomap_obj.icon_state = ""
-	holomap_obj.screen_loc = "SOUTH,WEST"
 	holomap_obj.mouse_opacity = 0
 	holomap_obj.alpha = 255
-
-	holomap_obj.pointer_to_var = &holomap_obj
 
 	mymob.client.screen += src.holomap_obj
 

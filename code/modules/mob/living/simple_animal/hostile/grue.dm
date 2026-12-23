@@ -139,7 +139,7 @@
 	..()
 	if(client && hud_used)
 		if(!healths || !healths2)
-			hud_used.grue_hud()
+			hud_used.initialize_screen_objects()
 
 //health indicator
 		if(health >= maxHealth)

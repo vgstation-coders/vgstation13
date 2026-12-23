@@ -137,7 +137,7 @@
 	..()
 	if(client && hud_used)
 		if(!hud_used.vampire_blood_display)
-			hud_used.pulsedemon_hud()
+			hud_used.initialize_screen_objects()
 		hud_used.vampire_blood_display.maptext_width = WORLD_ICON_SIZE
 		hud_used.vampire_blood_display.maptext_height = WORLD_ICON_SIZE
 		hud_used.vampire_blood_display.maptext = "<div align='center' valign='middle' style='position:relative; top:0px; left:2px'>C:<br><font color='#FFFF00'>[charge/1000]kW</font></div>"

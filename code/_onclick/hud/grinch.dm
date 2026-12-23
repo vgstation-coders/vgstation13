@@ -1,197 +1,28 @@
-/datum/hud/proc/grinch_hud(var/ui_style='icons/mob/screen1_White.dmi')
-	src.adding = list()
-	src.other = list()
-	ui_style = 'icons/mob/screen1_White.dmi'
+/mob/living/simple_animal/hostile/gremlin/grinch
+	hud_type = /datum/hud/grinch
 
-	var/obj/abstract/screen/using
-	var/obj/abstract/screen/inventory/inv_box
+/datum/hud/grinch/initialize_screen_objects()
+	// The Grinch always uses the white icons, whatever the player picked
+	var/grinch_icon = 'icons/mob/screen1_White.dmi'
 
-	using = new /obj/abstract/screen/act_intent
-	using.dir = SOUTHWEST
-	using.icon = ui_style
-	using.icon_state = (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent)
-	using.screen_loc = ui_acti
-	src.adding += using
-	action_intent = using
+	add_intent_selector(grinch_icon, (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent))
+	add_move_intent(grinch_icon)
 
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &action_intent
+	add_screen_object(/obj/abstract/screen/drop, "drop", HUD_GROUP_STATIC, grinch_icon, ui_drop_throw)
 
-//intent small hud objects
-	var/icon/ico
+	init_hand_icons(grinch_icon)
+	add_swap_hand_buttons(grinch_icon)
 
-	ico = new(ui_style, "black")
-	ico.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, -1,-1,-1,-1)
-	ico.DrawBox(rgb(255,255,255,1),1,ico.Height()/2,ico.Width()/2,ico.Height())
-	using = new /obj/abstract/screen/act_intent_corner/help(src)
-	using.icon = ico
-	using.screen_loc = ui_acti
-	using.layer = HUD_ABOVE_ITEM_LAYER
-	src.adding += using
-	help_intent = using
+	add_screen_object(/obj/abstract/screen/equip, "equip", HUD_GROUP_STATIC, grinch_icon, ui_equip)
 
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &help_intent
+	add_inventory_button("back", HUD_GROUP_STATIC, "back", slot_back, "back", ui_back, NORTH, grinch_icon)
+	add_inventory_button("i_clothing", HUD_GROUP_STATIC, "i_clothing", slot_w_uniform, "center", ui_belt, SOUTH, grinch_icon)
 
-	ico = new(ui_style, "black")
-	ico.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, -1,-1,-1,-1)
-	ico.DrawBox(rgb(255,255,255,1),ico.Width()/2,ico.Height()/2,ico.Width(),ico.Height())
-	using = new /obj/abstract/screen/act_intent_corner/disarm(src)
-	using.icon = ico
-	using.screen_loc = ui_acti
-	using.layer = HUD_ABOVE_ITEM_LAYER
-	src.adding += using
-	disarm_intent = using
+	add_screen_object(/obj/abstract/screen/throw_toggle, "throw", HUD_GROUP_INFO, grinch_icon, ui_drop_throw, FALSE, &mymob.throw_icon)
 
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &disarm_intent
-
-	ico = new(ui_style, "black")
-	ico.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, -1,-1,-1,-1)
-	ico.DrawBox(rgb(255,255,255,1),ico.Width()/2,1,ico.Width(),ico.Height()/2)
-	using = new /obj/abstract/screen/act_intent_corner/grab(src)
-	using.icon = ico
-	using.screen_loc = ui_acti
-	using.layer = HUD_ABOVE_ITEM_LAYER
-	src.adding += using
-	grab_intent = using
-
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &grab_intent
-
-	ico = new(ui_style, "black")
-	ico.MapColors(0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0, -1,-1,-1,-1)
-	ico.DrawBox(rgb(255,255,255,1),1,1,ico.Width()/2,ico.Height()/2)
-	using = new /obj/abstract/screen/act_intent_corner/harm(src)
-	using.icon = ico
-	using.screen_loc = ui_acti
-	using.layer = HUD_ABOVE_ITEM_LAYER
-	src.adding += using
-	hurt_intent = using
-
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &hurt_intent
-
-//end intent small hud objects
-
-	using = new /obj/abstract/screen/move_intent
-	using.dir = SOUTHWEST
-	using.icon = ui_style
-	using.icon_state = (mymob.m_intent == "run" ? "running" : "walking")
-	using.screen_loc = ui_movi
-	src.adding += using
-	move_intent = using
-
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &move_intent
-
-	using = new /obj/abstract/screen/drop
-	using.icon = ui_style
-	using.icon_state = "act_drop"
-	using.screen_loc = ui_drop_throw
-	using.layer = HUD_BASE_LAYER
-	src.adding += using
-
-	using.pointer_to_list = &adding
-
-	init_hand_icons(ui_style)
-
-	#define ui_swaphand_hologram1	"CENTER-1:16,SOUTH:5"
-	#define ui_swaphand_hologram2	"CENTER:16,SOUTH:5"
-	#define ui_equip_hologram		"CENTER:16,SOUTH:5"
-
-	using = new /obj/abstract/screen/inventory/swap_hand
-	using.dir = SOUTH
-	using.icon = ui_style
-	using.icon_state = "hand1"
-	using.screen_loc = ui_swaphand1
-	using.layer = HUD_BASE_LAYER
-	src.adding += using
-
-	using.pointer_to_list = &adding
-
-	using = new /obj/abstract/screen/inventory/swap_hand
-	using.dir = SOUTH
-	using.icon = ui_style
-	using.icon_state = "hand2"
-	using.screen_loc = ui_swaphand2
-	using.layer = HUD_BASE_LAYER
-	src.adding += using
-
-	using.pointer_to_list = &adding
-
-	#undef ui_equip_hologram
-	#undef ui_swaphand_hologram1
-	#undef ui_swaphand_hologram2
-
-	using = new /obj/abstract/screen/equip
-	using.icon = ui_style
-	using.icon_state = "act_equip"
-	using.screen_loc = ui_equip
-	src.adding += using
-
-	using.pointer_to_list = &adding
-
-/*
-	using = new /obj/abstract/screen/resist
-	using.icon = ui_style
-	using.icon_state = "act_resist"
-	using.screen_loc = ui_pull_resist
-	using.layer = HUD_BASE_LAYER
-	src.adding += using
-*/
-
-	inv_box = new /obj/abstract/screen/inventory
-	inv_box.name = "back"
-	inv_box.dir = NORTH
-	inv_box.icon = ui_style
-	inv_box.slot_id = slot_back
-	inv_box.icon_state = "back"
-	inv_box.screen_loc = ui_back
-	inv_box.layer = HUD_BASE_LAYER
-	src.adding += inv_box
-
-	inv_box.pointer_to_list = &adding
-
-	inv_box = new /obj/abstract/screen/inventory
-	inv_box.name = "i_clothing"
-	inv_box.dir = SOUTH
-	inv_box.icon = ui_style
-	inv_box.slot_id = slot_w_uniform
-	inv_box.icon_state = "center"
-	inv_box.screen_loc = ui_belt
-	inv_box.layer = HUD_BASE_LAYER
-	src.adding += inv_box
-
-	inv_box.pointer_to_list = &adding
-
-	mymob.throw_icon = new /obj/abstract/screen/throw_toggle
-	mymob.throw_icon.icon = ui_style
-	mymob.throw_icon.icon_state = "act_throw_off"
-	mymob.throw_icon.screen_loc = ui_drop_throw
-
-	mymob.throw_icon.pointer_to_var = &mymob.throw_icon
-
-	mymob.healths = new /obj/abstract/screen/health
-	mymob.healths.icon = ui_style
-	mymob.healths.icon_state = "health0"
-	mymob.healths.screen_loc = ui_health
-
-	mymob.healths.pointer_to_var = &mymob.healths
-
-	mymob.pullin = new /obj/abstract/screen/pull
-	mymob.pullin.icon = ui_style
-	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.screen_loc = ui_pull_resist
-
-	mymob.pullin.pointer_to_var = &mymob.pullin
-
-	mymob.zone_sel = new /obj/abstract/screen/zone_sel
-	mymob.zone_sel.icon = ui_style
-	mymob.zone_sel.overlays.len = 0
-	mymob.zone_sel.overlays += image('icons/mob/zone_sel.dmi', "[mymob.zone_sel.selecting]")
-
-	mymob.zone_sel.pointer_to_var = &mymob.pullin
+	add_health_display(grinch_icon)
+	add_pull_display(grinch_icon)
+	add_zone_selector(grinch_icon)
 
 	mymob.client.reset_screen()
 

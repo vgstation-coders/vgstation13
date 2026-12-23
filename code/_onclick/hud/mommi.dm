@@ -1,132 +1,46 @@
-// Process the MoMMI's visual HuD
-/datum/hud/proc/mommi_hud()
-	// Typecast the mymob to a MoMMI type
-	var/mob/living/silicon/robot/mommi/M=mymob
-	src.adding = list()
-	src.other = list()
+/mob/living/silicon/robot/mommi
+	hud_type = /datum/hud/mommi
 
-	var/obj/abstract/screen/using
-	var/obj/abstract/screen/inventory/inv_box
+// Process the MoMMI's visual HuD
+/datum/hud/mommi/initialize_screen_objects()
+	// Typecast the mymob to a MoMMI type
+	var/mob/living/silicon/robot/mommi/M = mymob
+	var/robot_icon = 'icons/mob/screen1_robot.dmi'
 
 	// Radio
-	using = new /obj/abstract/screen/robot_radio
-	using.dir = SOUTHWEST		// Set its direction
-	using.icon = 'icons/mob/screen1_robot.dmi'	// Pick the base icon
-	using.icon_state = "radio"	// Pick the icon state
-	using.screen_loc = ui_movi	// Set the location
-	src.adding += using			// Place using in our adding list
-
-	using.pointer_to_list = &adding
+	add_screen_object(/obj/abstract/screen/robot_radio, "radio", HUD_GROUP_STATIC, null, ui_movi)
 
 	// Module select
-	using = new /obj/abstract/screen/mommi_tool
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "inv1"
-	using.screen_loc = ui_inv2
-	src.adding += using			// Place using in our adding list
-	M.inv_tool = using			// Save this using as our MoMMI's inv_sight
-
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &M.inv_tool
-
-	using = new /obj/abstract/screen/robot_sight
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "sight"
-	using.screen_loc = ui_mommi_sight
-	src.adding += using
-	M.sensor = using
+	add_screen_object(/obj/abstract/screen/mommi_tool, "inv_tool", HUD_GROUP_STATIC, null, ui_inv2, FALSE, &M.inv_tool)
+	add_screen_object(/obj/abstract/screen/robot_sight, "sensor", HUD_GROUP_STATIC, null, ui_mommi_sight, FALSE, &M.sensor)
 	// End of module select
 
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &M.sensor
-
 	// Head
-	inv_box = new /obj/abstract/screen/inventory
-	inv_box.name = "head"
-	inv_box.dir = NORTH
-	inv_box.icon_state = "hair"
-	inv_box.screen_loc = ui_mommi_hats
-	inv_box.slot_id = slot_head
-	inv_box.layer = HUD_BASE_LAYER
-	src.adding += inv_box
-
-	inv_box.pointer_to_list = &adding
+	add_inventory_button("head", HUD_GROUP_STATIC, "head", slot_head, "hair", ui_mommi_hats, NORTH)
 
 	// Intent
-	using = new /obj/abstract/screen/act_intent
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent)
-	using.screen_loc = ui_acti
-	src.adding += using
-	action_intent = using
-
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &action_intent
+	add_intent_selector(robot_icon, (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent), FALSE)
 
 	// Health
-	mymob.healths = new /obj/abstract/screen/health
-	mymob.healths.icon = 'icons/mob/screen1_robot.dmi'
-	mymob.healths.icon_state = "health0"
-	mymob.healths.screen_loc = ui_borg_health
-
-	mymob.healths.pointer_to_var = &mymob.healths
+	add_health_display(robot_icon, ui_borg_health)
 
 	// Installed Module
-	mymob.hands = new /obj/abstract/screen/robot_module
-	mymob.hands.icon = 'icons/mob/screen1_robot.dmi'
-	mymob.hands.icon_state = "nomod"
-	mymob.hands.screen_loc = ui_mommi_module
-
-	mymob.hands.pointer_to_var = &mymob.healths
+	add_screen_object(/obj/abstract/screen/robot_module, "module", HUD_GROUP_INFO, null, ui_mommi_module, FALSE, &mymob.hands)
 
 	// Module Panel
-	using = new /obj/abstract/screen/robot_panel
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "panel"
-	using.screen_loc = ui_borg_panel
-	using.layer = HUD_BASE_LAYER
-	src.adding += using
-
-	using.pointer_to_list = &adding
+	add_screen_object(/obj/abstract/screen/robot_panel, "panel", HUD_GROUP_STATIC, null, ui_borg_panel)
 
 	//Robot Module Hud
-	using = new /obj/abstract/screen
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1.dmi'
-	using.icon_state = "block"
-	using.layer = HUD_BASE_LAYER
-	src.adding += using
-	M.robot_modules_background = using
-
-	using.pointer_to_list = &adding
-	using.pointer_to_var = &M.robot_modules_background
+	add_screen_object(/obj/abstract/screen/modules_background, "robot_modules_background", HUD_GROUP_STATIC, null, null, FALSE, &M.robot_modules_background)
 
 	// Store
-	mymob.store_icon = new /obj/abstract/screen/robot_store
-	mymob.store_icon.icon = 'icons/mob/screen1_robot.dmi'
-	mymob.store_icon.icon_state = "store"
-	mymob.store_icon.screen_loc = ui_mommi_store
-
-	mymob.store_icon.pointer_to_var = &mymob.store_icon
+	add_screen_object(/obj/abstract/screen/robot_store, "store", HUD_GROUP_INFO, null, ui_mommi_store, FALSE, &mymob.store_icon)
 
 	// Pulling
-	mymob.pullin = new /obj/abstract/screen/pull
-	mymob.pullin.icon = 'icons/mob/screen1_robot.dmi'
-	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.screen_loc = ui_borg_pull
-
-	mymob.pullin.pointer_to_var = &mymob.pullin
+	add_pull_display(robot_icon, ui_borg_pull)
 
 	// Zone
-	mymob.zone_sel = new /obj/abstract/screen/zone_sel
-	mymob.zone_sel.icon = 'icons/mob/screen1_robot.dmi'
-	mymob.zone_sel.overlays.len = 0
-	mymob.zone_sel.overlays += image('icons/mob/zone_sel.dmi', "[mymob.zone_sel.selecting]")
-
-	mymob.zone_sel.pointer_to_var = &mymob.zone_sel
+	add_zone_selector(robot_icon)
 
 	// Reset the client's screen
 	mymob.client.reset_screen()

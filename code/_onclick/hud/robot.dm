@@ -1,195 +1,51 @@
-/datum/hud/proc/robot_hud()
-	src.adding = list()
-	src.other = list()
+/mob/living/silicon/robot
+	hud_type = /datum/hud/robot
 
-	var/obj/abstract/screen/using
+/datum/hud/robot/initialize_screen_objects()
 	var/mob/living/silicon/robot/R = mymob
+	var/robot_icon = 'icons/mob/screen1_robot.dmi'
 
 //Radio
-	using = new /obj/abstract/screen/robot_radio
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "radio"
-	using.screen_loc = ui_movi
-	src.adding += using
-
-	using.pointer_to_list = &adding
+	add_screen_object(/obj/abstract/screen/robot_radio, "radio", HUD_GROUP_STATIC, null, ui_movi)
 
 //Module select
-
-	using = new /obj/abstract/screen/robot_sight
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "sight"
-	using.screen_loc = ui_borg_sight
-	src.adding += using
-	R.sensor = using
-
-	using.pointer_to_var = &R.sensor
-	using.pointer_to_list = &adding
-
-
-	using = new /obj/abstract/screen/robot_inv_slot/slot1
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "inv1"
-	using.screen_loc = ui_inv1
-	src.adding += using
-	R.inv1 = using
-
-	using.pointer_to_var = &R.inv1
-	using.pointer_to_list = &adding
-
-	using = new /obj/abstract/screen/robot_inv_slot/slot2
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "inv2"
-	using.screen_loc = ui_inv2
-	src.adding += using
-	R.inv2 = using
-
-	using.pointer_to_var = &R.inv2
-	using.pointer_to_list = &adding
-
-	using = new /obj/abstract/screen/robot_inv_slot/slot3
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "inv3"
-	using.screen_loc = ui_inv3
-	src.adding += using
-	R.inv3 = using
-
-	using.pointer_to_var = &R.inv3
-	using.pointer_to_list = &adding
-
-	using = new /obj/abstract/screen
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1.dmi'
-	using.icon_state = "block"
-	using.layer = HUD_BASE_LAYER
-	src.adding += using
-	R.robot_modules_background = using
-
-	using.pointer_to_var = &R.robot_modules_background
-	using.pointer_to_list = &adding
-
+	add_screen_object(/obj/abstract/screen/robot_sight, "sensor", HUD_GROUP_STATIC, null, ui_borg_sight, FALSE, &R.sensor)
+	add_screen_object(/obj/abstract/screen/robot_inv_slot/slot1, "inv1", HUD_GROUP_STATIC, null, ui_inv1, FALSE, &R.inv1)
+	add_screen_object(/obj/abstract/screen/robot_inv_slot/slot2, "inv2", HUD_GROUP_STATIC, null, ui_inv2, FALSE, &R.inv2)
+	add_screen_object(/obj/abstract/screen/robot_inv_slot/slot3, "inv3", HUD_GROUP_STATIC, null, ui_inv3, FALSE, &R.inv3)
+	add_screen_object(/obj/abstract/screen/modules_background, "robot_modules_background", HUD_GROUP_STATIC, null, null, FALSE, &R.robot_modules_background)
 //End of module select
 
 //Intent
-	using = new /obj/abstract/screen/act_intent
-	using.dir = SOUTHWEST
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent)
-	using.screen_loc = ui_acti
-	src.adding += using
-	action_intent = using
-
-	using.pointer_to_var = &action_intent
-	using.pointer_to_list = &adding
+	add_intent_selector(robot_icon, (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent), FALSE)
 
 	//Module Panel
-	using = new /obj/abstract/screen/robot_panel
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "panel"
-	using.screen_loc = ui_borg_panel
-	using.layer = HUD_BASE_LAYER
-	src.adding += using
-
-	using.pointer_to_list = &adding
+	add_screen_object(/obj/abstract/screen/robot_panel, "panel", HUD_GROUP_STATIC, null, ui_borg_panel)
 
 //Health
-	using = new /obj/abstract/screen/health
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "health0"
-	using.screen_loc = ui_borg_health
-
-	mymob.healths = using
-	using.pointer_to_var = &mymob.healths
+	add_health_display(robot_icon, ui_borg_health)
 
 //Installed Module
-	using = new /obj/abstract/screen/robot_module
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "nomod"
-	using.screen_loc = ui_borg_module
-
-	mymob.hands = using
-	mymob.hands.pointer_to_var = &mymob.hands
+	add_screen_object(/obj/abstract/screen/robot_module, "module", HUD_GROUP_INFO, null, ui_borg_module, FALSE, &mymob.hands)
 
 //Store
-	using = new /obj/abstract/screen/robot_store
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "store"
-	using.screen_loc = ui_borg_store
-
-	mymob.store_icon = using
-	using.pointer_to_var = &mymob.store_icon
+	add_screen_object(/obj/abstract/screen/robot_store, "store", HUD_GROUP_INFO, null, ui_borg_store, FALSE, &mymob.store_icon)
 
 //Photography stuff
-	using = new /obj/abstract/screen/robot_take_image
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "camera"
-	using.screen_loc = ui_borg_camera
-	mymob.camera_icon = using
+	add_screen_object(/obj/abstract/screen/robot_take_image, "take_image", HUD_GROUP_INFO, null, ui_borg_camera, FALSE, &mymob.camera_icon)
+	add_screen_object(/obj/abstract/screen/robot_view_images, "view_images", HUD_GROUP_INFO, null, ui_borg_album, FALSE, &mymob.album_icon)
 
-	using.pointer_to_var = &mymob.camera_icon
+	add_pull_display(robot_icon, ui_borg_pull)
 
-	using = new /obj/abstract/screen/robot_view_images
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "album"
-	using.screen_loc = ui_borg_album
-	mymob.album_icon = using
-
-	using.pointer_to_var  = &mymob.album_icon
-
-	using = new /obj/abstract/screen/pull
-	using.icon = 'icons/mob/screen1_robot.dmi'
-	using.icon_state = "pull0"
-	using.screen_loc = ui_borg_pull
-	mymob.pullin = using
-
-	using.pointer_to_var  = &mymob.pullin
-
-	var/obj/abstract/screen/zone_sel/ZS = new /obj/abstract/screen/zone_sel
-	ZS.icon = 'icons/mob/screen1_robot.dmi'
-	ZS.overlays.len = 0
-	ZS.overlays += image('icons/mob/zone_sel.dmi', "[ZS.selecting]")
-	mymob.zone_sel = ZS
+	add_zone_selector(robot_icon)
 
 	//Handle the gun settings buttons
-	mymob.gun_setting_icon = new /obj/abstract/screen/gun/mode
-	mymob.healths.pointer_to_var = &mymob.gun_setting_icon
-
-	if (mymob.client)
-		if (mymob.client.gun_mode) // If in aim mode, correct the sprite
-			mymob.gun_setting_icon.dir = 2
-	for(var/obj/item/weapon/gun/G in mymob) // If targeting someone, display other buttons
-		if (G.target)
-			mymob.item_use_icon = new /obj/abstract/screen/gun/item
-			if (mymob.client.target_can_click)
-				mymob.item_use_icon.dir = 1
-			src.adding += mymob.item_use_icon
-
-			mymob.item_use_icon.pointer_to_list = &src.adding
-
-			mymob.gun_move_icon = new /obj/abstract/screen/gun/move
-			if (mymob.client.target_can_move)
-				mymob.gun_move_icon.dir = 1
-				mymob.gun_run_icon = new /obj/abstract/screen/gun/run
-				if (mymob.client.target_can_run)
-					mymob.gun_run_icon.dir = 1
-				src.adding += mymob.gun_run_icon
-				mymob.gun_run_icon.pointer_to_list = &src.adding
-
-			src.adding += mymob.gun_move_icon
-			mymob.gun_move_icon.pointer_to_list = &src.adding
+	add_gun_buttons()
 
 	mymob.client.reset_screen()
 
 	mymob.client.screen += list( mymob.store_icon, mymob.zone_sel, mymob.hands, mymob.healths, mymob.pullin, mymob.gun_setting_icon, mymob.camera_icon, mymob.album_icon)
 	mymob.client.screen += src.adding + src.other
-
-	return
-
 /datum/hud/proc/toggle_show_robot_modules()
 	if(!isrobot(mymob))
 		return
