@@ -1,19 +1,12 @@
-/*
-	Inventory slots of the human HUD
-
-	One datum per equipment slot button. The HUD builds the slot buttons from them, and uses the same data to put the
-	item that sits in a slot on the button's place (see /datum/hud/proc/update_inventory_slots).
-*/
-
+// One datum per equipment slot button of the human HUD, see /datum/hud/proc/update_inventory_slots()
 /datum/inventory_slot
-	var/name	// The name of the button
+	var/name
 	var/slot_id	// The slot_ define of the slot, the identifier mobs use for it (not the ID card slot!)
 	var/icon_state
 	var/dir = SOUTH	// Some icons only draw the background of the button in one direction
 	var/screen_loc	// Set in New(), the ui_ defines cannot be used in a var declaration
 	var/group = HUD_GROUP_STATIC	// HUD_GROUP_TOGGLEABLE_INVENTORY for the slots that are in the pop-up inventory
 
-// The key the button gets in /datum/hud/screen_objects
 /datum/inventory_slot/proc/get_hud_key()
 	return "slot_[slot_id]"
 

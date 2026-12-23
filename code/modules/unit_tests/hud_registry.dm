@@ -1,10 +1,8 @@
-// The screen object registry of /datum/hud (see /datum/hud/proc/add_screen_object). The HUD is built without a client
-// here: its constructor only sets the registry up when there is no client, and add_screen_object() does not need one.
+// The HUD is built without a client: its constructor only sets the registry up then, and add_screen_object() needs no client.
 
 /datum/unit_test/hud_registry
 	abstract_type = /datum/unit_test/hud_registry
 
-/// An object made by add_screen_object() leaves the registry, its group and the var that held it when it is deleted.
 /datum/unit_test/hud_registry/delete_clears_registry/start()
 	var/mob/living/carbon/human/test_mob = allocate(/mob/living/carbon/human)
 	var/datum/hud/test_hud = allocate(/datum/hud, test_mob)
@@ -33,7 +31,6 @@
 	TEST_ASSERT_EQUAL(test_mob.zone_sel, test_screen, "deleting the object cleared a var that was not meant to be cleared")
 	test_mob.zone_sel = null
 
-/// The helper for the zone selector passes the flag on.
 /datum/unit_test/hud_registry/zone_selector_flag/start()
 	var/mob/living/carbon/human/test_mob = allocate(/mob/living/carbon/human)
 	var/datum/hud/test_hud = allocate(/datum/hud, test_mob)
@@ -63,7 +60,6 @@
 	TEST_ASSERT_EQUAL(test_mob.healths, new_screen, "deleting the replaced object cleared the var of the new one")
 	TEST_ASSERT_EQUAL(test_hud.screen_objects["health"], new_screen, "deleting the replaced object removed the new one from the registry")
 
-/// Hands that are rebuilt (see /datum/hud/proc/update_hand_icons) are taken out of the registry and the hand list.
 /datum/unit_test/hud_registry/remove_screen_object/start()
 	var/mob/living/carbon/human/test_mob = allocate(/mob/living/carbon/human)
 	var/datum/hud/test_hud = allocate(/datum/hud, test_mob)

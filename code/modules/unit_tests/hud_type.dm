@@ -1,5 +1,4 @@
-// Every mob picks its /datum/hud subtype with the hud_type var. These are the mobs the old isX() ladder in
-// /datum/hud/proc/instantiate() had a branch for, in the order of that ladder: the first branch that matched won.
+// The hud_type of the mobs must match what the old isX() ladder in /datum/hud/proc/instantiate() gave them, first match first.
 
 /datum/unit_test/hud_type
 	abstract_type = /datum/unit_test/hud_type
@@ -35,7 +34,6 @@
 			return ladder[ladder_type]
 	return /datum/hud
 
-/// Each branch of the old ladder, including the pairs where the order mattered.
 /datum/unit_test/hud_type/ladder_branches/start()
 	var/static/list/expected = list(
 		/mob/living/carbon/human = /datum/hud/human,
@@ -65,8 +63,7 @@
 		var/mob/M = mob_type
 		TEST_ASSERT_EQUAL(initial(M.hud_type), expected[mob_type], "[mob_type] has the wrong hud_type")
 
-/// Every mob type, not only the ones above, gets the HUD the old ladder gave it. This also covers the subtypes
-/// (the nurse spider, the construct kinds...) and the types that have no branch.
+/// Also covers the subtypes and the types that had no branch.
 /datum/unit_test/hud_type/every_mob_type/start()
 	var/checked = 0
 	for(var/mob_type in typesof(/mob))

@@ -8,14 +8,13 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 /datum/hud
 	var/mob/mymob
 
-	// The look the player picked in the preferences, used by add_screen_object()
 	var/ui_style = 'icons/mob/screen1_Midnight.dmi'
 	var/ui_color
 	var/ui_alpha = 255
 
-	// Every screen object of this HUD, by its key (hud_key => screen object)
+	// hud_key => screen object
 	var/list/screen_objects = list()
-	// The same objects sorted by group (group => list of screen objects)
+	// group => list of screen objects
 	var/list/screen_groups = list()
 
 	var/obj/abstract/screen/grab_intent
@@ -95,8 +94,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	return ..()
 
 
-// Puts the items that sit in the slots of the HUD on the place of their slot button, or takes them off the screen when
-// that part of the HUD is hidden. groups limits the update to the slots of those groups, by default all slots are updated.
+// Moves the worn items to their slot button, or off the screen while that part of the HUD is hidden. groups: only those slot groups.
 /datum/hud/proc/update_inventory_slots(list/groups)
 	if(!mymob)
 		return
@@ -117,20 +115,13 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 */
 
 /datum/hud/proc/apply_ui_style(obj/abstract/screen/S)
-	// Gives the object the color and alpha of the player's UI choice. Only the elements that opt in get them,
-	// the others keep their own look (fixed icons like screen1.dmi, the colored race and role huds...).
+	// Only the elements that opt in follow the player's UI color and alpha, the others keep their own look.
 	if(ui_color)
 		S.color = ui_color
 	if(ui_alpha)
 		S.alpha = ui_alpha
 
-// type_or_obj: the type of the screen object to create, or an existing screen object to register.
-// hud_key: the name the object can be found under in screen_objects. Adding a second object under a key that is
-//   in use unregisters the old one, but does not delete it.
-// group: one of the HUD_GROUP_ defines.
-// ui_icon: the icon file to use. Leave it out to keep the icon of the object.
-// ui_loc: the screen_loc to use. Leave it out to keep the screen_loc of the object.
-// apply_style: TRUE if the object follows the color and alpha the player chose in the preferences.
+// hud_key: adding a second object under a key that is in use unregisters the old one, but does not delete it.
 // var_pointer: a pointer (&mymob.healths) to the var that holds the object. The var is set to the object now.
 // clear_var: TRUE if the var is also set back to null when the object is deleted. Leave it FALSE for the vars that the
 //   rest of the code expects to stay set after the HUD is rebuilt (like the zone selector of a possessed NPC).
@@ -166,8 +157,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			S.pointer_to_var = var_pointer
 	return S
 
-// Takes the object out of the registry. This does not delete it and does not touch the client's screen.
-// The object forgets its var pointer, so deleting it later cannot clear a var that holds a newer object.
+// Unregisters the object without deleting it. It also forgets its var pointer, so a later qdel cannot clear a var that holds a newer object.
 /datum/hud/proc/remove_screen_object(obj/abstract/screen/S)
 	if(screen_objects && screen_objects[S.hud_key] == S)
 		screen_objects -= S.hud_key
@@ -180,8 +170,6 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	S.registered_hud = null
 	S.pointer_to_var = null
 
-// Adds the intent selector and, if it is asked for, the four small clickable quarters on top of it.
-// ui_icon is the icon file of the selector, icon_state its starting state.
 /datum/hud/proc/add_intent_selector(ui_icon, icon_state, corners = TRUE)
 	add_screen_object(/obj/abstract/screen/act_intent, "act_intent", HUD_GROUP_STATIC, ui_icon, ui_acti, FALSE, &action_intent)
 	action_intent.icon_state = icon_state
@@ -198,7 +186,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/harm, "harm_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &hurt_intent)
 	corner.make_click_icon(ui_icon)
 
-// The buttons that show what each hand holds. apply_style is remembered so update_hand_icons() can rebuild them alike.
+// apply_style is remembered so update_hand_icons() can rebuild the buttons the same way.
 /datum/hud/proc/init_hand_icons(new_icon, apply_style = FALSE)
 	hand_style_applied = apply_style
 	for(var/i = 1 to mymob.held_items.len) //Hands
@@ -240,28 +228,24 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		init_hand_icons(new_icon, hand_style_applied)
 		mymob.client.screen += hand_hud_objects
 
-// Creates the screen objects of this kind of HUD and gives them to the client. Every kind of mob that has its own
-// HUD gets a subtype of /datum/hud that overrides this and is named by the mob's hud_type var.
+// Subtypes build the screen objects of their kind of mob, see the hud_type var of /mob.
 /datum/hud/proc/initialize_screen_objects()
 	return
 
-// The movement intent button
 /datum/hud/proc/add_move_intent(ui_icon, apply_style = FALSE)
 	add_screen_object(/obj/abstract/screen/move_intent, "move_intent", HUD_GROUP_STATIC, ui_icon, ui_movi, apply_style, &move_intent)
 	move_intent.icon_state = (mymob.m_intent == "run" ? "running" : "walking")
 
-// The health indicator of the mob. icon_state is optional, the health icons are named differently for some mobs.
+// icon_state: the health icons are named differently for some mobs.
 /datum/hud/proc/add_health_display(ui_icon, ui_loc = ui_health, icon_state, clear_var = TRUE)
 	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen/health, "health", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.healths, clear_var)
 	if(icon_state)
 		S.icon_state = icon_state
 	return S
 
-// The pull indicator of mobs that do not have it with the hotkey buttons.
 /datum/hud/proc/add_pull_display(ui_icon, ui_loc = ui_pull_resist, clear_var = TRUE)
 	return add_screen_object(/obj/abstract/screen/pull, "pull", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.pullin, clear_var)
 
-// The body part selector. Some mobs keep the default icon, so ui_icon can be left out.
 // clear_var is FALSE for the mobs whose combat code keeps reading zone_sel.selecting after the HUD is gone (a possessed
 // NPC that ghosts, for one), so deleting the selector must not null mymob.zone_sel for them.
 /datum/hud/proc/add_zone_selector(ui_icon, apply_style = FALSE, clear_var = TRUE)
@@ -269,7 +253,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	S.update_icon()
 	return S
 
-// The gun mode button, plus the buttons for the permissions that show up while aiming at someone.
+// Also adds the permission buttons while the mob is aiming at someone.
 /datum/hud/proc/add_gun_buttons(clear_var = TRUE)
 	add_screen_object(/obj/abstract/screen/gun/mode, "gun_mode", HUD_GROUP_INFO, null, null, FALSE, &mymob.gun_setting_icon, clear_var)
 
@@ -291,7 +275,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			if (mymob.client.target_can_move)
 				mymob.gun_move_icon.dir = 1
 
-// A button for one equipment slot. dir picks the sprite of the button, some icons only have a background in one direction.
+// dir picks the sprite: some icons only have a background in one direction.
 /datum/hud/proc/add_inventory_button(hud_key, group, button_name, slot, button_icon_state, button_loc, button_dir = SOUTH, ui_icon, apply_style = FALSE)
 	var/obj/abstract/screen/inventory/inv_box = add_screen_object(/obj/abstract/screen/inventory, hud_key, group, ui_icon, button_loc, apply_style)
 	inv_box.name = button_name
@@ -300,12 +284,10 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	inv_box.icon_state = button_icon_state
 	return inv_box
 
-// Builds the button of a slot from its datum and remembers the datum, so update_inventory_slots() can place the item of the slot.
 /datum/hud/proc/add_inventory_slot(datum/inventory_slot/slot, ui_icon, apply_style = FALSE)
 	inventory_slots += slot
 	return add_inventory_button(slot.get_hud_key(), slot.group, slot.name, slot.slot_id, slot.icon_state, slot.screen_loc, slot.dir, ui_icon, apply_style)
 
-// The two small buttons that swap the active hand.
 /datum/hud/proc/add_swap_hand_buttons(ui_icon, apply_style = FALSE, loc1 = ui_swaphand1, loc2 = ui_swaphand2)
 	var/obj/abstract/screen/using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_1", HUD_GROUP_STATIC, ui_icon, loc1, apply_style)
 	using.icon_state = "hand1"
@@ -348,7 +330,6 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	reload_fullscreen()
 	update_parallax_existence()
 
-// Whether the player wants the objects of a group on screen while the HUD is shown.
 /datum/hud/proc/is_group_wanted(group)
 	switch(group)
 		if(HUD_GROUP_TOGGLEABLE_INVENTORY)
@@ -357,7 +338,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			return !hotkey_ui_hidden
 	return TRUE
 
-// Hides or shows the HUD, this is what F12 does. The hands, the intent selector and the status displays stay visible.
+// F12. The hands, the intent selector and the status displays stay visible.
 /datum/hud/proc/toggle_hud_shown()
 	var/client/C = mymob.client
 	if(hud_shown)

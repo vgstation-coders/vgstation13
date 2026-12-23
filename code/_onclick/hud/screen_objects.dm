@@ -20,24 +20,21 @@
 	appearance_flags = NO_CLIENT_COLOR
 	plane = HUD_PLANE
 
-	// The HUD this object was registered in with /datum/hud/proc/add_screen_object(), the key it is stored under and its group.
+	// Set by /datum/hud/proc/add_screen_object()
 	var/datum/hud/registered_hud
 	var/hud_key
 	var/hud_group
 
-	// Set for the status displays that are hidden together with the rest of the HUD by F12 even though they are not in a hidden group.
+	// For the status displays that F12 hides even though they are not in a hidden group
 	var/hides_with_hud = FALSE
 
-	// A pointer (&mob.var) to the var that holds this object, which is set to null when the object is deleted.
-	// Objects made by add_screen_object() get this from its var_pointer argument.
+	// A pointer (&mob.var) to the var that holds this object, set to null when the object is deleted
 	var/pointer_to_var
 
 /obj/abstract/screen/Destroy()
-	// Unregistering makes the object forget its var pointer, so keep it for the clean up below.
-	// An object that was replaced by a newer one in the registry has no pointer left and leaves the var alone.
+	// Unregistering clears pointer_to_var, so read it first
 	var/pointer = pointer_to_var
 
-	// Objects made by add_screen_object() unregister themselves, the HUD keeps no stale references to them.
 	if(registered_hud)
 		registered_hud.remove_screen_object(src)
 
@@ -364,8 +361,7 @@
 	if(map.special_ui(src,usr))
 		return 1 //exit early, we found our UI on map
 
-	// Plain screen objects do nothing when clicked. The clickable HUD buttons are subtypes with their own Click(),
-	// see screen_buttons.dm. They call this proc first and stop when it returns TRUE.
+	// The buttons in screen_buttons.dm call this first and stop when it returns TRUE
 	return 0
 
 /client/proc/reset_screen()

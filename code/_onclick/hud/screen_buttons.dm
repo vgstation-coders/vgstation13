@@ -178,7 +178,6 @@
 	usr.a_intent_change("right")
 	return 1
 
-// The four small clickable quarters drawn on top of the intent selector.
 // The quarter that is drawn is picked by the box coordinates, expressed as fractions of the icon size
 // (0 means the first pixel, 0.5 the middle and 1 the last pixel).
 /obj/abstract/screen/act_intent_corner
@@ -337,7 +336,6 @@
 		usr:toggle_module(INV_SLOT_TOOL)
 	return 1
 
-// The three module slots of a cyborg. Each one toggles the module in its slot.
 /obj/abstract/screen/robot_inv_slot
 	icon = 'icons/mob/screen1_robot.dmi'
 	dir = SOUTHWEST
@@ -573,7 +571,6 @@
 // The gun buttons change their name and icon_state while they are on screen (see /client/proc/AllowTargetMove
 // and friends), so what they do depends on their type, never on their name.
 
-// Returns TRUE when the player may change a gun mode right now.
 /obj/abstract/screen/gun/proc/can_change_mode()
 	if(gun_click_time > world.time - 30)	//give them 3 seconds between mode changes.
 		return FALSE
@@ -629,7 +626,6 @@
 		return TRUE
 	return FALSE
 
-// A plain equipment slot (uniform, belt, pockets...): click it to put the active item in it or to take the item out.
 /obj/abstract/screen/inventory/Click()
 	if(click_blocked())
 		return 1
@@ -642,7 +638,6 @@
 		usr.delayNextAttack(6)
 	return 1
 
-// Makes our hand the active one (if we are tied to a hand) and then swaps hands.
 /obj/abstract/screen/inventory/proc/activate_and_swap_hand()
 	if(click_blocked())
 		return 1
@@ -653,14 +648,12 @@
 	usr:swap_hand()
 	return 1
 
-// The two small buttons that swap the active hand.
 /obj/abstract/screen/inventory/swap_hand
 	name = "hand"
 
 /obj/abstract/screen/inventory/swap_hand/Click()
 	return activate_and_swap_hand()
 
-// The box that shows what a hand is holding. Clicking it makes that hand the active one.
 /obj/abstract/screen/inventory/held_item
 	icon_state = "hand_inactive"
 
