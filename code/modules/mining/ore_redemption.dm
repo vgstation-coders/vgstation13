@@ -147,10 +147,10 @@
 				return 1
 			var/desired = input("How much?","How much [mat.processed_name] to eject?", materials.storage[release]/mat.cc_per_sheet) as num
 			var/sheets = clamp(round(desired), 0, materials.storage[release]/mat.cc_per_sheet)
-			if(sheets < 1 || !can_act(usr) || !is_in_range(usr) || !check_access(inserted_id))
+			if(sheets < 1 || !can_act(usr) || (!is_in_range(usr) && !isAdminGhost(usr)) || !check_access(inserted_id))
 				return 1
 			var/turf/out_T = get_step(src, out_dir)
-			var/obj/item/stack/sheet/out = new mat.sheettype(out_T.loc)
+			var/obj/item/stack/sheet/out = new mat.sheettype(out_T)
 			out.redeemed = 1 //Central command will not pay for this mineral stack.
 			out.set_amount(min(round(sheets), out.max_amount))
 			materials.removeAmount(release, out.amount * mat.cc_per_sheet)

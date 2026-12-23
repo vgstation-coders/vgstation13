@@ -49,6 +49,11 @@
 		attack_self(H)
 	return
 
+/obj/item/weapon/teleportation_scroll/proc/can_teleport(var/mob/user)
+	if(!user || user.stat || user.restrained() || uses < 1)
+		return FALSE
+	return user == loc || (in_range(src, user) && istype(loc, /turf))
+
 /obj/item/weapon/teleportation_scroll/proc/teleportscroll(var/mob/user)
 	var/A
 	A = input(user, "Area to jump to", "BOOYEA", A) as null|anything in teleportlocs
@@ -58,9 +63,7 @@
 
 	var/area/thearea = teleportlocs[A]
 
-	if (!user || user.stat || user.restrained() || uses < 1)
-		return
-	if(!((user == loc || (in_range(src, user) && istype(src.loc, /turf)))))
+	if(!can_teleport(user))
 		return
 
 	var/datum/effect/system/smoke_spread/smoke = new /datum/effect/system/smoke_spread()
@@ -96,6 +99,8 @@
 				break
 		if(!aifound)
 			aifound = alert(user,"This room has no active AI, become a fake one here?","The wizard of...","Yea","Nay") == "Nay"
+			if(!can_teleport(user))
+				return
 		if(!aifound)
 			var/mob/living/carbon/human/H = user
 			H.make_fake_ai()

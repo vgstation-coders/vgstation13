@@ -341,6 +341,8 @@ var/global/datum/library_catalog/library_catalog = new()
 			playsound(loc, 'sound/machines/electric_loom.ogg', 50, 1)
 		anim(target = src, a_icon = 'icons/obj/library.dmi', flick_anim = "binder_ani", sleeptime = 6 SECONDS)
 		sleep(bind_time SECONDS)
+		if(!length(sheets)) //Taken out or already bound while we waited
+			return
 		visible_message("[src] whirs as it prints and binds a new book.")
 		var/obj/item/weapon/book/b = new(loc)
 		b.dat = ""
