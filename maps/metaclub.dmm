@@ -33465,7 +33465,8 @@
 /obj/machinery/door/window/brigdoor{
 	dir = 2;
 	name = "Arrivals Security Checkpoint";
-	req_access = "63"
+	req_access = null;
+	req_access_txt = "63"
 	},
 /obj/machinery/door/firedoor/border_only,
 /obj/item/weapon/folder/red,

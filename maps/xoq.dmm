@@ -112827,7 +112827,7 @@
 	name = "Containment Release Switch";
 	pixel_x = -24;
 	pixel_y = -4;
-	req_access = "55"
+	req_access_txt = "55"
 	},
 /obj/effect/decal/warning_stripes{
 	dir = 10;

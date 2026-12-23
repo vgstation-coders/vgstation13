@@ -39246,7 +39246,7 @@
 	name = "Containment Release Switch";
 	pixel_x = 26;
 	pixel_y = 8;
-	req_access = "55"
+	req_access_txt = "55"
 	},
 /turf/simulated/floor{
 	icon_state = "white"

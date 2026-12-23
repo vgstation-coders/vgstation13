@@ -69438,7 +69438,7 @@
 	name = "Containment Release Switch";
 	pixel_x = 12;
 	pixel_y = -26;
-	req_access = "55"
+	req_access_txt = "55"
 	},
 /obj/machinery/atmospherics/unary/portables_connector{
 	dir = 1
@@ -69471,7 +69471,7 @@
 "cRB" = (
 /obj/machinery/door/poddoor{
 	desc = "By gods, release the hounds!";
-	id_tag = "xenobioout6";
+	id_tag = "xenobioout5";
 	name = "Containment Release"
 	},
 /turf/simulated/floor/engine,
