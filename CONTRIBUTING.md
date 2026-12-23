@@ -8,7 +8,7 @@ CONTRIBUTING TO VGSTATION
 * **Test your changes.**  PRs that do not compile will not be accepted.
  * Testing your changes locally is incredibly important. If you break the serb we will be very upset with you.
 * **Large changes require discussion.**  If you're doing a large, game-changing modification, or a new layout for something, discussion with the community is required as of 26/6/2014.  Map and sprite changes require pictures of before and after.  **MAINTAINERS ARE NOT IMMUNE TO THIS.  GET YOUR ASS IN THE CODE DISCORD.** (link in README.md)
-* Merging your own PRs is considered bad practice, as it generally means you bypass peer review, which is a core part of how we develop.
+* Merging your own PRs is considered bad practice, as it generally means you bypass peer review, which is a core part of how we develop. The exception is a PR at [review level 1](#review-levels).
 * AI-assisted PRs are allowed, so long as they follow all the aforementioned rules.
 * Contributors are responsible for their own PRs. Even AI-assisted code is expected to be tested, and their author should be able to explain the choices made. As peer review is (still) an important part of the coding process, *code comments should be readable by a human contributor*. Have a read through your agent's comments and check if you can understand them.
 
@@ -23,11 +23,11 @@ It is also suggested that you hop into irc.rizon.net #vgstation to discuss your 
 
 # Review levels
 
-The "Review level" check on your PR shows how much human review it needs, and whether it has had it. It only informs for now, and doesn't block merging.
+The "Review level" check on your PR shows what review it needs before it's merged, and whether it has had it. It only informs for now, so sticking to this is up to you.
 
-1. **Contained:** nothing players would notice. Passing CI is enough.
-2. **Player-facing:** the changelog has anything besides `bugfix` and `spellcheck` entries. Someone else with write access approves it if it's good for the game.
-3. **High-risk:** it changes a file listed in [CODEOWNERS](.github/CODEOWNERS), such as saves, bans or CI scripts. One of that file's owners, other than you, reads that part and approves it. If you change those files again afterwards, they need another look.
+1. **Contained:** nothing players would notice. An AI review is enough, and you can merge it yourself if you have write access.
+2. **Player-facing:** the changelog has anything besides `bugfix` and `spellcheck` entries. Someone else with write access reviews whether it's good for the game. That doesn't have to be an approval and doesn't block merging, but don't merge it yourself.
+3. **High-risk:** it changes a file listed in [review_level.py](tools/ci/review_level.py), such as saves, bans or CI scripts. Someone else with write access has to read it themselves, not just have an AI review it, and approve it before it's merged. If you change those files again afterwards, they need another look. Don't merge it yourself.
 
 If a PR deserves more review than its level says, add the `Review level 2` or `Review level 3` label, or ask someone who can. Labels only raise the level.
 

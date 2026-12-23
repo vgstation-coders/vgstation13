@@ -1,17 +1,17 @@
 name: Review level
 
-# Says how much human review a pull request needs, and whether it has had it. "Review levels" in CONTRIBUTING.md
-# explains the levels, and tools/ci/review_level.py works them out.
+# Says what review a pull request needs before it's merged, and whether it has had it. "Review levels" in CONTRIBUTING.md
+# explains the levels, and tools/ci/review_level.py works them out and lists the high-risk files.
 #
 # On a pull request this only informs, whatever ENFORCE is set to. Pushes and reviews start separate runs, which report
 # separate checks on the same commit, so a failure from before an approval could stay next to the pass from after it.
-# The merge queue checks each pull request once, right before merging, so that's where a missing approval can fail this.
+# The merge queue checks each pull request once, right before merging, so that's where this can fail.
 #
 # To enforce the levels, once Bleeding-Edge has a merge queue:
 #  1. Make "Review level" a required check, and turn on "Only merge non-failing pull requests" in the queue's settings.
-#  2. Turn on "Require review from Code Owners". The queue runs the pull request's own version of this file, so without
-#     that a pull request could switch the check off for itself.
-#  3. Set ENFORCE below to 'true'.
+#  2. Set ENFORCE below to 'true'.
+# The queue runs the pull request's own version of this check, so a pull request that changes it could switch it off.
+# Look for that before queueing one that changes .github or tools/ci.
 on:
   pull_request:
     branches: [ Bleeding-Edge ]
@@ -23,11 +23,13 @@ on:
     types: [ checks_requested ]
 
 env:
-  # THE SETTING: 'true' makes the merge queue refuse a pull request that still needs an approval. 'false' only informs.
+  # THE SETTING: 'true' makes the merge queue refuse a level 3 pull request without its approval, and a level 2 or 3 one
+  # that its author queued. A missing review at level 2 never blocks. 'false' only informs.
   ENFORCE: 'false'
 
 permissions:
   contents: read
+  issues: read # For who put a pull request in the merge queue.
   pull-requests: read
 
 jobs:

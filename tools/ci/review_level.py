@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Says how much human review a pull request needs, and whether it has had it.
+"""Says what review a pull request needs before it's merged, and whether it has had it.
 
 The levels are the ones in "Review levels" in CONTRIBUTING.md:
 
-  1 Contained: nothing players would notice, so passing CI is enough.
-  2 Player-facing: the changelog has more than bug and spelling fixes. Someone else with write access approves it.
-  3 High-risk: it changes a file listed in .github/CODEOWNERS. An owner of that file, other than the author, approves it.
+  1 Contained: nothing players would notice. An AI review is enough, and the author can merge it.
+  2 Player-facing: the changelog has more than bug and spelling fixes. Someone else reviews it, which doesn't block
+    merging, and the author doesn't merge it.
+  3 High-risk: it changes a file in HIGH_RISK below. Someone else has to read it and approve it before it's merged, and
+    the author doesn't merge it.
 
-A label (LABELS below) can raise the level, but nothing lowers it.
+"Someone else" is anyone with write access who isn't the author. A label (LABELS below) can raise the level, but nothing
+lowers it.
 
 .github/workflows/review_level.yml runs this. To try it on any pull request:
 GH_TOKEN=$(gh auth token) python3 tools/ci/review_level.py 39986
 
 Everything read from the pull request is untrusted: it's only compared or printed, through code() if it isn't a login.
 """
-import base64
 import json
 import os
 import re
@@ -26,6 +28,63 @@ import urllib.request
 
 NAMES = {1: "contained", 2: "player-facing", 3: "high-risk"}
 LABELS = {"Review level 2": 2, "Review level 3": 3}
+RULES = {
+    1: "An AI review is enough. Anyone with write access can merge it once CI passes, including the author.",
+    2: "Someone else with write access reviews it. That doesn't have to be an approval, and doesn't block merging, but the author can't be the one who merges it.",
+    3: "Someone else with write access has to read it themselves and approve it before it's merged. The author can't be the one who merges it.",
+}
+
+# Where a mistake can wipe saves, hand out rights, let someone in, or take down the server or CI. Everything that starts
+# with one of these counts. Keep the list short: ordinary code doesn't belong here, however important it is.
+HIGH_RISK = (
+    # Saves, preferences and databases
+    "SQL/",
+    "players2_empty.sqlite",
+    "__DEFINES/preferences.dm",
+    "code/controllers/subsystem/dbcore.dm",
+    "code/modules/client/preferences/",
+    "code/modules/migrations/",
+    "code/modules/mob/new_player/preferences_setup.dm",
+    # Admin rights, bans and logins
+    "code/modules/admin/DB ban/",
+    "code/modules/admin/IsBanned.dm",
+    "code/modules/admin/NewBan.dm",
+    "code/modules/admin/admin_ranks.dm",
+    "code/modules/admin/ban",
+    "code/modules/admin/holder2.dm",
+    "code/modules/admin/newbanjob.dm",
+    "code/modules/admin/permissionverbs/",
+    "code/modules/client/opendream_accounts.dm",
+    # What clients send to the server
+    "code/controllers/subsystem/tgui.dm",
+    "code/datums/browser.dm",
+    "code/datums/helper_datums/topic_input.dm",
+    "code/modules/admin/topic.dm",
+    "code/modules/client/client_procs.dm",
+    "code/modules/html_interface/href_multipart_handler.",
+    "code/modules/tgui/",
+    # Core of the server
+    "__DEFINES/MC.dm",
+    "code/controllers/mc/",
+    "code/controllers/subsystem/garbage.dm",
+    "code/controllers/subsystem/timer.dm",
+    "code/world.dm",
+    # Scripts and tools that run or update the live server
+    ".tgs.yml",
+    "__DEFINES/tgs",
+    "code/modules/tgs/",
+    "code/tgs_event_handler.dm",
+    "tools/opendream_server/",
+    "tools/tgs_scripts/",
+    # CI and build scripts, including this one
+    ".github/",
+    "dependencies.sh",
+    "tools/bootstrap/",
+    "tools/build/",
+    "tools/changelog/",
+    "tools/ci/",
+    "tools/travis/",
+)
 
 # The same as in tools/changelog/gen_cl.py, which test_review_level.py checks.
 HEADER_RE = re.compile(r"(?::cl:|🆑)\s*\r?\n(.+)$", re.DOTALL)
@@ -37,8 +96,8 @@ COMMENT_RE = re.compile(r"<!--.*?(?:-->|\Z)", re.DOTALL)
 GAME_FOLDERS = ("__DEFINES/", "code/", "goon/", "html/", "icons/", "interface/", "maps/", "nano/", "sound/", "tgui/")
 UNIT_TESTS = "code/modules/unit_tests/"
 
-CODEOWNERS = ".github/CODEOWNERS"
 TEMPLATE = ".github/PULL_REQUEST_TEMPLATE.md"
+OPINIONS = {"APPROVED": "approved", "CHANGES_REQUESTED": "asked for changes", "COMMENTED": "commented"}
 # A merge queue branch, named by GitHub after the pull request it adds.
 QUEUE_REF_RE = re.compile(r"refs/heads/gh-readonly-queue/.+/pr-(\d+)-[0-9a-f]{40}")
 
@@ -85,9 +144,11 @@ class GitHub:
         """What a pull request changed when commit was its last one."""
         return self.get(f"compare/{base}...{commit}")["files"]
 
-    def text(self, path, branch):
-        content = self.get(f"contents/{path}?ref={urllib.parse.quote(branch, safe='')}")["content"]
-        return base64.b64decode(content).decode()
+    def queued_by(self, number):
+        """Who last put a pull request in the merge queue."""
+        events = self.get_all(f"issues/{number}/events")
+        actors = [event["actor"] for event in events if event["event"] == "added_to_merge_queue"]
+        return actors[-1]["login"] if actors and actors[-1] else None
 
     def can_write(self, login):
         """author_association won't do: it says COLLABORATOR for people with only read or triage access too.
@@ -95,36 +156,10 @@ class GitHub:
         return self.get(f"collaborators/{urllib.parse.quote(login)}/permission")["permission"] in ("admin", "write")
 
 
-def parse_codeowners(text):
-    """The (pattern, regex, owners) of each line of a CODEOWNERS file."""
-    rules = []
-    for line in text.splitlines():
-        words = line.split("#")[0].split()
-        if not words:
-            continue
-        pattern, owners = words[0], [owner.lstrip("@") for owner in words[1:]]
-        if not re.fullmatch(r"/[\w./*-]+", pattern) or "**" in pattern:
-            raise ValueError(f"{CODEOWNERS}: this script doesn't know patterns like {pattern}")
-        regex = "[^/]*".join(re.escape(part) for part in pattern[1:].split("*"))
-        rules.append((pattern, re.compile(regex if pattern.endswith("/") else regex + r"\Z"), owners))
-    return rules
-
-
-def owners_of(path, rules):
-    for _, regex, owners in reversed(rules):
-        if regex.match(path):
-            return owners
-    return []
-
-
-def high_risk_files(files, rules):
-    """The owners of each file that has any. A renamed file also counts under its old name."""
-    risky = {}
-    for file in files:
-        owners = owners_of(file["filename"], rules) or owners_of(file.get("previous_filename", ""), rules)
-        if owners:
-            risky[file["filename"]] = owners
-    return risky
+def high_risk_files(files):
+    """The changed files that are high-risk. A renamed file also counts under its old name."""
+    return [file["filename"] for file in files
+            if file["filename"].startswith(HIGH_RISK) or file.get("previous_filename", "").startswith(HIGH_RISK)]
 
 
 def changelog_types(body, template):
@@ -135,15 +170,15 @@ def changelog_types(body, template):
     return {kind for kind, _ in entries(body) - entries(template)}
 
 
-def review_level(pull, files, rules, template):
-    """The level, why, and the owners of each high-risk file."""
+def review_level(pull, files, template):
+    """The level, why, and the high-risk files."""
     level, why = 1, []
-    risky = high_risk_files(files, rules)
+    risky = high_risk_files(files)
     types = changelog_types(pull["body"], template)
 
     if risky:
         level = 3
-        why.append(f"It changes high-risk files, listed in {CODEOWNERS}: {listed(map(code, risky))}.")
+        why.append(f"It changes high-risk files: {listed(map(code, risky))}.")
     if len(files) < pull["changed_files"]:
         level = 3
         why.append(f"It changes {pull['changed_files']} files, more than GitHub lists, so some high-risk ones may be missing here.")
@@ -166,14 +201,16 @@ def review_level(pull, files, rules, template):
     return level, why, risky
 
 
-def approvals(github, reviews, author):
-    """The standing approval of each person who has write access and isn't the author. Bots don't count."""
+def standing_reviews(github, reviews, author):
+    """The review that counts from each person who has write access and isn't the author. Bots don't count."""
     latest = {}
-    for review in reviews:  # Oldest first. A comment leaves an earlier approval standing.
+    for review in reviews:  # Oldest first. A comment leaves an earlier approval or request for changes standing.
         user = review["user"]
-        if user and user["type"] == "User" and user["login"] != author and review["state"] != "COMMENTED":
+        if not user or user["type"] != "User" or user["login"] == author:
+            continue
+        if review["state"] != "COMMENTED" or latest.get(user["login"], review)["state"] in ("COMMENTED", "DISMISSED"):
             latest[user["login"]] = review
-    return {login: review for login, review in latest.items() if review["state"] == "APPROVED" and github.can_write(login)}
+    return {login: review for login, review in latest.items() if review["state"] in OPINIONS and github.can_write(login)}
 
 
 def changed_lines(file):
@@ -197,33 +234,25 @@ def files_read(github, pull, files, review):
     return {file["filename"] for file in files if before.get(file["filename"]) == changed_lines(file)}
 
 
-def still_needed(github, pull, files, level, risky, approved, rules):
-    """What a pull request still needs before merging, or None.
+def still_needed(github, pull, files, level, risky, reviews):
+    """The review that a pull request still needs, or None. Only level 3 has to wait for it.
 
-    At level 2, an approval says the change is good for the game, which a later push rarely alters, so it stands.
-    At level 3, it says that an owner read the high-risk files, so it stands until one of those changes again."""
-    if level == 1 or (level == 2 and approved):
+    At level 3, an approval says that someone read the high-risk files, so it stands until one of those changes again."""
+    if level == 1 or (level == 2 and reviews):
         return None
     if level == 2:
-        return "an approval from someone other than the author who has write access, on whether it's good for the game"
+        return "a review from someone other than the author who has write access"
 
-    read = {login: files_read(github, pull, files, review) for login, review in approved.items()}
-    if risky:
-        unread = {path: owners for path, owners in risky.items()
-                  if not any(path in read[login] for login in approved if login in owners)}
-    else:
-        # Raised by a label, so any owner will do.
-        everyone = {login: None for _, _, owners in rules for login in owners}
-        unread = {} if any(login in everyone for login in approved) else {None: list(everyone)}
-    if not unread:
+    approved = {login: review for login, review in reviews.items() if review["state"] == "APPROVED"}
+    read = [files_read(github, pull, files, review) for review in approved.values()] if risky else []
+    unread = [path for path in risky if not any(path in paths for paths in read)]
+    if approved and not unread:
         return None
-
-    owners = {login: None for logins in unread.values() for login in logins if login != pull["user"]["login"]}
-    earlier = [login for login in owners if login in approved]
-    text = "an approval from a code owner other than the author, who has read the high-risk files"
-    text += f" ({listed([login for login in owners if github.can_write(login)], 'or', 20)})"
-    if earlier:
-        text += f". {listed(earlier)} approved it, but {listed(map(code, unread))} changed after that"
+    text = "an approval from someone other than the author who has write access"
+    if risky:
+        text += " and has read the high-risk files"
+    if approved:
+        text += f". {listed(approved)} approved it, but not {listed(map(code, unread))} as it is now"
     return text
 
 
@@ -232,11 +261,11 @@ def code(text):
     return "`" + re.sub(r"[^\w ./+@()\[\]{}'=,-]", "?", text)[:150] + "`"
 
 
-def listed(items, word="and", most=8):
+def listed(items, most=8):
     items = list(items)
     if len(items) > most:
         items = items[:most] + [f"{len(items) - most} more"]
-    return f" {word} ".join(filter(None, [", ".join(items[:-1]), items[-1]]))
+    return " and ".join(filter(None, [", ".join(items[:-1]), items[-1]]))
 
 
 def main():
@@ -250,30 +279,30 @@ def main():
         number = int(QUEUE_REF_RE.fullmatch(event["merge_group"]["head_ref"])[1]) if in_queue else event["pull_request"]["number"]
 
     pull = github.pull(number)
-    try:
-        # The base branch's list, as GitHub does, so that a pull request can't take its own files off it.
-        codeowners = github.text(CODEOWNERS, pull["base"]["ref"])
-    except urllib.error.HTTPError as error:
-        if error.code != 404:
-            raise
-        with open(CODEOWNERS, encoding="utf-8") as file:
-            codeowners = file.read()
+    author = pull["user"]["login"]
     with open(TEMPLATE, encoding="utf-8") as file:
         template = file.read()
 
-    rules, files = parse_codeowners(codeowners), github.files(number)
-    level, why, risky = review_level(pull, files, rules, template)
-    approved = approvals(github, github.reviews(number), pull["user"]["login"])
-    needed = still_needed(github, pull, files, level, risky, approved, rules)
+    files = github.files(number)
+    level, why, risky = review_level(pull, files, template)
+    reviews = standing_reviews(github, github.reviews(number), author)
+    needed = still_needed(github, pull, files, level, risky, reviews)
+    self_merge = in_queue and level > 1 and github.queued_by(number) == author
     enforced = os.environ.get("ENFORCE") == "true"
+    refused = enforced and in_queue and (self_merge or (level == 3 and needed is not None))
 
     lines = [f"### Review level {level} of 3: {NAMES[level]}", ""]
     lines += [f"- **Why:** {reason}" for reason in why]
+    lines.append(f"- **What that means:** {RULES[level]}")
     if level > 1:
-        lines.append(f"- **Approved by:** {listed(approved) if approved else 'nobody with write access yet'}")
-    lines.append(f"- **Still needed:** {needed or ('nothing' if level > 1 else 'nothing, once CI passes')}.")
+        opinions = [f"{login} ({OPINIONS[review['state']]})" for login, review in reviews.items()]
+        lines.append(f"- **Reviewed by:** {listed(opinions) if opinions else 'nobody else with write access yet'}")
+    lines.append(f"- **Still needed:** {needed or 'nothing'}.")
     if needed:
-        lines.append(f"- {'The merge queue refuses it until then.' if enforced else 'This is only a reminder: it does not block merging.'}")
+        blocks = enforced and level == 3
+        lines.append(f"- {'The merge queue refuses it until then.' if blocks else 'This is only a reminder: it does not block merging.'}")
+    if self_merge:
+        lines.append("- **Its author put it in the merge queue.** Someone else has to do that.")
     lines += ["", f"The levels are explained in [CONTRIBUTING.md](https://github.com/{pull['base']['repo']['full_name']}/blob/"
               f"{pull['base']['ref']}/CONTRIBUTING.md#review-levels)."]
     print("\n".join(lines))
@@ -281,9 +310,11 @@ def main():
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
             print("\n".join(lines), file=summary)
 
-    refused = bool(needed and enforced and in_queue)
     if "GITHUB_ACTIONS" in os.environ:
-        print(f"::{'error' if refused else 'notice'} title=Review level {level} ({NAMES[level]})::Still needed: {needed or 'nothing'}.")
+        message = f"Still needed: {needed or 'nothing'}."
+        if self_merge:
+            message += " Its author put it in the merge queue, but someone else has to."
+        print(f"::{'error' if refused else 'notice'} title=Review level {level} ({NAMES[level]})::{message}")
     return refused
 
 

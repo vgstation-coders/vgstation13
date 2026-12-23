@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests review_level.py and .github/CODEOWNERS, without network access.
+"""Tests review_level.py, without network access.
 
 Run it from the repository root: python3 tools/ci/test_review_level.py
 """
@@ -7,7 +7,6 @@ import contextlib
 import io
 import json
 import os
-import re
 import subprocess
 import tempfile
 import unittest
@@ -15,10 +14,9 @@ import urllib.error
 from unittest import mock
 
 import review_level
-from review_level import CODEOWNERS, TEMPLATE
+from review_level import HIGH_RISK, TEMPLATE
 
-OWNERS = "/code/world.dm @Owner @Other\n/code/modules/migrations/ @Owner @Other\n"
-WRITERS = {"Owner", "Other", "Writer", "Author"}
+WRITERS = {"Other", "Writer", "Author"}
 QUEUE_REF = "refs/heads/gh-readonly-queue/Bleeding-Edge/pr-7-" + "a" * 40
 
 
@@ -33,8 +31,9 @@ def review(login, state="APPROVED", commit="head", kind="User"):
 class FakeGitHub:
     """Pull request 7, by Author."""
 
-    def __init__(self, files=(), reviews=(), body="", labels=(), earlier=None, changed_files=None):
+    def __init__(self, files=(), reviews=(), body="", labels=(), earlier=None, changed_files=None, queued_by="Writer"):
         self._files, self._reviews, self._earlier = list(files), list(reviews), earlier or {}
+        self._queued_by = queued_by
         self._pull = {
             "user": {"login": "Author"}, "body": body, "labels": [{"name": label} for label in labels],
             "head": {"sha": "head"}, "changed_files": len(self._files) if changed_files is None else changed_files,
@@ -56,9 +55,8 @@ class FakeGitHub:
             raise urllib.error.HTTPError("", 404, "Not Found", None, None)
         return self._earlier[commit]
 
-    def text(self, path, branch):
-        assert (path, branch) == (CODEOWNERS, "Bleeding-Edge")
-        return OWNERS
+    def queued_by(self, number):
+        return self._queued_by
 
     def can_write(self, login):
         return login in WRITERS
@@ -83,28 +81,16 @@ def run(github, event="pull_request", enforce="false"):
 class Repository(unittest.TestCase):
     """The files in the repository that the check relies on."""
 
-    @classmethod
-    def setUpClass(cls):
-        with open(CODEOWNERS, encoding="utf-8") as file:
-            cls.rules = review_level.parse_codeowners(file.read())
-
-    def test_every_pattern_matches_a_file(self):
+    def test_every_high_risk_path_matches_a_file(self):
         tree = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", "--full-tree", "HEAD"],
                               capture_output=True, check=True, encoding="utf-8").stdout.split("\0")
-        for pattern, regex, _ in self.rules:
-            with self.subTest(pattern):
-                self.assertTrue(any(map(regex.match, tree)), f"{CODEOWNERS}: {pattern} matches nothing. Was it moved?")
+        for start in HIGH_RISK:
+            with self.subTest(start):
+                self.assertTrue(any(path.startswith(start) for path in tree), f"{start} matches nothing. Was it moved?")
 
-    def test_every_line_has_people_as_owners(self):
-        for pattern, _, owners in self.rules:
-            with self.subTest(pattern):
-                self.assertTrue(owners)
-                self.assertFalse([owner for owner in owners if not re.fullmatch(r"[A-Za-z0-9-]+", owner)],
-                                 "The check can't tell who is in a team")
-
-    def test_the_check_is_protected_from_itself(self):
-        for path in (CODEOWNERS, TEMPLATE, ".github/workflows/review_level.yml", "tools/ci/review_level.py"):
-            self.assertTrue(review_level.owners_of(path, self.rules), path)
+    def test_the_check_is_high_risk_itself(self):
+        for path in (TEMPLATE, ".github/workflows/review_level.yml", "tools/ci/review_level.py"):
+            self.assertTrue(path.startswith(HIGH_RISK), path)
 
     def test_same_changelog_format_as_the_generator(self):
         with open("tools/changelog/gen_cl.py", encoding="utf-8") as file:
@@ -121,36 +107,10 @@ class Repository(unittest.TestCase):
         self.assertEqual(review_level.changelog_types(template + "\n * tweak: Doors are red.", template), {"tweak"})
 
 
-class Patterns(unittest.TestCase):
-    def owners(self, text, path):
-        return review_level.owners_of(path, review_level.parse_codeowners(text))
-
-    def test_files_and_folders(self):
-        self.assertEqual(self.owners("/code/world.dm @A", "code/world.dm"), ["A"])
-        self.assertEqual(self.owners("/code/world.dm @A", "code/world.dmi"), [])
-        self.assertEqual(self.owners("/code/world.dm @A", "old/code/world.dm"), [])
-        self.assertEqual(self.owners("/tools/ci/ @A", "tools/ci/deep/file"), ["A"])
-        self.assertEqual(self.owners("/tools/ci/ @A", "tools/cinema/file"), [])
-
-    def test_star_stays_within_one_name(self):
-        self.assertEqual(self.owners("/admin/ban*.dm @A", "admin/banjob.dm"), ["A"])
-        self.assertEqual(self.owners("/admin/ban*.dm @A", "admin/banned/job.dm"), [])
-        self.assertEqual(self.owners("/admin/DB*/ @A", "admin/DB ban/functions.dm"), ["A"])
-
-    def test_last_match_wins_and_comments_are_ignored(self):
-        self.assertEqual(self.owners("# /a/ @X\n/a/ @A\n/a/b @B @C # why\n", "a/b"), ["B", "C"])
-        self.assertEqual(self.owners("/a/ @A\n/a/b\n", "a/b"), [])
-
-    def test_unknown_patterns_are_refused(self):
-        for pattern in ("*.dm", "code/", "/code/**/x", "/a[bc]", "!/a", "/a\\ b"):
-            with self.subTest(pattern), self.assertRaises(ValueError):
-                review_level.parse_codeowners(pattern + " @A")
-
-
 class Levels(unittest.TestCase):
     def level(self, files=(), body="", labels=(), **extra):
         pull = FakeGitHub(files, body=body, labels=labels, **extra).pull(7)
-        return review_level.review_level(pull, list(files), review_level.parse_codeowners(OWNERS), ":cl:\n * rscadd: Added new thing.\n")[0]
+        return review_level.review_level(pull, list(files), ":cl:\n * rscadd: Added new thing.\n")[0]
 
     def test_changelog(self):
         self.assertEqual(self.level(body=None), 1)
@@ -167,6 +127,8 @@ class Levels(unittest.TestCase):
     def test_high_risk_files(self):
         self.assertEqual(self.level([changed("code/world.dm")]), 3)
         self.assertEqual(self.level([changed("code/worlds.dm")]), 1)
+        self.assertEqual(self.level([changed("old/code/world.dm")]), 1)
+        self.assertEqual(self.level([changed("code/modules/admin/DB ban/new.dm")]), 3)
         self.assertEqual(self.level([changed("code/moved.dm", previous_filename="code/world.dm")]), 3)
         self.assertEqual(self.level([changed("code/a.dm")], changed_files=3001), 3)
 
@@ -176,7 +138,7 @@ class Levels(unittest.TestCase):
         self.assertEqual(self.level([changed("code/world.dm")], labels=["Review level 2"]), 3)
 
 
-class Approvals(unittest.TestCase):
+class Reviews(unittest.TestCase):
     PLAYER = ":cl:\n * tweak: Doors are red.\n"
     RISKY = (changed("code/world.dm"), changed("code/door.dm"))
 
@@ -188,28 +150,35 @@ class Approvals(unittest.TestCase):
     def test_level_1_needs_nobody(self):
         self.assertNeeded(False, FakeGitHub([changed("code/door.dm")]))
 
-    def test_who_counts_at_level_2(self):
-        for reviews, needed in (
-            ([], True),
-            ([review("Writer")], False),
-            ([review("Author")], True),
-            ([review("Triager")], True),
-            ([review("Writer", kind="Bot")], True),
-            ([review("Writer", "COMMENTED")], True),
-            ([review("Writer"), review("Writer", "COMMENTED")], False),
-            ([review("Writer"), review("Writer", "CHANGES_REQUESTED")], True),
-            ([review("Writer", "DISMISSED")], True),
-            ([{**review("Writer"), "user": None}], True),
-            ([review("Writer", commit="earlier")], False),
+    def test_who_counts(self):
+        # Whether each still needs something at level 2, where any review will do, and at level 3, where it's an approval.
+        for reviews, level_2, level_3 in (
+            ([], True, True),
+            ([review("Writer")], False, False),
+            ([review("Author")], True, True),
+            ([review("Triager")], True, True),
+            ([review("Writer", kind="Bot")], True, True),
+            ([{**review("Writer"), "user": None}], True, True),
+            ([review("Writer", "COMMENTED")], False, True),
+            ([review("Writer", "CHANGES_REQUESTED")], False, True),
+            ([review("Writer", "DISMISSED")], True, True),
+            ([review("Writer"), review("Writer", "COMMENTED")], False, False),
+            ([review("Writer"), review("Writer", "CHANGES_REQUESTED")], False, True),
+            ([review("Writer"), review("Writer", "DISMISSED")], True, True),
+            ([review("Writer", "DISMISSED"), review("Writer", "COMMENTED")], False, True),
+            ([review("Writer", "CHANGES_REQUESTED"), review("Other")], False, False),
         ):
             with self.subTest(reviews):
-                self.assertNeeded(needed, FakeGitHub(reviews=reviews, body=self.PLAYER))
+                self.assertNeeded(level_2, FakeGitHub(reviews=reviews, body=self.PLAYER))
+                self.assertNeeded(level_3, FakeGitHub(self.RISKY, reviews))
+                self.assertNeeded(level_3, FakeGitHub(reviews=reviews, labels=["Review level 3"]))
 
-    def test_level_3_needs_an_owner(self):
-        self.assertNeeded(True, FakeGitHub(self.RISKY, [review("Writer")]))
-        self.assertNeeded(False, FakeGitHub(self.RISKY, [review("Owner")]))
-        self.assertNeeded(True, FakeGitHub(labels=["Review level 3"], reviews=[review("Writer")]))
-        self.assertNeeded(False, FakeGitHub(labels=["Review level 3"], reviews=[review("Owner")]))
+    def test_level_2_review_outlasts_a_push(self):
+        self.assertNeeded(False, FakeGitHub(reviews=[review("Writer", commit="earlier")], body=self.PLAYER))
+
+    def test_reviews_are_listed(self):
+        text, _ = run(FakeGitHub(self.RISKY, [review("Writer", "CHANGES_REQUESTED"), review("Other"), review("Triager")]))
+        self.assertIn("Reviewed by:** Writer (asked for changes) and Other (approved)\n", text)
 
     def test_level_3_approval_lasts_until_the_risky_files_change(self):
         moved = changed("code/world.dm", "@@ -90 +90 @@\n nearby\n-old\n+new")
@@ -219,29 +188,59 @@ class Approvals(unittest.TestCase):
             ([changed("code/door.dm")], True),
         ):
             with self.subTest(earlier):
-                text = self.assertNeeded(needed, FakeGitHub(self.RISKY, [review("Owner", commit="then")], earlier={"then": earlier}))
-                self.assertEqual("Owner approved it, but `code/world.dm` changed after that" in text, needed)
-        self.assertNeeded(True, FakeGitHub(self.RISKY, [review("Owner", commit="gone after a force push")]))
+                text = self.assertNeeded(needed, FakeGitHub(self.RISKY, [review("Writer", commit="then")], earlier={"then": earlier}))
+                self.assertEqual("Writer approved it, but not `code/world.dm` as it is now" in text, needed)
+        self.assertNeeded(True, FakeGitHub(self.RISKY, [review("Writer", commit="gone after a force push")]))
 
     def test_binary_files_are_compared_by_content(self):
         for blob, needed in (("blob", False), ("other", True)):
-            github = FakeGitHub([changed("code/modules/migrations/a", None)], [review("Owner", commit="then")],
+            github = FakeGitHub([changed("code/modules/migrations/a", None)], [review("Writer", commit="then")],
                                 earlier={"then": [changed("code/modules/migrations/a", None, sha=blob)]})
             self.assertNeeded(needed, github)
 
+    def test_queued_by_is_the_last_one(self):
+        def events(*names):
+            return [{"event": event, "actor": actor and {"login": actor}} for event, actor in names]
+        for names, login in (
+            ([], None),
+            ([("labeled", "Author")], None),
+            ([("added_to_merge_queue", "Author"), ("removed_from_merge_queue", "bot"), ("added_to_merge_queue", "Writer")], "Writer"),
+            ([("added_to_merge_queue", None)], None),
+        ):
+            with self.subTest(names), mock.patch.object(review_level.GitHub, "get", return_value=events(*names)):
+                self.assertEqual(review_level.GitHub("a/b", None).queued_by(7), login)
+
 
 class Events(unittest.TestCase):
+    PLAYER = Reviews.PLAYER
+    RISKY = [changed("code/world.dm")]
+
     def test_only_an_enforcing_merge_queue_fails(self):
         for event in ("pull_request", "pull_request_review", "merge_group"):
             for enforce in ("false", "true"):
                 with self.subTest(event=event, enforce=enforce):
-                    self.assertEqual(run(FakeGitHub([changed("code/world.dm")]), event, enforce)[1], (event, enforce) == ("merge_group", "true"))
-        self.assertFalse(run(FakeGitHub([changed("code/world.dm")], [review("Owner")]), "merge_group", "true")[1])
+                    self.assertEqual(run(FakeGitHub(self.RISKY), event, enforce)[1], (event, enforce) == ("merge_group", "true"))
+
+    def test_what_the_merge_queue_refuses(self):
+        approved, queued = [review("Writer")], {"queued_by": "Author"}
+        for refused, github in (
+            (False, FakeGitHub(**queued)),
+            (False, FakeGitHub(body=self.PLAYER)),  # A missing review doesn't block level 2.
+            (True, FakeGitHub(body=self.PLAYER, reviews=approved, **queued)),
+            (True, FakeGitHub(self.RISKY)),
+            (False, FakeGitHub(self.RISKY, approved)),
+            (True, FakeGitHub(self.RISKY, approved, **queued)),
+            (False, FakeGitHub(self.RISKY, approved, queued_by=None)),
+        ):
+            text, failed = run(github, "merge_group", "true")
+            with self.subTest(text):
+                self.assertEqual(failed, refused)
+                self.assertEqual("::error " in text, refused)
 
     def test_untrusted_text_stays_inline(self):
-        path = "code/modules/migrations/`\n::error::<b>@Owner"
+        path = "code/modules/migrations/`\n::error::<b>@Writer"
         text, _ = run(FakeGitHub([changed(path)]))
-        self.assertIn("`code/modules/migrations/????error???b?@Owner`", text)
+        self.assertIn("`code/modules/migrations/????error???b?@Writer`", text)
         self.assertEqual([line[:9] for line in text.splitlines() if line.startswith("::")], ["::notice "])
 
 
