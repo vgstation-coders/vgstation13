@@ -9,6 +9,7 @@
     var/last_text //No text spamming
     var/ttone = "beep" //The ringtone!
     var/list/icon/imglist = list() // Viewable message photos
+    var/list/received_photos = list() // Weakrefs to the photos sent here, which the links in chat show
     var/list/incoming_transactions = list()
     var/list/polls = list()
     var/list/polls_used = list()
@@ -122,7 +123,7 @@
                 src.create_message(U, P)
         if("viewPhoto")
             var/obj/item/weapon/photo/PH = locate(href_list["image"])
-            if(istype(PH))
+            if(istype(PH) && (PH.weakref in received_photos))
                 PH.show(U)
 
         if("transferFunds")
@@ -295,6 +296,8 @@
         if(current_photo)
             imglist["[msg_id]"] = current_photo.img
             P_app.imglist["[msg_id]"] = current_photo.img
+        if(pda_device.photo)
+            P_app.received_photos |= makeweakref(pda_device.photo)
 
         useMS.send_pda_message("[P.owner]","[pda_device.owner]","[t]",imglist["[msg_id]"])
 

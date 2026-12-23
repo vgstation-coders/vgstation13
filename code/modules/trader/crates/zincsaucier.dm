@@ -383,8 +383,9 @@ var/global/global_cricket_population = 0
 		return
 
 	if(href_list["scan"])
-		var/atom/target = locate(href_list["scan"]) in view(usr)
-		if(target)
+		// What it scans may be in a bag, so its turf is what has to be in view.
+		var/atom/movable/target = locate(href_list["scan"])
+		if(istype(target) && (get_turf(target) in view(usr)))
 			my_analyzer.afterattack(target, usr, TRUE)
 
 /*/obj/item/clothing/glasses/hud/hydro/process_hud(var/mob/M)

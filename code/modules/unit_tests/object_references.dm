@@ -6,6 +6,12 @@
 /datum/automation/object_reference_test/OnReset()
 	resets++
 
+/obj/item/weapon/photo/object_reference_test
+	var/times_shown = 0
+
+/obj/item/weapon/photo/object_reference_test/show(mob/user)
+	times_shown++
+
 /datum/unit_test/object_references
 	abstract_type = /datum/unit_test/object_references
 	var/mob/living/carbon/human/user
@@ -63,8 +69,18 @@
 	TEST_ASSERT_EQUAL(length(exosuit.operation_req_access), 0, "Someone added the access of a card they don't have")
 	press(exosuit, list("maint_access" = "1", "user" = "\ref[engineer]", "id_card" = "\ref[id_card]"), engineer)
 	TEST_ASSERT_EQUAL(exosuit.state, 1, "Someone with a card could not start the maintenance protocol")
+	press(exosuit, list("add_req_access" = "[access_robotics]", "user" = "\ref[engineer]", "id_card" = "\ref[id_card]"), engineer)
 	press(exosuit, list("add_all_req_access" = "1", "user" = "\ref[engineer]", "id_card" = "\ref[id_card]"), engineer)
-	TEST_ASSERT_EQUAL(length(exosuit.operation_req_access), 2, "Someone could not add the access of their card")
+	TEST_ASSERT_EQUAL(length(exosuit.operation_req_access), 2, "Someone could not add the access of their card, once each")
+	engineer.swap_hand()
+	press(exosuit, list("maint_access" = "1", "user" = "\ref[engineer]", "id_card" = "\ref[id_card]"), engineer)
+	TEST_ASSERT_EQUAL(exosuit.state, 0, "Someone with a card in their other hand could not end the maintenance protocol")
+	var/mob/living/carbon/human/passenger = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/card/id/passenger_card = allocate(/obj/item/weapon/card/id)
+	passenger_card.access = list(access_maint_tunnels)
+	passenger.put_in_hands(passenger_card)
+	press(exosuit, list("maint_access" = "1", "user" = "\ref[passenger]", "id_card" = "\ref[passenger_card]"), passenger)
+	TEST_ASSERT_EQUAL(exosuit.state, 0, "Someone whose card lacks the access started the maintenance protocol")
 
 /datum/unit_test/object_references/volunteers/start()
 	var/obj/item/alien_embryo/embryo = allocate(/obj/item/alien_embryo, allocate(/mob/living/carbon/human))
@@ -128,3 +144,28 @@
 	TEST_ASSERT_EQUAL(pathogen.fields["danger"], "Safe", "The console could not change a pathogen's record")
 	press(console, list("field" = "del_vir", "del_vir" = "\ref[pathogen]"))
 	TEST_ASSERT(QDELETED(pathogen), "The console could not delete a pathogen's record")
+	press(console, list("vir" = "\ref[pathogen]")) // It must not runtime
+
+/datum/unit_test/object_references/hydro_hud/start()
+	user = allocate(/mob/living/carbon/human)
+	var/obj/item/clothing/glasses/hud/hydro/glasses = allocate(/obj/item/clothing/glasses/hud/hydro)
+	var/obj/item/weapon/storage/bag/plants/bag = allocate(/obj/item/weapon/storage/bag/plants, user)
+	var/obj/item/seeds/seeds = allocate(/obj/item/seeds, bag)
+	seeds.seed = SSplant.seeds[SSplant.seeds[1]]
+	press(glasses, list("scan" = "\ref[seeds]"))
+	TEST_ASSERT_NOTNULL(glasses.my_analyzer.form_title, "The hydroHUD could not scan seeds in a bag")
+	glasses.my_analyzer.form_title = null
+	seeds.forceMove(get_test_turf(8, 8))
+	press(glasses, list("scan" = "\ref[seeds]"))
+	TEST_ASSERT_NULL(glasses.my_analyzer.form_title, "The hydroHUD scanned seeds that are out of view")
+
+/datum/unit_test/object_references/pda_photo/start()
+	user = allocate(/mob/living/carbon/human)
+	var/obj/item/device/pda/pda = allocate(/obj/item/device/pda, user)
+	var/datum/pda_app/messenger/messenger = locate(/datum/pda_app/messenger) in pda.applications
+	var/obj/item/weapon/photo/object_reference_test/photo = allocate(/obj/item/weapon/photo/object_reference_test)
+	press(messenger, list("choice" = "viewPhoto", "image" = "\ref[photo]", "skiprefresh" = "1"))
+	TEST_ASSERT_EQUAL(photo.times_shown, 0, "A PDA showed a photo nobody sent to it")
+	messenger.received_photos += makeweakref(photo)
+	press(messenger, list("choice" = "viewPhoto", "image" = "\ref[photo]", "skiprefresh" = "1"))
+	TEST_ASSERT_EQUAL(photo.times_shown, 1, "A PDA could not show a photo that was sent to it")

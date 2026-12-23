@@ -123,7 +123,10 @@
 			if(!can_control(I))
 				return
 			var/warning = copytext(sanitize(input(usr,"Message:","Enter your message here!","")),1,MAX_MESSAGE_LEN)
-			if(!warning || !screen || !can_control(I) || !can_act(usr) || !is_in_range(usr))
+			if(!warning || !screen || !can_control(I) || !can_act(usr))
+				return
+			// Like Topic(), which lets an admin ghost use the console from anywhere.
+			if(!is_in_range(usr) && !canGhostWrite(usr, src, "", ghost_write ? PERMIT_ALL : 0))
 				return
 
 			var/mob/living/carbon/R = I.imp_in

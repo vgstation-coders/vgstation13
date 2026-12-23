@@ -266,7 +266,8 @@
 
 			if(href_list["vir"])
 				var/datum/data/record/v = find_pathogen(href_list["vir"])
-				temp = pathogen_dat(v)
+				if(v)
+					temp = pathogen_dat(v)
 
 			if (href_list["del_all"])
 				temp = text("Are you sure you wish to delete all records?<br>\n\t<A href='?src=\ref[];temp=1;del_all2=1'>Yes</A><br>\n\t<A href='?src=\ref[];temp=1'>No</A><br>", src, src)
