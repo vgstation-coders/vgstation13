@@ -148,7 +148,6 @@ def read_profile(path):
 
 def compile_checkout(name, checkout, results_dir, compiler):
     """Returns what went wrong, or None."""
-    prepare(checkout)
     dmb = checkout / "vgstation13.dmb"
     dmb.unlink(missing_ok=True)
     compile_log = results_dir / (name + "-compile.log")
@@ -197,6 +196,9 @@ def measure_all(results_dir, checkouts):
     shutil.rmtree(results_dir, ignore_errors=True)
     results_dir.mkdir(parents=True)
 
+    # One after the other: in CI this script is in the head, where preparing it rewrites the benchmark they both read.
+    for checkout in checkouts.values():
+        prepare(checkout)
     # A compile error would only happen again, so it isn't retried.
     problems = side_by_side(compile_checkout, checkouts, results_dir, compiler)
     compiled = {name: checkout for name, checkout in checkouts.items() if name not in problems}
