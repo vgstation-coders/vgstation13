@@ -1989,6 +1989,30 @@ var/unit_test_bt_pass_index = 0
 		moves += R.loc != was
 	TEST_ASSERT(moves > 2 && !R.target, "a ranged mob stepping between two tiles made [moves] steps and [R.target ? "kept" : "lost"] its target in 7 s")
 
+/datum/unit_test/behavior_tree_smashing_holder_keeps_interest/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/range/H = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
+	H.wander = FALSE
+	H.retreat_distance = 0
+	H.ranged_cooldown = 100
+	var/obj/structure/grille/between = allocate(/obj/structure/grille, line[2])
+	between.health = 100000
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[4])
+	H.GiveTarget(prey)
+	for(var/i in 1 to 40)
+		unit_test_bt_pass(H.ai_controller)
+	TEST_ASSERT(H.target == prey && between.health < 100000, "a holder with a grille to smash towards its target lost interest in 10 s")
+	between.forceMove(get_step(line[1], NORTH))
+	var/held = 0
+	for(var/i in 1 to 48)
+		unit_test_bt_pass(H.ai_controller)
+		held += H.target == prey
+	TEST_ASSERT(held > 12 && held < 40, "a holder that smashes a grille beside it when it gives up had its target on [held] of 48 passes; legacy lost it and took it again")
+	qdel(between)
+	for(var/i in 1 to 40)
+		unit_test_bt_pass(H.ai_controller)
+	TEST_ASSERT(!H.target, "a holder with nothing left to smash kept its target")
+
 /datum/unit_test/behavior_tree_cornered_ranged_mob_slides_out/start()
 	var/list/line = unit_test_bt_corridor()
 	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[2])

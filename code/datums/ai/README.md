@@ -445,6 +445,10 @@ childless and it fails every tick.
 - **Environment smashing is a fallback branch.** It calls the legacy
   `DestroySurroundings()` on a 2 second cooldown, only after the chase branch
   failed to move. It does not replace the legacy `EscapeConfinement()` loop.
+  A mob that stands its ground never reaches that branch, so
+  `ai_lose_interest()` smashes for it once per action interval, and all round
+  when it gives up. Whatever a smash hits renews the mob's interest, as it did
+  on legacy.
 - **Retaliation reads the legacy enemies list.** `target_source/enemies/retaliate`
   follows the legacy `ListTargets()`: with the `hostile` switch on (the
   malfunctioning combat drone) it scans like `enemies`; with an empty `enemies`

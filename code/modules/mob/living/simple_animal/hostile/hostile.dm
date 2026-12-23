@@ -40,6 +40,7 @@
 	var/interest_holding = FALSE //Whether the last interest check was for a mob holding its distance.
 	var/interest_from = 0 //When the tree's finder last took a target: legacy's decisions came every action interval from there.
 	var/interest_spent = FALSE //Set when a mob holding its distance gave up: legacy left hostile_interest at zero until it moved.
+	var/interest_smashed = FALSE //Set while interest_since is the time of a smash.
 
 	var/can_ventcrawl = FALSE // If the mob can ventcrawl
 	var/avoids_poisonous = FALSE
@@ -386,18 +387,25 @@
 	var/window = hostile_interest * AI_ACTION_INTERVAL
 	var/drains = !anchor.Adjacent(src) && !(environment_smash_flags & OPEN_DOOR_SMART)
 	var/lapsed = world.time - interest_checked > window
+	// Legacy smashed after every Life(), and what it hit renewed its interest; a mob that stands its ground never reaches the tree's smash leaf.
+	if(holding && round((world.time - interest_from) / AI_ACTION_INTERVAL) > round((interest_checked - interest_from) / AI_ACTION_INTERVAL))
+		DestroySurroundings()
 	var/stuck = drains && loc == lastloc && !lapsed
 	interest_checked = world.time
 	interest_holding = holding && drains
 	if(stuck && !(holding ? ai_hold_spent() : world.time - interest_since >= window))
 		return FALSE
 	lastloc = loc
+	interest_smashed = FALSE
 	// Legacy saw that a holder had moved on its next Life(), and counted from there.
 	interest_since = (interest_holding && !lapsed) ? interest_from + CEILING(max(last_moved - interest_from, 0), AI_ACTION_INTERVAL) : world.time
 	if(!stuck || (!holding && can_see(src, anchor, vision_range)))
 		return FALSE
 	interest_spent = holding
 	LoseTarget()
+	// Legacy's smash on the tick of the drop hit all round, and what it hit let the mob take a target again.
+	if(holding)
+		DestroySurroundings()
 	return TRUE
 
 /// Whether a mob holding its distance is giving up on this pass; legacy checked that before it shot.
@@ -406,13 +414,23 @@
 
 /// Legacy dropped a new target at once while hostile_interest was spent, until the mob moved or the target stood next to it.
 /mob/living/simple_animal/hostile/proc/ai_interest_spent(atom/candidate)
-	if(interest_spent && loc == lastloc && !candidate.Adjacent(src))
+	// A smash renewed it, and legacy looked for a target again on its next Life().
+	var/renewed = interest_smashed && world.time + AI_PASS_SLACK >= interest_since + AI_ACTION_INTERVAL
+	if(interest_spent && loc == lastloc && !candidate.Adjacent(src) && !renewed)
 		return TRUE
 	interest_spent = FALSE
-	// Legacy's acquiring tick was its first interest check.
+	// Legacy's acquiring tick was its first interest check; one that had smashed and not moved counted on from the smash.
+	if(!interest_smashed || loc != lastloc)
+		interest_since = world.time
+	interest_smashed = FALSE
 	lastloc = loc
-	interest_from = interest_since = interest_checked = world.time
+	interest_from = interest_checked = world.time
 	return FALSE
+
+/// Legacy reset hostile_interest whenever it smashed something, spent or not.
+/mob/living/simple_animal/hostile/proc/ai_renew_interest()
+	interest_since = world.time
+	interest_smashed = TRUE
 
 //////////////END HOSTILE MOB TARGETTING AND AGGRESSION////////////
 
@@ -543,7 +561,7 @@
 		EscapeConfinement()
 		var/obj/blocker = path_barrier()
 		if(blocker)
-			interest_since = world.time
+			ai_renew_interest()
 			UnarmedAttack(blocker, TRUE)
 			return
 		var/list/smash_dirs = list(0)
@@ -581,7 +599,7 @@
 						var/obj/machinery/door/firedoor/FIR = A
 						if(!FIR.density || FIR.blocked || FIR.operating)
 							continue
-					interest_since = world.time // don't lose interest while smashing shit!
+					ai_renew_interest() // don't lose interest while smashing shit!
 					UnarmedAttack(A, Adjacent(A))
 	return
 
