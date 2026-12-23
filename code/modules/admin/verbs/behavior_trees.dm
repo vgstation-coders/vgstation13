@@ -6,10 +6,15 @@
 	if(!check_rights(R_ADMIN))
 		return
 
+	// A ghost has no ai_controller var, and admins mostly use this while observing.
 	var/mob/living/target = src.mob
-	if(!target || !target.ai_controller)
-		target = input(src.mob, "Choose a mob with an AI controller", "View Behavior Tree") as null|mob in view(src.mob)
-	if(!target || !target.ai_controller)
+	if(!istype(target) || !target.ai_controller)
+		var/list/controlled = list()
+		for(var/mob/living/candidate in view(src.mob))
+			if(candidate.ai_controller)
+				controlled += candidate
+		target = input(src.mob, "Choose a mob with an AI controller", "View Behavior Tree") as null|anything in controlled
+	if(!istype(target) || !target.ai_controller)
 		to_chat(src, "<span class='warning'>That mob has no behavior tree controller.</span>")
 		return
 

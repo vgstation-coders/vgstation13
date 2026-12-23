@@ -251,7 +251,7 @@ Return flags:
 | `AI_BEHAVIOR_SUCCEEDED` | this leaf is done (a selector moves on / the tick ends) |
 | `AI_BEHAVIOR_FAILED` | not applicable; a selector falls through to the next child |
 | `AI_BEHAVIOR_DELAY` | keep running; optionally set `time_between_perform` |
-| `AI_BEHAVIOR_INSTANT` | performed to completion without a terminal flag |
+| `AI_BEHAVIOR_INSTANT` | no flag: the leaf stays running and performs again on its next pass |
 | `AI_BEHAVIOR_ASYNC` | hand off to `async_perform()`; the leaf stays running until it reports back |
 
 - **Do not sleep in `perform()`.** Use `async_perform()` for `do_after` and
@@ -326,7 +326,7 @@ the previous search.
 
 ```dm
 /datum/ai_ability/my_shot
-	cooldown = 3 SECONDS
+	cooldown_deciseconds = 3 SECONDS
 
 /datum/ai_ability/my_shot/can_use(datum/ai_controller/controller)
 	if(!..())

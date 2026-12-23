@@ -349,7 +349,7 @@
 		else if(!isnull(sub.behavior_tree_json) && isnull(sub.root))
 			var/list/raw_desc = json_decode(file2text(file(BT_COMPILED_PATH(sub.behavior_tree_json))))
 			if(raw_desc)
-				sub.root = build_node_from_descriptor(raw_desc)
+				sub.root = build_node_from_descriptor(json_to_descriptor(raw_desc))
 
 /// Always creates a fresh instance regardless of whether config is provided.
 /datum/ai_controller/proc/resolve_child_node(child_type, list/config)
