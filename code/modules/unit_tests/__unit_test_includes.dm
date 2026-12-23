@@ -34,6 +34,8 @@
 #include "hide_plating.dm"
 #include "highscores.dm"
 #include "hour_calculations.dm"
+#include "hud_registry.dm"
+#include "hud_type.dm"
 #include "human.dm"
 #include "icons.dm"
 #include "jukebox_playlist.dm"
