@@ -7740,9 +7740,8 @@
 	icon_state = "plasma"
 	},
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
-	dir = 8;
-	icon_state = "off";
-	on = 0
+	default_scrubbed_gases = list("carbon_dioxide");
+	dir = 8
 	},
 /turf/simulated/floor/engine,
 /area/science/hallway)
@@ -9771,9 +9770,7 @@
 /area/science/hallway)
 "aqm" = (
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
-	dir = 8;
-	icon_state = "off";
-	on = 0
+	dir = 8
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -38491,9 +38488,6 @@
 	},
 /turf/simulated/floor/plating,
 /area/engineering/engine_storage)
-"bmZ" = (
-/turf/simulated/wall,
-/area/engine/locker)
 "bna" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /obj/machinery/door/airlock/glass_engineering{
@@ -180420,7 +180414,7 @@ bkP
 ifh
 ifh
 lGW
-bmZ
+blR
 bnB
 bnB
 bnB

@@ -32151,13 +32151,12 @@
 /turf/simulated/floor/plating,
 /area/engineering/mechanics)
 "bkA" = (
-/obj/machinery/r_n_d/fabricator/mechanic_fab{
-	req_access_txt = "501"
-	},
+/obj/machinery/r_n_d/fabricator/mechanic_fab,
 /obj/machinery/door/firedoor/border_only,
 /obj/machinery/door/window{
 	dir = 2;
-	name = "Mechanics Desk"
+	name = "Mechanics Desk";
+	req_access_txt = "501"
 	},
 /turf/simulated/floor/plating,
 /area/engineering/mechanics)
@@ -40014,10 +40013,6 @@
 	},
 /turf/simulated/floor/plating,
 /area/crew_quarters/bar)
-"byy" = (
-/turf/simulated/floor/plating,
-/turf/simulated/floor/plating/damaged/broken,
-/area/maintenance/starboard)
 "byz" = (
 /obj/structure/extinguisher_cabinet{
 	pixel_x = -27
@@ -66073,7 +66068,6 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
-/turf/simulated/floor/plating,
 /turf/simulated/floor/plating/damaged/broken,
 /area/maintenance/starboard)
 "cso" = (
@@ -79648,10 +79642,6 @@
 	icon_state = "pipe-c"
 	},
 /turf/simulated/floor/plating,
-/area/maintenance/aft)
-"cNY" = (
-/turf/simulated/floor/plating,
-/turf/simulated/floor/plating/damaged/broken,
 /area/maintenance/aft)
 "cNZ" = (
 /obj/machinery/alarm{
@@ -226389,7 +226379,7 @@ cKW
 cKW
 cMy
 aJg
-cNY
+bMl
 cOM
 cPz
 cQp
@@ -252940,7 +252930,7 @@ bqc
 brM
 buj
 buf
-byy
+cmU
 buf
 brL
 bEn

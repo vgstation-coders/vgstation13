@@ -12832,7 +12832,6 @@
 /area/chapel/main)
 "aBz" = (
 /obj/structure/mannequin/wood,
-/turf/simulated/floor/plating,
 /turf/simulated/floor/plating/damaged/broken,
 /area/maintenance/starboard)
 "aBA" = (
@@ -13275,7 +13274,6 @@
 /obj/structure/disposalpipe/segment,
 /obj/item/device/radio/intercom{
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -21343,9 +21341,7 @@
 /area/maintenance/ghettobar)
 "aQB" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -62124,7 +62120,6 @@
 "cmb" = (
 /obj/structure/table,
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	pixel_y = -25
 	},
 /obj/item/stack/sheet/glass/glass{
@@ -92617,10 +92612,6 @@
 /obj/item/weapon/match,
 /turf/simulated/floor/asteroid,
 /area/mine/explored)
-"dtt" = (
-/turf/simulated/wall,
-/turf/simulated/floor/plating/damaged/broken,
-/area/maintenance/apmaint2)
 "dtu" = (
 /obj/structure/window/barricade/full/block,
 /obj/machinery/door/airlock/maintenance{
@@ -212905,7 +212896,7 @@ drf
 drH
 dsm
 dsP
-dtt
+dub
 dua
 duP
 dvx

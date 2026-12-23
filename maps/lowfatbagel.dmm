@@ -188,10 +188,6 @@
 	},
 /turf/space,
 /area/shuttle/escape_pod1)
-"aaL" = (
-/turf/space,
-/turf/simulated/floor/plating,
-/area/hallway/secondary/entry)
 "aaM" = (
 /obj/structure/cable{
 	d1 = 1;
@@ -3657,7 +3653,6 @@
 	dir = 4;
 	name = "captain bedroom camera"
 	},
-/turf/space,
 /turf/simulated/floor/arcade,
 /area/crew_quarters/captain)
 "ahM" = (
@@ -3674,7 +3669,6 @@
 /area/hallway/secondary/entry)
 "ahN" = (
 /obj/structure/displaycase/captains_laser,
-/turf/space,
 /turf/simulated/floor/arcade,
 /area/crew_quarters/captain)
 "ahO" = (
@@ -3786,30 +3780,6 @@
 /obj/structure/flora/pottedplant/random,
 /turf/simulated/floor,
 /area/mine/production)
-"ahY" = (
-/obj/machinery/atmospherics/pipe/manifold/yellow/hidden{
-	dir = 1
-	},
-/obj/machinery/portable_atmospherics/canister/oxygen,
-/obj/effect/decal/warning_stripes{
-	icon_state = "warning";
-	tag = "icon-warning"
-	},
-/obj/effect/decal/warning_stripes/pathmarkers/yellow{
-	dir = 4;
-	tag = "icon-pathmarker (EAST)"
-	},
-/obj/effect/decal/warning_stripes/pathmarkers/yellow{
-	dir = 8;
-	tag = "icon-pathmarker (WEST)"
-	},
-/obj/effect/decal/warning_stripes/pathmarkers/yellow,
-/turf/space,
-/turf/simulated/floor{
-	dir = 9;
-	icon_state = "yellowfull"
-	},
-/area/engine/magma_engine)
 "ahZ" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced{
@@ -4450,7 +4420,6 @@
 	icon_state = "2-8"
 	},
 /turf/simulated/floor/wood,
-/turf/simulated/floor/wood,
 /area/crew_quarters/courtroom)
 "ajc" = (
 /obj/structure/table,
@@ -4485,7 +4454,6 @@
 	icon_state = "1-8"
 	},
 /turf/simulated/floor/wood,
-/turf/simulated/floor/wood,
 /area/crew_quarters/courtroom)
 "aje" = (
 /obj/structure/closet/wardrobe/orange,
@@ -4502,21 +4470,6 @@
 /obj/structure/lattice,
 /turf/space,
 /area/solar/aport)
-"ajh" = (
-/obj/structure/bed/chair/wood/normal{
-	dir = 4;
-	tag = "icon-wooden_chair (EAST)"
-	},
-/obj/structure/cable{
-	d1 = 1;
-	d2 = 2;
-	icon_state = "1-2"
-	},
-/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered,
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
-/turf/simulated/floor/wood,
-/turf/simulated/floor/wood,
-/area/crew_quarters/courtroom)
 "aji" = (
 /obj/structure/filingcabinet,
 /obj/structure/disposalpipe/segment,
@@ -4540,13 +4493,11 @@
 	icon_state = "1-2"
 	},
 /obj/structure/cable,
-/turf/simulated/floor/wood,
 /turf/simulated/floor/plating,
 /area/crew_quarters/courtroom)
 "ajk" = (
 /obj/structure/table/woodentable,
 /obj/item/weapon/paper/courtroom,
-/turf/simulated/floor/wood,
 /turf/simulated/floor/wood,
 /area/crew_quarters/courtroom)
 "ajl" = (
@@ -4562,25 +4513,6 @@
 	pixel_y = 7
 	},
 /turf/simulated/floor/carpet,
-/turf/simulated/floor/carpet,
-/area/crew_quarters/courtroom)
-"ajn" = (
-/obj/structure/grille,
-/obj/structure/window/reinforced{
-	dir = 8
-	},
-/obj/structure/window/reinforced{
-	dir = 4
-	},
-/obj/structure/window/full/reinforced,
-/obj/structure/cable{
-	d1 = 1;
-	d2 = 2;
-	icon_state = "1-2"
-	},
-/obj/structure/cable,
-/turf/simulated/floor/wood,
-/turf/simulated/floor/plating,
 /area/crew_quarters/courtroom)
 "ajo" = (
 /obj/structure/cable{
@@ -4609,7 +4541,6 @@
 	name = "station intercom (courtroom)";
 	pixel_x = -27
 	},
-/turf/simulated/floor/wood,
 /turf/simulated/floor/wood,
 /area/crew_quarters/courtroom)
 "ajs" = (
@@ -4647,7 +4578,6 @@
 /obj/structure/window/reinforced,
 /obj/structure/window/full/reinforced,
 /obj/structure/cable,
-/turf/simulated/floor/wood,
 /turf/simulated/floor/plating,
 /area/crew_quarters/courtroom)
 "ajw" = (
@@ -4674,7 +4604,6 @@
 /obj/machinery/media/receiver/boombox/wallmount/muzak{
 	pixel_y = -32
 	},
-/turf/simulated/floor/wood,
 /turf/simulated/floor/wood,
 /area/crew_quarters/courtroom)
 "ajy" = (
@@ -14896,10 +14825,6 @@
 	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/sleep)
-"aOx" = (
-/turf/simulated/floor/wood,
-/turf/simulated/floor/wood,
-/area/crew_quarters/courtroom)
 "aOz" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /obj/machinery/light{
@@ -20111,10 +20036,6 @@
 /obj/structure/window/reinforced,
 /turf/simulated/floor/plating,
 /area/storage/primary)
-"bdt" = (
-/turf/space,
-/turf/simulated/wall/r_wall,
-/area/engine/magma_engine)
 "bdu" = (
 /obj/structure/window/reinforced,
 /obj/structure/window/reinforced{
@@ -96521,9 +96442,8 @@
 	d2 = 8;
 	icon_state = "4-8"
 	},
-/obj/machinery/atmospherics/unary/vent_scrubber{
-	dir = 1;
-	scrubbing = 0
+/obj/machinery/atmospherics/unary/vent_scrubber/on{
+	dir = 1
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -222079,9 +221999,9 @@ aaa
 aoc
 aML
 bxW
-aaL
 bxW
-aaL
+bxW
+bxW
 atK
 klU
 axz
@@ -245719,7 +245639,7 @@ pdd
 thJ
 thJ
 bim
-bdt
+bim
 bim
 bim
 bim
@@ -246723,7 +246643,7 @@ apm
 bsH
 apm
 bim
-ahY
+bBf
 clH
 dxg
 jZS
@@ -255295,9 +255215,9 @@ eaP
 eaP
 eaP
 pCc
-ajh
 aKF
-ajh
+aKF
+aKF
 eJf
 iBl
 hoa
@@ -255799,7 +255719,7 @@ prD
 ajb
 ajj
 enc
-ajn
+enc
 ajv
 aXf
 dog
@@ -258309,7 +258229,7 @@ keQ
 kvA
 ajm
 aOn
-aOx
+aOn
 rBf
 aXf
 dog

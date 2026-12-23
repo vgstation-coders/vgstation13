@@ -5176,10 +5176,6 @@
 	icon_state = "bridge";
 	name = "\improper Bridge Engineering"
 	})
-"anP" = (
-/turf/space,
-/turf/simulated/wall,
-/area/crew_quarters/sleep)
 "anR" = (
 /turf/simulated/wall,
 /area/crew_quarters/sleep)
@@ -5937,20 +5933,6 @@
 	icon_state = "bridge";
 	name = "\improper Bridge Engineering"
 	})
-"apA" = (
-/obj/structure/wc/sink{
-	dir = 8;
-	pixel_x = -12;
-	pixel_y = 2
-	},
-/obj/structure/mirror{
-	pixel_x = -28
-	},
-/turf/space,
-/turf/simulated/floor{
-	icon_state = "freezerfloor"
-	},
-/area/crew_quarters/sleep)
 "apB" = (
 /obj/machinery/door/airlock{
 	id_tag = "Unit1";
@@ -9122,7 +9104,6 @@
 	icon_state = "warning";
 	tag = "icon-warning (NORTH)"
 	},
-/turf/space,
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -16829,15 +16810,10 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
-/turf/space,
 /turf/simulated/floor{
 	icon_state = "white"
 	},
 /area/medical/medbay)
-"aMl" = (
-/turf/space,
-/turf/simulated/wall,
-/area/medical/morgue)
 "aMm" = (
 /obj/machinery/atmospherics/pipe/manifold/supply/hidden{
 	dir = 4
@@ -16848,7 +16824,6 @@
 /area/medical/medbay)
 "aMn" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
-/turf/space,
 /turf/simulated/wall,
 /area/medical/morgue)
 "aMo" = (
@@ -16864,7 +16839,6 @@
 	pixel_x = -24;
 	pixel_y = 5
 	},
-/turf/space,
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "darkblue"
@@ -18148,12 +18122,6 @@
 	icon_state = "warnwhite"
 	},
 /area/medical/virology)
-"aPu" = (
-/turf/space,
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
-/area/medical/morgue)
 "aPv" = (
 /obj/machinery/firealarm{
 	dir = 4;
@@ -18272,15 +18240,6 @@
 	},
 /turf/simulated/floor,
 /area/supply/storage)
-"aPI" = (
-/obj/structure/morgue{
-	dir = 8
-	},
-/turf/space,
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
-/area/medical/morgue)
 "aPJ" = (
 /obj/effect/decal/warning_stripes{
 	dir = 1;
@@ -22108,8 +22067,8 @@
 	icon_state = "0-4"
 	},
 /turf/simulated/floor/plating,
-/area/solar/fstarboard{
-	name = "\improper Southeast Solar Array"
+/area/solar/aport{
+	name = "\improper West Solar Array"
 	})
 "aYO" = (
 /obj/structure/cable{
@@ -22637,7 +22596,7 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/prisonsolar{
-	name = "West Solar Control"
+	name = "Cargo Solar Control"
 	})
 "bae" = (
 /turf/unsimulated/wall/rock/ice,
@@ -80164,7 +80123,7 @@
 	name = "Containment Release Switch";
 	pixel_x = 12;
 	pixel_y = -26;
-	req_access = "55"
+	req_access_txt = "55"
 	},
 /obj/machinery/door_control{
 	id_tag = "xenobio5";
@@ -82169,8 +82128,8 @@
 /area/turret_protected/tcomms_control_room)
 "mwy" = (
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
-	dir = 8;
-	on = 0
+	default_scrubbed_gases = list("carbon_dioxide");
+	dir = 8
 	},
 /turf/simulated/floor/engine,
 /area/science/xenobiology)
@@ -89955,7 +89914,7 @@
 	},
 /obj/structure/window/reinforced,
 /turf/simulated/floor/plating,
-/area/medical/paramedics)
+/area/medical/break_room)
 "xIN" = (
 /obj/effect/decal/warning_stripes{
 	icon_state = "warning";
@@ -125556,10 +125515,10 @@ arQ
 arQ
 aZi
 bcH
-aMl
+aSp
 bhH
 aSp
-aMl
+aSp
 aSp
 aSp
 aSp
@@ -126163,7 +126122,7 @@ bcP
 aMn
 aNr
 bkx
-aPu
+bqX
 bqX
 buE
 aSp
@@ -126767,7 +126726,7 @@ bcQ
 aMo
 bhJ
 bky
-aPI
+bky
 bqX
 buG
 aSp
@@ -141240,9 +141199,9 @@ adY
 adY
 adY
 adY
-anP
+anR
 aow
-apA
+aow
 avZ
 anR
 aym
