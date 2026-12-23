@@ -1,8 +1,9 @@
 name: Performance
 
-# Measures how much work the server does to start and to run a quiet round, with and without a pull request, and
-# writes the comparison to the job summary. It only reports: a slower result never fails the job. The job fails if
-# the change can't be measured, because it doesn't compile or the server stops early three times.
+# Measures how much work the server does with and without a pull request, and writes the comparison to the job summary:
+# starting, a quiet round, using each object the change touches, and the unit tests. It also lists the changed procs that
+# none of those ran. It only reports: a slower result never fails the job. The job fails if the change can't be
+# measured, because it doesn't compile or the server stops early three times.
 #
 # tools/ci/performance.py explains what is compared and why, and has the thresholds.
 #
@@ -40,7 +41,7 @@ jobs:
     runs-on: ubuntu-24.04
     # Scheduled runs only on the main repository, not on every fork.
     if: github.event_name != 'schedule' || github.repository == 'vgstation-coders/vgstation13'
-    timeout-minutes: 30 # Three runs of up to 5 minutes, after compiling for up to 5
+    timeout-minutes: 30 # Three runs of up to 6 minutes, after compiling for up to 5
     permissions:
       contents: read
       actions: read # To download the history that the last nightly run left
@@ -51,6 +52,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      # Each version twice: one is built to run the benchmark, and one to run the unit tests.
       - name: Check out the base
         env:
           GH_TOKEN: ${{ github.token }}
@@ -66,6 +68,8 @@ jobs:
             git fetch --depth=1 origin "$BASE"
           fi
           git worktree add --detach ../base "$BASE"
+          git worktree add --detach ../base-tests "$BASE"
+          git worktree add --detach ../head-tests HEAD
 
       - name: Load versions from dependencies.sh
         run: |
@@ -109,14 +113,14 @@ jobs:
         if: steps.rust-g-cache.outputs.cache-hit != 'true'
         run: tools/travis/install_rust_g.sh ~/rust-g
 
-      # Both at once, on this one machine: that is quicker, and what slows one of them down slows the other too.
+      # All at once, on this one machine: that is quicker, and what slows one version down slows the other too.
       # Runs again, twice at most, if a run doesn't finish or a result passes its threshold.
       - name: Measure
         run: |
           tools/travis/install-byond.sh
           source $HOME/BYOND-${BYOND_MAJOR}.${BYOND_MINOR}/byond/bin/byondsetup
           export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/byond-libs:$HOME/rust-g"
-          python tools/ci/performance.py measure results base=../base head=.
+          python tools/ci/performance.py measure results base=../base head=. base-tests=../base-tests head-tests=../head-tests
 
       - name: Compare
         if: "!cancelled()"

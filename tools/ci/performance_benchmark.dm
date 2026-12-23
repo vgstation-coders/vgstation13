@@ -1,4 +1,5 @@
 // Measures what starting the server and a quiet round cost, for tools/ci/performance.py, which explains the results.
+// performance_objects.dm then uses the objects that a change touches, on the same server.
 // It isn't in vgstation13.dme: that script adds it to a throwaway checkout, built with unit tests, so no server has it.
 //
 // The number of proc calls is what the comparison rests on, because it repeats where times don't. So nothing here may
@@ -8,8 +9,6 @@
 //  - No work is put off to the next tick because this one is full.
 //  - The round is run from here, a fixed number of steps, rather than by the master controller.
 
-/// The longest a proc may run in a tick before it waits, as a percentage: never.
-#define BENCHMARK_TICK_LIMIT 1e30
 /// Each step stands for this much of the round, although it only takes a tick.
 #define BENCHMARK_STEP (0.5 SECONDS)
 /// Steps before measuring, for the machines with nothing to do to stop processing and for the lights to come on.
@@ -17,7 +16,6 @@
 #define BENCHMARK_STEPS 80
 /// People standing in the arrivals area. They are the only mobs that run: what animals do is too random to compare.
 #define BENCHMARK_HUMANS 10
-#define BENCHMARK_FOLDER "data/performance/"
 
 /datum/subsystem/performance_benchmark
 	name = "Performance benchmark"
@@ -70,7 +68,7 @@ var/datum/subsystem/performance_benchmark/performance_benchmark
 /datum/subsystem/Initialize(start_timeofday)
 	. = ..()
 	CURRENT_TICKLIMIT = BENCHMARK_TICK_LIMIT
-	var/calls = performance_benchmark.count_calls()
+	var/calls = performance_benchmark_calls()
 	var/label = performance_benchmark.init_calls ? "[type]" : "the map"
 	performance_benchmark.init_costs[label] = list(calls - performance_benchmark.init_calls, .)
 	performance_benchmark.init_calls = calls
@@ -78,25 +76,20 @@ var/datum/subsystem/performance_benchmark/performance_benchmark
 /datum/subsystem/performance_benchmark/Initialize(start_timeofday)
 	var/list/results = list()
 	results["startup_seconds"] = (world.timeofday - world_startup_time) / 10
-	save_profile("startup")
+	performance_benchmark_save_profile("startup_procs")
 	results["init"] = init_costs
 	results["types"] = count_types()
 	results["lists_after_startup"] = count_lists()
 	results["round"] = run_round()
 	results["lists_in_round"] = count_lists()
-	file("[BENCHMARK_FOLDER]results.json") << json_encode(results)
-	file("[BENCHMARK_FOLDER]done") << "The script stops the server when it sees this file."
+	results["world_loop"] = min(attempt(src, "loop_over_world"), attempt(src, "loop_over_world"))
+	performance_benchmark_save("results", results)
+
+	world.Profile(PROFILE_CLEAR)
+	performance_benchmark_save("objects", measure_objects())
+	performance_benchmark_save_profile("object_procs")
+	performance_benchmark_done()
 	del(world)
-
-/datum/subsystem/performance_benchmark/proc/save_profile(name)
-	file("[BENCHMARK_FOLDER][name].json") << world.Profile(PROFILE_REFRESH, "json")
-
-/// How many times any proc was called since the profile was last cleared
-/datum/subsystem/performance_benchmark/proc/count_calls()
-	. = 0
-	var/list/profile = world.Profile(PROFILE_REFRESH) // Six column names, then six values for each proc, calls last
-	for(var/i in 12 to profile.len step 6)
-		. += profile[i]
 
 /// How many of each type of atom and datum there are
 /datum/subsystem/performance_benchmark/proc/count_types()
@@ -134,7 +127,7 @@ var/datum/subsystem/performance_benchmark/performance_benchmark
 		var/measuring = step > BENCHMARK_WARMUP_STEPS
 		if(step == BENCHMARK_WARMUP_STEPS + 1)
 			world.Profile(PROFILE_CLEAR)
-		var/calls = measuring && count_calls()
+		var/calls = measuring && performance_benchmark_calls()
 		for(var/datum/subsystem/SS in subsystems)
 			// The wait of an SS_TICKER subsystem is in ticks: they fire every step
 			if(!(SS.flags & SS_TICKER) && step % max(1, round(SS.wait / BENCHMARK_STEP)))
@@ -146,11 +139,11 @@ var/datum/subsystem/performance_benchmark/performance_benchmark
 				var/list/cost = .["[SS.type]"]
 				cost[1]++
 				cost[3] += (world.tick_usage - usage) * world.tick_lag // Percent of a tick, in deciseconds
-				var/calls_now = count_calls()
+				var/calls_now = performance_benchmark_calls()
 				cost[2] += calls_now - calls
 				calls = calls_now
 		sleep(world.tick_lag)
-	save_profile("round")
+	performance_benchmark_save_profile("round_procs")
 
 /datum/subsystem/performance_benchmark/proc/fire_subsystem(datum/subsystem/SS, list/humans)
 	var/list/all_mobs = mob_list

@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Measures how much work the server does to start and to run a quiet round, and compares two versions of the code.
-Used by .github/workflows/performance.yml.
+"""Measures how much work the server does, and compares two versions of the code. Used by
+.github/workflows/performance.yml.
 
 Usage:
-  tools/ci/performance.py measure <results_dir> base=<checkout> head=<checkout>
-      Builds both checkouts with tools/ci/performance_benchmark.dm in them and runs them side by side, up to three
-      times. Writes runs.json, the logs, and run-<n>/base.json and head.json to <results_dir>. The checkouts are
-      modified in place and every other untracked or ignored file in them is deleted, so don't give it a working
-      copy you care about. Needs DreamMaker and DreamDaemon on the PATH (dm and dd on Windows).
+  tools/ci/performance.py measure <results_dir> base=<dir> head=<dir> base-tests=<dir> head-tests=<dir>
+      Builds the checkouts and runs them side by side, up to three times. Writes changes.json, runs.json, the logs, and
+      run-<n>/<name>.json to <results_dir>. The -tests ones are further checkouts of the same two commits, for the
+      build that runs the unit tests. The checkouts are modified in place and every other untracked or ignored file in
+      them is deleted, so don't give it a working copy you care about. Needs DreamMaker and DreamDaemon on the PATH (dm
+      and dd on Windows).
   tools/ci/performance.py compare <results_dir>
       Writes a Markdown report, to the job summary too when it runs in GitHub Actions.
   tools/ci/performance.py history <results_dir> <history.csv> <date> <commit>
       Adds head's main results to a CSV file, one per line.
+
+What is measured
+  - Starting the server on Box and a quiet round, by performance_benchmark.dm.
+  - On that same server, using each type of object and mob that the change touches, by performance_objects.dm.
+  - The unit tests, by performance_unit_tests.dm. A change can add one that uses what it adds.
+  performance_changes.py finds what the change touches. The report says which of the procs it changes never ran in any
+  of these, because the results say nothing about those.
 
 What is compared
   Proc calls, not time. The same code makes the same calls every time, to within 0.05%, while the time that a proc
@@ -22,6 +30,8 @@ What is compared
   kept from an earlier job would have to go without that list.
 
 Thresholds
+  What a change adds has nothing to be compared with, so it isn't pointed out for its proc calls. LIMITS are for what is
+  worth a look in anything new, such as an object that adds more things to the world every time it is processed.
   A result past its threshold is worth a look. It isn't an error: new content costs something, and nothing here fails
   the job because of it, unless BLOCKING is turned on.
 
@@ -37,21 +47,39 @@ import shutil
 import subprocess
 import sys
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import performance_changes
+
 VG_DIR = Path(__file__).resolve().parents[2]
 DME = "vgstation13.dme"
-BENCHMARK = "tools/ci/performance_benchmark.dm"
+CI = "tools/ci/"
+# What is added to each build, in this order.
+BENCHMARKS = {
+    "server": ("performance_common.dm", "performance_benchmark.dm", "performance_objects.dm"),
+    "tests": ("performance_common.dm", "performance_unit_tests.dm"),
+}
+OPTIONS = {
+    # Unit tests give the world a fixed random seed.
+    "server": "#define UNIT_TESTS_ENABLED 1\n",
+    # As in tools/travis/build.py, on test_tiny.
+    "tests": "#define UNIT_TESTS_ENABLED 1\n#define UNIT_TESTS_AUTORUN 1\n#define UNIT_TESTS_STOP_SERVER_WHEN_DONE 1\n"
+             "#define MAP_OVERRIDE 6\n#define GAMETICKER_LOBBY_DURATION 2 SECONDS\n",
+}
+OBJECTS = CI + "performance_objects.json"
 COMPILE_OPTIONS = "__DEFINES/__compile_options.dm"
 CONFIG = "tools/travis/config/config.txt"
 RESULTS = "data/performance"
-# Seconds. In CI they took 17 and 127 when this was written. The job's timeout-minutes has to cover MAX_RUNS runs.
+# Seconds, about twice what they take in CI. The job's timeout-minutes has to cover MAX_RUNS runs.
 COMPILE_TIMEOUT = 300
-RUN_TIMEOUT = 300
+RUN_TIMEOUT = 360
 MAX_RUNS = 3
 # Whether `compare` fails the job for what passed its threshold in every run. Times never do.
 BLOCKING = False
+# Types to use. Each takes about a third of a second on a fast machine. A change to more has the most changed ones used.
+MAX_OBJECTS = 100
 
 # How much a result may grow before the report points it out: by this share, and by at least this amount.
 # Two runs of the same code differ by up to 0.01% in the calls to start the server, 0.05% in those of the round and
@@ -68,9 +96,35 @@ THRESHOLDS = {
     "processing": (0.01, 10),
     # Heavy procs with the same calls took up to 2.3 times as long.
     "seconds": (2.0, 0.5),
+    "unit test proc": (0.10, 5000),
+    # An object that a change touches is expected to change.
+    "object": (0.25, 1000),
+    "object round": (0.25, 100),
 }
+# Pointed out from this on, unless it was already nearly as bad. Of 298 types that changed in December 2026, 11 would
+# have passed one of these if they had been new.
+LIMITS = {
+    "idle processing": 1,
+    # How many times the proc calls of one of them grow when there are 30 together.
+    "crowding": 2,
+    # How many things each one adds to the world every time it is processed.
+    "makes": 0.1,
+    # Times are in loops over every object in the world, measured in the same run: 14 milliseconds on a fast machine.
+    "action loops": 0.7,
+    # Making the icon for the chat takes most of it.
+    "examine loops": 2,
+    # To process 30 of them once.
+    "round loops": 5,
+}
+ALREADY_BAD = 1.5
+# Not compared in the unit tests. The garbage collector goes by the real clock, so it runs during whichever test happens
+# to be waiting. A test that finds the z-levels full makes another one, of 30,000 turfs, and a new test can fill them.
+NOT_IN_UNIT_TESTS = ("/datum/subsystem/garbage/", "/turf/New")
 MAX_ROWS = 10
+MAX_MISSED = 100
 SECONDS_TABLE = "Seconds in a proc itself"
+OBJECT_TIMES_TABLE = "Milliseconds to use what changed"
+TIME_TABLES = (SECONDS_TABLE, OBJECT_TIMES_TABLE)
 
 
 def annotate(level, message):
@@ -81,21 +135,27 @@ def annotate(level, message):
 
 # Measuring
 
-def prepare(checkout):
-    """Adds the benchmark to a checkout and turns on unit tests, which give the world a fixed random seed."""
+def build_of(name):
+    return "tests" if name.endswith("-tests") else "server"
+
+
+def prepare(checkout, build, objects):
+    """Adds the benchmark of this build to a checkout, and the types it should use."""
     # Both versions run this checkout's benchmark: the base may have an older one, or none.
-    benchmark = (VG_DIR / BENCHMARK).read_text(encoding="utf-8")
-    (checkout / BENCHMARK).write_text(benchmark, encoding="utf-8")
+    files = [CI + name for name in BENCHMARKS[build]]
+    for path in files:
+        (checkout / path).write_text((VG_DIR / path).read_text(encoding="utf-8"), encoding="utf-8")
+    (checkout / OBJECTS).write_text(json.dumps(objects), encoding="utf-8")
     with open(checkout / DME, "a", encoding="utf-8") as file:
-        file.write('\n#include "{}"\n'.format(BENCHMARK.replace("/", "\\")))
+        file.writelines('\n#include "{}"\n'.format(path.replace("/", "\\")) for path in files)
     with open(checkout / COMPILE_OPTIONS, "a", encoding="utf-8") as file:
-        file.write("\n#define UNIT_TESTS_ENABLED 1\n")
+        file.write("\n" + OPTIONS[build])
     # Without holidays, which put other things on the station and so would change the results from day to day.
     config = (VG_DIR / CONFIG).read_text(encoding="utf-8")
     (checkout / "config/config.txt").write_text(config.replace("ALLOW_HOLIDAYS", ""), encoding="utf-8")
     # What reset() goes back to.
     git(checkout, "add", "--update")
-    git(checkout, "add", "--force", BENCHMARK, "config/config.txt")
+    git(checkout, "add", "--force", *files, OBJECTS, "config/config.txt")
 
 
 def git(checkout, *args):
@@ -146,6 +206,13 @@ def read_profile(path):
     return procs
 
 
+def read_objects(path):
+    """Leaves out the types that stopped the benchmark's own code with a runtime."""
+    objects = read_json(path) or {}  # DM writes an empty list as []
+    return {name: results for name, results in objects.items()
+            if results and "idle_processing" in results and None not in results.values()}
+
+
 def compile_checkout(name, checkout, results_dir, compiler):
     """Returns what went wrong, or None."""
     dmb = checkout / "vgstation13.dmb"
@@ -172,10 +239,15 @@ def run_benchmark(name, checkout, results_dir, run_dir, server):
         return "the server stopped before the benchmark finished. See {}/{}.".format(run_dir.name, server_log.name)
     print("{}: {} took {:.0f} s".format(name, run_dir.name, seconds), flush=True)
 
-    results = read_json(checkout / RESULTS / "results.json")
-    results["startup_procs"] = read_profile(checkout / RESULTS / "startup.json")
-    results["round_procs"] = read_profile(checkout / RESULTS / "round.json")
-    results["files"] = {suffix: dmb.with_suffix(suffix).stat().st_size for suffix in (".dmb", ".rsc")}
+    if build_of(name) == "tests":
+        tests = read_json(checkout / RESULTS / "unit_tests.json")
+        results = {"unit_tests": tests, "unit_test_procs": dict.fromkeys(itertools.chain(*tests.values()))}
+    else:
+        results = read_json(checkout / RESULTS / "results.json")
+        results["objects"] = read_objects(checkout / RESULTS / "objects.json")
+        results["files"] = {suffix: dmb.with_suffix(suffix).stat().st_size for suffix in (".dmb", ".rsc")}
+    for profile in (checkout / RESULTS).glob("*_procs.json"):
+        results[profile.stem] = read_profile(profile)
     (run_dir / (name + ".json")).write_text(json.dumps(results), encoding="utf-8")
     return None
 
@@ -196,9 +268,16 @@ def measure_all(results_dir, checkouts):
     shutil.rmtree(results_dir, ignore_errors=True)
     results_dir.mkdir(parents=True)
 
+    changes = performance_changes.find_changes(checkouts["base"], checkouts["head"])
+    objects = dict(itertools.islice(changes["objects"].items(), MAX_OBJECTS))
+    changes["unused_objects"] = len(changes["objects"]) - len(objects)
+    (results_dir / "changes.json").write_text(json.dumps(changes), encoding="utf-8")
+    print("{} changed, and {} to use".format(
+        plural(len(changes["procs"]), "proc"), plural(len(objects), "type")), flush=True)
+
     # One after the other: in CI this script is in the head, where preparing it rewrites the benchmark they both read.
-    for checkout in checkouts.values():
-        prepare(checkout)
+    for name, checkout in checkouts.items():
+        prepare(checkout, build_of(name), objects)
     # A compile error would only happen again, so it isn't retried.
     problems = side_by_side(compile_checkout, checkouts, results_dir, compiler)
     compiled = {name: checkout for name, checkout in checkouts.items() if name not in problems}
@@ -214,7 +293,7 @@ def measure_all(results_dir, checkouts):
             continue
         if "base" not in compiled:
             break
-        flagged = passed(compare(*read_run(run_dir)))
+        flagged = passed(compare(*read_run(run_dir), changes["tests"]))
         print("{}: {} results passed their threshold".format(run_dir.name, len(flagged)), flush=True)
         if not flagged:
             break
@@ -224,13 +303,19 @@ def measure_all(results_dir, checkouts):
         if runs and name not in problems and not any(results_dir.glob("run-*/{}.json".format(name))):
             problems[name] = "no run finished."
     for name, problem in problems.items():
-        # The base's problems aren't those of the change, so they don't fail the job.
-        annotate("warning" if name == "base" else "error", "Could not measure {}: {}".format(name, problem))
+        # The base's problems aren't those of the change, and ci.yml runs the unit tests, so neither fails the job.
+        annotate("error" if name == "head" else "warning", "Could not measure {}: {}".format(name, problem))
     return 1 if "head" in problems else 0
 
 
 def read_run(run_dir):
-    return [read_json(run_dir / name) for name in ("base.json", "head.json")]
+    """The results of base and head, with those of their unit tests if both have them."""
+    versions = [read_json(run_dir / name) for name in ("base.json", "head.json")]
+    tests = [run_dir / name for name in ("base-tests.json", "head-tests.json")]
+    if all(path.exists() for path in tests):
+        for results, path in zip(versions, tests):
+            results.update(read_json(path))
+    return versions
 
 
 # Comparing
@@ -267,7 +352,15 @@ def passes(kind, base, head):
     return head - base > base * share and head - base >= amount
 
 
+def over_limit(kind, base, head):
+    return head >= LIMITS[kind] and head >= ALREADY_BAD * (base or 0)
+
+
 def number(value):
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
     return "{:,}".format(value) if isinstance(value, int) else "{:,.1f}".format(value)
 
 
@@ -317,12 +410,59 @@ def changed(label, kind, smallest, base, head):
             yield "{}, {}".format(name, label), old, new, passes(kind, old, new)
 
 
+def unit_test_calls(results, other, changed_tests):
+    """Calls of each proc in the tests that both versions have and the change doesn't edit. Not by test: some work, such
+    as making a z-level, is done by the first test that needs it, which is another one when a change adds a test."""
+    parents = tuple(name for name in changed_tests if name != "/datum/unit_test")
+    calls = Counter()
+    for test, procs in results.get("unit_tests", {}).items():
+        if test in other["unit_tests"] and not any((test + "/").startswith(parent + "/") for parent in parents):
+            calls.update(procs)
+    return {"`{}`".format(name): count for name, count in calls.items() if not name.startswith(NOT_IN_UNIT_TESTS)}
+
+
+def object_rows(base, head):
+    """The proc calls of what is new or changed by 1%, and everything past a limit."""
+    for path, new in head["objects"].items():
+        old = base["objects"].get(path)
+        for key, label, kind, smallest in (("calls", "used", "object", 50),
+                                           ("round_calls", "each time it is processed", "object round", 5)):
+            before, after = old and round(old[key]), round(new[key])
+            if abs(after - (before or 0)) >= max(smallest, (before or 0) * 0.01):
+                flagged = before is not None and passes(kind, before, after)
+                yield "`{}`, {}".format(path, label), before, after, flagged
+        before = old and bool(old["idle_processing"])
+        if over_limit("idle processing", before, bool(new["idle_processing"])):
+            yield "`{}`, processed although nobody uses it".format(path), before, True, True
+        if new["round_calls"] >= 10 and over_limit("crowding", old and old["crowding"], new["crowding"]):
+            yield ("`{}`, how many times the calls of each grow with 30 together".format(path),
+                   old and old["crowding"], new["crowding"], True)
+        if over_limit("makes", old and old["makes"], new["makes"]):
+            yield ("`{}`, things it makes each time it is processed".format(path),
+                   old and old["makes"], new["makes"], True)
+
+
+def object_time_rows(base, head):
+    def is_slow(kind, before, after):
+        return over_limit(kind, before and before / base["world_loop"], after / head["world_loop"])
+
+    for path, new in head["objects"].items():
+        old = base["objects"].get(path)
+        for action, milliseconds in (new["milliseconds"] or {}).items():
+            before = old and old["milliseconds"] and old["milliseconds"].get(action)
+            if is_slow("examine loops" if action == "examine" else "action loops", before, milliseconds):
+                yield "`{}`, {}".format(path, action), before, milliseconds, True
+        before = old and old["round_milliseconds"]
+        if is_slow("round loops", before, new["round_milliseconds"]):
+            yield "`{}`, processing 30 once".format(path), before, new["round_milliseconds"], True
+
+
 def biggest_first(*rows):
     """Those past their threshold come first of all, so that none is cut off."""
-    return sorted(itertools.chain(*rows), key=lambda row: (not row[3], -abs(row[2] - row[1]), row[0]))
+    return sorted(itertools.chain(*rows), key=lambda row: (not row[3], -abs(row[2] - (row[1] or 0)), row[0]))
 
 
-def compare(base, head):
+def compare(base, head, changed_tests):
     """The rows of each table of the report, by its title."""
     base_totals, head_totals = totals(base), totals(head)
     total_rows = []
@@ -335,7 +475,9 @@ def compare(base, head):
         changed("each fire", "subsystem fire", 50, fire_calls(base), fire_calls(head)))
     proc_rows = biggest_first(
         changed("starting", "startup proc", 200, proc_calls(base, "startup"), proc_calls(head, "startup")),
-        changed("round", "round proc", 200, proc_calls(base, "round"), proc_calls(head, "round")))
+        changed("round", "round proc", 200, proc_calls(base, "round"), proc_calls(head, "round")),
+        changed("unit tests", "unit test proc", 500, unit_test_calls(base, head, changed_tests),
+                unit_test_calls(head, base, changed_tests)))
     slow_rows = biggest_first(
         changed("starting", "seconds", 0.5, proc_seconds(base, "startup"), proc_seconds(head, "startup")),
         changed("round", "seconds", 0.5, proc_seconds(base, "round"), proc_seconds(head, "round")))
@@ -345,7 +487,9 @@ def compare(base, head):
         "Total": total_rows,
         "Subsystem, proc calls": subsystem_rows,
         "Proc, calls": proc_rows,
+        "What changed, proc calls": biggest_first(object_rows(base, head)),
         SECONDS_TABLE: slow_rows,
+        OBJECT_TIMES_TABLE: biggest_first(object_time_rows(base, head)),
     }
 
 
@@ -358,16 +502,38 @@ def plural(count, noun):
     return "{} {}{}".format(count, noun, "" if count == 1 else "s")
 
 
+def coverage(head, changes):
+    """How many of the changed procs ran, and the lines that list those that didn't."""
+    procs = changes["procs"]
+    if not procs:
+        return "It changes no procs.", []
+    missed = [name for name in procs if not any(name in head[part] for part in head if part.endswith("_procs"))]
+    sentence = "Changed procs that ran: {} of {}.".format(len(procs) - len(missed), len(procs))
+    if not missed:
+        return sentence, []
+    if len(missed) == len(procs):
+        sentence = "**{}**".format(sentence)
+    lines = ["", "<details><summary>Changed procs that never ran: {}</summary>".format(len(missed)), "",
+             "Nothing here says how fast these are. A unit test that uses them would measure them.", ""]
+    lines += ["- `{}`".format(name) for name in missed[:MAX_MISSED]]
+    if len(missed) > MAX_MISSED:
+        lines.append("- and {} more".format(len(missed) - MAX_MISSED))
+    return sentence + " The results say nothing about the others, listed at the end.", lines + ["", "</details>"]
+
+
 def report(results_dir):
     """Returns the report, and what passed its threshold in every finished run."""
     lines = ["## Performance", ""]
     runs_file = results_dir / "runs.json"
     runs = read_json(runs_file) if runs_file.exists() else []
+    changes_file = results_dir / "changes.json"
+    changes = read_json(changes_file) if changes_file.exists() else {}
     finished = []
     for number_of_run in range(1, len(runs) + 1):
         run_dir = results_dir / "run-{}".format(number_of_run)
         if all((run_dir / name).exists() for name in ("base.json", "head.json")):
-            finished.append(compare(*read_run(run_dir)))
+            base, head = read_run(run_dir)
+            finished.append(compare(base, head, changes["tests"]))
     if not finished:
         lines.append("There is no run in which both versions could be measured, so there is nothing to compare.")
         return "\n".join(lines) + "\n", set()
@@ -387,14 +553,19 @@ def report(results_dir):
         ran += " {} of them did not finish.".format(len(runs) - len(finished))
     if len(finished) > 1:
         ran += " The numbers are from the last finished run."
-    lines += ["", ran]
+    ran_procs, missed = coverage(head, changes)
+    lines += ["", "{} {}".format(ran_procs, ran)]
+    if changes["unused_objects"]:
+        lines[-1] += " It touches too many types to use them all: {} were left out.".format(changes["unused_objects"])
+    if "unit_tests" not in head:
+        lines += ["", "The unit tests did not finish in both versions, so they are not compared."]
     if not_repeated:
         names = ["{} ({})".format(name, title.lower()) for title, name in sorted(not_repeated)]
         lines += ["", "Passed a threshold in one run but not in all, so probably chance: {}{}.".format(
             ", ".join(names[:MAX_ROWS]), " and {} more".format(len(names) - MAX_ROWS) if len(names) > MAX_ROWS else "")]
 
     for title, rows in finished[-1].items():
-        if title == SECONDS_TABLE:
+        if title in TIME_TABLES:
             # Times are only worth showing when they repeat.
             rows = [row for row in rows if (title, row[0]) in flagged]
             if not rows:
@@ -407,9 +578,9 @@ def report(results_dir):
         lines += table(title, shown, flagged)
         if len(rows) > len(shown):
             lines += ["", "{} smaller changes are not shown.".format(len(rows) - len(shown))]
-        if title == SECONDS_TABLE:
+        if title in TIME_TABLES:
             lines += ["", "Times are much less exact than calls, so check these before relying on them."]
-    return "\n".join(lines) + "\n", flagged
+    return "\n".join(lines + missed) + "\n", flagged
 
 
 def add_to_history(results, history, date, commit):
@@ -431,7 +602,7 @@ def add_to_history(results, history, date, commit):
 
 def main():
     command, *args = sys.argv[1:] or [""]
-    if command == "measure" and len(args) == 3:
+    if command == "measure" and len(args) == 5:
         checkouts = dict(arg.split("=", 1) for arg in args[1:])
         return measure_all(Path(args[0]).resolve(), {name: Path(path).resolve() for name, path in checkouts.items()})
     if command == "compare" and len(args) == 1:
@@ -440,7 +611,7 @@ def main():
         if os.environ.get("GITHUB_STEP_SUMMARY"):
             with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as file:
                 file.write(text)
-        if BLOCKING and any(title != SECONDS_TABLE for title, _ in flagged):
+        if BLOCKING and any(title not in TIME_TABLES for title, _ in flagged):
             return 1
         return 0
     if command == "history" and len(args) == 4:

@@ -87,3 +87,4 @@ Types in `create_and_destroy_known.dm` are the backlog and don't fail the test. 
 The guarantees that the DM compiler can grant you are not many: code that compiles doesn't necessarily mean it will do what you intended it to, at run-time.
 Unit testing helps you gain some confidence that your code works.
 Not only that: if `your_feature` gets changed in the future, or if changes are done to some system `your_feature` depended on, a test will let you know before the damage is done.
+It also shows what your feature costs. The Performance job counts the proc calls of each test with and without a PR, and that is often the only place where it runs a new feature.
