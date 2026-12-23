@@ -18,8 +18,9 @@ What is measured
   - Starting the server on Box and a quiet round, by performance_benchmark.dm.
   - On that same server, using each type of object and mob that the change touches, by performance_objects.dm.
   - The unit tests, by performance_unit_tests.dm. A change can add one that uses what it adds.
-  performance_changes.py finds what the change touches. The report says which of the procs it changes never ran in any
-  of these, because the results say nothing about those.
+  performance_changes.py finds what the change touches. The report says which of the procs and maps it changes weren't
+  measured, because the results say nothing about those. A proc that only new or edited unit tests ran has nothing to be
+  compared with either, so the report only gives its calls.
 
 What is compared
   Proc calls, not time. The same code makes the same calls every time, to within 0.05%, while the time that a proc
@@ -30,8 +31,9 @@ What is compared
   kept from an earlier job would have to go without that list.
 
 Thresholds
-  What a change adds has nothing to be compared with, so it isn't pointed out for its proc calls. LIMITS are for what is
-  worth a look in anything new, such as an object that adds more things to the world every time it is processed.
+  What a change adds or renames has nothing to be compared with, so it isn't pointed out for its proc calls, although
+  they count in the totals. LIMITS are for what is worth a look in anything new, such as an object that adds more things
+  to the world every time it is processed.
   A result past its threshold is worth a look. It isn't an error: new content costs something, and nothing here fails
   the job because of it, unless BLOCKING is turned on.
 
@@ -68,6 +70,8 @@ OPTIONS = {
     "tests": "#define UNIT_TESTS_ENABLED 1\n#define UNIT_TESTS_AUTORUN 1\n#define UNIT_TESTS_STOP_SERVER_WHEN_DONE 1\n"
              "#define MAP_OVERRIDE 6\n#define GAMETICKER_LOBBY_DURATION 2 SECONDS\n",
 }
+# The map that each build starts on. They load a few smaller ones on it, and save which.
+STATION_MAPS = {"server": "maps/tgstation.dmm", "tests": "maps/test_tiny.dmm"}
 OBJECTS = CI + "performance_objects.json"
 COMPILE_OPTIONS = "__DEFINES/__compile_options.dm"
 CONFIG = "tools/travis/config/config.txt"
@@ -121,7 +125,7 @@ ALREADY_BAD = 1.5
 # to be waiting. A test that finds the z-levels full makes another one, of 30,000 turfs, and a new test can fill them.
 NOT_IN_UNIT_TESTS = ("/datum/subsystem/garbage/", "/turf/New")
 MAX_ROWS = 10
-MAX_MISSED = 100
+MAX_LISTED = 100
 SECONDS_TABLE = "Seconds in a proc itself"
 OBJECT_TIMES_TABLE = "Milliseconds to use what changed"
 TIME_TABLES = (SECONDS_TABLE, OBJECT_TIMES_TABLE)
@@ -239,11 +243,15 @@ def run_benchmark(name, checkout, results_dir, run_dir, server):
         return "the server stopped before the benchmark finished. See {}/{}.".format(run_dir.name, server_log.name)
     print("{}: {} took {:.0f} s".format(name, run_dir.name, seconds), flush=True)
 
-    if build_of(name) == "tests":
+    build = build_of(name)
+    maps = [STATION_MAPS[build], *read_json(checkout / RESULTS / "maps.json")]
+    if build == "tests":
         tests = read_json(checkout / RESULTS / "unit_tests.json")
-        results = {"unit_tests": tests, "unit_test_procs": dict.fromkeys(itertools.chain(*tests.values()))}
+        results = {"unit_tests": tests, "unit_test_procs": dict.fromkeys(itertools.chain(*tests.values())),
+                   "unit_test_maps": maps}
     else:
         results = read_json(checkout / RESULTS / "results.json")
+        results["maps"] = maps
         results["objects"] = read_objects(checkout / RESULTS / "objects.json")
         results["files"] = {suffix: dmb.with_suffix(suffix).stat().st_size for suffix in (".dmb", ".rsc")}
     for profile in (checkout / RESULTS).glob("*_procs.json"):
@@ -402,21 +410,26 @@ def proc_seconds(results, part):
     return {"`{}`".format(name): seconds for name, (_, seconds) in results[part + "_procs"].items()}
 
 
-def changed(label, kind, smallest, base, head):
-    """Table rows for what changed by 1% and by `smallest` or more."""
+def procs_that_ran(results):
+    return set().union(*(results[part] for part in results if part.endswith("_procs")))
+
+
+def changed(label, kind, smallest, base, head, known=None):
+    """Table rows for what changed by 1% and by `smallest` or more. Only the names in `known` can pass the threshold, if
+    it is given."""
     for name in base.keys() | head.keys():
         old, new = base.get(name, 0), head.get(name, 0)
         if abs(new - old) >= max(smallest, old * 0.01):
-            yield "{}, {}".format(name, label), old, new, passes(kind, old, new)
+            may_pass = known is None or name in known
+            yield "{}, {}".format(name, label), old, new, may_pass and passes(kind, old, new)
 
 
 def unit_test_calls(results, other, changed_tests):
     """Calls of each proc in the tests that both versions have and the change doesn't edit. Not by test: some work, such
     as making a z-level, is done by the first test that needs it, which is another one when a change adds a test."""
-    parents = tuple(name for name in changed_tests if name != "/datum/unit_test")
     calls = Counter()
     for test, procs in results.get("unit_tests", {}).items():
-        if test in other["unit_tests"] and not any((test + "/").startswith(parent + "/") for parent in parents):
+        if test in other["unit_tests"] and not any((test + "/").startswith(parent + "/") for parent in changed_tests):
             calls.update(procs)
     return {"`{}`".format(name): count for name, count in calls.items() if not name.startswith(NOT_IN_UNIT_TESTS)}
 
@@ -470,14 +483,16 @@ def compare(base, head, changed_tests):
         new = head_totals[name]
         kind = TOTAL_THRESHOLDS.get(name)
         total_rows.append((name, old, new, bool(kind) and passes(kind, old, new)))
+    # What the base doesn't have can't pass for its calls. Otherwise a proc that only got another name would.
+    base_procs = {"`{}`".format(name) for name in procs_that_ran(base)}
     subsystem_rows = biggest_first(
-        changed("starting", "subsystem startup", 1000, init_calls(base), init_calls(head)),
-        changed("each fire", "subsystem fire", 50, fire_calls(base), fire_calls(head)))
+        changed("starting", "subsystem startup", 1000, init_calls(base), init_calls(head), init_calls(base)),
+        changed("each fire", "subsystem fire", 50, fire_calls(base), fire_calls(head), fire_calls(base)))
     proc_rows = biggest_first(
-        changed("starting", "startup proc", 200, proc_calls(base, "startup"), proc_calls(head, "startup")),
-        changed("round", "round proc", 200, proc_calls(base, "round"), proc_calls(head, "round")),
+        changed("starting", "startup proc", 200, proc_calls(base, "startup"), proc_calls(head, "startup"), base_procs),
+        changed("round", "round proc", 200, proc_calls(base, "round"), proc_calls(head, "round"), base_procs),
         changed("unit tests", "unit test proc", 500, unit_test_calls(base, head, changed_tests),
-                unit_test_calls(head, base, changed_tests)))
+                unit_test_calls(head, base, changed_tests), base_procs))
     slow_rows = biggest_first(
         changed("starting", "seconds", 0.5, proc_seconds(base, "startup"), proc_seconds(head, "startup")),
         changed("round", "seconds", 0.5, proc_seconds(base, "round"), proc_seconds(head, "round")))
@@ -502,23 +517,57 @@ def plural(count, noun):
     return "{} {}{}".format(count, noun, "" if count == 1 else "s")
 
 
-def coverage(head, changes):
-    """How many of the changed procs ran, and the lines that list those that didn't."""
+def listed(names, most):
+    more = " and {} more".format(len(names) - most) if len(names) > most else ""
+    return ", ".join(names[:most]) + more
+
+
+def folded(title, explanation, items):
+    """The lines of a list that opens with a click."""
+    lines = ["", "<details><summary>{}: {}</summary>".format(title, len(items)), "", explanation, ""]
+    lines += ["- " + item for item in items[:MAX_LISTED]]
+    if len(items) > MAX_LISTED:
+        lines.append("- and {} more".format(len(items) - MAX_LISTED))
+    return lines + ["", "</details>"]
+
+
+def coverage(base, head, changes):
+    """How many of the changed procs were measured, and the lines that list the others."""
     procs = changes["procs"]
     if not procs:
         return "It changes no procs.", []
-    missed = [name for name in procs if not any(name in head[part] for part in head if part.endswith("_procs"))]
-    sentence = "Changed procs that ran: {} of {}.".format(len(procs) - len(missed), len(procs))
-    if not missed:
-        return sentence, []
-    if len(missed) == len(procs):
+    in_tests = Counter()
+    for calls in head.get("unit_tests", {}).values():
+        in_tests.update(calls)
+    compared_tests = unit_test_calls(head, base, changes["tests"])
+    measured = {name for name in procs if "`{}`".format(name) in compared_tests or
+                any(name in head[part] for part in ("startup_procs", "round_procs", "object_procs"))}
+    only_in_tests = sorted((name for name in procs if name not in measured and in_tests[name]),
+                           key=lambda name: (-in_tests[name], name))
+    missed = [name for name in procs if name not in measured and not in_tests[name]]
+
+    sentence = "Changed procs that were measured: {} of {}.".format(len(measured), len(procs))
+    if not measured:
         sentence = "**{}**".format(sentence)
-    lines = ["", "<details><summary>Changed procs that never ran: {}</summary>".format(len(missed)), "",
-             "Nothing here says how fast these are. A unit test that uses them would measure them.", ""]
-    lines += ["- `{}`".format(name) for name in missed[:MAX_MISSED]]
-    if len(missed) > MAX_MISSED:
-        lines.append("- and {} more".format(len(missed) - MAX_MISSED))
-    return sentence + " The results say nothing about the others, listed at the end.", lines + ["", "</details>"]
+    lines = []
+    if only_in_tests:
+        sentence += " {} more ran only in unit tests that can't be compared.".format(len(only_in_tests))
+        lines += folded("Changed procs that ran only in unit tests that can't be compared",
+                        "The change adds or edits these tests, or their calls differ from run to run, so there is "
+                        "nothing to compare them with yet. This is how often they called each proc.",
+                        ["`{}`: {}".format(name, number(in_tests[name])) for name in only_in_tests])
+    if missed:
+        lines += folded("Changed procs that never ran",
+                        "Nothing here says how fast these are. A unit test that uses them would count their calls.",
+                        ["`{}`".format(name) for name in missed])
+    if lines:
+        sentence += " The results say nothing about the others, listed at the end."
+    return sentence, lines
+
+
+def maps_not_loaded(head, changes):
+    loaded = head["maps"] + head.get("unit_test_maps", [])
+    return ["`{}`".format(path) for path in changes["maps"] if path not in loaded]
 
 
 def report(results_dir):
@@ -553,16 +602,20 @@ def report(results_dir):
         ran += " {} of them did not finish.".format(len(runs) - len(finished))
     if len(finished) > 1:
         ran += " The numbers are from the last finished run."
-    ran_procs, missed = coverage(head, changes)
-    lines += ["", "{} {}".format(ran_procs, ran)]
+    measured, not_measured = coverage(base, head, changes)
+    lines += ["", "{} {}".format(measured, ran)]
     if changes["unused_objects"]:
         lines[-1] += " It touches too many types to use them all: {} were left out.".format(changes["unused_objects"])
+    maps = maps_not_loaded(head, changes)
+    if maps:
+        lines += ["", "**The results say nothing about these changed maps**, as neither the benchmark on Box nor the "
+                  "unit tests load them: {}.".format(listed(maps, MAX_ROWS))]
     if "unit_tests" not in head:
         lines += ["", "The unit tests did not finish in both versions, so they are not compared."]
     if not_repeated:
         names = ["{} ({})".format(name, title.lower()) for title, name in sorted(not_repeated)]
-        lines += ["", "Passed a threshold in one run but not in all, so probably chance: {}{}.".format(
-            ", ".join(names[:MAX_ROWS]), " and {} more".format(len(names) - MAX_ROWS) if len(names) > MAX_ROWS else "")]
+        lines += ["", "Passed a threshold in one run but not in all, so probably chance: {}.".format(
+            listed(names, MAX_ROWS))]
 
     for title, rows in finished[-1].items():
         if title in TIME_TABLES:
@@ -580,7 +633,7 @@ def report(results_dir):
             lines += ["", "{} smaller changes are not shown.".format(len(rows) - len(shown))]
         if title in TIME_TABLES:
             lines += ["", "Times are much less exact than calls, so check these before relying on them."]
-    return "\n".join(lines + missed) + "\n", flagged
+    return "\n".join(lines + not_measured) + "\n", flagged
 
 
 def add_to_history(results, history, date, commit):

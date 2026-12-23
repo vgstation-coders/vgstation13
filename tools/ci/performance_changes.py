@@ -18,7 +18,11 @@ SAMPLE = ("/obj/item/device/flashlight", "/obj/item/weapon/storage/toolbox/mecha
 KEYWORDS = {"if", "for", "while", "switch", "return", "do", "spawn", "else", "sleep", "del", "new", "set", "in", "try",
             "catch", "step", "goto", "break", "continue", "throw", "list"}
 PROC_START = re.compile(r"(/?[\w/]+)\s*\(")
-CASE = re.compile(r'\bif\s*\(\s*("[\w-]+"(?:\s*,\s*"[\w-]+")*)\s*\)')
+HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+# Lines that change no proc: blank ones, comments, and what is about the file as a whole.
+NO_CODE = re.compile(r"\s*($|//|#\s*(define|undef|include)\b)")
+# The two ways a ui_act() names its buttons: as a case of switch(action), or in a comparison.
+BUTTON = re.compile(r'\bif\s*\(\s*("[\w-]+"(?:\s*,\s*"[\w-]+")*)\s*\)|\baction\s*==\s*("[\w-]+")')
 
 
 def git(checkout, *args):
@@ -76,33 +80,52 @@ def parse(text):
     return procs, types
 
 
+def take(lines, count):
+    """The next lines of a diff, without their + or -."""
+    taken = []
+    while len(taken) < count:
+        line = next(lines)
+        if not line.startswith("\\"):  # "\\ No newline at end of file"
+            taken.append(line[1:])
+    return taken
+
+
 def changed_lines(base, head):
-    """Yields each changed DM file, and the numbers of its lines that the head added or changed. Where lines were only
-    removed, that is the one before them."""
+    """Yields each changed DM file, and the numbers of its lines with code that the head added or changed. Where it
+    removed code from inside something, that has the line before it too. Blank lines and comments don't count: those
+    around a new proc would make the one above it look changed."""
     path, numbers = None, set()
-    for line in diff(base, head, "-U0", "--", "*.dm").split("\n"):
+    lines = iter(diff(base, head, "-U0", "--", "*.dm").split("\n"))
+    for line in lines:
         if line.startswith("+++ "):
             if path and numbers:
                 yield path, numbers
             # A name with spaces has a tab after it.
             path, numbers = line[6:].rstrip("\t") if line.startswith("+++ b/") else None, set()
         elif line.startswith("@@"):
-            first, count = re.search(r"\+(\d+)(?:,(\d+))?", line).groups()
-            numbers.update(range(int(first), int(first) + max(1, int(count or 1))))
+            removed_count, first, added_count = (int(count or 1) for count in HUNK.match(line).groups())
+            removed, added = take(lines, removed_count), take(lines, added_count)
+            numbers.update(first + i for i, code in enumerate(added) if not NO_CODE.match(code))
+            lost = [code for code in removed if not NO_CODE.match(code)]
+            # Without indentation, it is the start of something that was removed whole.
+            if lost and lost[0][0].isspace():
+                numbers.add(first - 1 if added else first)
     if path and numbers:
         yield path, numbers
 
 
 def find_changes(base, head):
-    """Returns the changed procs, the changed unit tests, and the changed types of object and mob, the most changed
-    first, with the actions of the tgui window that each has."""
+    """Returns the changed procs, unit tests and maps, and the changed types of object and mob, the most changed first,
+    with the actions of the tgui window that each has."""
     changed_procs, changed_types, tests = Counter(), Counter(), set()
     window_actions = {}
     for path, numbers in changed_lines(base, head):
         text = git(head, "show", "HEAD:" + path)
         procs, types = parse(text)
         if path.startswith(UNIT_TESTS):
-            tests.update(owner(procs[number]) for number in numbers if number in procs)
+            # Not what they share, such as a global proc: that would leave all of them out of the comparison.
+            owners = {owner(procs[number]) for number in numbers if number in procs}
+            tests.update(name for name in owners if name.startswith("/datum/unit_test/"))
             continue
         if path.startswith("tools/"):
             continue
@@ -112,11 +135,15 @@ def find_changes(base, head):
         lines = text.split("\n")
         for number, proc in procs.items():
             if proc.endswith("/ui_act"):
-                for names in CASE.findall(lines[number - 1]):
-                    window_actions.setdefault(owner(proc), []).extend(re.findall(r"[\w-]+", names))
+                for names in BUTTON.finditer(lines[number - 1]):
+                    # A dictionary, for each of them once and in order.
+                    window_actions.setdefault(owner(proc), {}).update(
+                        dict.fromkeys(re.findall(r"[\w-]+", names[1] or names[2])))
 
-    objects = {name: window_actions.get(name, []) for name, _ in changed_types.most_common()
+    objects = {name: list(window_actions.get(name, [])) for name, _ in changed_types.most_common()
                if name.startswith(("/obj/", "/mob/")) and name not in PARENT_TYPES and not UNUSABLE_TYPES.search(name)}
     if diff(base, head, "--name-only", "--", "tools/ci/performance*"):
         objects = dict.fromkeys(SAMPLE, []) | objects
-    return {"procs": sorted(changed_procs), "tests": sorted(tests), "objects": objects}
+    maps = diff(base, head, "--name-only", "--diff-filter=d", "--", "*.dmm").split("\n")
+    return {"procs": sorted(changed_procs), "tests": sorted(tests), "maps": [path for path in maps if path],
+            "objects": objects}

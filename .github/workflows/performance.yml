@@ -1,9 +1,9 @@
 name: Performance
 
 # Measures how much work the server does with and without a pull request, and writes the comparison to the job summary:
-# starting, a quiet round, using each object the change touches, and the unit tests. It also lists the changed procs that
-# none of those ran. It only reports: a slower result never fails the job. The job fails if the change can't be
-# measured, because it doesn't compile or the server stops early three times.
+# starting, a quiet round, using each object the change touches, and the unit tests. It also lists the changed procs and
+# maps that none of those used. It only reports: a slower result never fails the job. The job fails if the change can't
+# be measured, because it doesn't compile or the server stops early three times.
 #
 # tools/ci/performance.py explains what is compared and why, and has the thresholds.
 #
@@ -14,7 +14,11 @@ on:
     branches: [ Bleeding-Edge ]
     paths:
     - '**.dm'
-    - '**.dmm'
+    # Only the maps that the benchmark loads. The report names the others that a pull request changes along with code.
+    - 'maps/tgstation.dmm'
+    - 'maps/test_tiny.dmm'
+    - 'maps/fixedvaults/**'
+    - 'maps/derelicts/**'
     - '!code/modules/unit_tests/**'
     - '.github/workflows/performance.yml'
     - 'tools/ci/performance*'

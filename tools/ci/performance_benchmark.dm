@@ -22,7 +22,7 @@
 	init_order = -100000 // Last
 	flags = SS_NO_FIRE
 
-	/// Calls and seconds that each subsystem took to initialize, by type. The first has the map loading in it.
+	/// Calls and seconds that each subsystem took to initialize, by type. The first one, the database, is with the map.
 	var/list/init_costs = list()
 	/// All calls up to the end of the last subsystem that was initialized
 	var/init_calls = 0
@@ -48,6 +48,8 @@
 	)
 
 var/datum/subsystem/performance_benchmark/performance_benchmark
+/// Global variables are set before the map loads
+var/performance_benchmark_started = world.timeofday
 
 /datum/subsystem/performance_benchmark/New()
 	performance_benchmark = src
@@ -69,8 +71,10 @@ var/datum/subsystem/performance_benchmark/performance_benchmark
 	. = ..()
 	CURRENT_TICKLIMIT = BENCHMARK_TICK_LIMIT
 	var/calls = performance_benchmark_calls()
-	var/label = performance_benchmark.init_calls ? "[type]" : "the map"
-	performance_benchmark.init_costs[label] = list(calls - performance_benchmark.init_calls, .)
+	if(performance_benchmark.init_calls)
+		performance_benchmark.init_costs["[type]"] = list(calls - performance_benchmark.init_calls, .)
+	else // These are all the calls so far, so the seconds have to be too
+		performance_benchmark.init_costs["the map"] = list(calls, (world.timeofday - performance_benchmark_started) / 10)
 	performance_benchmark.init_calls = calls
 
 /datum/subsystem/performance_benchmark/Initialize(start_timeofday)

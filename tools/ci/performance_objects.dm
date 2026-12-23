@@ -127,6 +127,9 @@
 	clear_room()
 	var/mob/living/carbon/human/user = new(get_step(middle, WEST))
 	var/mob/living/carbon/human/other = new(get_step(middle, EAST))
+	for(var/mob/living/carbon/human/H in list(user, other))
+		H.zone_sel = new /obj/abstract/screen/zone_sel // Only a player's mob gets one by itself
+		H.zone_sel.selecting = LIMB_CHEST
 	var/atom/movable/A
 	var/calls = performance_benchmark_calls()
 
@@ -193,6 +196,8 @@
 				var/datum/tgui/window = new(user, A, "PerformanceBenchmark")
 				window.status = UI_INTERACTIVE
 				arguments = list(action[2], list(), window, window.state)
+		// Who is doing it, as after a click. Nobody is when the game does it, such as processing.
+		usr = (user in action) || procedure == "ui_act" ? user : null
 		if(held && procedure != "bullet_act")
 			attempt(user, "put_in_hands", list(held))
 		var/cost = attempt(A, procedure, arguments)

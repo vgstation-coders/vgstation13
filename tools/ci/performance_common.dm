@@ -19,5 +19,11 @@
 /proc/performance_benchmark_save(name, list/results)
 	file("[BENCHMARK_FOLDER][name].json") << json_encode(results)
 
+/// Ends the benchmark. It saves which maps were loaded besides the station, so that the report can say which weren't.
 /proc/performance_benchmark_done()
+	var/list/maps = list()
+	for(var/datum/map_element/ME in map_elements)
+		if(ME.file_path)
+			maps |= ME.file_path
+	performance_benchmark_save("maps", maps)
 	file("[BENCHMARK_FOLDER]done") << "The script stops the server when it sees this file."
