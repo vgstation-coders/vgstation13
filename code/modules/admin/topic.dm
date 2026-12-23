@@ -997,23 +997,16 @@
 		var/planet_name = planet.planet_name
 
 		var/confirm = alert(usr, "Are you sure you want to delete [planet_name]? This will permanently remove all contents and cannot be undone.", "Confirm Deletion", "Yes", "No")
-		if(confirm != "Yes")
+		if(confirm != "Yes" || QDELETED(vz) || vz.removing)
+			return
+		var/blocker = vz.removal_blocker()
+		if(blocker)
+			to_chat(usr, "<span class='warning'>[planet_name] can't be deleted: [blocker].</span>")
 			return
 
 		message_admins("[key_name_admin(usr)] is deleting planet [planet_name].")
-
-		// Delete all contents in the virtual z's turfs
-		var/list/turf/turfs = vz.get_turfs()
-		for(var/turf/T in turfs)
-			for(var/atom/movable/AM in T.contents)
-				qdel(AM)
-			T.ChangeTurf(/turf/space)
-
-		SSmapping.planets -= planet
-
-		qdel(vz.overmap_poi) // Off the star map too
+		vz.remove() // Also takes it off the scanner and the star map
 		qdel(planet)
-		qdel(vz)
 
 		message_admins("[key_name_admin(usr)] deleted planet [planet_name].")
 		to_chat(usr, "<span class='notice'>Planet [planet_name] has been deleted.</span>")
@@ -1037,13 +1030,13 @@
 
 		var/datum/virtual_z/vz = planet.v
 
-		if(vz.shuttle_landing_zones[/datum/shuttle/exploration])
-			to_chat(usr, "<span class='warning'>This planet already has a landing zone for the exploration shuttle!</span>")
-			procedural_generation_panel()
-			return
-
 		if(!exploration_shuttle)
 			to_chat(usr, "<span class='warning'>Exploration shuttle not found!</span>")
+			return
+
+		if(vz.shuttle_landing_zones[exploration_shuttle])
+			to_chat(usr, "<span class='warning'>This planet already has a landing zone for the exploration shuttle!</span>")
+			procedural_generation_panel()
 			return
 
 		var/list/shuttle_size = exploration_shuttle.get_size()

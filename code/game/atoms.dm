@@ -1215,8 +1215,6 @@ its easier to just keep the beam vertical.
 
 // Returns the virtual x coordinate of this atom
 /atom/proc/vx()
-	if(z <= 6)
-		return x
 	var/datum/virtual_z/V = get_virtual_z()
 	if(!V)
 		return x
@@ -1224,8 +1222,6 @@ its easier to just keep the beam vertical.
 
 // Returns the virtual y coordinate of this atom
 /atom/proc/vy()
-	if(z <= 6)
-		return y
 	var/datum/virtual_z/V = get_virtual_z()
 	if(!V)
 		return y
@@ -1233,9 +1229,23 @@ its easier to just keep the beam vertical.
 
 // Returns the virtual z coordinate of this atom
 /atom/proc/vz()
-	if(z <= 6)
-		return z
 	var/datum/virtual_z/V = get_virtual_z()
 	if(!V)
 		return z
 	return V.vz(src)
+
+// Returns the coordinates that every device shows players for this atom, as list(x, y, z), or null if it isn't on the map.
+// To turn what a player entered back into a turf, use the vLevel's turf_at_display_coords().
+/atom/proc/get_display_coords()
+	var/turf/T = get_turf(src)
+	if(!T)
+		return null
+	var/datum/virtual_z/V = T.get_virtual_z()
+	if(!V)
+		return list(T.x, T.y, T.z)
+	return V.display_coords(T.x, T.y)
+
+// The same coordinates as text: "x, y, z"
+/atom/proc/display_coords_text()
+	var/list/coords = get_display_coords()
+	return coords ? coords.Join(", ") : "unknown"

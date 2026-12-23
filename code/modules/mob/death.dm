@@ -46,9 +46,6 @@ var/global/firstblood = FALSE
 	INVOKE_EVENT(src, /event/death, "user" = src, "body_destroyed" = gibbed)
 	living_mob_list -= src
 	dead_mob_list += src
-	var/datum/virtual_z/vz = get_virtual_z()
-	if(vz)
-		vz.mob_exited(src)
 	if(attack_log.len)
 		var/lastmsg = attack_log[attack_log.len]
 		for(var/mob/living/L in living_mob_list)

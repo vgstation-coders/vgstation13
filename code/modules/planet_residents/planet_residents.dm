@@ -218,10 +218,9 @@ var/datum/planet_resident_controller/planet_residents = new
 			if(isopensurface(camp_turf.loc))
 				// Relit even if it was already a daylight turf: replacing a turf destroys its light, and the cycle may not refresh it for half an hour
 				if(IsEven(camp_turf.x) && IsEven(camp_turf.y))
-					if(!(camp_turf in vz.daynight_turfs))
-						vz.daynight_turfs += camp_turf
+					vz.daynight_turfs[camp_turf] = TRUE
 					newly_lit += camp_turf
-			else if(camp_turf in vz.daynight_turfs)
+			else if(vz.daynight_turfs[camp_turf])
 				vz.daynight_turfs -= camp_turf
 				camp_turf.set_light(0, 0)
 		else if(istype(A, /obj/effect/landmark/planet_resident))

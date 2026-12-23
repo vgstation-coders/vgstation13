@@ -143,7 +143,7 @@
 		extractors += list(list(
 			"ref" = "\ref[E]",
 			"name" = E.name,
-			"location" = "([E.x], [E.y], [E.z])",
+			"location" = "([E.display_coords_text()])",
 			"active" = E.active,
 			"extracting" = E.extracting,
 			"deployed" = E.deployed,
@@ -246,7 +246,7 @@
 	var/dat = "<b>Gas Extractor Console</b><br>"
 	if(linked_miner_ref?.get())
 		var/obj/machinery/atmospherics/miner/surface/M = linked_miner_ref.get()
-		dat += "<b>Linked to:</b> [M.name] at ([M.x], [M.y], [M.z]) <a href='?src=\ref[src];unlink=1'>\[X\]</a><br>"
+		dat += "<b>Linked to:</b> [M.name] at ([M.display_coords_text()]) <a href='?src=\ref[src];unlink=1'>\[X\]</a><br>"
 	else
 		dat += "<b>Not linked to any surface gas receiver.</b><br>"
 		if(P && P.buffer)
