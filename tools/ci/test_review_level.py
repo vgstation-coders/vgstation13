@@ -132,6 +132,40 @@ class Levels(unittest.TestCase):
         self.assertEqual(self.level([changed("code/moved.dm", previous_filename="code/world.dm")]), 3)
         self.assertEqual(self.level([changed("code/a.dm")], changed_files=3001), 3)
 
+    def test_high_risk_code(self):
+        def level(line, filename="code/door.dm"):
+            return self.level([changed(filename, f"@@ -1,2 +1,2 @@\n nearby\n{line}")])
+        for line in (
+            "+/obj/door/Topic(href, href_list)",
+            "+\tvar/obj/O = locate(href_list[\"door\"])",
+            "+/obj/door/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)",
+            "+\tvar/width = text2num(params[\"width\"])",
+            "+\tif(!check_rights(R_ADMIN))",
+            "+\tif(!check_rights(needed))",
+            "-\tif(usr.client.holder.rights & R_SERVER)",
+        ):
+            with self.subTest(line):
+                self.assertEqual(level(line), 3)
+                self.assertEqual(level(line, "maps/door.dm"), 3)
+                self.assertEqual(level(line, "tgui/door.tsx"), 1)
+                self.assertEqual(level(line, "code/modules/unit_tests/door.dm"), 1)
+                self.assertEqual(level(" " + line[1:]), 1)  # Nearby code that isn't changed.
+        for line in ("+\tvar/R_value", "+\tvar/list/params = list()", "+#define R_IDEAL_GAS_EQUATION 8.314", "+\tIsTopic()"):
+            with self.subTest(line):
+                self.assertEqual(level(line), 1)
+
+    def test_code_that_github_leaves_out(self):
+        self.assertEqual(self.level([changed("code/door.dm", None)]), 3)
+        self.assertEqual(self.level([changed("code/door.dm", None, status="renamed")]), 1)
+        self.assertEqual(self.level([changed("icons/door.dmi", None)]), 1)
+
+    def test_high_risk_files_are_listed_once(self):
+        both = "@@ -1 +1 @@\n+\tif(href_list[\"a\"] && check_rights(R_ADMIN))"
+        files = [changed("code/world.dm", both), changed("code/door.dm", both), changed("code/wall.dm")]
+        _, why, risky = review_level.review_level(FakeGitHub(files).pull(7), files, "")
+        self.assertEqual(risky, ["code/world.dm", "code/door.dm"])
+        self.assertEqual(len(why), 3)
+
     def test_labels_only_raise(self):
         self.assertEqual(self.level(labels=["Review level 2", "Balance"]), 2)
         self.assertEqual(self.level(labels=["Review level 2", "Review level 3"]), 3)
@@ -191,6 +225,14 @@ class Reviews(unittest.TestCase):
                 text = self.assertNeeded(needed, FakeGitHub(self.RISKY, [review("Writer", commit="then")], earlier={"then": earlier}))
                 self.assertEqual("Writer approved it, but not `code/world.dm` as it is now" in text, needed)
         self.assertNeeded(True, FakeGitHub(self.RISKY, [review("Writer", commit="gone after a force push")]))
+
+    def test_level_3_approval_lasts_until_the_risky_code_changes(self):
+        link = "@@ -1 +1 @@\n+\tif(href_list[\"open\"])"
+        for earlier, needed in ((link, False), (link + "\n+\t\topen()", True)):
+            with self.subTest(earlier):
+                github = FakeGitHub([changed("code/door.dm", link)], [review("Writer", commit="then")],
+                                    earlier={"then": [changed("code/door.dm", earlier)]})
+                self.assertNeeded(needed, github)
 
     def test_binary_files_are_compared_by_content(self):
         for blob, needed in (("blob", False), ("other", True)):

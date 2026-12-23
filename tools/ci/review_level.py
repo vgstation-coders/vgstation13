@@ -6,8 +6,8 @@ The levels are the ones in "Review levels" in CONTRIBUTING.md:
   1 Contained: nothing players would notice. An AI review is enough, and the author can merge it.
   2 Player-facing: the changelog has more than bug and spelling fixes. Someone else reviews it, which doesn't block
     merging, and the author doesn't merge it.
-  3 High-risk: it changes a file in HIGH_RISK below. Someone else has to read it and approve it before it's merged, and
-    the author doesn't merge it.
+  3 High-risk: it changes a file in HIGH_RISK or code in HIGH_RISK_CODE below. Someone else has to read it and approve it
+    before it's merged, and the author doesn't merge it.
 
 "Someone else" is anyone with write access who isn't the author. A label (LABELS below) can raise the level, but nothing
 lowers it.
@@ -85,6 +85,14 @@ HIGH_RISK = (
     "tools/ci/",
     "tools/travis/",
 )
+
+# DM code that's high-risk in any file, as it's spread all over the game: a mistake here lets a player do what they
+# shouldn't be able to. A file counts if a line that the pull request adds or removes has one of these. Unit tests call
+# such code to test it, so they don't count.
+HIGH_RISK_CODE = {
+    "handles what players' clients send": re.compile(r"\b(?:Topic|ui_act)\(|\bhref_list\b|\bparams\["),
+    "checks admin rights": re.compile(r"\bcheck_rights\(|\bR_[A-Z]+\b"),
+}
 
 # The same as in tools/changelog/gen_cl.py, which test_review_level.py checks.
 HEADER_RE = re.compile(r"(?::cl:|🆑)\s*\r?\n(.+)$", re.DOTALL)
@@ -179,6 +187,18 @@ def review_level(pull, files, template):
     if risky:
         level = 3
         why.append(f"It changes high-risk files: {listed(map(code, risky))}.")
+    dm_files = [file for file in files if file["filename"].endswith(".dm") and not file["filename"].startswith(UNIT_TESTS)]
+    for what, regex in HIGH_RISK_CODE.items():
+        found = [file["filename"] for file in dm_files if file.get("patch") and any(map(regex.search, changed_lines(file)))]
+        if found:
+            level = 3
+            why.append(f"It changes code that {what}, in {listed(map(code, found))}.")
+            risky += [path for path in found if path not in risky]
+    # A file that's only renamed has no patch either.
+    hidden = [file["filename"] for file in dm_files if not file.get("patch") and file["status"] != "renamed"]
+    if hidden:
+        level = 3
+        why.append(f"GitHub leaves out what it changes in {listed(map(code, hidden))}, so some high-risk code may be missing here.")
     if len(files) < pull["changed_files"]:
         level = 3
         why.append(f"It changes {pull['changed_files']} files, more than GitHub lists, so some high-risk ones may be missing here.")

@@ -27,7 +27,7 @@ The "Review level" check on your PR shows what review it needs before it's merge
 
 1. **Contained:** nothing players would notice. An AI review is enough, and you can merge it yourself if you have write access.
 2. **Player-facing:** the changelog has anything besides `bugfix` and `spellcheck` entries. Someone else with write access reviews whether it's good for the game. That doesn't have to be an approval and doesn't block merging, but don't merge it yourself.
-3. **High-risk:** it changes a file listed in [review_level.py](tools/ci/review_level.py), such as saves, bans or CI scripts. Someone else with write access has to read it themselves, not just have an AI review it, and approve it before it's merged. If you change those files again afterwards, they need another look. Don't merge it yourself.
+3. **High-risk:** it changes a file listed in [review_level.py](tools/ci/review_level.py), such as saves, bans or CI scripts, or code in any file that handles what players' clients send (`Topic()` and `ui_act()`) or checks admin rights. Someone else with write access has to read it themselves, not just have an AI review it, and approve it before it's merged. If you change those files again afterwards, they need another look. Don't merge it yourself.
 
 If a PR deserves more review than its level says, add the `Review level 2` or `Review level 3` label, or ask someone who can. Labels only raise the level.
 
