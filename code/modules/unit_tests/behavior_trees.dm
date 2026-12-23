@@ -1942,6 +1942,31 @@ var/unit_test_bt_pass_index = 0
 		unit_test_bt_pass(H.ai_controller)
 	TEST_ASSERT(H.ranged_cooldown == 8, "a cooldown brought to zero did not bring the next shot forward")
 
+/datum/unit_test/behavior_tree_cornered_ranged_mob_keeps_shooting/start()
+	var/list/line = unit_test_bt_corridor()
+	var/mob/living/simple_animal/hostile/hivebot/range/R = allocate(/mob/living/simple_animal/hostile/hivebot/range, line[1])
+	for(var/turf/T in orange(1, R) - line[2])
+		allocate(/obj/structure/grille, T)
+	var/mob/living/carbon/monkey/prey = allocate(/mob/living/carbon/monkey, line[4])
+	prey.maxHealth = prey.health = 100000
+	R.GiveTarget(prey)
+	var/shots = 0
+	// Life() counts the cooldown down right after a shot, then every 2 s.
+	var/life_phase = -1
+	for(var/i in 1 to 60)
+		var/before = R.ranged_cooldown
+		unit_test_bt_pass(R.ai_controller)
+		if(R.ranged_cooldown > before)
+			shots++
+			life_phase = i % 8
+		if(i % 8 == life_phase)
+			R.ranged_cooldown = max(R.ranged_cooldown - 1, 0)
+	TEST_ASSERT(R.target == prey && shots == 3, "a cornered ranged mob with an open tile fired [shots] times in 15 s, not 3, and [R.target ? "kept" : "lost"] its target")
+	allocate(/obj/structure/grille, line[2])
+	for(var/i in 1 to 24)
+		unit_test_bt_pass(R.ai_controller)
+	TEST_ASSERT(!R.target, "a penned ranged mob kept a target that legacy dropped")
+
 /datum/unit_test/mob_pausing/behavior_tree_skips_paused_pawn/start()
 	var/datum/virtual_z/V = test_vlevel()
 	var/mob/living/simple_animal/hostile/bear/B = allocate(/mob/living/simple_animal/hostile/bear, test_turf(V))

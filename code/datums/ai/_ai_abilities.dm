@@ -19,14 +19,15 @@
 /// The mob's own cooldown can make it wait longer.
 /datum/ai_ability/ranged_attack
 	cooldown_deciseconds = AI_ACTION_INTERVAL
-	/// The pawn's ranged_cooldown on the last pass that found it counting.
+	/// The pawn's ranged_cooldown when it was last looked at, starting from the full one at the shot.
 	var/watched
 	/// How much sooner than a whole interval after the shot the first Life() counted the cooldown down.
 	var/owed = 0
 
 /datum/ai_ability/ranged_attack/start_cooldown(datum/ai_controller/controller)
 	..()
-	watched = null
+	var/mob/living/simple_animal/hostile/hostile = controller.pawn
+	watched = max(hostile.ranged_cooldown, hostile.ranged_cooldown_cap)
 	owed = 0
 
 /datum/ai_ability/ranged_attack/can_use(datum/ai_controller/controller)
@@ -34,7 +35,7 @@
 	if(!istype(hostile) || hostile.ai_hold_spent())
 		return FALSE
 	if(hostile.ranged_cooldown > 0)
-		if(!isnull(watched) && hostile.ranged_cooldown < watched && !owed)
+		if(hostile.ranged_cooldown < watched && !owed)
 			owed = max(used_at + AI_ACTION_INTERVAL - world.time, 0)
 		watched = hostile.ranged_cooldown
 		return FALSE
