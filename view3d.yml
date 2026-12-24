@@ -29,6 +29,26 @@ flat:
 - { name: telepad }
 - { name: paint light }
 
+# ---- What's under the floor ----
+
+# What's on planes from PLATING_PLANE up to below TURF_PLANE is under the floor
+under_floor_plane: -4
+floor_plane: -1
+
+# How far below a finished floor that is, in tiles
+under_floor_depth: 0.25
+
+# Turfs with no floor over it. They're drawn that much lower, with the pipes and cables on them, but not with people and
+# objects. A tile with a wall, window, table or the like on it stays level. The ground of asteroids and planets is on
+# PLATING_PLANE too, but it isn't in this list.
+bare_floors:
+- { plane: -4, state: plating }
+
+# Floors that show what's under them
+clear_floors:
+- { plane: -1, state: pcat }            # Plated catwalks
+- { name: glass floor }
+
 # ---- Walls, windows and doors ----
 
 # In tiles
