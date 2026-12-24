@@ -208,6 +208,12 @@
 		return null
 	return M
 
+/mob/living/silicon/pai/proc/get_slot_host()
+	RETURN_TYPE(/atom/movable)
+	var/atom/movable/host = card?.loc
+	if(istype(host) && host.integratedpai == card)
+		return host
+
 /mob/living/silicon/pai/blob_act()
 	if(flags & INVULNERABLE)
 		return
@@ -245,6 +251,8 @@
 	else
 		to_chat(src, "<font color=green>Your redundant threading begins pipelining new processes... communication circuit restored in one quarter minute.</font>")
 		silence_time = world.time + 15 SECONDS
+
+	get_slot_host()?.on_pai_emp(card)
 
 	if(prob(20) && !software.Find("redundant threading"))
 		visible_message("<span class='warning'>A shower of sparks spray from [src]'s inner workings.</span>", 1, "<span class='warning'>You hear and smell the ozone hiss of electrical sparks being expelled violently.</span>", 2)

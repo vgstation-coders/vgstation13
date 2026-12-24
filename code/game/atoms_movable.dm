@@ -1558,3 +1558,6 @@
 
 /atom/movable/proc/on_pai_death(obj/item/device/paicard/P)
 	return
+
+/atom/movable/proc/on_pai_emp(obj/item/device/paicard/P)
+	return

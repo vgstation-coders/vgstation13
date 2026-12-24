@@ -624,3 +624,68 @@
 	drone.pAImove_delayer.next_allowed = 0
 	TEST_ASSERT_EQUAL(drone.pAImove(pilot, EAST), FALSE, "A pAI moved the drone in zero-g without a push-off.")
 	TEST_ASSERT_EQUAL(get_turf(drone), no_gravity, "The drone drifted in zero-g under pAI input.")
+
+/datum/unit_test/pai_mining_drone/emp_darkens_eye/start()
+	for(var/ending in list("recover", "silenced_before_slotting", "death", "eject", "delete"))
+		var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+		pai.software += SOFT_RT // Without it the EMP's 20% kill roll would make this test flaky.
+		var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+		if(ending == "silenced_before_slotting")
+			pai.emp_act(2)
+		if(!slot_pai(drone, pai.card, null))
+			return
+		if(ending != "silenced_before_slotting")
+			pai.emp_act(2)
+		TEST_ASSERT_EQUAL(eye_state(drone), null, "A mining drone kept its eye lit while its pAI was silenced ([ending]).")
+		var/datum/timedevent/relight = drone.active_timers?[1]
+		TEST_ASSERT(relight, "Nothing is set to relight the eye of a mining drone with a silenced pAI ([ending]).")
+		TEST_ASSERT(abs(relight.timeToRun - pai.silence_time) <= world.tick_lag, "The eye relight is not timed to the end of the pAI silence ([ending]).")
+		switch(ending)
+			if("death")
+				pai.death(0)
+			if("eject")
+				drone.eject_integratedpai_if_present()
+			if("delete")
+				qdel(pai.card)
+			else
+				pai.silence_time = null
+				relight.callBack.invoke()
+		TEST_ASSERT_EQUAL(eye_state(drone), drone.integratedpai ? "mining_drone_eye_pai" : "mining_drone_eye", "A mining drone has the wrong eye after the pAI silence ended ([ending]).")
+
+// A second EMP while the pAI is still silenced resets silence_time (it does not
+// stack), so the one pending relight must move to the later end: the first EMP's
+// timer must not light the eye early, and no second timer may be left behind.
+/datum/unit_test/pai_mining_drone/emp_twice_eye/start()
+	var/mob/living/silicon/pai/pai = make_pai(get_test_turf(0, 0))
+	pai.software += SOFT_RT // Without it each EMP's 20% kill roll would make this test flaky.
+	var/mob/living/simple_animal/hostile/mining_drone/drone = make_drone(centre)
+	if(!slot_pai(drone, pai.card, null))
+		return
+	pai.emp_act(2)
+	var/datum/timedevent/first = drone.active_timers?[1]
+	TEST_ASSERT(first, "Nothing is set to relight the eye after the first EMP.")
+	var/first_end = pai.silence_time
+	sleep(1 SECONDS) // The second EMP lands partway through the silence.
+	TEST_ASSERT(world.time < first_end, "The silence ended before the second EMP.")
+	pai.emp_act(2)
+	TEST_ASSERT(pai.silence_time > first_end, "The second EMP did not move the end of the silence.")
+	TEST_ASSERT_EQUAL(eye_state(drone), null, "A mining drone lit its eye again while its pAI was silenced a second time.")
+	TEST_ASSERT_EQUAL(length(drone.active_timers), 1, "A mining drone has a stale or duplicate eye timer after a second EMP.")
+	TEST_ASSERT(QDELETED(first), "The first EMP's relight timer is still pending after a second EMP.")
+	var/datum/timedevent/second = drone.active_timers[1]
+	TEST_ASSERT(abs(second.timeToRun - pai.silence_time) <= world.tick_lag, "The eye relight is not timed to the end of the second silence.")
+	// The silence ends, and the eye lights up.
+	pai.silence_time = null
+	second.callBack.invoke()
+	qdel(second) // The timer subsystem drops a timer that has run.
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye_pai", "A mining drone did not relight its eye after the second silence ended.")
+	// A third EMP, after the eye has relit.
+	pai.emp_act(2)
+	TEST_ASSERT_EQUAL(eye_state(drone), null, "A mining drone kept its eye lit when its pAI was silenced after a relight.")
+	TEST_ASSERT_EQUAL(length(drone.active_timers), 1, "A mining drone has no single eye timer after an EMP following a relight.")
+	var/datum/timedevent/third = drone.active_timers[1]
+	TEST_ASSERT(abs(third.timeToRun - pai.silence_time) <= world.tick_lag, "The eye relight is not timed to the end of the third silence.")
+	pai.silence_time = null
+	third.callBack.invoke()
+	qdel(third)
+	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye_pai", "A mining drone did not relight its eye after the third silence ended.")
