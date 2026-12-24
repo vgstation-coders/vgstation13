@@ -35,7 +35,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	var/obj/abstract/screen/movable/action_button/hide_toggle/hide_actions_toggle
 	var/action_buttons_hidden = FALSE
 
-	var/list/adding
+	var/list/adding = list()
 	var/list/other
 	var/obj/abstract/screen/holomap/holomap_obj
 	var/list/obj/abstract/screen/hotkeybuttons
@@ -120,7 +120,9 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		var/mob/living/carbon/human/H = mymob
 		if(hud_shown)
 			if(H.s_store)
-				H.s_store.screen_loc = ui_sstore1
+				var/x_pixel_offset = initial(H.s_store.pixel_x)
+				var/y_pixel_offset = initial(H.s_store.pixel_y)
+				H.s_store.screen_loc = "WEST+2:[(10+x_pixel_offset)*PIXEL_MULTIPLIER],SOUTH:[(5+y_pixel_offset)*PIXEL_MULTIPLIER]"
 			if(H.wear_id)
 				H.wear_id.screen_loc = ui_id
 			if(H.belt)
