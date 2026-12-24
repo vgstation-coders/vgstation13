@@ -20,6 +20,7 @@
 	//Sorting Variables
 	var/sortBy = "name"
 	var/order = 1 // -1 = Descending - 1 = Ascending
+	var/datum/citation/active_citation = null
 
 	light_color = LIGHT_COLOR_RED
 
@@ -71,6 +72,7 @@
 <p style='text-align:center;'>"}
 					dat += text("<A href='?src=\ref[];choice=Search Records'>Search Records</A><BR>", src)
 					dat += text("<A href='?src=\ref[];choice=New Record (General)'>New Record</A><BR>", src)
+					dat += text("<A href='?src=\ref[];choice=Citations'>Citations</A><BR>", src)
 					dat += {"
 </p>
 <table style="text-align:center;" cellspacing="0" width="100%">
@@ -202,6 +204,32 @@
 							dat += text("<td>[]</td></tr>", crimstat)
 						dat += "</table><hr width='75%' />"
 						dat += text("<br><A href='?src=\ref[];choice=Return'>Return to index.</A>", src)
+				if(5.0)
+					dat += text("<A href='?src=\ref[];choice=New Caution'>Issue Caution</A> | <A href='?src=\ref[];choice=New Fine'>Issue Fine</A><BR><BR>", src, src)
+					dat += {"
+<table style="text-align:center;" border="1" cellspacing="0" width="100%">
+<tr>
+<th>Date</th>
+<th>Type</th>
+<th>Status</th>
+<th>Recipient</th>
+<th></th>
+</tr>					"}
+					for(var/datum/citation/C in all_citations)
+						dat += text("<tr><td>[]</td><td>[]</td><td>[]</td><td>[]</td><td><A href='?src=\ref[];choice=View Citation;d_cit=\ref[]'>View</A></td></tr>", C.issue_time, C.type_label(), C.status_label(), C.recipient_name, src, C)
+					dat += "</table><hr width='75%' />"
+					dat += text("<br><A href='?src=\ref[];choice=Return'>Back</A>", src)
+				if(6.0)
+					if(!active_citation)
+						dat += text("Citation not found.<br><A href='?src=\ref[];choice=Citations'>Back</A>", src)
+					else
+						dat += active_citation.render_info()
+						dat += "<br>"
+						if(istype(active_citation, /datum/citation/fine))
+							var/datum/citation/fine/F = active_citation
+							if(F.fine_status == FINE_STATUS_PENDING)
+								dat += text("<A href='?src=\ref[];choice=Approve Fine'>Approve</A> | ", src)
+						dat += text("<A href='?src=\ref[];choice=Print Citation'>Print Copy</A> | <A href='?src=\ref[];choice=Citations'>Back</A>", src, src)
 				else
 		else
 			dat += text("<A href='?src=\ref[];choice=Log In'>{Log In}</A>", src)
@@ -311,6 +339,76 @@ What a mess.*/
 				screen = 2
 				active1 = null
 				active2 = null
+
+//CITATION FUNCTIONS
+			if("Citations")
+				screen = 5
+				active_citation = null
+
+			if("View Citation")
+				active_citation = locate(href_list["d_cit"]) in all_citations
+				screen = 6
+
+			if("New Caution")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!has_citation_access(usr, scan))
+					alert(usr, "You need security access on your ID to do this.")
+					return
+				var/cit_recipient = copytext(sanitize(input(usr, "Recipient name:", "Secure. records", "") as text),1,MAX_NAME_LEN)
+				if(!length(trim(cit_recipient)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				var/cit_reason = copytext(sanitize(input(usr, "Reason:", "Secure. records", "") as message),1,MAX_MESSAGE_LEN)
+				if(!length(trim(cit_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)) || !has_citation_access(usr, scan))
+					return
+				active_citation = new /datum/citation(usr, cit_recipient, cit_reason)
+				screen = 6
+
+			if("New Fine")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!has_citation_access(usr, scan))
+					alert(usr, "You need security access on your ID to do this.")
+					return
+				var/cit_recipient = copytext(sanitize(input(usr, "Recipient name:", "Secure. records", "") as text),1,MAX_NAME_LEN)
+				if(!length(trim(cit_recipient)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!get_money_account_by_name(cit_recipient))
+					alert(usr, "No money account found for [cit_recipient].")
+					return
+				var/cit_reason = copytext(sanitize(input(usr, "Reason:", "Secure. records", "") as message),1,MAX_MESSAGE_LEN)
+				if(!length(trim(cit_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				var/cit_amount = round(input(usr, "Fine amount ($):", "Secure. records", 50) as num)
+				if(!cit_amount || cit_amount <= 0 || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)) || !has_citation_access(usr, scan))
+					return
+				var/datum/citation/fine/F = new(usr, cit_recipient, cit_reason, cit_amount)
+				if(F.can_approve(scan, usr))
+					F.approve(usr, scan)
+				active_citation = F
+				screen = 6
+
+			if("Approve Fine")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!istype(active_citation, /datum/citation/fine))
+					return
+				var/datum/citation/fine/F = active_citation
+				if(F.fine_status != FINE_STATUS_PENDING)
+					return
+				if(!F.can_approve(scan, usr))
+					alert(usr, "You don't have the access to approve a fine this size.")
+					return
+				F.approve(usr, scan)
+
+			if("Print Citation")
+				if(!active_citation || printing)
+					return
+				printing = 1
+				sleep(50)
+				playsound(loc, "sound/effects/dotmatrixprinter.ogg", 40, 1)
+				active_citation.print_copy(loc)
+				printing = null
 
 			if ("Browse Record")
 				var/datum/data/record/R = locate(href_list["d_rec"])
