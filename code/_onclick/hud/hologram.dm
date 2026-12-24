@@ -2,7 +2,6 @@
 	hud_type = /datum/hud/hologram
 
 /datum/hud/hologram/initialize_screen_objects()
-	// Holograms always use the white icons, whatever the player picked
 	var/hologram_icon = 'icons/mob/screen1_White.dmi'
 
 	add_intent_selector(hologram_icon, (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent))

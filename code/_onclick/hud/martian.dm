@@ -2,7 +2,6 @@
 	hud_type = /datum/hud/martian
 
 /datum/hud/martian/initialize_screen_objects()
-	// Martians always use their own icons, whatever the player picked
 	var/martian_icon = 'icons/mob/screen1_martian.dmi'
 
 	add_intent_selector(martian_icon, (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent))

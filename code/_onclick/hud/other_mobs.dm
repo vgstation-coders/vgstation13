@@ -141,8 +141,6 @@
 
 	mymob.client.screen += list(mymob.healths,mymob.healths2)
 
-// Role overlays. They are not tied to a kind of mob, so they stay procs that roles and mobs call when they need them.
-
 /datum/hud/proc/vampire_hud()
 	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "vampire_blood_display", HUD_GROUP_INFO, null, ui_under_health, FALSE, &vampire_blood_display)
 	S.name = "Vampire Blood"

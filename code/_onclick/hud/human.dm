@@ -10,7 +10,6 @@
 	init_hand_icons(ui_style, TRUE)
 	add_swap_hand_buttons(ui_style, TRUE)
 
-	// The equipment slots, in the order their buttons are created
 	for(var/slot_type in list(/datum/inventory_slot/uniform, /datum/inventory_slot/suit, /datum/inventory_slot/id, /datum/inventory_slot/mask, /datum/inventory_slot/back, /datum/inventory_slot/left_pocket, /datum/inventory_slot/right_pocket, /datum/inventory_slot/suit_storage, /datum/inventory_slot/gloves, /datum/inventory_slot/glasses, /datum/inventory_slot/ears, /datum/inventory_slot/head, /datum/inventory_slot/shoes, /datum/inventory_slot/belt))
 		add_inventory_slot(new slot_type, ui_style, TRUE)
 

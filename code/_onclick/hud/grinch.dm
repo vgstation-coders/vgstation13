@@ -2,7 +2,6 @@
 	hud_type = /datum/hud/grinch
 
 /datum/hud/grinch/initialize_screen_objects()
-	// The Grinch always uses the white icons, whatever the player picked
 	var/grinch_icon = 'icons/mob/screen1_White.dmi'
 
 	add_intent_selector(grinch_icon, (mymob.a_intent == I_HURT ? "harm" : mymob.a_intent))

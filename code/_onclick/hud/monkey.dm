@@ -35,7 +35,6 @@
 	add_screen_object(/obj/abstract/screen/internals, "internals", HUD_GROUP_INFO, null, ui_internal, FALSE, &mymob.internals, FALSE)
 	MO.update_internals()
 
-	// The monkey HUD never cleared these vars when its objects were deleted, so it still does not
 	add_health_display(ui_style, ui_health, null, FALSE)
 	add_pull_display(ui_style, ui_pull_resist, FALSE)
 	add_zone_selector(ui_style, FALSE, FALSE)

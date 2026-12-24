@@ -167,7 +167,7 @@
 	var/seer = 0 // Legacy Cult
 
 	var/datum/hud/hud_used = null
-	var/hud_type = /datum/hud // The kind of HUD this mob gets when a client logs in, see the subtypes of /datum/hud
+	var/hud_type = /datum/hud
 
 	var/list/grabbed_by = list()
 	var/list/requests = list()

@@ -17,7 +17,7 @@
 #define HUD_GROUP_STATIC "static"	//The main part of the HUD. It is on screen unless the player hides the HUD with F12
 #define HUD_GROUP_TOGGLEABLE_INVENTORY "toggleable_inventory"	//The pop-up inventory, shown and hidden with the toggle button
 #define HUD_GROUP_HOTKEYS "hotkeys"	//Buttons that duplicate a hotkey, the player can hide them
-#define HUD_GROUP_INFO "info"	//Status displays (health, internals...) that stay visible when the rest of the HUD is hidden
+#define HUD_GROUP_INFO "info"	//Status displays (health, internals, zone selector...). F12 hides the ones with hides_with_hud set
 
 //Overlays that cover the entire screen
 #define ui_entire_screen "WEST,SOUTH TO EAST,NORTH"

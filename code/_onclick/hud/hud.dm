@@ -123,8 +123,8 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 
 // hud_key: adding a second object under a key that is in use unregisters the old one, but does not delete it.
 // var_pointer: a pointer (&mymob.healths) to the var that holds the object. The var is set to the object now.
-// clear_var: TRUE if the var is also set back to null when the object is deleted. Leave it FALSE for the vars that the
-//   rest of the code expects to stay set after the HUD is rebuilt (like the zone selector of a possessed NPC).
+// clear_var: TRUE if the var is also set back to null when the object is deleted. It is FALSE for the vars that other code
+//   keeps reading after the HUD is gone, like zone_sel.selecting in the combat code of a possessed NPC that ghosts.
 /datum/hud/proc/add_screen_object(type_or_obj, hud_key, group, ui_icon, ui_loc, apply_style = FALSE, var_pointer, clear_var = TRUE)
 	var/obj/abstract/screen/S
 	if(ispath(type_or_obj))
@@ -149,7 +149,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	var/list/group_list = screen_groups[group]
 	if(!group_list)
 		group_list = screen_groups[group] = list()
-	group_list += S
+	group_list |= S
 
 	if(var_pointer)
 		*var_pointer = S
@@ -228,7 +228,6 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		init_hand_icons(new_icon, hand_style_applied)
 		mymob.client.screen += hand_hud_objects
 
-// Subtypes build the screen objects of their kind of mob, see the hud_type var of /mob.
 /datum/hud/proc/initialize_screen_objects()
 	return
 
@@ -246,8 +245,6 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 /datum/hud/proc/add_pull_display(ui_icon, ui_loc = ui_pull_resist, clear_var = TRUE)
 	return add_screen_object(/obj/abstract/screen/pull, "pull", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.pullin, clear_var)
 
-// clear_var is FALSE for the mobs whose combat code keeps reading zone_sel.selecting after the HUD is gone (a possessed
-// NPC that ghosts, for one), so deleting the selector must not null mymob.zone_sel for them.
 /datum/hud/proc/add_zone_selector(ui_icon, apply_style = FALSE, clear_var = TRUE)
 	var/obj/abstract/screen/zone_sel/S = add_screen_object(/obj/abstract/screen/zone_sel, "zone_sel", HUD_GROUP_INFO, ui_icon, null, apply_style, &mymob.zone_sel, clear_var)
 	S.update_icon()
@@ -286,7 +283,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 
 /datum/hud/proc/add_inventory_slot(datum/inventory_slot/slot, ui_icon, apply_style = FALSE)
 	inventory_slots += slot
-	return add_inventory_button(slot.get_hud_key(), slot.group, slot.name, slot.slot_id, slot.icon_state, slot.screen_loc, slot.dir, ui_icon, apply_style)
+	return add_inventory_button("slot_[slot.slot_id]", slot.group, slot.name, slot.slot_id, slot.icon_state, slot.screen_loc, slot.dir, ui_icon, apply_style)
 
 /datum/hud/proc/add_swap_hand_buttons(ui_icon, apply_style = FALSE, loc1 = ui_swaphand1, loc2 = ui_swaphand2)
 	var/obj/abstract/screen/using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_1", HUD_GROUP_STATIC, ui_icon, loc1, apply_style)
