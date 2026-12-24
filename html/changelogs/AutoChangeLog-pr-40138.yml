@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Holograms from hologram projectors no longer vanish where the AI's cameras
+    can't see them, or when their shuttle moves.
