@@ -1311,6 +1311,8 @@ Use this proc preferably at the end of an equipment loadout
 		)
 	src << browse('html/changelog.html', "window=changes;size=675x650")
 
+	if(uses_od_skin())
+		winset(src, "rpane.changelog", "style-class=OpenBoth") // Filled since they connected, if it was new to them
 	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash)
 		prefs.SetChangelog(ckey, changelog_hash)
 		winset(src, "rpane.changelog", "background-color=none;font-style=;")

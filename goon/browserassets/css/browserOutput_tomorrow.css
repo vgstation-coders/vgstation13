@@ -1,0 +1,88 @@
+/* 4chan's dark theme, Tomorrow, over browserOutput.css like the other presets. */
+/* OpenDream's skin starts the chat on it, to go with the skin's Tomorrow look. */
+
+html, body {
+	color: #c5c8c6;
+}
+body {
+	background: #1d1f21;
+	font-family: arial, helvetica, sans-serif;
+}
+
+h1, h2, h3, h4, h5, h6 {color: #b294bb;}
+h1.alert, h2.alert {color: #b294bb;}
+
+a {color: #81a2be;}
+a:visited {color: #81a2be;}
+
+.motd {color: #b5bd68;}
+.motd h1, .motd h2, .motd h3, .motd h4, .motd h5, .motd h6 {color: #b5bd68;}
+.motd a, .motd a:link, .motd a:visited, .motd a:active, .motd a:hover {color: #b5bd68;}
+
+.ooc {color: #f0c674;}
+.adminmod {color: #8f5e2e;}
+.modooc {color: #ffffff;}
+.looc {color: #FFC700;}
+.maroon {color: #c52943;}
+
+.deadsay {color: #e2c1ff;}
+.cult {color: #aa1c1c;}
+.sinister {color: #9662b1;}
+.grey, .skeleton {color: #817e7e;}
+.mushroom {color: #ab62b1;}
+.gutter	{color: #ab62b1; font-style: italic;}
+.alien {color: #b162a9;}
+.solcom	{color: #257c94;}
+.clown {color: #FBFF35; font-family: Comic Sans MS, Comic Sans, cursive;}
+.borer {color: #B300B3; font-weight: bold;}
+.grue {color: #D8D8D7; font-weight: bold;}
+.valentines	{color: #db5b8c; font-weight: bold; font-family: 'Comic Sans';}
+.spoken_into_telephone	{color: #77aa00;}
+
+.radio {color: #b5bd68;}
+.comradio {color: #7f9cf5;}
+.syndradio {color: #8f4a4b;}
+.aiprivradio {color: #d65d95;}
+.secradio {color: #e06c6c;}
+.engradio {color: #de935f;}
+.medradio {color: #6cb6e0;}
+.sciradio {color: #c397d8;}
+.serradio {color: #c09461;}
+.supradio {color: #b4760a;}
+.binaryradio {color: #bdbdbd}
+.mommiradio {color: #9c9fc9;}
+
+.attack {color: #e06c6c;}
+.disarm {color: #b42525;}
+.passive {color: #9f0f0f;}
+.userdanger {color: #e06c6c;}
+.danger {color: #e06c6c;}
+.warning {color: #e06c6c;}
+.alert {color: #e06c6c;}
+
+.info {color: #81a2be;}
+.notice {color: #81a2be;}
+.bnotice {color: #81a2be;}
+.darknotice {color: #ffffff;}
+.interface {color: #8d6ad6;}
+
+.whisper {color:#cccccc;}
+
+.newscaster {color: #c05d5d;}
+
+.recruit {color: #986cdb; font-weight: bold; font-style: italic; font-size: 1.2em;}
+
+.admin {color: #7f9cf5;}
+.commonradio {color: #b5bd68;}
+.name {color: #c5c8c6;}
+a:hover {color: #5f89ac;}
+
+#newMessages {background: #282a2e; color: #c5c8c6;}
+#newMessages:hover {background: #373b41;}
+#options a {background: #282a2e; color: #81a2be; border-color: #373b41;}
+#options a:hover, #options .toggle {background: #373b41; color: #c5c8c6;}
+.popup {background: #282a2e;}
+.popup .close {background: #373b41; color: #c5c8c6;}
+.popup .head {background: #373b41; color: #b294bb;}
+
+.internal.boldnshit {color: #81a2be;}
