@@ -15,15 +15,11 @@
 	},
 /area/shack)
 "aM" = (
-/obj/effect/glowshroom/single{
-	light_color = "#FFFFFF";
-	potency = 200;
-	color = "#FFFFFF";
-	floor = 1
-	},
-/obj/structure/window/full/reinforced,
-/turf/simulated/floor/grass{
-	color = "#FF0000"
+/obj/structure/flora/rock/hell,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "aW" = (
@@ -98,14 +94,14 @@
 	name = "packed dirt"
 	},
 /area/shack)
-"fa" = (
-/turf/unsimulated/mineral/random,
-/area/shack)
-"fW" = (
+"eI" = (
 /obj/structure/flora/tree/dead/hell,
 /turf/simulated/floor/grass{
 	color = "#FF0000"
 	},
+/area/shack)
+"fa" = (
+/turf/unsimulated/mineral/random,
 /area/shack)
 "gm" = (
 /obj/structure/table/reinforced/clockwork,
@@ -131,6 +127,7 @@
 	dir = 1;
 	alpha = 0
 	},
+/obj/item/weapon/storage/bag/plants,
 /turf/simulated/floor/beach/sand{
 	icon = 'icons/turf/floors.dmi';
 	icon_state = "asteroid";
@@ -193,6 +190,9 @@
 /obj/item/seeds/dionanode,
 /obj/item/seeds/dionanode,
 /obj/item/seeds/dionanode,
+/obj/item/seeds/towermycelium,
+/obj/item/seeds/towermycelium,
+/obj/item/seeds/towermycelium,
 /turf/simulated/floor/beach/sand{
 	icon = 'icons/turf/floors.dmi';
 	icon_state = "asteroid";
@@ -384,11 +384,15 @@
 	},
 /area/shack)
 "pw" = (
-/obj/structure/flora/rock/hell,
-/turf/simulated/floor/beach/sand{
-	icon = 'icons/turf/floors.dmi';
-	icon_state = "asteroid";
-	name = "packed dirt"
+/obj/effect/glowshroom/single{
+	light_color = "#FFFFFF";
+	potency = 200;
+	color = "#FFFFFF";
+	floor = 1
+	},
+/obj/structure/window/full/reinforced,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
 	},
 /area/shack)
 "pG" = (
@@ -402,12 +406,17 @@
 	},
 /area/shack)
 "qU" = (
-/obj/structure/window/reinforced{
-	dir = 1
-	},
-/obj/structure/window/reinforced,
-/obj/structure/grille,
-/obj/structure/window/full/reinforced,
+/obj/structure/rack,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
 /turf/simulated/floor/beach/sand{
 	icon = 'icons/turf/floors.dmi';
 	icon_state = "asteroid";
@@ -624,8 +633,18 @@
 	},
 /area/shack)
 "BW" = (
-/turf/simulated/floor/grass{
-	color = "#FF0000"
+/obj/structure/flora/rock/pile,
+/obj/effect/glowshroom/single{
+	light_color = "#FFFFFF";
+	potency = 200;
+	color = "#FFFFFF";
+	floor = 1
+	},
+/obj/structure/window/full/reinforced,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "CD" = (
@@ -705,6 +724,11 @@
 	name = "packed dirt"
 	},
 /area/shack)
+"GE" = (
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
+/area/shack)
 "GI" = (
 /obj/structure/flora/rock/pile,
 /turf/simulated/floor/grass{
@@ -746,7 +770,12 @@
 	},
 /area/shack)
 "IN" = (
-/obj/structure/flora/rock/pile,
+/obj/structure/window/reinforced{
+	dir = 1
+	},
+/obj/structure/window/reinforced,
+/obj/structure/grille,
+/obj/structure/window/full/reinforced,
 /turf/simulated/floor/beach/sand{
 	icon = 'icons/turf/floors.dmi';
 	icon_state = "asteroid";
@@ -882,24 +911,6 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/simulated/floor/grass{
 	color = "#FF0000"
-	},
-/area/shack)
-"NN" = (
-/obj/structure/rack,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/turf/simulated/floor/beach/sand{
-	icon = 'icons/turf/floors.dmi';
-	icon_state = "asteroid";
-	name = "packed dirt"
 	},
 /area/shack)
 "On" = (
@@ -1052,13 +1063,6 @@
 /area/shack)
 "WI" = (
 /obj/structure/flora/rock/pile,
-/obj/effect/glowshroom/single{
-	light_color = "#FFFFFF";
-	potency = 200;
-	color = "#FFFFFF";
-	floor = 1
-	},
-/obj/structure/window/full/reinforced,
 /turf/simulated/floor/beach/sand{
 	icon = 'icons/turf/floors.dmi';
 	icon_state = "asteroid";
@@ -1175,9 +1179,9 @@ fa
 fa
 tv
 tv
-fW
-BW
-fW
+eI
+GE
+eI
 tv
 fa
 fa
@@ -1193,12 +1197,12 @@ Pl
 Pl
 fa
 tv
-aM
+pw
 Ya
-BW
-BW
-BW
-fW
+GE
+GE
+GE
+eI
 tv
 fa
 fa
@@ -1215,11 +1219,11 @@ fa
 fa
 tv
 tv
-BW
-fW
+GE
+eI
 pG
 hj
-fW
+eI
 tv
 fa
 xN
@@ -1235,8 +1239,8 @@ fa
 fa
 tv
 tv
-fW
-BW
+eI
+GE
 Pg
 YM
 RZ
@@ -1255,11 +1259,11 @@ fa
 tv
 ua
 tv
-BW
+GE
 GI
 PK
 YM
-BW
+GE
 TL
 tv
 yB
@@ -1293,9 +1297,9 @@ fa
 fa
 tv
 HY
+WI
 IN
-qU
-BW
+GE
 gQ
 Mz
 uY
@@ -1314,14 +1318,14 @@ fa
 tv
 eu
 eu
-qU
+IN
 Zr
 gQ
 Qm
 eu
 eu
 eu
-IN
+WI
 eu
 eu
 eu
@@ -1332,7 +1336,7 @@ fa
 (11,1,1) = {"
 fa
 tv
-pw
+aM
 eu
 JX
 eu
@@ -1358,7 +1362,7 @@ eo
 yc
 gQ
 Qm
-IN
+WI
 KQ
 sz
 eu
@@ -1421,7 +1425,7 @@ KG
 Qm
 eu
 eu
-IN
+WI
 eu
 tv
 SC
@@ -1433,7 +1437,7 @@ fa
 Pl
 fa
 tv
-WI
+BW
 SC
 eu
 CD
@@ -1454,7 +1458,7 @@ Pl
 fa
 fa
 tv
-NN
+qU
 eu
 Ey
 bh
@@ -1535,7 +1539,7 @@ tv
 tf
 eu
 hX
-IN
+WI
 mP
 tv
 tv
@@ -1552,7 +1556,7 @@ Pl
 (22,1,1) = {"
 fa
 tv
-pw
+aM
 SC
 tv
 tv
