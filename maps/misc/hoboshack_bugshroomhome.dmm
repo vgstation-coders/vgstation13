@@ -10,19 +10,20 @@
 /obj/structure/grille,
 /obj/structure/window/full/reinforced,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "aM" = (
-/obj/machinery/door/mineral/wood{
-	name = "lightshroom shutter"
-	},
 /obj/effect/glowshroom/single{
 	light_color = "#FFFFFF";
 	potency = 200;
-	color = "#FFFFFF"
+	color = "#FFFFFF";
+	floor = 1
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/obj/structure/window/full/reinforced,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
 	},
 /area/shack)
 "aW" = (
@@ -39,8 +40,10 @@
 /area/shack)
 "bh" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "bz" = (
@@ -48,8 +51,10 @@
 	dir = 8;
 	alpha = 0
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "cl" = (
@@ -62,90 +67,105 @@
 	alpha = 0
 	},
 /obj/machinery/portable_atmospherics/canister/oxygen,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "en" = (
 /obj/machinery/atmospherics/pipe/manifold/supply/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "eo" = (
 /obj/machinery/door/mineral/wood/log,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "eu" = (
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
-/area/shack)
-"eI" = (
-/obj/structure/flora/tree/shitty,
-/turf/simulated/floor/grass,
 /area/shack)
 "fa" = (
 /turf/unsimulated/mineral/random,
 /area/shack)
 "fW" = (
-/obj/structure/flora/tree/shitty,
-/turf/unsimulated/floor/planetary/grass,
+/obj/structure/flora/tree/dead/hell,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "gm" = (
 /obj/structure/table/reinforced/clockwork,
 /obj/item/weapon/storage/toolbox/mechanical,
 /obj/item/weapon/storage/toolbox/mechanical,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "gu" = (
 /obj/structure/table/reinforced/clockwork,
+/obj/item/weapon/reagent_containers/spray/bugzapper{
+	desc = "Extremely toxic! HANDLE WITH CARE!!!!!"
+	},
+/obj/item/weapon/reagent_containers/spray/bugzapper{
+	desc = "Extremely toxic! HANDLE WITH CARE!!!!!"
+	},
+/obj/item/weapon/kitchen/utensil/fork,
+/obj/item/weapon/kitchen/utensil/fork,
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
 	dir = 1;
 	alpha = 0
 	},
-/obj/item/weapon/reagent_containers/spray/bugzapper{
-	desc = "Extremely toxic! HANDLE WITH CARE!!!!!"
-	},
-/obj/item/weapon/reagent_containers/spray/bugzapper{
-	desc = "Extremely toxic! HANDLE WITH CARE!!!!!"
-	},
-/obj/item/weapon/kitchen/utensil/fork,
-/obj/item/weapon/kitchen/utensil/fork,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "gQ" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "he" = (
-/obj/structure/curtain/open/bed,
-/obj/structure/bed{
-	icon = 'icons/obj/hydroponics/hydro_tools.dmi';
-	icon_state = "soil";
-	name = "dirt mound";
-	desc = "A comfy(?) pile of dirt to lay down in."
+/obj/effect/glowshroom/single{
+	light_color = "#FFFFFF";
+	potency = 200;
+	color = "#FFFFFF";
+	floor = 1
 	},
-/obj/effect/landmark/hobostart/insectoid,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/obj/structure/window/full/reinforced,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "hj" = (
 /obj/effect/landmark/hobostart/exotic,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "hX" = (
 /obj/machinery/atmospherics/unary/vent_pump{
@@ -154,8 +174,10 @@
 	alpha = 0
 	},
 /mob/living/carbon/monkey/roach,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "id" = (
@@ -171,15 +193,19 @@
 /obj/item/seeds/dionanode,
 /obj/item/seeds/dionanode,
 /obj/item/seeds/dionanode,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "iX" = (
 /obj/structure/wc/sink/puddle,
 /obj/item/weapon/reagent_containers/glass/bucket/water_filled,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "jB" = (
@@ -192,16 +218,20 @@
 	dir = 4
 	},
 /obj/structure/window/reinforced,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "kf" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 9
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "kj" = (
@@ -216,8 +246,10 @@
 /obj/structure/window/reinforced{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "la" = (
@@ -232,16 +264,20 @@
 	},
 /obj/item/weapon/cell/potato,
 /obj/structure/cable/yellow,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "lq" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 5
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "lL" = (
@@ -254,14 +290,18 @@
 	dir = 4
 	},
 /obj/structure/window/full/reinforced,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "lU" = (
 /obj/item/anvil,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "mG" = (
@@ -271,8 +311,10 @@
 	},
 /obj/item/pizzabox/meat,
 /obj/item/pizzabox/meat,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "mK" = (
@@ -285,8 +327,10 @@
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "mP" = (
@@ -299,8 +343,10 @@
 /obj/structure/curtain/open/bed,
 /obj/effect/landmark/hobostart/insectoid,
 /obj/item/clothing/accessory/stethoscope,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "mY" = (
@@ -309,8 +355,10 @@
 	on = 1;
 	alpha = 0
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "oi" = (
@@ -318,8 +366,10 @@
 /obj/machinery/shower{
 	dir = 8
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "oN" = (
@@ -327,19 +377,18 @@
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	req_access_txt = 1
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "pw" = (
-/obj/structure/rack,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/obj/item/dictionary/root,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/obj/structure/flora/rock/hell,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "pG" = (
@@ -348,7 +397,9 @@
 	on = 1;
 	alpha = 0
 	},
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "qU" = (
 /obj/structure/window/reinforced{
@@ -357,7 +408,11 @@
 /obj/structure/window/reinforced,
 /obj/structure/grille,
 /obj/structure/window/full/reinforced,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
+	},
 /area/shack)
 "sl" = (
 /obj/machinery/atmospherics/unary/vent_pump{
@@ -365,8 +420,10 @@
 	on = 1;
 	alpha = 0
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "sz" = (
@@ -375,19 +432,25 @@
 /obj/item/weapon/storage/wallet/random,
 /obj/item/weapon/storage/wallet/random,
 /obj/structure/table/reinforced/clockwork,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "tf" = (
-/obj/structure/rack,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/insect,
-/obj/item/dictionary/insect,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/obj/structure/curtain/open/bed,
+/obj/structure/bed{
+	icon = 'icons/obj/hydroponics/hydro_tools.dmi';
+	icon_state = "soil";
+	name = "dirt mound";
+	desc = "A comfy(?) pile of dirt to lay down in."
+	},
+/obj/effect/landmark/hobostart/insectoid,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "tv" = (
@@ -400,23 +463,25 @@
 	name = "hidden door";
 	prefix = "rock"
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
-	},
+/turf/unsimulated/floor/asteroid,
 /area/shack)
 "ua" = (
 /obj/machinery/atmospherics/unary/tank/empty{
 	dir = 4;
 	starting_volume = 25000000
 	},
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "uY" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	req_access_txt = 1
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "vl" = (
@@ -424,8 +489,10 @@
 	dir = 1;
 	alpha = 0
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "vU" = (
@@ -435,8 +502,10 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "wj" = (
@@ -444,8 +513,10 @@
 	dir = 6;
 	initialize_directions = 6
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "wX" = (
@@ -453,8 +524,10 @@
 /obj/machinery/microwave{
 	pixel_y = 6
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "xw" = (
@@ -462,8 +535,10 @@
 	dir = 8
 	},
 /obj/effect/landmark/hobostart/fungal,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "xN" = (
@@ -471,8 +546,10 @@
 /area/shack)
 "yc" = (
 /mob/living/carbon/monkey/roach,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "yB" = (
@@ -492,15 +569,19 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "zy" = (
 /obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden{
 	dir = 8
 	},
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "zN" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
@@ -518,8 +599,10 @@
 	alpha = 0
 	},
 /obj/effect/landmark/hobostart/insectoid,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Bg" = (
@@ -534,16 +617,16 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "BW" = (
-/obj/structure/railing/wood{
-	dir = 1;
-	name = "heat-treated railing"
+/turf/simulated/floor/grass{
+	color = "#FF0000"
 	},
-/turf/simulated/floor/grass,
 /area/shack)
 "CD" = (
 /obj/structure/bed/chair/wood/normal{
@@ -553,14 +636,18 @@
 	dir = 4
 	},
 /obj/effect/landmark/hobostart/insectoid,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "DG" = (
 /obj/machinery/portable_atmospherics/hydroponics/soil,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "DT" = (
 /obj/structure/safe,
@@ -571,16 +658,20 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /obj/item/toy/plushie/fumo/touhou/patchouli,
 /obj/abstract/map/spawner/safe/any,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Ey" = (
 /obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden{
 	dir = 1
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "EJ" = (
@@ -598,29 +689,34 @@
 	d2 = 2;
 	icon_state = "0-2"
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "GC" = (
 /obj/machinery/atmospherics/pipe/manifold/supply/hidden{
 	dir = 8
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
-/area/shack)
-"GE" = (
-/turf/simulated/floor/grass,
 /area/shack)
 "GI" = (
 /obj/structure/flora/rock/pile,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "HY" = (
 /obj/structure/reagent_dispensers/fueltank,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "HZ" = (
@@ -632,8 +728,10 @@
 	on = 1;
 	alpha = 0
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "IC" = (
@@ -641,19 +739,18 @@
 /obj/item/weapon/storage/toolbox/electrical,
 /obj/item/weapon/storage/toolbox/electrical,
 /obj/item/device/crank_charger,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "IN" = (
-/obj/structure/window/reinforced{
-	dir = 1
-	},
-/obj/structure/window/reinforced,
-/obj/structure/grille,
-/obj/structure/window/full/reinforced,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/obj/structure/flora/rock/pile,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Jg" = (
@@ -661,8 +758,10 @@
 	dir = 8
 	},
 /obj/machinery/space_heater/campfire/stove/fireplace/preset,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "JX" = (
@@ -675,8 +774,10 @@
 	},
 /obj/structure/grille,
 /obj/structure/window/full/reinforced,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "JZ" = (
@@ -696,25 +797,32 @@
 /obj/item/clothing/head/helmet/space/ancient,
 /obj/item/clothing/head/helmet/space/ancient,
 /obj/item/clothing/head/helmet/space/ancient,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "KG" = (
 /obj/structure/table/reinforced/clockwork,
+/mob/living/simple_animal/cockroach/turkish/lime,
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
 	dir = 1;
 	alpha = 0
 	},
-/mob/living/simple_animal/cockroach/turkish/lime,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "KQ" = (
 /obj/effect/landmark/hobostart/insectoid,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/mob/living/carbon/monkey/roach,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Lo" = (
@@ -722,8 +830,10 @@
 	dir = 4
 	},
 /obj/effect/landmark/hobostart/insectoid,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Ly" = (
@@ -743,14 +853,18 @@
 /obj/item/weapon/pickaxe/shovel,
 /obj/item/device/flashlight/lantern,
 /obj/item/device/flashlight/lantern,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "LU" = (
 /obj/structure/forge,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Mz" = (
@@ -758,24 +872,35 @@
 	dir = 1;
 	initialize_directions = 14
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "MY" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "NN" = (
-/obj/effect/glowshroom/single{
-	light_color = "#FFFFFF";
-	potency = 200;
-	color = "#FFFFFF"
+/obj/structure/rack,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/insect,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/obj/item/dictionary/root,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
-/obj/machinery/door/mineral/wood{
-	name = "lightshroom shutter"
-	},
-/turf/simulated/floor/grass,
 /area/shack)
 "On" = (
 /obj/machinery/door/mineral/wood/log,
@@ -783,8 +908,10 @@
 	dir = 4;
 	initialize_directions = 12
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Ov" = (
@@ -794,21 +921,18 @@
 	initialize_directions = 12
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "OC" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 1
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
-	},
-/area/shack)
-"OF" = (
-/obj/structure/flora/rock/pile,
-/obj/structure/flora/rock/hell,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Pg" = (
@@ -818,7 +942,9 @@
 	initialize_directions = 12
 	},
 /obj/effect/landmark/hobostart/fungal,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "Pl" = (
 /turf/template_noop,
@@ -829,15 +955,19 @@
 	dir = 4;
 	initialize_directions = 12
 	},
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "Qm" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4;
 	initialize_directions = 12
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Rk" = (
@@ -847,16 +977,20 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "RP" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "RZ" = (
@@ -868,19 +1002,18 @@
 /obj/item/stack/sheet/metal/bigstack,
 /obj/item/stack/rods,
 /obj/item/stack/sheet/wood/bigstack,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "SC" = (
-/obj/effect/glowshroom/single{
-	light_color = "#FFFFFF";
-	potency = 200;
-	color = "#FFFFFF"
-	},
 /obj/machinery/door/mineral/wood{
 	name = "lightshroom shutter"
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "To" = (
@@ -889,8 +1022,10 @@
 	initialize_directions = 12
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "TL" = (
@@ -899,7 +1034,9 @@
 /obj/structure/table/reinforced/clockwork,
 /obj/item/seeds/mintseed,
 /obj/item/seeds/vale,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "VP" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
@@ -907,14 +1044,25 @@
 	dir = 4;
 	initialize_directions = 12
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "WI" = (
 /obj/structure/flora/rock/pile,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/obj/effect/glowshroom/single{
+	light_color = "#FFFFFF";
+	potency = 200;
+	color = "#FFFFFF";
+	floor = 1
+	},
+/obj/structure/window/full/reinforced,
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Xq" = (
@@ -926,14 +1074,17 @@
 	},
 /obj/structure/curtain/open/bed,
 /obj/effect/landmark/hobostart/fungal,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "Ya" = (
-/obj/structure/flora/tree/dead/hell,
-/turf/simulated/floor/asteroid/air{
-	name = "scorched dirt";
+/obj/machinery/door/mineral/wood{
+	name = "lightshroom shutter"
+	},
+/turf/simulated/floor/grass{
 	color = "#FF0000"
 	},
 /area/shack)
@@ -942,19 +1093,30 @@
 	dir = 8;
 	starting_volume = 25000000
 	},
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "YM" = (
 /obj/machinery/portable_atmospherics/hydroponics/soil,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 "Zr" = (
-/obj/structure/wizard/altar,
-/obj/item/toy/plushie/roach,
-/turf/simulated/floor/asteroid/air{
-	name = "dirt"
+/obj/structure/wizard/altar{
+	name = "Shrine of Radical Steve"
+	},
+/obj/item/toy/plushie/roach{
+	name = "Radical Steve effigy";
+	desc = "All the might of the Radical one in a squishy, huggable form."
+	},
+/turf/simulated/floor/beach/sand{
+	icon = 'icons/turf/floors.dmi';
+	icon_state = "asteroid";
+	name = "packed dirt"
 	},
 /area/shack)
 "ZM" = (
@@ -962,15 +1124,17 @@
 	dir = 4
 	},
 /obj/machinery/portable_atmospherics/canister/nitrogen,
-/turf/simulated/floor/grass,
+/turf/simulated/floor/grass{
+	color = "#FF0000"
+	},
 /area/shack)
 
 (1,1,1) = {"
 Pl
 Pl
 Pl
-Pl
-Pl
+fa
+fa
 fa
 fa
 fa
@@ -988,10 +1152,10 @@ Pl
 (2,1,1) = {"
 Pl
 Pl
-Pl
 fa
 fa
-fa
+tv
+tv
 tv
 tv
 fa
@@ -1007,13 +1171,13 @@ Pl
 "}
 (3,1,1) = {"
 Pl
-Pl
 fa
 fa
 tv
 tv
-GE
-eI
+fW
+BW
+fW
 tv
 fa
 fa
@@ -1027,14 +1191,14 @@ Pl
 "}
 (4,1,1) = {"
 Pl
-Pl
 fa
 tv
+aM
 Ya
 BW
-GE
-GE
-eI
+BW
+BW
+fW
 tv
 fa
 fa
@@ -1047,12 +1211,12 @@ Pl
 "}
 (5,1,1) = {"
 Pl
-Pl
+fa
 fa
 tv
-Ya
+tv
 BW
-GE
+fW
 pG
 hj
 fW
@@ -1071,8 +1235,8 @@ fa
 fa
 tv
 tv
-eI
-GE
+fW
+BW
 Pg
 YM
 RZ
@@ -1091,11 +1255,11 @@ fa
 tv
 ua
 tv
-NN
+BW
 GI
 PK
 YM
-GE
+BW
 TL
 tv
 yB
@@ -1129,9 +1293,9 @@ fa
 fa
 tv
 HY
-WI
+IN
 qU
-GE
+BW
 gQ
 Mz
 uY
@@ -1150,14 +1314,14 @@ fa
 tv
 eu
 eu
-IN
+qU
 Zr
 gQ
 Qm
 eu
 eu
 eu
-WI
+IN
 eu
 eu
 eu
@@ -1168,7 +1332,7 @@ fa
 (11,1,1) = {"
 fa
 tv
-aM
+pw
 eu
 JX
 eu
@@ -1194,7 +1358,7 @@ eo
 yc
 gQ
 Qm
-WI
+IN
 KQ
 sz
 eu
@@ -1220,17 +1384,17 @@ lq
 eu
 eu
 tv
+tv
 fa
 fa
-Pl
 Pl
 "}
 (14,1,1) = {"
 fa
 tv
 Yw
-tv
 eu
+tv
 Qm
 zw
 Lo
@@ -1239,9 +1403,9 @@ eu
 sl
 eu
 eu
+SC
+he
 tv
-fa
-fa
 fa
 Pl
 "}
@@ -1249,18 +1413,18 @@ Pl
 fa
 fa
 tv
+SC
 tv
-eu
 sl
 mG
 KG
 Qm
 eu
 eu
-WI
-aM
+IN
+eu
 tv
-tv
+SC
 tv
 fa
 fa
@@ -1281,16 +1445,16 @@ uY
 uY
 oN
 lq
-aM
+eu
 tv
 fa
 "}
 (17,1,1) = {"
 Pl
 fa
+fa
 tv
-OF
-eu
+NN
 eu
 Ey
 bh
@@ -1329,7 +1493,7 @@ fa
 fa
 fa
 tv
-he
+tf
 wj
 OC
 vU
@@ -1353,13 +1517,13 @@ eu
 RP
 eu
 bz
-SC
+eu
 Xq
 sl
-yc
+eu
+SC
+he
 tv
-fa
-fa
 fa
 fa
 fa
@@ -1371,16 +1535,16 @@ tv
 tf
 eu
 hX
-WI
+IN
 mP
 tv
 tv
 tv
 Xq
 tv
+tv
 fa
-Pl
-Pl
+fa
 Pl
 Pl
 Pl
@@ -1389,7 +1553,7 @@ Pl
 fa
 tv
 pw
-eu
+SC
 tv
 tv
 tv
@@ -1399,7 +1563,7 @@ fa
 tv
 fa
 fa
-Pl
+fa
 Pl
 Pl
 Pl
