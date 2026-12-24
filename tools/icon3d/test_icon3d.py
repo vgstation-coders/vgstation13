@@ -120,6 +120,24 @@ class ModelTests(TemporaryIcon):
         (rest,) = Model(self.icon, "on").rest((2, 30), 13).states
         self.assertEqual(rest.images[0].getbbox(), (2, 18, 30, 19))
 
+    def test_taller_than_the_icon(self):
+        save(Model(self.icon, "off").box((4, 28), (6, 20), (0, 25), **COLORS).rest((4, 28), 25))
+        icon = Icon(self.path, tall=40)
+        save(Model(icon, "on").box((0, 32), (0, 32), (0, 40), **COLORS).door())
+
+        textures = self.textures()
+        self.assertEqual((textures.width, textures.height), (32, 40))
+        self.assertTrue(all(image.size == (32, 40) for state in textures.states for image in state.images))
+        self.assertIn("on door", [state.name for state in textures.states])
+        boxes = boxes_of(textures.states, 32, 40)
+        self.assertEqual((boxes["on"][0].y, boxes["on"][0].z), ((0, 32), (0, 40)))
+        self.assertEqual((boxes["off"][0].x, boxes["off"][0].y, boxes["off"][0].z), ((4, 28), (6, 20), (0, 25)))  # Still on the floor
+        self.assertEqual(textures.states[[state.name for state in textures.states].index("off rest")].images[0].getbbox(), (4, 14, 28, 15))
+        self.assertEqual(Icon(self.path).tall, 40)
+        self.assertEqual(check.check(path_3d(self.path)), {})
+        with self.assertRaises(ValueError):
+            Model(icon, "on").box((0, 32), (0, 40), (0, 40), **COLORS)  # Still a tile deep
+
 
 class NewTests(TemporaryIcon):
     def test_states_share_a_size_and_animations_are_kept(self):
@@ -193,6 +211,18 @@ class CheckTests(TemporaryIcon):
 
     def test_boxes_inside_each_other(self):
         self.assertEqual(self.found(self.model().box((10, 20), (10, 20), (15, 25), **COLORS)), [(check.LOOK, "'on' (boxes 1 and 2)")])
+
+    def test_boxes_that_take_turns(self):
+        def moving(shown):
+            faces = {}
+            for name, size in ("front", (20, 20)), ("top", (20, 20)):
+                empty = blank(*size)
+                empty.putpixel((0, 0), (0, 0, 0, 1))
+                empty.putpixel((19, 19), (0, 0, 0, 1))
+                faces[name] = [blank(*size, COLORS[name]) if frame == shown else empty for frame in range(2)]
+            return faces
+        model = Model(self.icon, "on").box((6, 26), (6, 26), (0, 20), **moving(0)).box((8, 28), (6, 26), (0, 20), **moving(1))
+        self.assertEqual(self.found(model), [])
 
     def test_top_narrower_than_the_front(self):
         def change(states):
