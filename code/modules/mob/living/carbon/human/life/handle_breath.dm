@@ -51,7 +51,7 @@
 	else if(current_breath_moles > BREATH_MOLES * 5 && current_breath_moles - last_breath_moles > BREATH_MOLES * 4)
 		differential_damage = unmix(current_breath_moles - last_breath_moles,BREATH_MOLES * 5,BREATH_MOLES * 4)
 	if(differential_damage)
-		L.take_damage(differential_damage,differential_damage)
+		L.take_damage(differential_damage,TRUE)
 		if(!L.is_ruptured() && L.damage > 2)
 			var/chance_break = (L.damage / L.min_broken_damage)*100
 			if(prob(chance_break))
