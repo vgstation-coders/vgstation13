@@ -19,7 +19,11 @@ Codes are only given when `tools/byond_link_world/config/byond_link_secret.txt` 
 of 16 or more characters. The OpenDream server needs the same secret to check them. Don't set
 it until the OpenDream server can redeem codes, or players get codes that do nothing.
 
-A code is `<url_encode(key)>.<minute>.<signature>`. `minute` is the last minute it works:
-`round(world.realtime / 600)`, written with `num2text(minute, 10)`. `signature` is the first
-12 characters of `md5("<secret>|<key>|<minute>|<secret>")`. Codes last 15 minutes. Guests get
-none. The server that redeems a code has to make sure each one is used only once.
+A code is `<key>.<minute>.<signature>`. `key` is `url_encode(key)` with its periods as `%2E`.
+`minute` is the last minute it works: `round(world.realtime / 600)`, written with
+`num2text(minute, 10)`. `signature` is the first 12 characters of
+`md5("<secret>|<key>|<minute>|<secret>")`. Codes last 15 minutes. Guests get none. The server
+that redeems a code has to make sure each one is used only once.
+
+While the game is still on BYOND too, vgstation13 gives the same codes with OOC > OpenDream-Link-Code
+once its own `config/byond_link_secret.txt` holds the secret.
