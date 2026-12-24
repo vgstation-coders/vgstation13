@@ -1337,7 +1337,7 @@
 /obj/machinery/vending/cola{
 	emagged = 1;
 	prices = list(/obj/item/weapon/reagent_containers/food/drinks/soda_cans/cola = 0, /obj/item/weapon/reagent_containers/food/drinks/soda_cans/space_mountain_wind = 0, /obj/item/weapon/reagent_containers/food/drinks/soda_cans/dr_gibb = 0, /obj/item/weapon/reagent_containers/food/drinks/soda_cans/starkist = 0, /obj/item/weapon/reagent_containers/food/drinks/soda_cans/space_up = 0, /obj/item/weapon/reagent_containers/food/drinks/soda_cans/gunka_cola = 0);
-	name = "\improper Jailbroken Robust Softdrinks vendor";
+	name = "Jailbroken Robust Softdrinks vendor";
 	desc = "A softdrink vendor provided by Robust Industries, LLC. This one was hacked to sell for free."
 	},
 /turf/simulated/floor/carpet/shag{
