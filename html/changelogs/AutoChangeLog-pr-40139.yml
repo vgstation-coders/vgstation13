@@ -1,9 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Signs, areas and items in vaults and away missions no longer have "\improper"
-    in their names.
-- bugfix: Names and papers in vaults, shuttles and away missions no longer lose closing
-    brackets or stop at a quote.
-- bugfix: Maps saved by admins load properly when text in them has quotes or line
-    breaks.
