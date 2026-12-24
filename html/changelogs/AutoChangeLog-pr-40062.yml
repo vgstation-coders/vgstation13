@@ -1,8 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- rscadd: On OpenDream, the game has a new skin in 4chan's colors, with settings on
-    the left and a verb menu and chat on the right.
-- rscadd: A Theme window switches between the new and old skins, picks a look, recolors
-    the new one, and sets the chat's colors.
-- rscadd: Players can move the new skin's panels and put the map on either side.
