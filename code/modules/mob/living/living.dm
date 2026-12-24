@@ -12,6 +12,9 @@
 	if(locked_to_current_v)
 		locked_to_v = get_virtual_z()
 
+	if(pacify_aura)
+		pacify_aura_mobs |= src
+
 /mob/living/create_reagents(const/max_vol)
 	..(max_vol)
 	addicted_chems = new /datum/reagents(max_vol)
@@ -19,6 +22,13 @@
 	tolerated_chems = list()
 
 /mob/living/Destroy()
+	// A behavior tree controller owns behavior nodes and the movement adapter;
+	// drop it with the pawn instead of leaving an orphaned AI subsystem entry.
+	if(ai_controller)
+		QDEL_NULL(ai_controller)
+
+	pacify_aura_mobs -= src
+
 	if(butchering_drops)
 		for(var/datum/butchering_product/B in butchering_drops)
 			butchering_drops -= B

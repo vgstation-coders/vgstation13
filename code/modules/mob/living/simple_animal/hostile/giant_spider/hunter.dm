@@ -24,3 +24,9 @@
 /mob/living/simple_animal/hostile/giant_spider/hunter/dead
 	iscorpse = 1
 	health = 0
+
+/mob/living/simple_animal/hostile/giant_spider/hunter/New()
+	..()
+	if(iscorpse)
+		return
+	use_hostile_tree()

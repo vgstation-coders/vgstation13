@@ -64,24 +64,30 @@ var/list/nest_locations = list()
 	if(acid < 200)
 		acid++
 
-	if(!client)
-		if(stance == HOSTILE_STANCE_IDLE)
-			var/new_dest = FindNest()
-			if(new_dest)
-				if(FindPrey())
-					MovetoPrey()
-					DragPrey(new_dest)
-			else
-				dragging = null
-				if(pulling)
-					stop_pulling()
-				walk(src, 0)
-				stop_automated_movement = 0
-				vision_range = idle_vision_range
-		else
-			dragging = null
-			if(pulling)
-				stop_pulling()
+/mob/living/simple_animal/hostile/alien/use_hostile_tree()
+	return ..(bt_idle_hostile_work_tree(ranged = ranged_mode(), retreat_distance = retreat_distance ? retreat_distance : 0))
+
+/mob/living/simple_animal/hostile/alien/ai_idle_work()
+	if(client)
+		return
+	var/new_dest = FindNest()
+	if(new_dest)
+		if(FindPrey())
+			MovetoPrey()
+			DragPrey(new_dest)
+	else
+		dragging = null
+		if(pulling)
+			stop_pulling()
+		walk(src, 0)
+		stop_automated_movement = 0
+		vision_range = idle_vision_range
+
+/mob/living/simple_animal/hostile/alien/ai_target_acquired(atom/target)
+	dragging = null
+	if(pulling)
+		stop_pulling()
+	walk(src, 0)
 
 /mob/living/simple_animal/hostile/alien/DestroySurroundings()
 	for(var/dir in cardinal)

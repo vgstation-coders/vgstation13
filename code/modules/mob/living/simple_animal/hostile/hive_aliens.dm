@@ -317,23 +317,24 @@
 
 	walk(src, 0)
 
-/mob/living/simple_animal/hostile/hive_alien/defender/LostTarget()
-	if(attack_mode && !FindTarget()) //If we don't immediately find another target, switch to movement mode
+/mob/living/simple_animal/hostile/hive_alien/defender/ai_target_lost(atom/target)
+	if(attack_mode && !has_other_target(target))
 		mode_movement()
 
-	return ..()
-
-/mob/living/simple_animal/hostile/hive_alien/defender/LoseTarget()
-	if(attack_mode && !FindTarget()) //If we don't immediately find another target, switch to movement mode
-		mode_movement()
-
-	return ..()
+/mob/living/simple_animal/hostile/hive_alien/defender/proc/has_other_target(atom/lost)
+	for(var/mob/living/L in ohearers(vision_range, src))
+		if(L != lost && isValidTarget(L) && CanAttack(L))
+			return TRUE
+	return FALSE
 
 /mob/living/simple_animal/hostile/hive_alien/defender/Goto()
 	if(attack_mode) //Can't move in attack mode
 		return
 
 	return ..()
+
+/mob/living/simple_animal/hostile/hive_alien/defender/ai_may_move(atom/target)
+	return !attack_mode && ..()
 
 /mob/living/simple_animal/hostile/hive_alien/defender/AttackingTarget()
 	if(!attack_mode)

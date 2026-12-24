@@ -584,7 +584,7 @@
 	if(iswelder(I))
 		var/obj/item/tool/weldingtool/W = I
 		if(W.welding && !stat)
-			if(stance != HOSTILE_STANCE_IDLE)
+			if(is_legacy_engaged())
 				to_chat(user, "<span class='warning'>\The [src] is moving around too much to repair!</span>")
 				return
 			if(maxHealth == health)
@@ -627,9 +627,19 @@
 	QDEL_NULL(pAImove_delayer)
 	projectiletype = /obj/item/projectile/beam
 	target = null
-	stance = HOSTILE_STANCE_IDLE
 	walk(src, 0)
+	resume_ai_after_pai()
 	update_eye_overlay()
+
+/// A slotted pAI drives the drone, so its behavior tree stays off until the
+/// pAI leaves.
+/mob/living/simple_animal/hostile/mining_drone/ai_is_parked()
+	return integratedpai || ..()
+
+/// Hands the drone back to its behavior tree once the pAI is gone.
+/mob/living/simple_animal/hostile/mining_drone/proc/resume_ai_after_pai()
+	if(ai_controller && !client)
+		ai_controller.resume_ai()
 
 /mob/living/simple_animal/hostile/mining_drone/New()
 	..()
@@ -649,7 +659,10 @@
 	walk(src, 0)
 	stop_chase()
 	target = null
-	stance = HOSTILE_STANCE_IDLE
+	// The pAI drives the drone from here on: park the behavior tree, which
+	// also stops its walker and drops its target.
+	if(integratedpai && ai_controller)
+		ai_controller.set_ai_status(AI_STATUS_OFF)
 	// The old mind-transfer possession swapped the laser for the mining
 	// kinetic projectile. Keep that ability in the slotted-pAI control model.
 	projectiletype = /obj/item/projectile/kinetic
@@ -705,8 +718,8 @@
 		clear_pai_actions()
 		projectiletype = /obj/item/projectile/beam
 		target = null
-		stance = HOSTILE_STANCE_IDLE
 		walk(src, 0)
+		resume_ai_after_pai()
 	update_eye_overlay()
 	return P
 
@@ -716,8 +729,8 @@
 	update_eye_overlay()
 	projectiletype = /obj/item/projectile/beam
 	target = null
-	stance = HOSTILE_STANCE_IDLE
 	walk(src, 0)
+	resume_ai_after_pai()
 
 /mob/living/simple_animal/hostile/mining_drone/on_pai_death(obj/item/device/paicard/P)
 	if(integratedpai != P)
@@ -816,6 +829,7 @@
 	minimum_distance = 1
 	retreat_distance = null
 	icon_state = "mining_drone"
+	reset_mode_target()
 	if(client)
 		to_chat(src, "<span class='info' style=\"font-family:Courier\">Ore collection mode active.</span>")
 	update_eye_overlay()
@@ -829,13 +843,26 @@
 	retreat_distance = 1
 	minimum_distance = 2
 	icon_state = "mining_drone_offense"
+	reset_mode_target()
 	if(client)
 		to_chat(src, "<span class='info' style=\"font-family:Courier\">Combat mode active.</span>")
 	update_eye_overlay()
 
+/mob/living/simple_animal/hostile/mining_drone/proc/reset_mode_target()
+	if(ai_controller)
+		ai_controller.clear_blackboard_key(BB_TARGET)
+		ai_controller.cancel_current_plan()
+
+/mob/living/simple_animal/hostile/mining_drone/proc/is_collecting()
+	return search_objects >= 2
+
 /mob/living/simple_animal/hostile/mining_drone/AttackingTarget()
 	if(istype(target, /obj/item/stack/ore))
 		CollectOre()
+		// The ore is now inside the drone; drop the stale blackboard target so
+		// the tree looks for the next pile instead of re-attacking this one.
+		if(ai_controller)
+			ai_controller.clear_blackboard_key(BB_TARGET)
 		return
 	..()
 
@@ -864,13 +891,13 @@
 	if(search_objects)
 		SetOffenseBehavior()
 	..()
-	// The hostile damage path calls GiveTarget(), but the AI is paused while a
-	// pAI is slotted; leaving that stance/target behind blocks welder repairs and
-	// pins a deleted attacker. Keep the drone idle and put its mode back.
+	// A drone controlled by a pAI shouldn't keep a target it found after taking
+	// damage. That would prevent welder repairs.
 	if(integratedpai)
 		search_objects = restore_mode
-		stance = HOSTILE_STANCE_IDLE
 		target = null
+		if(ai_controller)
+			ai_controller.clear_blackboard_key(BB_TARGET)
 
 /mob/living/simple_animal/hostile/mining_drone/LoseAggro()
 	stop_automated_movement = 0
@@ -897,6 +924,36 @@
 	set name = "Unload Ore"
 
 	DropOre()
+
+/mob/living/simple_animal/hostile/mining_drone/use_hostile_tree()
+	return ..(bt_mining_drone_tree())
+
+/datum/bt_node/decorator/mining_drone_collect
+/datum/bt_node/decorator/mining_drone_collect/check_condition(datum/ai_controller/controller)
+	var/mob/living/simple_animal/hostile/mining_drone/drone = controller.pawn
+	return istype(drone, /mob/living/simple_animal/hostile/mining_drone) && drone.is_collecting()
+
+/proc/bt_mining_drone_tree()
+	return bt_with_target_finder(
+		list(
+			list(
+				BT_DESC_TYPE = /datum/bt_node/decorator/mining_drone_collect,
+				BT_DESC_CHILDREN = list(
+					list(
+						BT_DESC_TYPE = /datum/bt_node/composite/selector,
+						BT_DESC_CHILDREN = list(
+							bt_hostile_combat_branch(),
+							bt_idle_tree(),
+						),
+					),
+				),
+			),
+			bt_ranged_combat_branch(retreat_distance = 1),
+		),
+		// One finder for both modes: the drone's search_objects decides whether
+		// the enemies source looks for ore or for mobs.
+		bt_target_finder(),
+	)
 
 /**********************Lazarus Injector**********************/
 
@@ -1034,6 +1091,16 @@
 		return 0
 	else if(AM.density || AM.anchored)
 		return 0
+	// A caged controller mob must not keep planning: the movement ticker would
+	// otherwise step it out of the capsule. Park every tree pawn, not only
+	// hostiles (farm animals and complex animals use the same adapters).
+	if(istype(AM, /mob/living))
+		var/mob/living/captured = AM
+		if(istype(captured, /mob/living/simple_animal/hostile))
+			var/mob/living/simple_animal/hostile/hostile_captured = captured
+			hostile_captured.LoseTarget()
+		if(captured.ai_controller)
+			captured.ai_controller.set_ai_status(AI_STATUS_OFF)
 	AM.forceMove(src)
 	contained_mob = AM
 	name = "lazarus capsule - [AM.name]"
@@ -1060,6 +1127,10 @@
 */
 	if(contained_mob)
 		contained_mob.forceMove(src.loc)
+		if(istype(contained_mob, /mob/living))
+			var/mob/living/released = contained_mob
+			if(released.ai_controller && !released.client)
+				released.ai_controller.resume_ai()
 
 		var/turf/turf = get_turf(src)
 		log_attack("[key_name(user)] has released hostile mob [contained_mob] with a capsule in area [turf.loc] ([x],[y],[z]).")

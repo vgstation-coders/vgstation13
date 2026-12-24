@@ -36,3 +36,7 @@
 	supernatural = TRUE
 
 	blooded = FALSE
+
+/mob/living/simple_animal/hostile/gingerbread/New()
+	..()
+	use_hostile_tree(bt_basic_hostile_tree())

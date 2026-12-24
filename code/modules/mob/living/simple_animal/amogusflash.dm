@@ -21,6 +21,7 @@
 	..()
 	add_spell(new /spell/targeted/amogus_piercer)
 	add_spell(new /spell/targeted/amogus_flasher)
+	use_idle_tree()
 
 /mob/living/simple_animal/amogusflash/can_ventcrawl()
 	return TRUE

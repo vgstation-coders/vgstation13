@@ -2208,6 +2208,19 @@ Use this proc preferably at the end of an equipment loadout
 		sortTim(alphas, /proc/cmp_numeric_asc,1)
 		alpha = alphas[alphas[1]]
 
+/// Living mobs that project a pacifying aura, so is_pacified() can skip its view() scan.
+var/global/list/pacify_aura_mobs = list()
+
+/mob/living/proc/set_pacify_aura(var/value)
+	value = !!value
+	if(pacify_aura == value)
+		return
+	pacify_aura = value
+	if(value)
+		pacify_aura_mobs |= src
+	else
+		pacify_aura_mobs -= src
+
 /mob/proc/is_pacified(var/message = VIOLENCE_SILENT,var/target,var/weapon)
 	if(status_flags & PACIFIED)
 		if(locate(/datum/event/profound_peace) in events)
@@ -2250,11 +2263,15 @@ Use this proc preferably at the end of an equipment loadout
 				to_chat(src, "<span class='warning'>\The [target_implant] inside you prevents this!</span>")
 			return TRUE
 
-	for(var/mob/living/P in view(src))
-		if(P.isDead() || !P.pacify_aura)
-			continue
-		to_chat(src, "<span class = 'notice'>You feel some strange force in the vicinity preventing you from being violent.</span>")
-		return TRUE
+	// Scanning view() per Life() tick was one of the most expensive calls in the
+	// AI workload. The registry makes the empty case free; when any aura mob
+	// exists, the original scan (with its line-of-sight and range semantics) runs.
+	if(length(pacify_aura_mobs))
+		for(var/mob/living/P in view(src))
+			if(QDELETED(P) || P.isDead() || !P.pacify_aura)
+				continue
+			to_chat(src, "<span class = 'notice'>You feel some strange force in the vicinity preventing you from being violent.</span>")
+			return TRUE
 	return FALSE
 
 /mob/proc/handle_regular_hud_updates()

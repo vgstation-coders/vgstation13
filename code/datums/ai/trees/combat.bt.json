@@ -1,0 +1,41 @@
+{
+  "type": "parallel",
+  "failure_policy": "child_one",
+  "success_policy": "child_one",
+  "repeat_secondary": true,
+  "repeat_secondary_delay": 10,
+  "stagger_secondary": true,
+  "object_search_rate": true,
+  "finish_on_primary": true,
+  "children": [
+    {
+      "type": "selector",
+      "children": [
+        {
+          "type": "valid_target",
+          "children": [
+            {
+              "type": "selector",
+              "children": [
+                {"type": "attack_target"},
+                {
+                  "type": "sequence",
+                  "children": [
+                    {"type": "move_to_target"},
+                    {"type": "attack_target"}
+                  ]
+                },
+                {"type": "smash_surroundings"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "acquire_target",
+      "target_source_type": "/datum/target_source/enemies",
+      "search_interval": 10
+    }
+  ]
+}

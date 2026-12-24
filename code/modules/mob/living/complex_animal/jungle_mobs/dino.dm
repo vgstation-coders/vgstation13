@@ -17,9 +17,10 @@
 	movespeed=7
 	
 
-/mob/living/simple_animal/complex/dinosaur/tick_state_idle()
-	if(!..())
-		return FALSE
+/mob/living/simple_animal/complex/dinosaur/complex_idle_action(seconds_per_tick)
+	..()
+	if(!ai_action_due(seconds_per_tick))
+		return
 	var/shouldwalk=FALSE
 	for(var/mob/living/carbon/M in range(src,7))
 		if(M.resting)
@@ -28,8 +29,7 @@
 			shouldwalk=FALSE
 			break
 	if(shouldwalk)
-		behavior_state=ANIMAL_STATE_SPECIAL
-	return TRUE
+		special_mode = TRUE
 
 
 /mob/living/simple_animal/complex/dinosaur/verify_target(var/individual,var/max_distance=-1,var/allow_dead=FALSE)
@@ -39,9 +39,9 @@
 			return FALSE
 	return ..()
 
-/mob/living/simple_animal/complex/dinosaur/tick_state_special()
-	if(!..())
-		return FALSE
+/mob/living/simple_animal/complex/dinosaur/complex_special_action(seconds_per_tick)
+	if(!ai_action_due(seconds_per_tick))
+		return special_mode
 	var/shouldwalk=FALSE
 	for(var/mob/living/carbon/M in range(src,7))
 		if(M.resting || M.stat==DEAD)
@@ -50,10 +50,10 @@
 			shouldwalk=FALSE
 			break
 	if(!shouldwalk)
-		behavior_state=ANIMAL_STATE_IDLE
+		special_mode = FALSE
 	else
 		walkthedinosaur()
-	return TRUE
+	return special_mode
 
 
 /mob/living/simple_animal/complex/dinosaur/get_attack_msg(var/individual)
@@ -66,8 +66,8 @@
 		if(3)
 			emote("me", MESSAGE_SEE, "nibbles at \the [individual]!")
 
-/mob/living/simple_animal/complex/dinosaur/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/dinosaur/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/i=rand(1,3)
 		switch(i)
 			if(1)
@@ -108,17 +108,20 @@
 
 
 /mob/living/simple_animal/complex/dinosaur/proc/walkthedinosaur()
-	var/list/dirlist=list(NORTH,SOUTH,EAST,WEST,NORTHWEST,SOUTHEAST,NORTHEAST,SOUTHWEST)
-	var/list/dirlist_cardinal=list(NORTH,SOUTH,EAST,WEST)
-	for(var/i=0,i<4,i++)
-		for(var/mob/living/carbon/M in range(src,7))
-			M.dir=pick(dirlist_cardinal)
-		if(prob(33))
-			Move(get_step(src,pick(dirlist)))
-		dir=pick(dirlist_cardinal)
-		sleep(5)
-	if(prob(20))
-		if(world.time % 3==1)
-			say("Acka lacka.")
-		else
-			say("Boom boom.")
+	// The stomp sleeps between steps; run it in the background so the planning
+	// tick is never blocked by it.
+	spawn(0)
+		var/list/dirlist=list(NORTH,SOUTH,EAST,WEST,NORTHWEST,SOUTHEAST,NORTHEAST,SOUTHWEST)
+		var/list/dirlist_cardinal=list(NORTH,SOUTH,EAST,WEST)
+		for(var/i=0,i<4,i++)
+			for(var/mob/living/carbon/M in range(src,7))
+				M.dir=pick(dirlist_cardinal)
+			if(prob(33))
+				Move(get_step(src,pick(dirlist)))
+			dir=pick(dirlist_cardinal)
+			sleep(5)
+		if(prob(20))
+			if(world.time % 3==1)
+				say("Acka lacka.")
+			else
+				say("Boom boom.")

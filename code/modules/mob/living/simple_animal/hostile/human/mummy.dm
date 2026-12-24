@@ -237,3 +237,8 @@
 			H.hallucination += 40
 
 	return 1
+
+// Priests read their target field when casting spells through Shoot().
+/mob/living/simple_animal/hostile/humanoid/mummy/New()
+	..()
+	use_humanoid_tree()

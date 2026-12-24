@@ -1,0 +1,49 @@
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "type": "/datum/bt_node/ai_behavior/attack_target"
+                },
+                {
+                  "children": [
+                    {
+                      "type": "/datum/bt_node/ai_behavior/move_to_target"
+                    },
+                    {
+                      "type": "/datum/bt_node/ai_behavior/attack_target"
+                    }
+                  ],
+                  "type": "/datum/bt_node/composite/sequence"
+                },
+                {
+                  "type": "/datum/bt_node/ai_behavior/smash_surroundings"
+                }
+              ],
+              "type": "/datum/bt_node/composite/selector"
+            }
+          ],
+          "type": "/datum/bt_node/decorator/bb_key_exists/valid_target"
+        }
+      ],
+      "type": "/datum/bt_node/composite/selector"
+    },
+    {
+      "search_interval": 10,
+      "target_source_type": "/datum/target_source/enemies",
+      "type": "/datum/bt_node/ai_behavior/acquire_target"
+    }
+  ],
+  "failure_policy": 0,
+  "finish_on_primary": true,
+  "object_search_rate": true,
+  "repeat_secondary": true,
+  "repeat_secondary_delay": 10,
+  "stagger_secondary": true,
+  "success_policy": 0,
+  "type": "/datum/bt_node/composite/parallel"
+}

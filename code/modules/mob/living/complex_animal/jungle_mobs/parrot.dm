@@ -40,35 +40,31 @@
 		heard_phrases |= speech.message
 	..()
 
-/mob/living/simple_animal/complex/parrot/tick_state_idle()
-	if(!..())
-		return FALSE
-	if(prob(50))
+/mob/living/simple_animal/complex/parrot/complex_idle_action(seconds_per_tick)
+	..()
+	if(SPT_PROB_PER(50, 2, seconds_per_tick))
 		var/obj/perch=find_pearch()
 		if(perch)
 			visible_message("\The [src] flies to a comfortable spot.")
-			behavior_state=ANIMAL_STATE_SPECIAL
-			walk_to(src,perch,1,movespeed)
+			special_mode = TRUE
+			ai_move_to(perch)
 			cur_perch=perch
-	return TRUE
 
-/mob/living/simple_animal/complex/parrot/tick_state_special()
-	if(!..())
-		return FALSE
+/mob/living/simple_animal/complex/parrot/complex_special_action(seconds_per_tick)
 	if(Adjacent(cur_perch))
 		forceMove(cur_perch.loc)
 	if(loc==cur_perch?.loc)
 		icon_state = "parrot_sit"
-	if(prob(20) || !cur_perch)
+	if(SPT_PROB_PER(20, 2, seconds_per_tick) || !cur_perch)
 		cur_perch=null
 		icon_state="parrot_fly"
-		behavior_state=ANIMAL_STATE_IDLE
+		special_mode = FALSE
 		visible_message("\The [src] flies away.")
-	return TRUE
+	return special_mode
 
 
-/mob/living/simple_animal/complex/parrot/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/parrot/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/list/allphrases=list()
 		allphrases|=builtin_phrases
 		allphrases|=heard_phrases
@@ -89,7 +85,7 @@
 
 /mob/living/simple_animal/complex/parrot/proc/find_pearch()
 	var/list/obj/candidates=list()
-	for(var/obj/O in cache_objects_in_view)
+	for(var/obj/O in get_objects_in_view())
 		for(var/T in valid_perches)
 			if(istype(O,T))
 				candidates+=O

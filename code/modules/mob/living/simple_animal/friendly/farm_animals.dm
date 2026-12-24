@@ -39,6 +39,9 @@
 		udder = new(100)
 		udder.my_atom = src
 	..()
+	// Life() handles grazing, milk production and changes in mood. The tree decides
+	// when to fight.
+	use_retaliating_tree()
 
 /mob/living/simple_animal/hostile/retaliate/goat/Life()
 	if(timestopped)
@@ -72,6 +75,8 @@
 /mob/living/simple_animal/hostile/retaliate/goat/proc/Calm()
 	enemies.Cut()
 	LoseTarget()
+	if(ai_controller)
+		ai_controller.clear_blackboard_key(BB_TARGET)
 	src.visible_message("<span class='notice'>[src] calms down.</span>")
 
 /mob/living/simple_animal/hostile/retaliate/goat/Retaliate()
@@ -149,6 +154,7 @@
 	..()
 	milkable_reagents = new(150)
 	milkable_reagents.my_atom = src
+	use_idle_tree()
 
 /mob/living/simple_animal/cow/Destroy()
 	QDEL_NULL(milkable_reagents)
@@ -242,6 +248,9 @@
 	..()
 	pixel_x = rand(-6, 6) * PIXEL_MULTIPLIER
 	pixel_y = rand(0, 10) * PIXEL_MULTIPLIER
+	// The chick has no decisions of its own yet: it just wanders while it grows
+	// into the tree-driven chicken (growth stays in Life()).
+	use_idle_tree(bt_idle_tree())
 
 /mob/living/simple_animal/chick/Life()
 	if(timestopped)
@@ -319,6 +328,8 @@
 	pixel_y = rand(0, 10) * PIXEL_MULTIPLIER
 
 	init_butchering_list()
+
+	use_idle_tree()
 
 /mob/living/simple_animal/chicken/attackby(var/obj/item/O as obj, var/mob/user as mob)
 	if(istype(O, /obj/item/weapon/reagent_containers/food/snacks/grown/wheat)) //feedin' dem chickens
@@ -533,11 +544,7 @@
 	if(can_breed)
 		gender = pick(MALE, FEMALE)
 	..()
-
-/mob/living/simple_animal/rabbit/Life()
-	if(timestopped)
-		return FALSE
-	..()
+	use_idle_tree()
 
 /mob/living/simple_animal/rabbit/get_butchering_products()
 	return list(/datum/butchering_product/rabbit_ears, /datum/butchering_product/rabbit_foot)

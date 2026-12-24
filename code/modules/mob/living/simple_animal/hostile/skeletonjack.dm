@@ -36,3 +36,7 @@
 /mob/living/simple_animal/hostile/skeletonjack/Destroy()
 	..()
 	ourBucket = null
+
+/mob/living/simple_animal/hostile/skeletonjack/New()
+	..()
+	use_hostile_tree(bt_basic_hostile_tree())

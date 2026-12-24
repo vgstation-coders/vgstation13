@@ -18,15 +18,31 @@
 	search_objects = TRUE
 	stat_attack = 2
 	var/fed = 0
-	var/list/recent_cocoon_targets
 
 /mob/living/simple_animal/hostile/giant_spider/nurse/New()
 	..()
 	add_spell(new /spell/aoe_turf/conjure/web, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spin_cocoon, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 	add_spell(new /spell/spider_eggs, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
-	recent_cocoon_targets = list()
+	var/list/combat_stance
+	if(ranged_mode())
+		combat_stance = bt_ranged_combat_selector(attack_leaf_type = /datum/bt_node/ai_behavior/attack_target/async)
+	else
+		combat_stance = bt_melee_combat_selector(/datum/bt_node/ai_behavior/attack_target/async)
+	var/datum/ai_controller/controller = set_ai_tree(bt_with_target_finder(
+		list(
+			bt_target_gate(combat_stance),
+			list(
+				BT_DESC_TYPE = /datum/bt_node/ai_behavior/idle_work,
+				cooldown = 2 SECONDS,
+			),
+			bt_idle_tree(),
+		),
+		bt_target_finder(),
+	))
+	return controller
 
+/// Prefer corpses so the nurse won't abandon a body to wrap a loose item.
 /mob/living/simple_animal/hostile/giant_spider/nurse/initialize_rules()
 	target_rules.Add(new /datum/fuzzy_ruling/is_mob)
 	target_rules.Add(new /datum/fuzzy_ruling/is_obj{weighting = 0.01})
@@ -47,25 +63,20 @@
 /mob/living/simple_animal/hostile/giant_spider/nurse/proc/get_queen_req(var/req = MIN_SPIDERS_PER_PLAYER_QUEEN)
 	var/result = (1 + animal_count[/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider]) * req
 	return result
-/mob/living/simple_animal/hostile/giant_spider/nurse/ListTargets()
-	. = ..()
-	for(var/target in .)
-		if(makeweakref(target) in recent_cocoon_targets)
-			. -= target
 
 /mob/living/simple_animal/hostile/giant_spider/nurse/Life()
 	if(timestopped || istype(loc,/obj/item/device/mobcapsule))
 		return
 	..()
-	if (!(life_tick%5))
-		recent_cocoon_targets.len=0
-	if(client && !deny_client_move)
-		return 0
-	if(!stat && stance == HOSTILE_STANCE_IDLE)
-		if(check_evolve())
-			return
-		if(spin_web(get_turf(src)) && fed > 0)
-			lay_eggs()
+
+// Laying eggs can take time, so idle work runs asynchronously.
+/mob/living/simple_animal/hostile/giant_spider/nurse/ai_idle_work()
+	if(check_evolve())
+		return
+	if(QDELETED(src))
+		return
+	if(spin_web(get_turf(src)) && fed > 0)
+		lay_eggs()
 
 /mob/living/simple_animal/hostile/giant_spider/nurse/regular_hud_updates()
 	..()
@@ -190,13 +201,15 @@
 /mob/living/simple_animal/hostile/giant_spider/nurse/proc/spin_cocoon(var/atom/cocoon_target)
 	if (!cocoon_target)
 		return
-	recent_cocoon_targets += makeweakref(cocoon_target)
-	if(locate(/obj/effect/spider/cocoon) in cocoon_target.loc)
+	var/turf/target_turf = get_turf(cocoon_target)
+	// The target ends up inside the cocoon, so checking cocoon_target.loc misses
+	// the cocoon on every retry and nests them forever; check the turf instead.
+	if(!target_turf || istype(cocoon_target.loc, /obj/effect/spider/cocoon) || (locate(/obj/effect/spider/cocoon) in target_turf))
 		return
 	visible_message("<span class='notice'>\The [src] begins to secrete a sticky substance around \the [cocoon_target].</span>")
 	stop_automated_movement = 1
 	if(do_after(src,cocoon_target, 50))
-		var/obj/effect/spider/cocoon/C = new(cocoon_target.loc)
+		var/obj/effect/spider/cocoon/C = new(target_turf)
 		var/suffix = ""
 		C.pixel_x = cocoon_target.pixel_x
 		C.pixel_y = cocoon_target.pixel_y

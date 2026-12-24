@@ -18,8 +18,8 @@
 	kin_check_type_path=/mob/living/simple_animal/complex/bear
 	var/sea_bear=TRUE
 
-/mob/living/simple_animal/complex/bear/get_idle_sounds()
-	if(prob(10))
+/mob/living/simple_animal/complex/bear/get_idle_sounds(seconds_per_tick)
+	if(SPT_PROB_PER(10, 2, seconds_per_tick))
 		var/i=rand(1,2)
 		switch(i)
 			if(1)
@@ -78,23 +78,24 @@
 /mob/living/simple_animal/complex/bear/spare/get_butchering_products()
 	return list(/datum/butchering_product/skin/bear/spare, /datum/butchering_product/teeth/lots)
 
-/mob/living/simple_animal/complex/bear/spare/aggro_drawn(var/victim,var/state=ANIMAL_STATE_ATTACKING)
+/mob/living/simple_animal/complex/bear/spare/aggro_drawn(var/victim,var/skipsmg=FALSE)
 	if(!victim)
 		return
-	target=victim
-	behavior_state=state
-	get_aggro_msg(victim)
+	revenge_target=victim
+	ai_controller?.wake()
+	if(!skipsmg)
+		get_aggro_msg(victim)
 	if( !(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS) )
 		return
-	if(istype(target,/mob/living))
-		var/mob/living/T=target
+	if(istype(revenge_target,/mob/living))
+		var/mob/living/T=revenge_target
 		if(T.stat!=DEAD)
 			var/list/nearby_objects=range(15,src) //increased range, and ignores visibility. have fun!
 			for(var/mob/living/simple_animal/complex/M in nearby_objects)
 				if( (behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS) )
-					if(is_kin(M) && !M.is_kin(target))
-						if(M.behavior_state!=state)
-							M.aggro_drawn(victim,state)
+					if(is_kin(M) && !M.is_kin(revenge_target))
+						if(M.revenge_target != revenge_target)
+							M.aggro_drawn(victim,TRUE)
 
 /mob/living/simple_animal/complex/bear/panda
 	name="\improper Panda Bear"
