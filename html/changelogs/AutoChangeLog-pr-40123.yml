@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: On OpenDream, the voting and painting windows no longer have a second title
-    bar and close button.
