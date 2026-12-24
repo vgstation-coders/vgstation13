@@ -192,9 +192,8 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		qdel(IN)
 
 	if(mymob.client)
-		adding = list()
 		init_hand_icons(new_icon, new_color, new_alpha)
-		mymob.client.screen += adding
+		mymob.client.screen += hand_hud_objects
 
 /datum/hud/proc/instantiate()
 	if(!ismob(mymob))
@@ -313,6 +312,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 				//These ones are not a part of 'adding', 'other' or 'hotkeybuttons' but we want them gone.
 				src.client.screen -= src.zone_sel	//zone_sel is a mob variable for some reason.
 
+				to_chat(src, "<span class='notice'>You hid your HUD. Press F12 to show it again.</span>")
 			else
 				hud_used.hud_shown = TRUE
 				if(src.hud_used.adding)
