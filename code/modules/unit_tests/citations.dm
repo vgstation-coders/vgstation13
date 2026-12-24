@@ -655,6 +655,17 @@
 		allocated += P
 	TEST_ASSERT_EQUAL(paper_count_after_cooldown, 2, "Print Copy works again once the cooldown has passed")
 
+/datum/unit_test/citations/citations_pda_app_fines_only/start()
+	var/obj/item/weapon/cartridge/hos/hos_cart = allocate(/obj/item/weapon/cartridge/hos)
+	TEST_ASSERT(/datum/pda_app/cart/citations in hos_cart.starting_apps, "the HoS cartridge carries the Citations PDA app")
+
+	var/obj/item/weapon/cartridge/captain/captain_cart = allocate(/obj/item/weapon/cartridge/captain)
+	TEST_ASSERT(/datum/pda_app/cart/citations in captain_cart.starting_apps, "the captain cartridge carries the Citations PDA app")
+
+	var/mob/living/carbon/human/officer = parity_human()
+	var/datum/pda_app/cart/citations/app = allocate(/datum/pda_app/cart/citations)
+	TEST_ASSERT(!findtext(app.get_dat(officer), "action=caution"), "the Citations PDA app no longer offers Issue Caution: that stays on the TicketWriter and console")
+
 /datum/unit_test/citations/ticket_writer_print_cycle/start()
 	var/mob/living/carbon/human/officer = parity_human() //Bare, no ID: leaves both hands free.
 	var/obj/item/device/ticket_writer/TW = allocate(/obj/item/device/ticket_writer)

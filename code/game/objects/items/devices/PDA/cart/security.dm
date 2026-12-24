@@ -11,7 +11,7 @@
 
 /datum/pda_app/cart/citations
 	name = "Citations"
-	desc = "Issue Official Cautions and Fines, and review the station's citation log."
+	desc = "Issue Official Fines and review the station's citation log."
 	category = "Security Functions"
 	icon = "pda_cuffs"
 	var/datum/citation/active_citation = null
@@ -21,7 +21,7 @@
 	var/dat = "<h4><span class='pda_icon pda_cuffs'></span> Citation Log</h4>"
 	switch(mode)
 		if(0)
-			dat += "<a href='byond://?src=\ref[src];action=caution'>Issue Caution</a> | <a href='byond://?src=\ref[src];action=fine'>Issue Fine</a><br><br>"
+			dat += "<a href='byond://?src=\ref[src];action=fine'>Issue Fine</a><br><br>"
 			if(!all_citations.len)
 				dat += "No citations on file.<br>"
 			for(var/datum/citation/C in all_citations)
@@ -57,8 +57,6 @@
 		if("view")
 			active_citation = locate(href_list["target"]) in all_citations
 			mode = 1
-		if("caution")
-			issue_caution(U)
 		if("fine")
 			issue_fine(U)
 		if("approve")
@@ -72,19 +70,6 @@
 		if("print")
 			print_active(U)
 	refresh_pda()
-
-/datum/pda_app/cart/citations/proc/issue_caution(var/mob/living/U)
-	if(!has_citation_access(U, pda_device.id))
-		to_chat(U, "<span class='warning'>You need security access to do this.</span>")
-		return
-	var/cit_recipient = copytext(citation_clean_text(input(U, "Recipient name:", "Citations", "") as text),1,MAX_NAME_LEN)
-	if(!pda_device.can_use(U) || !length(cit_recipient))
-		return
-	var/cit_reason = copytext(citation_clean_text(input(U, "Reason:", "Citations", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
-	if(!pda_device.can_use(U) || !length(trim(cit_reason)) || !has_citation_access(U, pda_device.id))
-		return
-	active_citation = new /datum/citation(U, pda_device.id, cit_recipient, cit_reason)
-	mode = 1
 
 /datum/pda_app/cart/citations/proc/issue_fine(var/mob/living/U)
 	if(!has_citation_access(U, pda_device.id))

@@ -85,6 +85,7 @@
 	starting_apps = list(
         /datum/pda_app/cart/status_display,
 		/datum/pda_app/cart/security_records,
+		/datum/pda_app/cart/citations,
 		/datum/pda_app/cart/scanner/hailer,
 		/datum/pda_app/cart/secbot,
     )
@@ -139,6 +140,7 @@
         /datum/pda_app/cart/medical_records,
         /datum/pda_app/cart/scanner/medical,
 		/datum/pda_app/cart/security_records,
+		/datum/pda_app/cart/citations,
 		/datum/pda_app/cart/scanner/hailer,
         /datum/pda_app/cart/supply_records,
         /datum/pda_app/cart/custodial_locator,
