@@ -41,6 +41,7 @@
 #include "languages.dm"
 #include "level_manager.dm"
 #include "map_element_areas.dm"
+#include "map_loader_text.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"
 #include "mind_ui.dm"

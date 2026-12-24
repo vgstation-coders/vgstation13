@@ -107,15 +107,14 @@ var/list/map_dimension_cache = list()
 			continue
 		if(tline == "")//we reached the map "layout"
 			if(model_key != "")
-				grid_models[model_key] = model_contents
+				grid_models[model_key] = copytext(model_contents,1,findlasttext(model_contents,")"))//without the bracket that closes the model
 			break
 		if(copytext(tline,1,2) == quote)
 			if(model_key != "")
-				grid_models[model_key] = model_contents
+				grid_models[model_key] = copytext(model_contents,1,findlasttext(model_contents,")"))//without the bracket that closes the model
 			model_key = copytext(tline,2,2+key_len)
 			model_contents = ""
 		var/model_line = replacetext(tline,"\"[model_key]\" = (","")
-		model_line = replacetext(model_line,")","")
 		model_line = replacetext(model_line,"\t","")
 		model_contents += model_line
 		if (remove_lag)
@@ -438,17 +437,11 @@ var/list/map_dimension_cache = list()
 	return instance
 
 //text trimming (both directions) helper proc
-//optionally removes quotes before and after the text (for variable name)
-/proc/trim_text(var/what as text,var/trim_quotes=0)
+/proc/trim_text(var/what as text)
 	while(length(what) && (findtext(what," ",1,2)))
 		what=copytext(what,2,0)
 	while(length(what) && (findtext(what," ",length(what),0)))
 		what=copytext(what,1,length(what))
-	if(trim_quotes)
-		while(length(what) && (findtext(what,quote,1,2)))
-			what=copytext(what,2,0)
-		while(length(what) && (findtext(what,quote,length(what),0)))
-			what=copytext(what,1,length(what))
 	return what
 
 //find the position of the next delimiter,skipping whatever is comprised between opening_escape and closing_escape
@@ -459,12 +452,52 @@ var/list/map_dimension_cache = list()
 	var/next_opening = findtext(text,opening_escape,position,0)
 
 	while((next_opening != 0) && (next_opening < next_delimiter))
-		position = findtext(text,closing_escape,next_opening + 1,0)+1
+		position = (closing_escape == quote) ? find_closing_quote(text,next_opening + 1) : findtext(text,closing_escape,next_opening + 1,0)
+		if(!position)//never closed
+			return 0
+		position++
 		next_delimiter = findtext(text,delimiter,position,0)
 		next_opening = findtext(text,opening_escape,position,0)
 
 	return next_delimiter
 
+//find the quote that ends the string that position is in, skipping the ones that are part of it (\")
+/proc/find_closing_quote(var/text as text,var/position as num)
+	. = findtext(text,quote,position)
+	var/backslash = findtext(text,"\\",position,.)
+	while(. && backslash)
+		position = backslash + 2//past the backslash and the character it escapes
+		. = findtext(text,quote,position)
+		backslash = findtext(text,"\\",position,.)
+
+//turn a string from a map file, with its quotes, into the text that it is in a compiled map
+/proc/read_quoted_text(var/text as text)
+	text = copytext(text,2,find_closing_quote(text,2))
+	. = ""
+	var/position = 1
+	var/backslash = findtext(text,"\\")
+	while(backslash)
+		. += copytext(text,position,backslash)
+		position = backslash + 1
+		if(copytext(text,position,position + 9) == "improper ")//the space belongs to the macro
+			. += "\improper"
+			position += 9
+		else if(copytext(text,position,position + 7) == "proper ")
+			. += "\proper"
+			position += 7
+		else
+			var/escaped = copytext(text,position,position + 1)
+			switch(escaped)
+				if("n")
+					. += "\n"
+					position++
+				if("\"","\\","\[","]")
+					. += escaped
+					position++
+				else//any other macro (\red, \the...) stays as it's written
+					. += "\\"
+		backslash = findtext(text,"\\",position)
+	. += copytext(text,position)
 
 //build a list from variables in text form (e.g {var1="derp"; var2; var3=7} => list(var1="derp", var2, var3=7))
 //return the filled list
@@ -483,7 +516,9 @@ var/list/map_dimension_cache = list()
 		//check if this is a simple variable (as in list(var1, var2)) or an associative one (as in list(var1="foo",var2=7))
 		var/equal_position = findtext(text,"=",old_position, position)
 
-		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)),1)//the name of the variable, must trim quotes to build a BYOND compliant associatives list
+		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)))//the name of the variable
+		if(findtext(trim_left,quote,1,2))//must lose its quotes to build a BYOND compliant associatives list
+			trim_left = read_quoted_text(trim_left)
 		old_position = position + 1
 
 		if(equal_position)//associative var, so do the association
@@ -491,7 +526,7 @@ var/list/map_dimension_cache = list()
 
 			//Check for string
 			if(findtext(trim_right,quote,1,2))
-				trim_right = copytext(trim_right,2,findtext(trim_right,quote,3,0))
+				trim_right = read_quoted_text(trim_right)
 
 			//Check for number
 			else if(isnum(text2num(trim_right)))
