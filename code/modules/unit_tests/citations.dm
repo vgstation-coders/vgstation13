@@ -122,14 +122,11 @@
 	TEST_ASSERT_EQUAL(C.issuer_assignment, "Security Officer", "issuer_assignment comes from the issuer's ID")
 	TEST_ASSERT(C in all_citations, "the citation is kept in the round-wide log")
 
-	TEST_ASSERT(admin_log_contains("issued a caution"), "the log line names the citation type")
-	TEST_ASSERT(admin_log_contains("Perp McGee"), "the log line names the recipient")
-	TEST_ASSERT(admin_log_contains(C.id), "the log line names the citation id")
+	TEST_ASSERT(admin_log_contains("issued a caution (#[C.id]) to Perp McGee"), "the log line for this specific citation names the type, id, and recipient")
 
 	var/obj/item/weapon/paper/citation/P = C.print_copy(run_loc_bottom_left)
 	allocated += P
-	TEST_ASSERT(findtext(P.name, "Official Caution"), "the printed paper's name says Official Caution")
-	TEST_ASSERT(findtext(P.window_title, "Official Caution - Perp McGee"), "the browse window gets a clean title separate from the item's own quoted name")
+	TEST_ASSERT(findtext(P.name, "Official Caution - Perp McGee"), "the printed paper's name includes the label and recipient")
 	TEST_ASSERT(findtext(P.info, "Perp McGee"), "the printed paper shows the recipient")
 	TEST_ASSERT(findtext(P.info, "Loitering in the hallway"), "the printed paper shows the reason")
 	TEST_ASSERT_EQUAL(P.icon_state, initial(P.icon_state), "a citation paper never gets the base paper's _words overlay state")
@@ -147,13 +144,22 @@
 	var/mob/living/silicon/ai/AI = allocate(/mob/living/silicon/ai)
 	TEST_ASSERT(has_citation_access(AI, null), "the AI has full access and needs no ID")
 
-	var/mob/living/silicon/robot/sec_borg = allocate(/mob/living/silicon/robot)
-	sec_borg.modtype = SECURITY_MODULE
-	TEST_ASSERT(has_citation_access(sec_borg, null), "a security-module cyborg is recognised by its module, with no ID card")
+	// robot_module/New() takes the owning robot, not a loc, so it's constructed directly rather
+	// than through allocate() (which would hand it a turf instead and crash inside New()).
+	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
+	borg.module = new /obj/item/weapon/robot_module/security(borg)
+	TEST_ASSERT(has_citation_access(borg, null), "a security-module cyborg is recognised by its module, with no ID card")
 
-	var/mob/living/silicon/robot/combat_borg = allocate(/mob/living/silicon/robot)
-	combat_borg.modtype = COMBAT_MODULE
-	TEST_ASSERT(!has_citation_access(combat_borg, null), "a non-security cyborg module is refused")
+	// Deleted immediately, not left for allocated's cleanup: robot_module/Destroy() calls
+	// R.remove_module(), which would runtime on a second, already-orphaned module at test end.
+	qdel(borg.module)
+	borg.module = new /obj/item/weapon/robot_module/combat(borg)
+	allocated += borg.module
+	TEST_ASSERT(!has_citation_access(borg, null), "a non-security cyborg module is refused")
+
+	var/obj/item/device/paicard/pai_card = allocate(/obj/item/device/paicard)
+	var/mob/living/silicon/pai/pAI = allocate(/mob/living/silicon/pai, pai_card)
+	TEST_ASSERT(!has_citation_access(pAI, null), "a pAI is refused even though it inherits silicon hasFullAccess()")
 
 /datum/unit_test/citations/fine_self_approve/start()
 	var/mob/living/carbon/human/officer = make_officer(list(access_security))
@@ -162,13 +168,12 @@
 
 	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Littering", FINE_SELF_APPROVE_LIMIT)
 	TEST_ASSERT(F.can_approve(officer_id, officer), "security access can self-approve a fine at the self-approve limit")
-	TEST_ASSERT(admin_log_contains("issued a fine"), "issuing a fine is logged as a fine, not a caution")
-	TEST_ASSERT(admin_log_contains("$[FINE_SELF_APPROVE_LIMIT]"), "the fine's issue log line includes the amount")
+	TEST_ASSERT(admin_log_contains("issued a fine (#[F.id]) to Perp for $[FINE_SELF_APPROVE_LIMIT]"), "this fine's issue log line is a fine (not a caution), naming its id and amount")
 
 	TEST_ASSERT(F.approve(officer, officer_id), "approve() succeeds")
 	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_UNPAID, "an approved fine is unpaid until collected")
 	TEST_ASSERT_EQUAL(F.approver_name, officer.real_name, "approver_name is recorded")
-	TEST_ASSERT(admin_log_contains("approved fine"), "the approval is logged")
+	TEST_ASSERT(admin_log_contains("approved fine #[F.id]"), "the approval of this specific fine is logged")
 
 /datum/unit_test/citations/fine_pending_over_limit/start()
 	var/mob/living/carbon/human/officer = make_officer(list(access_security))
@@ -383,12 +388,13 @@
 /datum/unit_test/citations/ticket_writer_print_cycle/start()
 	var/mob/living/carbon/human/officer = parity_human() //Bare, no ID: leaves both hands free.
 	var/obj/item/device/ticket_writer/TW = allocate(/obj/item/device/ticket_writer)
+	TW.print_delay = 1
 	officer.put_in_hands(TW)
 
-	TW.write_citation(officer, "Perp", "Reason")
+	allocated += TW.write_citation(officer, "Perp", "Reason")
 	TEST_ASSERT(TW.printing, "printing is TRUE while the paper is being printed")
 
-	sleep(1 SECONDS + 5)
+	sleep(2)
 	TEST_ASSERT(!TW.printing, "printing resets to FALSE once the paper is done")
 	var/found = FALSE
 	for(var/obj/item/weapon/paper/citation/P in officer.held_items)
@@ -399,12 +405,14 @@
 /datum/unit_test/citations/ticket_writer_qdeleted_during_print/start()
 	var/mob/living/carbon/human/officer = make_officer()
 	var/obj/item/device/ticket_writer/TW = allocate(/obj/item/device/ticket_writer)
+	TW.print_delay = 1
 	officer.put_in_hands(TW)
 
-	TW.write_citation(officer, "Perp", "Reason")
+	allocated += TW.write_citation(officer, "Perp", "Reason")
 	qdel(TW)
-	sleep(1 SECONDS + 5)
-	TEST_ASSERT(TRUE, "no runtime occurs when the TicketWriter is deleted mid-print")
+	sleep(2)
+	// No assertion needed: this test exists to confirm the QDELETED(src) check in write_citation()'s
+	// spawn() keeps it from runtiming against a deleted TicketWriter. Reaching here means it held.
 
 /datum/unit_test/citations/citation_record_comment/start()
 	var/mob/living/carbon/human/officer = make_officer()
@@ -418,15 +426,10 @@
 	TEST_ASSERT(findtext(security_record.fields["com_1"], C.id), "the comment includes the citation id")
 	TEST_ASSERT(findtext(security_record.fields["com_1"], officer_id.registered_name), "the comment includes the issuer")
 
-	// Sampled against a separate record so it doesn't shift security_record's com_N indices.
+	// Against a separate record so it doesn't shift security_record's com_N indices.
 	make_security_record("Sample Target", "TEST-ID-SAMPLE")
-	var/saw_record_claim = FALSE
-	for(var/i = 1 to 20)
-		var/datum/citation/sample = allocate(/datum/citation, officer, officer_id, "Sample Target", "Loitering in the hallway")
-		if(findtext(sample.flavour_text, "noted on your record"))
-			saw_record_claim = TRUE
-			break
-	TEST_ASSERT(saw_record_claim, "a commented citation can use the record-claiming flavour line")
+	var/datum/citation/sample = allocate(/datum/citation, officer, officer_id, "Sample Target", "Loitering in the hallway")
+	TEST_ASSERT(sample.flavour_text in sample.record_claim_flavour_pool(), "a commented citation's flavour line is always one of the record-claiming pool")
 
 	var/datum/citation/C2 = allocate(/datum/citation, officer, officer_id, "Nobody Nowhere", "Loitering in the hallway")
 	TEST_ASSERT(!C2.record_commented, "a citation against someone with no matching record adds no comment")
@@ -444,22 +447,24 @@
 /datum/unit_test/citations/badmin_ticket_writer/start()
 	var/mob/living/carbon/human/bystander = parity_human() //No ID, no access, on purpose.
 	var/obj/item/device/ticket_writer/badmin/TW = allocate(/obj/item/device/ticket_writer/badmin)
+	TW.print_delay = 1
 	bystander.put_in_hands(TW)
 	var/datum/data/record/security_record = make_security_record("Perp", "TEST-ID-BADMIN")
-	var/admin_log_before = admin_log.len
 
-	TEST_ASSERT(TW.has_access(bystander), "the badmin TicketWriter works with no ID or access at all")
+	// No client (and so no client.holder) on a test mob, so this only exercises the refusal path;
+	// the admin-success path is covered by check_rights() itself being a trusted, unmodified core proc.
+	TEST_ASSERT(!TW.has_access(bystander), "the badmin TicketWriter refuses a holder with no admin rights")
 
 	var/datum/citation/C = TW.write_citation(bystander, "Perp", "Reason")
+	allocated += C
 	TEST_ASSERT(!C.station_record, "a badmin citation is not station record business")
 	TEST_ASSERT(!C.record_commented, "a badmin citation never adds a crew security record comment")
 	TEST_ASSERT_NULL(security_record.fields["com_1"], "a badmin citation leaves the matching crew record untouched")
 	TEST_ASSERT(!(C in all_citations), "a badmin citation never appears in the station's citation log (console/PDA read straight from this list)")
 	TEST_ASSERT(!findtext(C.flavour_text, "noted on your record"), "a badmin citation never claims to be noted on a record")
-	TEST_ASSERT(admin_log.len > admin_log_before, "a badmin citation is still admin-logged")
-	TEST_ASSERT(admin_log_contains(C.id), "the admin log line names the badmin citation")
+	TEST_ASSERT(admin_log_contains("issued a caution (#[C.id]) to Perp"), "the admin log line for this badmin citation names it")
 
-	sleep(1 SECONDS + 5)
+	sleep(2)
 	var/obj/item/weapon/paper/citation/P
 	for(var/obj/item/weapon/paper/citation/held in bystander.held_items)
 		P = held
@@ -467,18 +472,18 @@
 	TEST_ASSERT(P, "the badmin TicketWriter still prints a paper with no ID or access")
 	TEST_ASSERT(findtext(P.info, "Official Warning"), "the badmin TicketWriter's citations are labelled Warning, not Caution")
 	TEST_ASSERT(findtext(P.info, "Office of Station Administration"), "the badmin TicketWriter's citations are filed under the Office of Station Administration")
-	TEST_ASSERT(findtext(P.window_title, "Official Warning - Perp"), "the browse window title also uses the Warning label")
+	TEST_ASSERT(findtext(P.name, "Official Warning - Perp"), "the paper's name also uses the Warning label")
 
 /datum/unit_test/citations/centcom_ticket_writer_requires_centcom_access/start()
 	var/mob/living/carbon/human/officer = make_officer(list(access_security)) //Plain security access, no CentCom access.
 	var/obj/item/device/ticket_writer/centcom/TW = allocate(/obj/item/device/ticket_writer/centcom)
+	TW.print_delay = 1
 	TEST_ASSERT(!TW.has_access(officer), "security access alone is not enough to use the CentCom TicketWriter")
 
 	var/mob/living/carbon/human/ert_leader = make_officer(list(access_cent_general), "Emergency Responder Leader", "ERT Leader Test")
 	TEST_ASSERT(TW.has_access(ert_leader), "CentCom access lets the CentCom TicketWriter be used")
 
 	var/datum/data/record/security_record = make_security_record("Perp", "TEST-ID-CENTCOM")
-	var/admin_log_before = admin_log.len
 
 	// Needs a jumpsuit first, or wearing the ID silently fails and leaves it stuck in the hand.
 	var/obj/item/clothing/under/color/grey/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
@@ -486,15 +491,15 @@
 	ert_leader.equip_to_slot_if_possible(ert_leader.get_id_card(), slot_wear_id)
 	ert_leader.put_in_hands(TW)
 	var/datum/citation/C = TW.write_citation(ert_leader, "Perp", "Reason")
+	allocated += C
 	TEST_ASSERT(!C.station_record, "a CentCom citation is not station record business")
 	TEST_ASSERT(!C.record_commented, "a CentCom citation never adds a crew security record comment")
 	TEST_ASSERT_NULL(security_record.fields["com_1"], "a CentCom citation leaves the matching crew record untouched")
 	TEST_ASSERT(!(C in all_citations), "a CentCom citation never appears in the station's citation log (console/PDA read straight from this list)")
 	TEST_ASSERT(!findtext(C.flavour_text, "noted on your record"), "a CentCom citation never claims to be noted on a record")
-	TEST_ASSERT(admin_log.len > admin_log_before, "a CentCom citation is still admin-logged")
-	TEST_ASSERT(admin_log_contains(C.id), "the admin log line names the CentCom citation")
+	TEST_ASSERT(admin_log_contains("issued a caution (#[C.id]) to Perp"), "the admin log line for this CentCom citation names it")
 
-	sleep(1 SECONDS + 5)
+	sleep(2)
 	var/obj/item/weapon/paper/citation/P
 	for(var/obj/item/weapon/paper/citation/held in ert_leader.held_items)
 		P = held
@@ -502,3 +507,40 @@
 	TEST_ASSERT(P, "the CentCom TicketWriter prints a paper once its holder has CentCom access")
 	TEST_ASSERT(findtext(P.info, "Official Caution"), "the CentCom TicketWriter's citations keep the normal Caution label")
 	TEST_ASSERT(findtext(P.info, "Nanotrasen Central Command"), "the CentCom TicketWriter's citations are filed under Nanotrasen Central Command")
+
+/datum/unit_test/citations/inspector_ticket_writer_requires_iaa_access/start()
+	var/mob/living/carbon/human/officer = make_officer(list(access_security)) //Plain security access, no IAA (access_lawyer) access.
+	var/obj/item/device/ticket_writer/inspector/TW = allocate(/obj/item/device/ticket_writer/inspector)
+	TEST_ASSERT(!TW.has_access(officer), "plain station security access is not enough to use the IAA TicketWriter")
+
+	var/mob/living/carbon/human/iaa = make_officer(list(access_lawyer), "Internal Affairs Agent", "IAA Test")
+	TEST_ASSERT(TW.has_access(iaa), "IAA access (access_lawyer) lets the IAA TicketWriter be used")
+
+/datum/unit_test/citations/adminism_ticket_writer/start()
+	var/obj/item/device/ticket_writer/badmin/adminism/TW = allocate(/obj/item/device/ticket_writer/badmin/adminism)
+
+	var/mob/living/carbon/human/bystander = parity_human() //No faith, no admin rights.
+	TEST_ASSERT(!TW.has_access(bystander), "a non-follower with no admin rights is refused")
+
+	var/mob/living/carbon/human/follower = parity_human()
+	follower.mind = new /datum/mind("adminism_unit_test") // Not allocate()d: minds must never be deleted.
+	follower.mind.current = follower
+	follower.mind.faith = allocate(/datum/religion/admins)
+	TEST_ASSERT(TW.has_access(follower), "an Adminism follower can use the Adminism Fowl Play")
+
+	var/datum/citation/C = TW.write_citation(follower, "Perp", "Reason")
+	allocated += C
+	TEST_ASSERT_EQUAL(C.authority, follower.mind.faith.deity_name, "the citation is filed under the follower's current deity name")
+
+/datum/unit_test/citations/adminism_equip_chaplain_gives_fowl_play/start()
+	var/mob/living/carbon/human/chaplain = parity_human()
+	// Needs a jumpsuit first, or the belt-slot equip silently fails and it falls back to a backpack.
+	var/obj/item/clothing/under/color/grey/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
+	chaplain.equip_to_slot_if_possible(jumpsuit, slot_w_uniform)
+
+	var/datum/religion/admins/faith = allocate(/datum/religion/admins)
+	faith.equip_chaplain(chaplain)
+
+	var/obj/item/device/ticket_writer/badmin/adminism/TW = locate() in chaplain
+	allocated += TW
+	TEST_ASSERT(TW, "equip_chaplain() gives the chaplain an Adminism Fowl Play")

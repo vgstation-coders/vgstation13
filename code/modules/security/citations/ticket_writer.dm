@@ -19,23 +19,27 @@
 	var/printing = FALSE
 	// Overrides the printed label (e.g. "Warning"); null uses the citation's own default.
 	var/citation_label_override
-	// FALSE skips the access check entirely.
-	var/requires_access = TRUE
+	// Null skips the access check entirely, unless requires_admin below also applies.
 	var/required_access = access_security
+	// TRUE requires the user's client to hold admin rights, regardless of required_access.
+	var/requires_admin = FALSE
 	// Replaces the citation's neutral flavour-line pool for this subtype.
 	var/list/flavour_pool_override
-	// FALSE keeps this writer's citations off crew records and all_citations.
 	var/station_record = TRUE
 	// Plays when the paper actually prints, not when the prompts open.
 	var/print_sound = 'sound/effects/dotmatrixprinter.ogg'
 	// Shown alongside print_sound; "\The [src] " is prepended automatically.
 	var/print_message
+	// How long the paper takes to actually print. Lowered in tests to avoid real sleeps.
+	var/print_delay = 1 SECONDS
 
 /obj/item/device/ticket_writer/proc/still_usable(var/mob/living/user)
 	return (user && !user.incapacitated() && user.is_holding_item(src))
 
 /obj/item/device/ticket_writer/proc/has_access(var/mob/living/user)
-	if(!requires_access)
+	if(requires_admin)
+		return user.check_rights(R_ADMIN)
+	if(!required_access)
 		return TRUE
 	if(user && user.hasFullAccess())
 		return TRUE
@@ -74,11 +78,15 @@
 
 	write_citation(user, recipient, reason)
 
+// Lets the Adminism Fowl Play file under its follower's current (possibly renamed) deity.
+/obj/item/device/ticket_writer/proc/effective_authority(var/mob/living/user)
+	return authority
+
 // No input() calls, so tests can drive this directly.
 /obj/item/device/ticket_writer/proc/write_citation(var/mob/living/user, var/recipient, var/reason)
 	printing = TRUE
-	var/datum/citation/C = new(user, user.get_id_card(), recipient, reason, authority, citation_label_override, flavour_pool_override, station_record)
-	spawn(1 SECONDS)
+	var/datum/citation/C = new(user, user.get_id_card(), recipient, reason, effective_authority(user), citation_label_override, flavour_pool_override, station_record)
+	spawn(print_delay)
 		printing = FALSE
 		if(QDELETED(src))
 			return
@@ -101,8 +109,8 @@
 	desc = "A TicketWriter issued to Nanotrasen Internal Affairs inspectors."
 	icon_state = "ticketwriter_nt"
 	authority = "Nanotrasen Internal Affairs"
+	required_access = access_lawyer
 
-// Needs CentCom access, not station security access.
 /obj/item/device/ticket_writer/centcom
 	name = "CentCom TicketWriter"
 	desc = "A TicketWriter stamped with Central Command's seal, issued to its representatives aboard the station."
@@ -111,14 +119,16 @@
 	required_access = access_cent_general
 	station_record = FALSE
 
-// Admin-spawn only; works for anyone holding it, no ID or access needed.
+// Admin-spawn only; also checks the holder's client for admin rights at use, since an emagged
+// material synthesizer can produce any /obj/item/device and hand this to a non-admin otherwise.
 /obj/item/device/ticket_writer/badmin
 	name = "Fowl Play"
 	desc = "A chicken-shaped TicketWriter of dubious provenance. It works for whoever is holding it."
 	icon_state = "ticketwriter_badmin"
 	authority = "Office of Station Administration"
 	citation_label_override = "Warning"
-	requires_access = FALSE
+	required_access = null
+	requires_admin = TRUE
 	station_record = FALSE
 	print_sound = 'sound/machines/ya_dun_clucked.ogg'
 	print_message = "clucks as it lays a warning slip."
@@ -137,3 +147,19 @@
 		"Do not remove.",
 		"Pomf has been notified.",
 	)
+
+// The Adminism chaplain's own Fowl Play. Works for its holder's own faith (the chaplain, and
+// anyone they convert; see /datum/religion/admins/equip_chaplain()) as well as real admins.
+/obj/item/device/ticket_writer/badmin/adminism
+	desc = "A chicken-shaped TicketWriter, blessed in the name of The Adminbus. It works for its followers, or for real admins."
+
+/obj/item/device/ticket_writer/badmin/adminism/has_access(var/mob/living/user)
+	if(istype(user?.mind?.faith, /datum/religion/admins))
+		return TRUE
+	return ..()
+
+/obj/item/device/ticket_writer/badmin/adminism/effective_authority(var/mob/living/user)
+	var/datum/religion/admins/faith = user?.mind?.faith
+	if(istype(faith))
+		return faith.deity_name
+	return ..()

@@ -4,32 +4,31 @@
 
 var/global/list/datum/citation/all_citations = list()
 
-// A security-module cyborg has no ID card, so it's recognised by module instead.
+// A security-module cyborg has no ID card, so it's recognised by module instead. pAIs are
+// explicitly excluded: they inherit hasFullAccess() from /mob/living/silicon but shouldn't issue.
 /proc/has_citation_access(var/mob/user, var/obj/item/weapon/card/id/user_id)
-	if(user && user.hasFullAccess())
+	if(user && !ispAI(user) && user.hasFullAccess())
 		return TRUE
 	if(user_id && (access_security in user_id.GetAccess()))
 		return TRUE
 	if(isrobot(user))
 		var/mob/living/silicon/robot/R = user
-		return (R.modtype == SECURITY_MODULE)
+		return istype(R.module, /obj/item/weapon/robot_module/security)
 	return FALSE
 
 // Kept raw, html_encode()d only at render time; allow_newlines preserves the reason's line breaks.
+// ';' and '=' are stripped too: a recipient name ends up in a paper's browse() window id, where
+// either character could inject extra browse options.
 /proc/citation_clean_text(var/t, var/allow_newlines = FALSE)
 	t = trim(strip_html_simple(t))
 	if(!allow_newlines)
 		t = replacetext(t, "\n", " ")
+	t = replacetext(t, ";", "")
+	t = replacetext(t, "=", "")
 	return t
 
 /proc/citation_log_line(var/t)
 	return replacetext(t, "\n", " ")
-
-// Null for a made-up or mistyped recipient name, which is the common case.
-/proc/citation_find_security_record(var/name_to_match)
-	if(!name_to_match)
-		return null
-	return data_core.find_security_record_by_name(name_to_match)
 
 /datum/citation
 	var/id
@@ -66,17 +65,14 @@ var/global/list/datum/citation/all_citations = list()
 		issuer_name = issuer.real_name
 		issuer_assignment = issilicon(issuer) ? (isAI(issuer) ? "AI" : "Cyborg") : "Unknown"
 
-	if(station_record)
-		var/datum/data/record/security_record = citation_find_security_record(recipient_name)
+	if(station_record && recipient_name)
+		var/datum/data/record/security_record = data_core.find_security_record_by_name(recipient_name)
 		if(security_record)
-			security_record.add_named_comment(issuer_name, issuer_assignment, record_comment_text())
+			security_record.add_named_comment(html_encode(issuer_name), html_encode(issuer_assignment), record_comment_text())
 			record_commented = TRUE
 
 	if(record_commented)
-		flavour_text = pick(
-			"This has been noted on your record.",
-			"Filed under the authority of [authority].",
-		)
+		flavour_text = pick(record_claim_flavour_pool())
 	else
 		var/list/neutral_flavour = flavour_pool_override ? flavour_pool_override : list(
 			"Filed under the authority of [authority].",
@@ -87,7 +83,7 @@ var/global/list/datum/citation/all_citations = list()
 		flavour_text = pick(neutral_flavour)
 	if(station_record)
 		all_citations += src
-	log_issued(issuer) //Always, even when station_record is FALSE.
+	log_issued(issuer)
 
 /datum/citation/Destroy()
 	all_citations -= src
@@ -99,9 +95,18 @@ var/global/list/datum/citation/all_citations = list()
 /datum/citation/proc/type_label()
 	return type_label_override || "Caution"
 
-// Fines override this to add the amount.
+// Exposed separately (not inlined into New()) so tests can assert membership deterministically
+// instead of sampling pick() over many iterations.
+/datum/citation/proc/record_claim_flavour_pool()
+	return list(
+		"This has been noted on your record.",
+		"Filed under the authority of [authority].",
+	)
+
+// Fines override this to add the amount. The attribution ("Made by X (Y)") already comes from
+// add_named_comment(), so this doesn't repeat it.
 /datum/citation/proc/record_comment_text()
-	return "[type_label()] #[id] issued by [issuer_name] ([issuer_assignment]): [citation_log_line(reason)]"
+	return "[type_label()] #[id]: [html_encode(citation_log_line(reason))]"
 
 /datum/citation/proc/status_label()
 	return "-"
@@ -121,14 +126,15 @@ var/global/list/datum/citation/all_citations = list()
 /datum/citation/proc/body_section()
 	return row_table(list(list("REASON", reason_html())))
 
-// Solid bars, sized deterministically from id.
+// Solid bars, sized deterministically from id. Table cells rather than inline-block divs, so
+// BYOND's old IE rendering engine lays them out in a row instead of stacking them.
 /datum/citation/proc/render_barcode()
 	var/seed = hex2num(id) || 1
-	var/dat = "<div style='margin:6px auto 0 auto;width:60%;height:30px;white-space:nowrap;line-height:0;'>"
+	var/dat = "<table style='margin:6px auto 0 auto;width:60%;height:30px;border-collapse:collapse;' cellspacing='0' cellpadding='0'><tr>"
 	for(var/i = 0, i < 40, i++)
 		var/bar_width = 2 + ((seed >> ((i * 5) % 24)) & 3)
-		dat += "<div style='display:inline-block;width:[bar_width]px;height:30px;margin-right:1px;background:#453425;'></div>"
-	dat += "</div>"
+		dat += "<td style='width:[bar_width]px;background:#453425;'></td><td style='width:1px;'></td>"
+	dat += "</tr></table>"
 	return dat
 
 // value_nowrap keeps one row (e.g. the date) from wrapping; other rows wrap normally.
@@ -143,10 +149,10 @@ var/global/list/datum/citation/all_citations = list()
 /datum/citation/proc/rule()
 	return "<div style='border-top:1px dashed #453425;margin:3px 0;'></div>"
 
+// Scoped to this div (not <body>, which would also restyle the console/PDA window this gets
+// embedded into) - see print_copy(), which separately backgrounds the printed paper's own window.
 /datum/citation/proc/render_info()
-	//Backgrounds the whole window, not just an inner box.
-	var/dat = "<style>body{margin:0;background:#f6e4ab;}</style>"
-	dat += "<div style='font-family:\"Courier New\",monospace;color:#453425;padding:6px;'>"
+	var/dat = "<div style='font-family:\"Courier New\",monospace;color:#453425;background:#f6e4ab;padding:6px;'>"
 	dat += "<center><b>OFFICIAL [uppertext(type_label())]</b><br>[authority]<br>[station_name()]</center><br>"
 	dat += row_table(list(list("DATE OF ISSUE", issue_time)), TRUE)
 	dat += rule()
@@ -160,8 +166,8 @@ var/global/list/datum/citation/all_citations = list()
 
 /datum/citation/proc/print_copy(var/turf/drop_loc, var/paper_type = /obj/item/weapon/paper/citation)
 	var/obj/item/weapon/paper/citation/P = new paper_type(drop_loc)
-	P.name = paper_name()
-	P.window_title = html_encode("Official [type_label()] - [recipient_name]")
+	P.name = html_encode(paper_name())
+	P.extra_head = "<style>body{margin:0;background:#f6e4ab;}</style>"
 	P.info = render_info()
 	P.update_icon()
 	return P

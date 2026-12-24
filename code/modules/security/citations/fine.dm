@@ -9,14 +9,28 @@
 		candidates += M
 	return candidates
 
+// Labelled by name only (never the account number: some accounts can be opened at an ATM with
+// just the number). Duplicate names are disambiguated by job, or a bare counter if even that matches.
 /proc/citation_pick_fine_recipient(var/mob/user)
 	var/list/candidates = citation_fine_candidate_accounts()
 	if(!candidates.len)
 		to_chat(user, "<span class='warning'>No eligible crew accounts found.</span>")
 		return null
+	var/list/name_counts = list()
+	for(var/datum/money_account/M in candidates)
+		name_counts[M.owner_name] = (name_counts[M.owner_name] || 0) + 1
 	var/list/options = list()
 	for(var/datum/money_account/M in candidates)
-		options["[M.owner_name] (#[M.account_number])"] = M
+		var/label = M.owner_name
+		if(name_counts[M.owner_name] > 1)
+			var/datum/data/record/rec = data_core.find_general_record_by_name(M.owner_name)
+			if(rec && rec.fields["rank"])
+				label = "[M.owner_name] ([rec.fields["rank"]])"
+		var/n = 2
+		while(label in options)
+			label = "[M.owner_name] (#[n])"
+			n++
+		options[label] = M
 	var/choice = input(user, "Recipient account:", "Citations", null) as null|anything in options
 	if(!choice)
 		return null
@@ -34,10 +48,10 @@
 	var/approved_via_security_only = FALSE
 	var/collection_timer_id
 
-/datum/citation/fine/New(var/mob/issuer, var/obj/item/weapon/card/id/issuer_id, var/datum/money_account/recipient_account, var/reason, var/amount, var/authority_override)
+/datum/citation/fine/New(var/mob/issuer, var/obj/item/weapon/card/id/issuer_id, var/datum/money_account/recipient_account, var/reason, var/amount)
 	src.recipient_account = recipient_account
 	src.amount = max(1, min(FINE_MAX_AMOUNT, round(amount)))
-	..(issuer, issuer_id, recipient_account.owner_name, reason, authority_override)
+	..(issuer, issuer_id, recipient_account.owner_name, reason)
 
 /datum/citation/fine/Destroy()
 	stop_collecting()
@@ -103,15 +117,20 @@
 	if(fine_status != FINE_STATUS_PENDING)
 		return FALSE
 	approved_via_security_only = (approval_tier(approver_id, approver) == "security")
-	approver_name = approver.real_name
-	approver_assignment = approver_id ? approver_id.assignment : "Unknown"
+	if(approver_id)
+		approver_name = approver_id.registered_name
+		approver_assignment = approver_id.assignment
+	else
+		approver_name = approver.real_name
+		approver_assignment = issilicon(approver) ? (isAI(approver) ? "AI" : "Cyborg") : "Unknown"
 	fine_status = FINE_STATUS_UNPAID
 	log_admin("[key_name(approver)] approved fine #[id] against [citation_log_line(recipient_name)] for $[amount].")
 	notify_recipient_pda("Your fine of $[amount] ([reason]) has been approved and will be deducted from your account.")
 	start_collecting()
-	var/datum/data/record/security_record = citation_find_security_record(recipient_name)
-	if(security_record)
-		security_record.add_named_comment(approver_name, approver_assignment, "Fine #[id] approved: status now [fine_status].")
+	if(recipient_name)
+		var/datum/data/record/security_record = data_core.find_security_record_by_name(recipient_name)
+		if(security_record)
+			security_record.add_named_comment(html_encode(approver_name), html_encode(approver_assignment), "Fine #[id] approved: status now [fine_status].")
 	return TRUE
 
 /datum/citation/fine/proc/destination_account()

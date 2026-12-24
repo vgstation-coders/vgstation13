@@ -34,6 +34,8 @@
 
 	var/log=""
 	var/obj/item/weapon/photo/img
+	// Extra markup for the browse() window's <HEAD>, e.g. a <style> tag. Empty for plain paper.
+	var/extra_head = ""
 
 //lipstick wiping is in code/game/objects/items/weapons/cosmetics.dm!
 
@@ -59,7 +61,7 @@
 	if(img)
 		user << browse_rsc(img.img, "tmp_photo.png")
 		info_image = "<img src='tmp_photo.png' width='192' style='image-rendering: pixelated' /><br><a href='?src=\ref[src];picture=1'>Remove</a><br>"
-	user << browse("<HTML><HEAD><TITLE>[name]</TITLE></HEAD><BODY[color ? " bgcolor=[src.color]":""]>[info_image][info_text][stamps]</BODY></HTML>", "window=[name];size=[display_x]x[display_y]")
+	user << browse("<HTML><HEAD><TITLE>[name]</TITLE>[extra_head]</HEAD><BODY[color ? " bgcolor=[src.color]":""]>[info_image][info_text][stamps]</BODY></HTML>", "window=[name];size=[display_x]x[display_y]")
 	onclose(user, "[name]")
 
 /obj/item/weapon/paper/update_icon()
