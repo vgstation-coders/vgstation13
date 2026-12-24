@@ -425,9 +425,9 @@
 				H.last_emote_sound = world.time
 				return
 		if((params == TRUE) || (Holiday == APRIL_FOOLS_DAY) || H.manual_emote_sound_override) // Forced scream or april fools or admin override
+			if(sound_message)
+				message = sound_message
 			if(world.time-H.last_emote_sound >= 30)//prevent scream spam with things like poly spray
-				if(sound_message)
-					message = sound_message
 				var/obj/item/clothing/C = search_sound_clothing(H, key)
 				var/sound
 				if(!C)
@@ -441,7 +441,8 @@
 	else
 		message = "makes a very loud noise."
 
-	return ..()
+	. = ..()
+	message = initial(message) // Everyone shares this datum
 
 //A lengthy checks that returns the clothes to be used by other procs
 /datum/emote/living/carbon/sound/proc/search_sound_clothing(mob/living/carbon/human/user, var/sound_key)
