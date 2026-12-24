@@ -41,8 +41,9 @@ def check(path):
         found(MISTAKE, f"There's no 2D icon beside it, so the game never loads it. It has to be named like one: this one goes with "
                        f"{os.path.basename(path_2d(path))}. If that was renamed or removed, rename or remove this file too.",
               os.path.basename(path))
-    if icon and (icon.width, icon.height) != (textures.width, textures.height):
-        found(MISTAKE, f"Its images are another size than the 2D icon's. Make both {icon.width}x{icon.height}.",
+    if icon and (icon.width != textures.width or icon.height > textures.height):
+        found(MISTAKE, f"Its images are another size than the 2D icon's. Make both {icon.width}x{icon.height}. Only what's taller than "
+                       "the icon, such as a door as high as a wall, needs higher images.",
               f"{textures.width}x{textures.height}")
 
     check_names(textures, icon, found)
@@ -120,9 +121,19 @@ def check_boxes(icon_state, boxes, width, found):
     whole = [box for box in boxes if box.opaque.get("front") and box.opaque.get("top")]
     for i, box in enumerate(whole):
         for other in whole[:i]:
-            if all(min(a[1], b[1]) - max(a[0], b[0]) > 1 for a, b in ((box.x, other.x), (box.y, other.y), (box.z, other.z))):
+            if all(min(a[1], b[1]) - max(a[0], b[0]) > 1 for a, b in ((box.x, other.x), (box.y, other.y), (box.z, other.z))) \
+                    and are_seen_together(box, other):
                 found(LOOK, "Two of its boxes are partly inside each other, so the wrong one can show in front. Make one smaller, or move "
                             "it, until they only touch.", f"{icon_state!r} (boxes {other.number} and {box.number})")
+
+
+def are_seen_together(box, other):
+    """Whether two boxes are ever seen in the same frame. Those of something that moves may take turns."""
+    def seen(box, frame):
+        return any(state.images[frame % state.frames].getextrema()[3][1] > 1 for state in box.faces.values())
+
+    frames = max(state.frames for state in (*box.faces.values(), *other.faces.values()))
+    return any(seen(box, frame) and seen(other, frame) for frame in range(frames))
 
 
 def is_covered(box, boxes):

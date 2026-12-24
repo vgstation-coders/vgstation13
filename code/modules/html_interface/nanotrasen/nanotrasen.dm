@@ -27,7 +27,12 @@ The client is optional and may be a /mob, /client or /html_interface_client obje
 
 /datum/html_interface/specificRenderTitle(datum/html_interface_client/hclient, ignore_cache = FALSE)
 	// Update the title in our custom header (in addition to default functionality)
+#ifdef OPENDREAM
+	// Windows keep their own title bar there, and it doesn't take the page's title
+	winset(hclient.client, "browser_\ref[src]", list2params(list("title" = "[src.title]")))
+#else
 	winset(hclient.client, "browser_\ref[src].uiTitle", list2params(list("text" = "[src.title]")))
+#endif
 
 /datum/html_interface/nanotrasen/registerResources()
 	..()
@@ -57,6 +62,8 @@ The client is optional and may be a /mob, /client or /html_interface_client obje
 /datum/html_interface/nanotrasen/createWindow(datum/html_interface_client/hclient)
 	. = ..() // we want the default window
 
+	// OpenDream can't remove a window's title bar, so ours would be a second one under it, with another close button
+#ifndef OPENDREAM
 	// Remove the titlebar
 	winset(hclient.client, "browser_\ref[src]", list2params(list(
 		"titlebar"    = "false"
@@ -163,6 +170,7 @@ The client is optional and may be a /mob, /client or /html_interface_client obje
 		"font-family"    = "verdana,Geneva,sans-serif", // should be unnecessary if image is used
 		"font-size"      = "12" // ~ 16px - should be unnecessary if image is used
 	)))
+#endif
 
 /datum/html_interface/nanotrasen/enableFor(datum/html_interface_client/hclient)
 	. = ..()
@@ -192,6 +200,8 @@ The client is optional and may be a /mob, /client or /html_interface_client obje
 		if (hclient.getExtraVar("eye_color") != color)
 			hclient.putExtraVar("eye_color", color)
 
+#ifndef OPENDREAM // It's in the title bar that createWindow() leaves out there
 			winset(hclient.client, "browser_\ref[src].uiTitleEye", list2params(list("image" = "[resource]")))
+#endif
 	else
 		WARNING("Invalid object passed to /datum/html_interface/nanotrasen/proc/setEyeColor")

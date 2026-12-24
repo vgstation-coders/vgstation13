@@ -29,9 +29,11 @@ var/savefile/opendream_help_seen
 
 /proc/opendream_help_show(client/C)
 	if(C)
-		C << browse(opendream_help_html(), "window=opendream_help;size=420x400")
+		C << browse(opendream_help_html(C), "window=opendream_help;size=420x400")
 
-/proc/opendream_help_html()
+/proc/opendream_help_html(client/C)
+	// The new skin's bug button is under Adminhelp, in a panel players can move anywhere
+	var/bug_button = (C && C.uses_od_skin()) ? "<b>Report bug</b> button under Adminhelp" : "<b>BugReport</b> button at the top of the right panel"
 	// [, ] and \ are written as &#91; &#93; &#92; because DM strings give them meanings of their own.
 	return {"<!DOCTYPE html>
 <html><head><meta charset='utf-8'><title>OpenDream Help</title>
@@ -58,7 +60,7 @@ td { padding: 3px 8px 3px 0; }
 <p class='note'>These keys work in hotkey mode (<kbd>Tab</kbd>) or after clicking the map.</p>
 <h2>BYOND Key</h2>
 <p>Played /vg/station on BYOND? Join it there for a code, then use OOC &gt; Link-BYOND-Key to keep your characters and ranks.</p>
-<p class='bug'>Found a bug? Report it with the <b>BugReport</b> button at the top of the right panel.</p>
+<p class='bug'>Found a bug? Report it with the [bug_button].</p>
 <p class='note'>Reopen this window with OOC &gt; OpenDream Help.</p>
 </body></html>"}
 
