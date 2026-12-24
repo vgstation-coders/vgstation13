@@ -12,10 +12,6 @@ import {
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
 
-// System vLevels (station, centcomm, etc) have IDs 101+
-// Must match SYSTEM_VLEVEL_OFFSET in __DEFINES/map.dm
-const SYSTEM_VLEVEL_OFFSET = 100;
-
 type Data = {
   zLevels: ZLevel[];
 };
@@ -36,6 +32,7 @@ type VLevel = {
   name: string;
   ref: string;
   active: boolean;
+  canPause: boolean;
   sizeX: number;
   sizeY: number;
   players: number;
@@ -190,9 +187,6 @@ const VLevelEntry = (props: { vLevel: VLevel }) => {
   const { vLevel } = props;
   const [showSettings, setShowSettings] = useState(false);
 
-  // Base vLevels (IDs 1-6) should never be paused
-  const isBaseLevel = vLevel.id >= 1 && vLevel.id <= 6;
-
   return (
     <Section
       title={
@@ -211,13 +205,13 @@ const VLevelEntry = (props: { vLevel: VLevel }) => {
             icon={vLevel.active ? 'pause' : 'play'}
             color={vLevel.active ? 'average' : 'good'}
             tooltip={
-              isBaseLevel
+              !vLevel.canPause
                 ? 'Base levels cannot be paused'
                 : vLevel.active
                   ? 'Pause'
                   : 'Activate'
             }
-            disabled={isBaseLevel}
+            disabled={!vLevel.canPause}
             onClick={() => act('toggle_pause', { ref: vLevel.ref })}
           />
           <Button

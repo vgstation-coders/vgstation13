@@ -47,6 +47,28 @@
 	TEST_ASSERT_EQUAL(length(accounts.account_rows("Alicia")), 2, "Looking an account up by key missed its keys")
 	TEST_ASSERT_EQUAL(length(accounts.account_rows("id-bob")), 1, "Looking an account up by ID missed its keys")
 
+	// The key an account last had is what it gets when MySQL is down
+	accounts.save_key("id-carol", "Carol")
+	accounts.save_key("id-carol", "Old Carol")
+	TEST_ASSERT_EQUAL(accounts.saved_key("id-carol"), "Old Carol", "The key an account last had wasn't saved")
+	accounts.save_key("id-dave", "oldcarol")
+	TEST_ASSERT_NULL(accounts.saved_key("id-carol"), "Two accounts have one ckey while MySQL is down")
+	var/sql_enabled = config.sql_enabled
+	var/failed_connections = SSdbcore.failed_connections
+	var/failed_connection_timeout = SSdbcore.failed_connection_timeout
+	accounts.sqlite_only = FALSE
+	config.sql_enabled = TRUE
+	SSdbcore.Disconnect()
+	SSdbcore.failed_connections = SSdbcore.FAILED_DB_CONNECTION_CUTOFF + 1 // Makes Connect() fail without trying
+	SSdbcore.failed_connection_timeout = world.time + 1 MINUTES
+	var/known_key = accounts.key_for("id-dave", "Dave")
+	var/new_key = accounts.key_for("id-erin", "Erin")
+	config.sql_enabled = sql_enabled
+	SSdbcore.failed_connections = failed_connections
+	SSdbcore.failed_connection_timeout = failed_connection_timeout
+	TEST_ASSERT_EQUAL(known_key, "oldcarol", "A known account didn't get its key while MySQL was down")
+	TEST_ASSERT_NULL(new_key, "A new account got a key while MySQL was down")
+
 	fdel(file)
 	fdel(players_file)
 

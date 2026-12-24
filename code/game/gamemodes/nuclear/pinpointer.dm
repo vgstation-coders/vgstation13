@@ -161,16 +161,18 @@ var/list/pinpointerpinpointer_list = list()
 		if("Location")
 			mode = 1
 
-			var/locationx = input(usr, "Please input the x coordinate to search for.", "Location?" , "") as num
-			if(!locationx || !Adjacent(usr))
+			var/locationx = input(usr, "Please input the x coordinate to search for.", "Location?") as null|num
+			if(isnull(locationx) || !Adjacent(usr))
 				return
-			var/locationy = input(usr, "Please input the y coordinate to search for.", "Location?" , "") as num
-			if(!locationy || !Adjacent(usr))
+			var/locationy = input(usr, "Please input the y coordinate to search for.", "Location?") as null|num
+			if(isnull(locationy) || !Adjacent(usr))
 				return
 
-			var/turf/locationz = get_turf(src)
-			location = locate(locationx,locationy,locationz.z)
-			to_chat(usr, "<span class='notice'>You set the pinpointer to locate ([locationx], [locationy], [locationz.z])</span>")
+			var/datum/virtual_z/current_vz = get_virtual_z()
+			if(!current_vz)
+				return
+			location = current_vz.turf_at_display_coords(locationx, locationy)
+			to_chat(usr, "<span class='notice'>You set the pinpointer to locate ([location.display_coords_text()])</span>")
 
 			return attack_self()
 

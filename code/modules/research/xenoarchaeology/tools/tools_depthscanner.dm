@@ -23,6 +23,10 @@
 	var/record_index = 1
 	var/material = "unknown"
 
+/datum/depth_scan/proc/set_coords(var/atom/A)
+	var/list/found_at = A.get_display_coords()
+	coords = "[found_at[1]].[rand(0,9)]:[found_at[2]].[rand(0,9)]:[found_at[3]]"
+
 /obj/item/device/depth_scanner/proc/scan_atom(var/mob/user, var/atom/A)
 	user.visible_message("<span class='notice'>[user] scans [A], the air around them humming gently.</span>")
 	if(istype(A,/turf/unsimulated))
@@ -34,7 +38,7 @@
 				playsound(user, 'sound/machines/info.ogg', 20, 1)
 				//create a new scanlog entry
 				var/datum/depth_scan/D = new()
-				D.coords = "[M.x-get_world_x_offset(M.vz())].[rand(0,9)]:[M.y-get_world_y_offset(M.vz())].[rand(0,9)]:[10 * M.vz()]. [rand(0,9)]"
+				D.set_coords(M)
 				D.time = worldtime2text()
 				D.record_index = positive_locations.len + 1
 				D.material = "Rock"
@@ -73,7 +77,7 @@
 			playsound(user, 'sound/items/healthanalyzer.ogg', 50, 1)
 			//create a new scanlog entry
 			var/datum/depth_scan/D = new()
-			D.coords = "[10 * (B.x-get_world_x_offset(B.vz()))].[rand(0,9)]:[10 * (B.y-get_world_y_offset(B.vz()))].[rand(0,9)]:[10 * B.vz()]. [rand(0,9)]"
+			D.set_coords(B)
 			D.time = worldtime2text()
 			D.record_index = positive_locations.len + 1
 

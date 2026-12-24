@@ -1108,6 +1108,7 @@
 	var/datum/visioneffect/V = new hud_type
 	sensor_huds += V
 	apply_hud(V)
+	update_perception() //Light up the dark now rather than on the next Life() tick.
 
 /mob/living/silicon/robot/proc/unequip_sight()
 	if(sensor_huds.len)
@@ -1117,6 +1118,7 @@
 		//Drop the sight flags now rather than on the next Life() tick, then give back those of any effect still active.
 		handle_sensor_modes()
 		handle_vision_effect_updates()
+		update_perception()
 	if(client)
 		client.color = initial(client.color)
 	sensor_mode = 0

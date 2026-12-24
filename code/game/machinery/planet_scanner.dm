@@ -8,7 +8,7 @@
 	var/datum/virtual_z/v
 	var/hidden = FALSE
 	var/list/placed_bounds = list() // list of list(x_min, y_min, x_max, y_max) for vault positions
-	var/list/shuttle_reservation = null // list(x_min, y_min, x_max, y_max) - pre-reserved shuttle landing zone
+	var/list/shuttle_reservations = list() // shuttle datum -> list(x_min, y_min, x_max, y_max) of its landing zone
 	var/list/shuttle_docking_ports = list() // shuttle datum -> docking port
 
 /datum/encounter/New()
@@ -37,6 +37,61 @@
 	)
 	return pick(descriptions)
 
+/// Picks a random free box of the given size, at least edge tiles from every edge of the vlevel and 2 tiles from every vault and landing zone.
+/// Returns list(x_min, y_min, x_max, y_max), or null if it finds none
+/datum/encounter/proc/find_free_bounds(width, height, edge)
+	var/x_lo = v.x_min + edge
+	var/x_hi = v.x_max - edge - width + 1
+	var/y_lo = v.y_min + edge
+	var/y_hi = v.y_max - edge - height + 1
+	if(x_hi < x_lo || y_hi < y_lo)
+		return null
+
+	var/list/taken = placed_bounds.Copy()
+	for(var/shuttle in shuttle_reservations)
+		taken += list(shuttle_reservations[shuttle])
+
+	for(var/attempt in 1 to 100)
+		var/x1 = rand(x_lo, x_hi)
+		var/y1 = rand(y_lo, y_hi)
+		var/x2 = x1 + width - 1
+		var/y2 = y1 + height - 1
+		var/valid = TRUE
+		for(var/list/bounds in taken)
+			if(x1 - 2 <= bounds[3] && x2 + 2 >= bounds[1] && y1 - 2 <= bounds[4] && y2 + 2 >= bounds[2])
+				valid = FALSE
+				break
+		if(valid)
+			return list(x1, y1, x2, y2)
+	return null
+
+/// Returns the landing zone kept free for the given shuttle, picking one if it has none yet or no longer fits in it
+/datum/encounter/proc/reserve_shuttle_bounds(datum/shuttle/shuttle)
+	if(!shuttle.linked_port || !shuttle.linked_area)
+		return null
+	var/list/dims = shuttle.get_size()
+	if(!dims)
+		return null
+	var/list/bounds = shuttle_reservations[shuttle]
+	if(bounds && bounds[3] - bounds[1] + 1 == dims[1] && bounds[4] - bounds[2] + 1 == dims[2])
+		return bounds
+	shuttle_reservations -= shuttle
+	bounds = find_free_bounds(dims[1], dims[2], ENCOUNTER_EDGE_BUFFER)
+	if(bounds)
+		shuttle_reservations[shuttle] = bounds
+	return bounds
+
+/// Drops a deleted shuttle's docking port and frees its landing zone, unless its wreck may still be there
+/datum/encounter/proc/forget_shuttle(datum/shuttle/shuttle)
+	var/obj/docking_port/destination/dock = shuttle_docking_ports[shuttle]
+	var/list/bounds = shuttle_reservations[shuttle]
+	if(dock && bounds && shuttle.current_port == dock)
+		placed_bounds += list(bounds)
+	shuttle_reservations -= shuttle
+	shuttle_docking_ports -= shuttle
+	if(dock)
+		qdel(dock)
+
 /// Creates or returns an existing docking port for the given shuttle on this encounter's vlevel
 /datum/encounter/proc/get_shuttle_docking_port(datum/shuttle/shuttle)
 	if(!shuttle?.linked_port || !shuttle.linked_area || !v)
@@ -48,65 +103,16 @@
 		return existing
 	shuttle_docking_ports -= shuttle
 
-	var/list/dims = shuttle.get_size()
-	if(!dims)
-		return null
-	var/shuttle_width = dims[1]
-	var/shuttle_height = dims[2]
-
 	var/list/offsets = shuttle.get_docking_port_offset()
 	if(!offsets || offsets.len < 2)
 		return null
-	var/port_offset_x = offsets[1]
-	var/port_offset_y = offsets[2]
 
-	var/buffer = 7
-	if(v.size_x < shuttle_width + 2 * buffer || v.size_y < shuttle_height + 2 * buffer)
-		return null
-
-	var/bl_x = 0
-	var/bl_y = 0
-	var/found = FALSE
-
-	// Use pre-reserved shuttle landing zone if available
-	if(shuttle_reservation)
-		// The reservation stores the exclusion zone (shuttle bbox + 2-turf buffer)
-		// Recover the shuttle bottom-left from the exclusion bounds
-		bl_x = shuttle_reservation[1] + 2
-		bl_y = shuttle_reservation[2] + 2
-		found = TRUE
-	else
-		// No reservation - find a position that doesn't overlap vaults
-		var/safe_x_min = v.x_min + buffer
-		var/safe_x_max = v.x_max - shuttle_width - buffer + 1
-		var/safe_y_min = v.y_min + buffer
-		var/safe_y_max = v.y_max - shuttle_height - buffer + 1
-
-		for(var/attempt = 1 to 50)
-			var/try_x = rand(safe_x_min, safe_x_max)
-			var/try_y = rand(safe_y_min, safe_y_max)
-			var/shuttle_x_max = try_x + shuttle_width + 1
-			var/shuttle_y_max = try_y + shuttle_height + 1
-			var/shuttle_x_min = try_x - 2
-			var/shuttle_y_min = try_y - 2
-
-			var/valid = TRUE
-			for(var/list/bounds in placed_bounds)
-				if(!(shuttle_x_max < bounds[1] || shuttle_x_min > bounds[3] || shuttle_y_max < bounds[2] || shuttle_y_min > bounds[4]))
-					valid = FALSE
-					break
-
-			if(valid)
-				bl_x = try_x
-				bl_y = try_y
-				found = TRUE
-				break
-
-	if(!found)
+	var/list/bounds = reserve_shuttle_bounds(shuttle)
+	if(!bounds)
 		return null
 
 	// Place docking port
-	var/turf/port_base = locate(bl_x + port_offset_x, bl_y + port_offset_y, v.z())
+	var/turf/port_base = locate(bounds[1] + offsets[1], bounds[2] + offsets[2], v.z())
 	var/turf/port_turf = get_step(port_base, shuttle.linked_port.dir)
 	var/port_dir = turn(shuttle.linked_port.dir, 180)
 
@@ -403,7 +409,7 @@
 			var/datum/virtual_z/vz = planet.v
 			for(var/obj/item/device/gps/planetary/gps in GPS_list)
 				var/turf/gps_turf = get_turf(gps)
-				var/datum/virtual_z/gps_vz = gps_turf.get_virtual_z()
+				var/datum/virtual_z/gps_vz = gps_turf?.get_virtual_z()
 				if(!gps_vz)
 					continue
 				if(gps_vz == vz && gps.transmitting)
@@ -503,8 +509,8 @@
 	accumulate_scan_energy(power_consumed)
 	use_power(power_consumed)
 
-	// Check if scan is complete
-	if(current_scan_energy >= required_scan_energy)
+	// Check if scan is complete. Only one planet generates at a time, so if another one is, hold on until it's done
+	if(current_scan_energy >= required_scan_energy && !SSmapping.generating)
 		complete_scan()
 
 /// Accumulate energy for the current scan based on power consumed
@@ -780,7 +786,7 @@
 			to_chat(user, "<span class='warning'>Unable to determine shuttle dimensions.</span>")
 			return FALSE
 
-		var/obj/docking_port/destination/planet_surface/surface_port = find_shuttle_landing_position(shuttle, planet)
+		var/obj/docking_port/destination/planet_surface/surface_port = planet.v.get_shuttle_landing_zone(shuttle, shuttle_size)
 		if(!surface_port)
 			to_chat(user, "<span class='warning'>No suitable landing zone found on [planet.planet_name].</span>")
 			return FALSE
@@ -805,74 +811,6 @@
 		return TRUE
 
 	return FALSE
-
-/// Find a valid landing position on a planet for the shuttle, with permissive terrain checks.
-/// Only requires: 5 turf edge buffer, no overlap with placed ruins.
-/obj/machinery/planet_scanner/shuttle/proc/find_shuttle_landing_position(datum/shuttle/shuttle, datum/planet_type/planet)
-	var/datum/virtual_z/vz = planet.v
-	if(!vz || !shuttle?.linked_port)
-		return null
-
-	var/list/size = shuttle.get_size()
-	if(!size)
-		return null
-	var/shuttle_width = size[1]
-	var/shuttle_height = size[2]
-
-	var/list/offsets = shuttle.get_docking_port_offset()
-	if(!offsets || offsets.len < 2)
-		return null
-	var/port_offset_x = offsets[1]
-	var/port_offset_y = offsets[2]
-
-	// 5 turf edge buffer
-	var/buffer = 5
-	var/safe_x_min = vz.x_min + buffer
-	var/safe_x_max = vz.x_max - shuttle_width - buffer + 1
-	var/safe_y_min = vz.y_min + buffer
-	var/safe_y_max = vz.y_max - shuttle_height - buffer + 1
-
-	if(safe_x_max < safe_x_min || safe_y_max < safe_y_min)
-		return null
-
-	// Try random positions, check for ruin overlap only
-	for(var/attempt = 1 to 50)
-		var/try_x = rand(safe_x_min, safe_x_max)
-		var/try_y = rand(safe_y_min, safe_y_max)
-
-		// Check overlap with placed ruins
-		var/valid = TRUE
-		for(var/list/placed in vz.placed_ruins)
-			var/placed_x = placed[1]
-			var/placed_y = placed[2]
-			var/placed_w = placed[3]
-			var/placed_h = placed[4]
-			// AABB overlap check with a small buffer around ruins
-			if(!((try_x + shuttle_width) < placed_x || try_x > (placed_x + placed_w) || (try_y + shuttle_height) < placed_y || try_y > (placed_y + placed_h)))
-				valid = FALSE
-				break
-
-		if(!valid)
-			continue
-
-		// Valid position found - create docking port
-		var/port_x = try_x + port_offset_x
-		var/port_y = try_y + port_offset_y
-		var/turf/port_base = locate(port_x, port_y, vz.z())
-		var/turf/port_turf = get_step(port_base, shuttle.linked_port.dir)
-		var/port_dir = turn(shuttle.linked_port.dir, 180)
-
-		var/obj/docking_port/destination/planet_surface/dock = new(port_turf)
-		dock.dir = port_dir
-		dock.areaname = "[planet.planet_name] surface"
-		dock.planet = planet
-		if(planet.default_baseturf)
-			dock.base_turf_type = planet.default_baseturf
-
-		return dock
-
-	return null
-
 
 // Cleanup defines
 #undef PLANET_SCANNER_MAX_SCANS

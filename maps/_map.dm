@@ -26,7 +26,11 @@
 	var/nameLong = ""
 	var/list/datum/zLevel/zLevels = list()
 	var/list/datum/virtual_z/vLevels = list()
-	var/list/datum/virtual_z/systemVLevels = list() // System vLevels (holodeck, transit levels, dungeons, etc) - numbered 101+
+	var/list/datum/virtual_z/systemVLevels = list() // System vLevels (holodeck, transit levels, dungeons, etc) - numbered from SYSTEM_VLEVEL_OFFSET + 1
+	var/alist/vlevels_by_id = alist() // Every vLevel, system ones too, as id = vLevel. See getVLevel().
+	var/own_zlevels = 0 // How many z-levels the map came with. Any after those were added later.
+	var/next_vlevel_id = 1 // Ids are handed out in order and never reused. The first ones are kept for the map's own z-levels.
+	var/next_system_vlevel_id = SYSTEM_VLEVEL_OFFSET + 1
 	var/zMainStation = 1
 	var/zCentcomm = 2
 	var/zTCommSat = 3
@@ -114,6 +118,8 @@
 	for(var/i = 1 to levelPaths.len)
 		var/path = levelPaths[i]
 		addZLevel(new path, i)
+	own_zlevels = levelPaths.len
+	next_vlevel_id = max(next_vlevel_id, own_zlevels + 1)
 
 /datum/map/proc/addZLevel(datum/zLevel/level, z_to_use = 0, make_base_turf = FALSE, fast_base_turf = FALSE)
 	if(!istype(level))
@@ -129,9 +135,9 @@
 		level.reset_base_turf(/turf/space,fast_base_turf)
 
 /datum/map/proc/linkVLevel(datum/zLevel/level)
-	var/datum/virtual_z/new_vz = new(level, world.maxx, world.maxy, 1, 1, skip_turf_setup = FALSE)
-	new_vz.id = level.z
+	var/datum/virtual_z/new_vz = new(level, world.maxx, world.maxy, 1, 1, skip_turf_setup = FALSE, base_id = level.z)
 	new_vz.name = level.name
+	new_vz.base_turf = level.base_turf
 	if(level.z == zCentcomm)
 		new_vz.level_type = VZ_PROTECTED
 	else if(level.planetside)
@@ -143,6 +149,7 @@
 	new_vz.bluespace_jammed = level.bluespace_jammed
 	new_vz.movementJammed = level.movementJammed
 	new_vz.movementChance = level.movementChance
+	new_vz.keep_active()
 	new_vz.transitionLoops = level.transitionLoops
 	if(level.transition_crosswrap_z && level.transition_crosswrap_z.len == 4)
 		new_vz.transition_crosswrap_v = level.transition_crosswrap_z.Copy()
@@ -190,7 +197,10 @@
 	if(fill_turf_type)
 		for(var/turf/T in new_vz.get_turfs())
 			T.ChangeTurf(fill_turf_type)
+			CHECK_TICK
 
+	spawn(1) // Once the caller has named it and set its type
+		update_mind_uis(z_to_use) // Admins may have the map of this z-level open
 	return new_vz
 
 /datum/map/proc/addTransitVLevel(datum/shuttle/shuttle, var/system = FALSE)
@@ -211,10 +221,8 @@
 	return new_vz
 
 /datum/map/proc/addMapElementVLevel(var/datum/map_element/ME, var/rotation = 0, var/fill_turf = null, var/buffer_size = 5, var/system = FALSE)
-	var/ortho = rotation && !(rotation % 180) // Flip width and height if rotated 90 or 270 degrees
-	var/w_to_use = ortho? ME.height : ME.width
-	var/h_to_use = ortho? ME.width : ME.height
-	var/datum/virtual_z/new_vz = src.addVLevel(w_to_use + buffer_size * 2, h_to_use + buffer_size * 2, fill_turf_type = fill_turf, system = system)
+	var/list/dimensions = ME.get_rotated_dimensions(rotation)
+	var/datum/virtual_z/new_vz = src.addVLevel(dimensions[1] + buffer_size * 2, dimensions[2] + buffer_size * 2, fill_turf_type = fill_turf, system = system)
 	var/prefix = "Map Element: "
 	if(istype(ME, /datum/map_element/away_mission))
 		prefix = "Away Mission: "
@@ -225,21 +233,26 @@
 	new_vz.teleJammed = VZ_TELEPORTATION_FORBIDDEN
 	new_vz.bluespace_jammed = TRUE
 	new_vz.movementJammed = TRUE
-	new_vz.set_status(FALSE)
 	return new_vz
 
-// Returns the vLevel with the given ID
+// Whether a vLevel is central command's
+/datum/map/proc/is_centcomm(var/datum/virtual_z/vz)
+	return vz && vz.z() == zCentcomm && !istype(vz.parent_z, /datum/zLevel/dynamic)
+
+// Gives a new vLevel its id, for good. base_id: the z-level this vLevel stands for, which it shares its number with.
+/datum/map/proc/assign_vlevel_id(var/datum/virtual_z/vz, var/base_id = 0, var/system = FALSE)
+	if(system)
+		. = next_system_vlevel_id++
+	else if(base_id && !vlevels_by_id[base_id] && (base_id <= own_zlevels || base_id >= next_vlevel_id)) // Not the id of a removed vLevel
+		. = base_id
+		next_vlevel_id = max(next_vlevel_id, base_id + 1)
+	else
+		. = next_vlevel_id++
+	vlevels_by_id[.] = vz
+
+// Returns the vLevel with the given ID, or null
 /datum/map/proc/getVLevel(var/vlevel_id)
-	if(!vlevel_id)
-		return null
-	if(vlevel_id > SYSTEM_VLEVEL_OFFSET)
-		var/system_index = vlevel_id - SYSTEM_VLEVEL_OFFSET
-		if(system_index >= 1 && system_index <= systemVLevels.len)
-			return systemVLevels[system_index]
-		return null
-	else if(vlevel_id >= 1 && vlevel_id <= vLevels.len)
-		return vLevels[vlevel_id]
-	return null
+	return vlevels_by_id[vlevel_id]
 
 // Returns all vLevels (both system and regular) as a flat list
 /datum/map/proc/getAllVLevels()
@@ -286,7 +299,7 @@ var/global/list/accessable_v_levels = list(
 	var/bluespace_jammed = 0
 	var/movementChance = ZLEVEL_BASE_CHANCE
 	var/base_turf //Our base turf, what shows under the station when destroyed. Defaults to space because it's fukken Space Station 13
-	var/base_area = null //default base area type, what blueprints erase into; if null, space; be careful with parent areas because locate() could find a child!
+	var/base_area = null //default base area type, what blueprints erase into; if null, space
 	var/z //Number of the z-level (the z coordinate)
 	var/z_above //The linked zLevel Z above, for multiZ
 	var/z_below //Same, with below
@@ -310,37 +323,12 @@ var/global/list/accessable_v_levels = list(
 /datum/zLevel/proc/blur_holomap(var/area/aera, var/turf/truf)
 	return FALSE
 
-/datum/zLevel/proc/is_box_free(low_x, low_y, high_x, high_y)
+// Returns a vLevel that overlaps the box, or null if it is free
+/datum/zLevel/proc/get_vlevel_in_box(low_x, low_y, high_x, high_y)
 	for(var/datum/virtual_z/vlevel in virtual_z_levels)
 		if(low_x <= vlevel.x_max && vlevel.x_min <= high_x && low_y <= vlevel.y_max && vlevel.y_min <= high_y)
-			return FALSE
-	return TRUE
-
-// Returns the minimum Y position that would have at least 'spacing' turfs of separation from all existing vlevels
-// Returns 0 if no adjustment needed
-/datum/zLevel/proc/get_min_valid_y(low_x, high_x, low_y, spacing)
-	var/min_y = 0
-	for(var/datum/virtual_z/vlevel in virtual_z_levels)
-		// Check if we overlap in X (meaning we need Y separation)
-		if(low_x <= vlevel.x_max && vlevel.x_min <= high_x)
-			// Calculate minimum Y to have 'spacing' turfs of gap from this vlevel
-			var/required_y = vlevel.y_max + spacing + 1
-			if(required_y > low_y && required_y > min_y)
-				min_y = required_y
-	return min_y
-
-// Returns the minimum X position that would have at least 'spacing' turfs of separation from all existing vlevels
-// Returns 0 if no adjustment needed
-/datum/zLevel/proc/get_min_valid_x(low_y, high_y, low_x, spacing)
-	var/min_x = 0
-	for(var/datum/virtual_z/vlevel in virtual_z_levels)
-		// Check if we overlap in Y (meaning we need X separation)
-		if(low_y <= vlevel.y_max && vlevel.y_min <= high_y)
-			// Calculate minimum X to have 'spacing' turfs of gap from this vlevel
-			var/required_x = vlevel.x_max + spacing + 1
-			if(required_x > low_x && required_x > min_x)
-				min_x = required_x
-	return min_x
+			return vlevel
+	return null
 
 ////////////////////////////////
 
@@ -448,6 +436,7 @@ var/global/list/accessable_v_levels = list(
 
 /datum/zLevel/dynamic
 	name = "dynamic zLevel"
+	base_turf = /turf/space
 	movementJammed = TRUE
 	transitionLoops = FALSE
 
@@ -488,19 +477,22 @@ var/global/list/accessable_v_levels = list(
 /proc/get_base_area(var/z)
 	var/datum/zLevel/L = map.zLevels[z]
 	if(L.base_area)
-		return locate(L.base_area) //this is a type
+		return get_area_of_type(L.base_area)
 	else
 		return get_space_area()
 
 /proc/change_base_turf(var/choice,var/new_base_path,var/update_old_base = 0)
 	var/datum/zLevel/L = map.zLevels[choice]
+	var/previous_base_turf = L.base_turf
 	if(update_old_base)
-		var/previous_base_turf = L.base_turf
 		for(var/turf/T in world)
 			CHECK_TICK
 			if(T.type == previous_base_turf && T.z == choice)
 				T.ChangeTurf(new_base_path)
 	L.base_turf = new_base_path
+	for(var/datum/virtual_z/vz in L.virtual_z_levels)
+		if(vz.base_turf == previous_base_turf)
+			vz.base_turf = new_base_path
 	for(var/obj/docking_port/destination/D in all_docking_ports)
 		if(D.z == choice)
 			D.base_turf_type = new_base_path

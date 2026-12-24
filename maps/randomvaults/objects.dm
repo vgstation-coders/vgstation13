@@ -1078,6 +1078,17 @@
 	var/datum/component/ai/area_territorial/say/fastfood/intruder/AT2 = add_component(/datum/component/ai/area_territorial/say/fastfood/intruder)
 	AT2.SetArea(locate(/area/vault/fastfood/kitchen))
 
+/mob/living/simple_animal/hostile/retaliate/cookbot/spawned_by_map_element(datum/map_element/ME, list/objects)
+	..()
+	// A ruin's areas are its own, so the ones New() locates belong to another restaurant
+	for(var/component_type in list(/datum/component/ai/area_territorial/signal/door, /datum/component/ai/area_territorial/say/fastfood/intruder, /datum/component/ai/area_territorial/say/fastfood/welcome))
+		var/datum/component/ai/area_territorial/AT = get_component(component_type)
+		if(!AT?.territory)
+			continue
+		var/area/A = locate(AT.territory.type) in objects
+		if(A)
+			AT.SetArea(A)
+
 /mob/living/simple_animal/hostile/retaliate/cookbot/Destroy()
 	unregister_event(/event/comp_ai_cmd_retaliate, src, nameof(src::Retaliate()))
 	..()
@@ -1143,7 +1154,7 @@
 	user.set_machine(src)
 	var/dat = ""
 	for (var/datum/map_element/vault/V in map_elements)
-		dat += "[V.name ? V.name : V.file_path], located in area [V.location ? "[V.location.z]" : "UNKNOWN"]<BR>"
+		dat += "[V.name ? V.name : V.file_path], located in area [V.location ? "[V.location.vz()]" : "UNKNOWN"]<BR>"
 	var/datum/browser/popup = new(user, "allvaults", "List of found mysterious structures", 300, 400)
 	popup.set_content(dat)
 	popup.open()

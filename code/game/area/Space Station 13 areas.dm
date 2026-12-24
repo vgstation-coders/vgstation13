@@ -15,6 +15,24 @@ NOTE: there are two lists of areas in the end of this file: centcom and station 
 
 #define SUPER_JAMMED 2
 
+// How jammed teleportation is where this atom is: 0, 1 (a telepad needs an amplifier) or SUPER_JAMMED. That's what the
+// area declares or what the vLevel's teleJammed calls for, whichever is stronger.
+// VZ_TELEPORTATION_EXPENSIVE (planets) only costs a telepad its amplifier. Devices that also work there without one set
+// ignore_expensive.
+/proc/teleport_jam_level(atom/A, ignore_expensive = FALSE)
+	var/turf/T = get_turf(A)
+	if(!T)
+		return 0
+	var/area/our_area = T.loc
+	var/datum/virtual_z/vz = T.get_virtual_z()
+	switch(vz?.teleJammed)
+		if(VZ_TELEPORTATION_FORBIDDEN)
+			return SUPER_JAMMED
+		if(VZ_TELEPORTATION_EXPENSIVE)
+			if(!ignore_expensive)
+				return max(our_area.jammed, 1)
+	return our_area.jammed
+
 /area
 	var/fire = null
 	var/atmos = 1

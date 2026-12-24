@@ -1237,8 +1237,11 @@ Game Mode config tags:
 	if(prefs.get_pref(/datum/preference_setting/enum/special_popup))
 		src << output("\[[time_stamp()]] [msg]", "window1.msay_output")
 		if(!holder) //Force normal players to see the admin message when it gets sent to them
-			winset(src, "rpane.special_button", "is-checked=true")
-			winset(src, null, "rpanewindow.left=window1")
+			if(uses_od_skin())
+				statpanel = "Special" // OpenDream's skin has it as a tab beside Status
+			else
+				winset(src, "rpane.special_button", "is-checked=true")
+				winset(src, null, "rpanewindow.left=window1")
 	if(prefs.get_pref(/datum/preference_setting/enum/special_popup) == SPECIAL_POPUP_EXCLUSIVE)
 		return
 	to_chat(src, msg)

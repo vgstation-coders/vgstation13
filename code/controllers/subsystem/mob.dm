@@ -28,6 +28,7 @@ var/datum/subsystem/mob/SSmob
 	if (!resumed)
 		currentrun = mob_list.Copy()
 		paused = 0
+		update_vlevels()
 		idle_vault_bounds = get_idle_vault_bounds()
 
 	while (currentrun.len)
@@ -39,8 +40,7 @@ var/datum/subsystem/mob/SSmob
 
 		// Skip processing non-player mobs on virtual z-levels without players, or in vaults no player is near
 		if(istype(M,/mob/living))
-			var/mob/living/L = M
-			if (!L.client && (L.paused || (idle_vault_bounds && in_idle_vault(L))))
+			if (is_paused(M))
 				paused++
 				continue
 
@@ -48,6 +48,34 @@ var/datum/subsystem/mob/SSmob
 
 		if (MC_TICK_CHECK)
 			return
+
+/// Works out which vLevels run: those with a living player on them, now or within VZ_PAUSE_DELAY, and those that never pause.
+/datum/subsystem/mob/proc/update_vlevels()
+	for(var/client/C in clients)
+		if(!isliving(C.mob))
+			continue
+		var/datum/virtual_z/V = C.mob.get_virtual_z()
+		if(V)
+			V.last_occupied = world.time
+
+	// On maps where the crew lives on a ship, the ship is the station: it keeps running with everyone off it
+	var/datum/virtual_z/ship_v = map.ship_shuttle?.linked_port?.get_virtual_z()
+	if(ship_v)
+		ship_v.last_occupied = world.time
+
+	for(var/datum/virtual_z/V in map.vLevels)
+		V.update_status()
+	for(var/datum/virtual_z/V in map.systemVLevels)
+		V.update_status()
+
+/// Whether the mob is skipped: it has no player, and is on a paused vLevel or in a vault no player is near.
+/datum/subsystem/mob/proc/is_paused(mob/living/L)
+	if(L.client)
+		return FALSE
+	var/turf/T = get_turf(L)
+	if(T?.v && !T.v.active)
+		return TRUE
+	return idle_vault_bounds && in_idle_vault(L)
 
 /**
  * Returns the footprints of the vaults that no living player is within VAULT_WAKE_RANGE of, as a list indexed by z-level
