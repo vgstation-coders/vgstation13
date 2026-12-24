@@ -2,3 +2,5 @@ author: jknpj
 delete-after: true
 changes:
 - rscadd: "Added security citations: security staff can issue Official Cautions on the spot with a new TicketWriter handheld (stocked in the officer, warden and HoS lockers, and sold at SecTech), and Official Fines from the security records console or a new Citations PDA app. Small fines self-approve, larger ones need head of security access, and approved fines are deducted from the recipient's account over time."
+- rscadd: "Emergency Response Team leaders now carry a CentCom TicketWriter, which needs CentCom access to use."
+- rscadd: "Admin-spawn only: Fowl Play, a chicken-shaped TicketWriter that issues Official Warnings for anyone holding it, no ID or access needed."
