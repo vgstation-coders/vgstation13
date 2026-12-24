@@ -77,3 +77,38 @@ ab
 	TEST_ASSERT_EQUAL(names[2], "a \"b\"", "Quotes in a list were misread")
 	TEST_ASSERT_EQUAL(values["amounts"]["d"], 5000, "The last number in a list was misread")
 	TEST_ASSERT_EQUAL(values["escapes"], "\\ \n \t \\red", "The other escapes were misread")
+
+// Values in a map loaded while the game runs come out as they do in a compiled map.
+/datum/unit_test/map_loader_values/start()
+	var/list/compiled_values = list(
+		"61" = 61,
+		"/obj/item" = /obj/item,
+		"null" = null,
+		"list()" = list(),
+		"list(61, -1.5, 61)" = list(61, -1.5, 61),
+		"list(null, 1)" = list(null, 1),
+		"list(/obj/item, /turf/space)" = list(/obj/item, /turf/space),
+		"list(/obj/item = 2, /turf/space = null, \"a\" = /obj/item)" = list(/obj/item = 2, /turf/space = null, "a" = /obj/item),
+		"list(\"a = b; c\", \"d) (e\", \"f = g\" = \"h, i\")" = list("a = b; c", "d) (e", "f = g" = "h, i"),
+		"list(list(1, list(\"a\" = 2, \"b\")), list(), 3)" = list(list(1, list("a" = 2, "b")), list(), 3),
+		"list(\"a\" = list(1, 2), \"b\" = list(\"c\" = list(/obj/item)))" = list("a" = list(1, 2), "b" = list("c" = list(/obj/item))))
+	for(var/text in compiled_values)
+		var/list/values = readlist("before = 1; value = [text]; after = 2", ";")
+		TEST_ASSERT_EQUAL(values["before"], 1, "The number before [text] was misread")
+		TEST_ASSERT_EQUAL(values["after"], 2, "The number after [text] was misread")
+		TEST_ASSERT(same_value(values["value"], compiled_values[text]), "[text] differs from a compiled one: [json_encode(values["value"])]")
+
+/datum/unit_test/map_loader_values/proc/same_value(var/value, var/other)
+	if(!istype(value, /list) || !istype(other, /list))
+		return value == other
+
+	var/list/L = value
+	var/list/O = other
+	if(L.len != O.len)
+		return FALSE
+	for(var/i in 1 to L.len)
+		if(!same_value(L[i], O[i]))
+			return FALSE
+		if((istext(L[i]) || ispath(L[i])) && !same_value(L[L[i]], O[O[i]]))
+			return FALSE
+	return TRUE
