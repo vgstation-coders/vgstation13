@@ -9,8 +9,7 @@
 		candidates += M
 	return candidates
 
-// Labelled by name only (never the account number: some accounts can be opened at an ATM with
-// just the number). Duplicate names are disambiguated by job, or a bare counter if even that matches.
+// Names only: an account number can be used at an ATM.
 /proc/citation_pick_fine_recipient(var/mob/user)
 	var/list/candidates = citation_fine_candidate_accounts()
 	if(!candidates.len)
@@ -47,7 +46,7 @@
 	// Counts toward the cumulative FINE_SELF_APPROVE_LIMIT per account.
 	var/approved_via_security_only = FALSE
 	var/collection_timer_id
-	// Where amount_paid actually went; set once a payment actually lands and never switched after that - collection pauses, rather than re-resolving, if this account is later disabled.
+	// Set by the first successful payment; never switched.
 	var/datum/money_account/paid_to_account
 	// FINE_STATUS_PENDING or FINE_STATUS_UNPAID, whichever applied before an appeal, so denying it can restore that.
 	var/pre_appeal_status
@@ -159,7 +158,6 @@
 			security_record.add_named_comment(html_encode(approver_name), html_encode(approver_assignment), "Fine #[id] approved: status now [fine_status].")
 	return TRUE
 
-// HoS, Captain or full access (admin ghosts included); silicons never qualify. Any status but Voided is eligible, since this also backs granting an appeal by voiding it.
 /datum/citation/fine/proc/can_void(var/obj/item/weapon/card/id/approver_id, var/mob/approver)
 	if(fine_status == FINE_STATUS_VOIDED)
 		return FALSE
@@ -196,7 +194,7 @@
 		notify_recipient_pda("Your fine #[id] has been voided; $[refund_paid] refunded, $[refund_owed()] more to follow.")
 	return TRUE
 
-// Internal Affairs access (access_lawyer, same as the IAA TicketWriter); silicons never qualify. A Pending or Unpaid fine can be appealed, but only once ever (appeal_denied).
+// Pending or Unpaid only, once per fine.
 /datum/citation/fine/proc/can_file_appeal(var/obj/item/weapon/card/id/filer_id, var/mob/filer)
 	if(fine_status != FINE_STATUS_PENDING && fine_status != FINE_STATUS_UNPAID)
 		return FALSE
@@ -227,7 +225,6 @@
 	notify_recipient_pda("An appeal has been filed on your fine #[id].")
 	return TRUE
 
-// Resolves an appeal against the recipient: the fine returns to its pre-appeal status and (if that's Unpaid) collection resumes. The other resolution is void(), which grants the appeal.
 /datum/citation/fine/proc/deny_appeal(var/mob/resolver, var/obj/item/weapon/card/id/resolver_id)
 	if(fine_status != FINE_STATUS_APPEALED || !can_void(resolver_id, resolver))
 		return FALSE

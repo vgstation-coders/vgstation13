@@ -32,7 +32,6 @@
 		station_account = old_station_account
 	..()
 
-/// A money account registered in all_money_accounts, unregistered again when the test ends.
 /datum/unit_test/citations/proc/make_account(var/owner_name, var/starting_money = 0)
 	var/datum/money_account/M = allocate(/datum/money_account)
 	M.owner_name = owner_name
@@ -42,7 +41,6 @@
 	registered_accounts += M
 	return M
 
-/// Points the Security department account at M (or null = none) for the test, restoring it on cleanup.
 /datum/unit_test/citations/proc/override_security_dept(var/datum/money_account/M)
 	if(!had_security_dept_override)
 		had_security_dept_override = TRUE
@@ -53,14 +51,12 @@
 	else
 		department_accounts["Security"] = M
 
-/// Points the station_account global at M for the test, restoring the original on cleanup.
 /datum/unit_test/citations/proc/override_station_account(var/datum/money_account/M)
 	if(!had_station_account_override)
 		had_station_account_override = TRUE
 		old_station_account = station_account
 	station_account = M
 
-/// A human with an ID card (held, not worn, so get_id_card() still finds it) carrying the given access.
 /datum/unit_test/citations/proc/make_officer(var/list/access = list(access_security), var/assignment = "Security Officer", var/name = "Officer Test")
 	var/mob/living/carbon/human/officer = parity_human()
 	officer.real_name = name
@@ -69,12 +65,9 @@
 	officer.put_in_hands(card)
 	return officer
 
-/// An allocate()d AI, tracked and torn down like any other allocate()d atom; shared by callers in this file so
-/// they don't each stand up their own.
 /datum/unit_test/citations/proc/make_ai()
 	return allocate(/mob/living/silicon/ai)
 
-/// A matching general + security record pair for rec_name; returns the security one.
 /datum/unit_test/citations/proc/make_security_record(var/rec_name, var/rec_id)
 	var/datum/data/record/G = new()
 	G.fields["name"] = rec_name
@@ -89,21 +82,18 @@
 	registered_records += S
 	return S
 
-/// TRUE if any admin_log line contains needle (admin_log is shared, round-wide state).
 /datum/unit_test/citations/proc/admin_log_contains(var/needle)
 	for(var/line in admin_log)
 		if(findtext(line, needle))
 			return TRUE
 	return FALSE
 
-/// A powered security records console at user's turf, so in_range()/Adjacent() checks pass.
 /datum/unit_test/citations/proc/make_console(var/mob/user)
 	var/obj/machinery/computer/secure_data/console = allocate(/obj/machinery/computer/secure_data)
 	console.stat = 0
 	console.forceMove(get_turf(user))
 	return console
 
-/// Feeds one href choice to the console's legacy Topic(), as clicking a link would.
 /datum/unit_test/citations/proc/call_console_topic(var/obj/machinery/computer/secure_data/console, var/mob/user, var/choice, var/list/extra_href_list)
 	var/list/href_list = list("choice" = choice)
 	if(extra_href_list)
@@ -161,14 +151,12 @@
 	var/mob/living/silicon/ai/AI = make_ai()
 	TEST_ASSERT(has_citation_access(AI, null), "the AI has full access and needs no ID")
 
-	// robot_module/New() takes the owning robot, not a loc, so it's constructed directly rather
-	// than through allocate() (which would hand it a turf instead and crash inside New()).
+	// robot_module/New() takes the owning robot, not a loc, so it's constructed directly, not via allocate().
 	var/mob/living/silicon/robot/borg = allocate(/mob/living/silicon/robot)
 	borg.module = new /obj/item/weapon/robot_module/security(borg)
 	TEST_ASSERT(has_citation_access(borg, null), "a security-module cyborg is recognised by its module, with no ID card")
 
-	// Deleted immediately, not left for allocated's cleanup: robot_module/Destroy() calls
-	// R.remove_module(), which would runtime on a second, already-orphaned module at test end.
+	// Deleted immediately: robot_module/Destroy() would runtime on a second, already-orphaned module at test end.
 	qdel(borg.module)
 	borg.module = new /obj/item/weapon/robot_module/combat(borg)
 	allocated += borg.module
@@ -425,8 +413,7 @@
 	F2.void(hos, hos_id, "Charged in error")
 	TEST_ASSERT_EQUAL(F2.captured_messages[F2.captured_messages.len], "Your fine #[F2.id] has been voided; $100 refunded.", "a fully-immediate refund is reported as done, with no 'more to follow'")
 
-	// Paid in full, but the destination can only refund part of it immediately: wording says more is coming,
-	// and a second message arrives once the retry finishes the job.
+	// Partial immediate refund: wording says more is coming, then a follow-up message on the retry.
 	var/datum/money_account/recipient3 = make_account("Perp3", 500)
 	var/datum/money_account/security_dept3 = make_account("Security Department 3", 0)
 	override_security_dept(security_dept3)
@@ -696,8 +683,6 @@
 	allocated += TW.write_citation(officer, "Perp", "Reason")
 	qdel(TW)
 	sleep(2)
-	// Confirms the QDELETED(src) check in write_citation()'s spawn() both held (no runtime, hence
-	// reaching this point) and actually short-circuited the rest of the callback.
 	TEST_ASSERT_EQUAL(TW.printing, FALSE, "the spawned callback still resets printing before bailing out")
 	var/obj/item/weapon/paper/citation/P = locate() in officer.held_items
 	TEST_ASSERT_NULL(P, "no paper is printed once the TicketWriter is deleted mid-print")
@@ -739,8 +724,6 @@
 	bystander.put_in_hands(TW)
 	var/datum/data/record/security_record = make_security_record("Perp", "TEST-ID-BADMIN")
 
-	// No client (and so no client.holder) on a test mob, so this only exercises the refusal path;
-	// the admin-success path is covered by check_rights() itself being a trusted, unmodified core proc.
 	TEST_ASSERT(!TW.has_access(bystander), "the badmin TicketWriter refuses a holder with no admin rights")
 
 	var/datum/citation/C = TW.write_citation(bystander, "Perp", "Reason")
@@ -821,8 +804,7 @@
 	allocated += C
 	TEST_ASSERT_EQUAL(C.authority, follower.mind.faith.deity_name, "the citation is filed under the follower's current deity name")
 
-	// The mind itself is leaked on purpose (minds must never be deleted), but detach it from the
-	// mob and faith that allocate() is about to tear down, so it doesn't dangle-reference them.
+	// Detach the deliberately-leaked mind from the mob and faith allocate() is about to tear down.
 	follower.mind.faith = null
 	follower.mind.current = null
 

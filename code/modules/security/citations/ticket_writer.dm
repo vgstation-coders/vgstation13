@@ -1,7 +1,3 @@
-/*
- * TicketWriter: a handheld unit security staff use to issue Official Cautions on the spot.
- * Fines are issued from the PDA app and records console instead, since they need approval and payment handling.
- */
 /obj/item/device/ticket_writer
 	name = "TicketWriter"
 	desc = "A handheld terminal for issuing Official Cautions to crew. Requires security access to operate."
@@ -30,7 +26,7 @@
 	var/print_sound = 'sound/effects/dotmatrixprinter.ogg'
 	// Shown alongside print_sound; "\The [src] " is prepended automatically.
 	var/print_message
-	// How long the paper takes to actually print. Lowered in tests to avoid real sleeps.
+	// How long the paper takes to actually print.
 	var/print_delay = 1 SECONDS
 
 /obj/item/device/ticket_writer/proc/still_usable(var/mob/living/user)
@@ -119,7 +115,7 @@
 	required_access = access_cent_general
 	station_record = FALSE
 
-// Admin-spawn only; also checks for admin rights at use, since an emagged material synthesizer can produce any /obj/item/device.
+// Checks admin rights at use too: an emagged synthesizer can print any device.
 /obj/item/device/ticket_writer/badmin
 	name = "Fowl Play"
 	desc = "A chicken-shaped TicketWriter of dubious provenance. It answers only to the admins."
@@ -147,8 +143,7 @@
 		"Pomf has been notified.",
 	)
 
-// The Adminism chaplain's own Fowl Play. Works for its holder's own faith (the chaplain, and
-// anyone they convert; see /datum/religion/admins/equip_chaplain()) as well as real admins.
+// Also works for its own religion's followers.
 /obj/item/device/ticket_writer/badmin/adminism
 	desc = "A chicken-shaped TicketWriter, blessed in the name of The Adminbus. It works for its followers, or for real admins."
 

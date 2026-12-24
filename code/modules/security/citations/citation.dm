@@ -1,11 +1,6 @@
-/*
- * Security citations: Official Cautions and Fines.
- */
-
 var/global/list/datum/citation/all_citations = list()
 
-// A security-module cyborg has no ID card, so it's recognised by module instead. pAIs are
-// explicitly excluded: they inherit hasFullAccess() from /mob/living/silicon but shouldn't issue.
+// pAIs inherit silicon full access but can't issue.
 /proc/has_citation_access(var/mob/user, var/obj/item/weapon/card/id/user_id)
 	if(user && !ispAI(user) && user.hasFullAccess())
 		return TRUE
@@ -16,9 +11,7 @@ var/global/list/datum/citation/all_citations = list()
 		return istype(R.module, /obj/item/weapon/robot_module/security)
 	return FALSE
 
-// Kept raw, html_encode()d only at render time; allow_newlines preserves the reason's line breaks.
-// ';' and '=' are stripped too: a recipient name ends up in a paper's browse() window id, where
-// either character could inject extra browse options.
+// ';' and '=' would inject browse() options via the paper's window id.
 /proc/citation_clean_text(var/t, var/allow_newlines = FALSE)
 	t = trim(strip_html_simple(t))
 	if(!allow_newlines)
@@ -101,8 +94,6 @@ var/global/list/datum/citation/all_citations = list()
 		"Filed under the authority of [authority].",
 	)
 
-// Fines override this to add the amount. The attribution ("Made by X (Y)") already comes from
-// add_named_comment(), so this doesn't repeat it.
 /datum/citation/proc/record_comment_text()
 	return "[type_label()] #[id]: [html_encode(citation_log_line(reason))]"
 
@@ -124,8 +115,7 @@ var/global/list/datum/citation/all_citations = list()
 /datum/citation/proc/body_section()
 	return row_table(list(list("REASON", reason_html())))
 
-// Solid bars, sized deterministically from id. Table cells rather than inline-block divs, so
-// BYOND's old IE rendering engine lays them out in a row instead of stacking them.
+// Table cells, not divs: BYOND's IE engine stacks inline-blocks.
 /datum/citation/proc/render_barcode()
 	var/seed = hex2num(id) || 1
 	var/dat = "<table style='margin:6px auto 0 auto;width:60%;height:30px;border-collapse:collapse;' cellspacing='0' cellpadding='0'><tr>"
@@ -147,8 +137,6 @@ var/global/list/datum/citation/all_citations = list()
 /datum/citation/proc/rule()
 	return "<div style='border-top:1px dashed #453425;margin:3px 0;'></div>"
 
-// Scoped to this div (not <body>, which would also restyle the console/PDA window this gets
-// embedded into) - see print_copy(), which separately backgrounds the printed paper's own window.
 /datum/citation/proc/render_info()
 	var/dat = "<div style='font-family:\"Courier New\",monospace;color:#453425;background:#f6e4ab;padding:6px;'>"
 	dat += "<center><b>OFFICIAL [uppertext(type_label())]</b><br>[html_encode(authority)]<br>[station_name()]</center><br>"
