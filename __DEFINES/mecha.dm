@@ -26,3 +26,9 @@
 
 /// Sample count for the wormhole lifetime range check (unit test).
 #define MECHA_RANDOM_TEST_SAMPLES 30
+
+#define MECHA_FEED_LOAD_TIME (2 SECONDS)
+
+#define MECHA_LMG_BURST_INTERVAL 2
+
+#define MECHA_FEED_SOUND_VOLUME 50

@@ -9,6 +9,7 @@
 	missile_speed = 1
 	missile_range = 30
 	projectile_energy_cost = 50
+	feed_capacity = 0
 	equip_cooldown = 10
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/bolas/action(target)
