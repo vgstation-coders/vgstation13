@@ -674,6 +674,7 @@
 			return
 		var/datum/money_account/account = get_wage_hud_account(usr)
 		if(!can_adjust_payroll_of(usr, account))
+			to_chat(usr, "<span class='warning'>You can't adjust this person's payroll right now.</span>")
 			return
 		if(href_list["payroll"] == "clear")
 			account.clear_payroll_adjustment()
@@ -2401,7 +2402,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 /mob/living/carbon/human/proc/can_adjust_payroll_of(mob/user, datum/money_account/account)
 	if(user.incapacitated() || isjustobserver(user) || !(user in viewers(src)) || !account?.is_payroll_adjustable())
 		return FALSE
-	return can_access(user.GetAccess(), list(), list(access_hop, access_captain)) && get_wage_hud_account(user) == account
+	return can_access(user.GetAccess(), req_access = list(), req_one_access = list(access_hop, access_captain)) && get_wage_hud_account(user) == account
 
 /mob/living/carbon/human/on_syringe_injection(var/mob/user, var/obj/item/weapon/reagent_containers/syringe/tool)
 	ASSERT(species)
