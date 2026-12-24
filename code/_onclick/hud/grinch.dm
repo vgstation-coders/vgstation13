@@ -21,7 +21,7 @@
 
 	add_health_display(grinch_icon)
 	add_pull_display(grinch_icon)
-	add_zone_selector(grinch_icon)
+	add_zone_selector(grinch_icon, FALSE, FALSE)
 
 	mymob.client.reset_screen()
 

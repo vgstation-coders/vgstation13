@@ -17,7 +17,7 @@
 	TEST_ASSERT(!(test_screen in test_hud.screen_groups[HUD_GROUP_INFO]), "the deleted object is still in its group")
 	TEST_ASSERT_NULL(test_mob.healths, "the var that held the deleted object was not cleared")
 
-/// A zone selector made with clear_var FALSE (human, monkey, robot, slime, hologram) leaves mob.zone_sel alone when it
+/// A zone selector made with clear_var FALSE (human, monkey, robot, slime, hologram, grinch) leaves mob.zone_sel alone when it
 /// is deleted. Combat code keeps reading zone_sel.selecting for a possessed NPC after the player ghosted.
 /datum/unit_test/hud_registry/delete_keeps_var_when_not_cleared/start()
 	var/mob/living/carbon/human/test_mob = allocate(/mob/living/carbon/human)
