@@ -452,7 +452,7 @@ var/list/map_dimension_cache = list()
 	var/next_opening = findtext(text,opening_escape,position,0)
 
 	while((next_opening != 0) && (next_opening < next_delimiter))
-		position = (closing_escape == quote) ? find_closing_quote(text,next_opening + 1) : findtext(text,closing_escape,next_opening + 1,0)
+		position = (closing_escape == quote) ? find_closing_quote(text,next_opening + 1) : find_next_delimiter_position(text,next_opening + 1,closing_escape)//one in a string doesn't count
 		if(!position)//never closed
 			return 0
 		position++
@@ -490,6 +490,9 @@ var/list/map_dimension_cache = list()
 			switch(escaped)
 				if("n")
 					. += "\n"
+					position++
+				if("t")
+					. += "\t"
 					position++
 				if("\"","\\","\[","]")
 					. += escaped
