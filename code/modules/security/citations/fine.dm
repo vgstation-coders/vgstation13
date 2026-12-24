@@ -1,4 +1,3 @@
-// Crew accounts eligible to be fined: no hidden, department, station, or disabled accounts.
 /proc/citation_fine_candidate_accounts()
 	var/list/excluded = list()
 	for(var/dept in department_accounts)
@@ -10,8 +9,6 @@
 		candidates += M
 	return candidates
 
-// Lets the user pick one of the above by name, then resolves straight to the account object:
-// nothing re-looks the choice up by name afterwards.
 /proc/citation_pick_fine_recipient(var/mob/user)
 	var/list/candidates = citation_fine_candidate_accounts()
 	if(!candidates.len)
@@ -33,8 +30,7 @@
 	var/fine_status = FINE_STATUS_PENDING
 	var/approver_name
 	var/approver_assignment
-	// TRUE only if this fine was approved using plain access_security (not full access, not access_hos).
-	// Cumulative fines approved this way against the same account count toward FINE_SELF_APPROVE_LIMIT.
+	// Counts toward the cumulative FINE_SELF_APPROVE_LIMIT per account.
 	var/approved_via_security_only = FALSE
 	var/collection_timer_id
 
@@ -72,10 +68,7 @@
 /datum/citation/fine/log_issued(var/mob/issuer)
 	log_admin("[key_name(issuer)] issued a [citation_type] (#[id]) to [citation_log_line(recipient_name)] for $[amount]: [citation_log_line(reason)]")
 
-// Classifies what level of access approver/approver_id bring to THIS fine:
-// "full" (hasFullAccess(), e.g. captain/admin ghost - bypasses the limit, doesn't count toward it),
-// "hos" (access_hos - also bypasses the limit), "security" (access_security - subject to the
-// cumulative limit), or null (no access at all, including any silicon, which can never approve).
+// "full"/"hos" bypass the self-approve limit, "security" is subject to it, null can't approve.
 /datum/citation/fine/proc/approval_tier(var/obj/item/weapon/card/id/approver_id, var/mob/approver)
 	if(issilicon(approver))
 		return null
@@ -116,8 +109,6 @@
 	log_admin("[key_name(approver)] approved fine #[id] against [citation_log_line(recipient_name)] for $[amount].")
 	notify_recipient_pda("Your fine of $[amount] ([reason]) has been approved and will be deducted from your account.")
 	start_collecting()
-	// A short follow-up, not a repeat of the full issuance comment: just enough to keep the record
-	// current with the approval and whether start_collecting() already paid it off.
 	var/datum/data/record/security_record = citation_find_security_record(recipient_name)
 	if(security_record)
 		security_record.add_named_comment(approver_name, approver_assignment, "Fine #[id] approved: status now [fine_status].")
@@ -146,10 +137,10 @@
 		stop_collecting()
 		return
 	if(!recipient_account || recipient_account.disabled)
-		return //The account's out of action for now; keep retrying instead of charging it.
+		return //Keep retrying.
 	var/datum/money_account/dest = destination_account()
 	if(!dest)
-		return //No valid destination to collect into yet; keep the collection pending.
+		return //Keep pending.
 	var/owed = amount - amount_paid
 	if(owed <= 0)
 		fine_status = FINE_STATUS_PAID
@@ -157,7 +148,7 @@
 		return
 	var/payment = min(owed, recipient_account.money)
 	if(payment <= 0)
-		return //Nothing to collect yet, keep retrying.
+		return //Keep retrying.
 	if(recipient_account.charge(payment, dest, "Fine #[id]: [citation_log_line(reason)]", "[authority]"))
 		amount_paid += payment
 		if(amount_paid >= amount)

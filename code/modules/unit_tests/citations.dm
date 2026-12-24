@@ -32,8 +32,7 @@
 		station_account = old_station_account
 	..()
 
-/// A money account registered in all_money_accounts (so citation_fine_candidate_accounts() and
-/// data_core lookups can find it) and unregistered again when the test ends, pass or fail.
+/// A money account registered in all_money_accounts, unregistered again when the test ends.
 /datum/unit_test/citations/proc/make_account(var/owner_name, var/starting_money = 0)
 	var/datum/money_account/M = allocate(/datum/money_account)
 	M.owner_name = owner_name
@@ -43,9 +42,7 @@
 	registered_accounts += M
 	return M
 
-/// Points the Security department account at M for the test, restoring whatever was there before
-/// (including absence of the key entirely) on cleanup. M == null means "ensure there is no
-/// Security department account for the duration of this test".
+/// Points the Security department account at M (or null = none) for the test, restoring it on cleanup.
 /datum/unit_test/citations/proc/override_security_dept(var/datum/money_account/M)
 	if(!had_security_dept_override)
 		had_security_dept_override = TRUE
@@ -72,8 +69,7 @@
 	officer.put_in_hands(card)
 	return officer
 
-/// A matching data_core.general + data_core.security record pair for rec_name, cleaned up on
-/// test end. Returns the security record, since that's what gets the citation comment appended.
+/// A matching general + security record pair for rec_name; returns the security one.
 /datum/unit_test/citations/proc/make_security_record(var/rec_name, var/rec_id)
 	var/datum/data/record/G = new()
 	G.fields["name"] = rec_name
@@ -88,24 +84,21 @@
 	registered_records += S
 	return S
 
-/// TRUE if any admin_log line contains needle. Used instead of exact admin_log.len deltas/indexes,
-/// since admin logging is shared, round-wide state other tests/subsystems can also write to.
+/// TRUE if any admin_log line contains needle (admin_log is shared, round-wide state).
 /datum/unit_test/citations/proc/admin_log_contains(var/needle)
 	for(var/line in admin_log)
 		if(findtext(line, needle))
 			return TRUE
 	return FALSE
 
-/// A powered security records console placed at user's turf, so in_range()/Adjacent() checks in
-/// its legacy Topic() pass.
+/// A powered security records console at user's turf, so in_range()/Adjacent() checks pass.
 /datum/unit_test/citations/proc/make_console(var/mob/user)
 	var/obj/machinery/computer/secure_data/console = allocate(/obj/machinery/computer/secure_data)
 	console.stat = 0
 	console.forceMove(get_turf(user))
 	return console
 
-/// Feeds one href choice to the console's legacy Topic(), the way clicking a link in its browse
-/// window does: a global usr and an href_list built from choice plus any extra entries.
+/// Feeds one href choice to the console's legacy Topic(), as clicking a link would.
 /datum/unit_test/citations/proc/call_console_topic(var/obj/machinery/computer/secure_data/console, var/mob/user, var/choice, var/list/extra_href_list)
 	var/list/href_list = list("choice" = choice)
 	if(extra_href_list)
@@ -272,7 +265,6 @@
 	TEST_ASSERT_EQUAL(F.amount_paid, 40, "amount_paid tracks the partial payment")
 	TEST_ASSERT_NOTNULL(F.collection_timer_id, "a retry timer is running while the fine is still unpaid")
 
-	// Funds arrive; collect_payment() is called directly rather than waiting for the retry timer.
 	recipient.money += 60
 	F.collect_payment()
 
@@ -281,7 +273,6 @@
 	TEST_ASSERT_EQUAL(security_dept.money, 100, "the destination account now holds the full fine")
 	TEST_ASSERT_NULL(F.collection_timer_id, "the retry timer is stopped once the fine is paid")
 
-	// Collection has stopped: a further call does nothing, even though the recipient has money again.
 	recipient.money += 1000
 	F.collect_payment()
 	TEST_ASSERT_EQUAL(security_dept.money, 100, "a paid fine is never collected again")
@@ -348,8 +339,7 @@
 	var/datum/citation/C1 = allocate(/datum/citation, officer, null, "Perp One", "Reason One")
 	console.active_citation = C1
 
-	// Simulates navigating away (or logging out) mid-print, while "Print Citation"'s sleep(50) is
-	// still running: the originally-selected citation must still be the one that gets printed.
+	// Simulates navigating away mid-print.
 	spawn(10)
 		console.active_citation = null
 
@@ -364,7 +354,6 @@
 	TEST_ASSERT(found_c1, "the originally-selected citation still prints despite active_citation changing mid-print")
 
 /datum/unit_test/citations/pda_print_cooldown/start()
-	// A plain human with two free hands: print_active() doesn't check access, and the test needs room for two papers.
 	var/mob/living/carbon/human/officer = parity_human()
 	var/datum/pda_app/cart/citations/app = allocate(/datum/pda_app/cart/citations)
 	app.active_citation = allocate(/datum/citation, officer, null, "Perp", "Reason")
@@ -392,9 +381,7 @@
 	TEST_ASSERT_EQUAL(paper_count_after_cooldown, 2, "Print Copy works again once the cooldown has passed")
 
 /datum/unit_test/citations/ticket_writer_print_cycle/start()
-	// Bare, no ID: write_citation() doesn't check access, and this leaves both hands free so the
-	// printed paper has somewhere to land alongside the TicketWriter itself.
-	var/mob/living/carbon/human/officer = parity_human()
+	var/mob/living/carbon/human/officer = parity_human() //Bare, no ID: leaves both hands free.
 	var/obj/item/device/ticket_writer/TW = allocate(/obj/item/device/ticket_writer)
 	officer.put_in_hands(TW)
 
@@ -431,10 +418,7 @@
 	TEST_ASSERT(findtext(security_record.fields["com_1"], C.id), "the comment includes the citation id")
 	TEST_ASSERT(findtext(security_record.fields["com_1"], officer_id.registered_name), "the comment includes the issuer")
 
-	// flavour_text is picked randomly from a 2-line pool when record_commented; sample several
-	// citations against a separate, disposable record (so this doesn't add extra com_N entries
-	// to security_record and shift the indices the later assertions below rely on) instead of
-	// asserting on one random draw, so this isn't a ~50%-flaky test.
+	// Sampled against a separate record so it doesn't shift security_record's com_N indices.
 	make_security_record("Sample Target", "TEST-ID-SAMPLE")
 	var/saw_record_claim = FALSE
 	for(var/i = 1 to 20)
@@ -448,7 +432,6 @@
 	TEST_ASSERT(!C2.record_commented, "a citation against someone with no matching record adds no comment")
 	TEST_ASSERT(!findtext(C2.flavour_text, "noted on your record"), "a citation with no matching record never claims one was noted")
 
-	// A fine includes the amount in its issuance comment, and a short follow-up on approval.
 	var/datum/money_account/recipient = make_account("Perp McGee", 0)
 	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Vandalism", 75)
 	TEST_ASSERT(F.record_commented, "a fine against a crew member with a matching record adds a comment")
@@ -497,9 +480,7 @@
 	var/datum/data/record/security_record = make_security_record("Perp", "TEST-ID-CENTCOM")
 	var/admin_log_before = admin_log.len
 
-	// Worn instead of held (get_id_card() checks both): leaves both hands free for the TicketWriter
-	// and the paper it's about to print. Wearing an ID needs a jumpsuit underneath it, or
-	// equip_to_slot_if_possible() silently fails and leaves the ID stuck in the hand.
+	// Needs a jumpsuit first, or wearing the ID silently fails and leaves it stuck in the hand.
 	var/obj/item/clothing/under/color/grey/jumpsuit = allocate(/obj/item/clothing/under/color/grey)
 	ert_leader.equip_to_slot_if_possible(jumpsuit, slot_w_uniform)
 	ert_leader.equip_to_slot_if_possible(ert_leader.get_id_card(), slot_wear_id)
