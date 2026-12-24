@@ -9,6 +9,7 @@
 #include "bug_report.dm"
 #include "check_path_to.dm"
 #include "circuitboards.dm"
+#include "citations.dm"
 #include "clown_curse_dissolve.dm"
 #include "converted_ui_entry_points.dm"
 #include "create_and_destroy.dm"
