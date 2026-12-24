@@ -328,6 +328,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 
 			hud_used.hidden_inventory_update()
 			hud_used.persistant_inventory_update()
+			hud_used.reorganize_alerts()
 			update_action_buttons(TRUE)
 		else
 			to_chat(usr, "<span class='warning'>Inventory hiding is currently only supported for human mobs, sorry.</span>")
