@@ -91,4 +91,33 @@
 	projector.holo_range = 0
 	holo.forceMove(get_step(T, NORTH))
 	holo.Life()
+	sleep(world.tick_lag)
 	TEST_ASSERT_NULL(projector.holoperson, "The hologram survived out of the projector's range.")
+
+/datum/unit_test/pai_hologram/shuttle_move_keeps_hologram/start()
+	var/turf/T = get_test_centre()
+	var/mob/living/silicon/pai/pai = make_pai(T)
+	var/obj/item/device/hologram_projector/projector = allocate(/obj/item/device/hologram_projector, T)
+	projector.install_pai(pai.card)
+	var/mob/living/simple_animal/hologram/advanced/projector/holo = projector.holoperson
+	TEST_ASSERT_NOTNULL(holo, "The projector did not spawn a hologram.")
+	holo.stop_automated_movement = TRUE
+	projector.holo_range = 1
+	var/turf/holo_turf = get_step(T, NORTH)
+	holo.forceMove(holo_turf)
+
+	// A shuttle moves them two tiles over, the projector first
+	var/turf/landing = locate(T.x + 2, T.y, T.z)
+	var/datum/shuttle_move/move = new(null, T, landing, 0)
+	move.turfs[T] = landing
+	move.turfs[holo_turf] = get_step(landing, NORTH)
+	move.add_atom(projector, T)
+	move.add_atom(holo, holo_turf)
+	move.move_contents()
+	sleep(world.tick_lag)
+	TEST_ASSERT_EQUAL(projector.holoperson, holo, "The hologram vanished when a shuttle moved it and its projector.")
+	TEST_ASSERT_EQUAL(projector.ray.loc, landing, "The ray isn't at the projector after a shuttle moved both.")
+
+	projector.forceMove(T) // Moved without the hologram
+	sleep(world.tick_lag)
+	TEST_ASSERT_NULL(projector.holoperson, "The hologram survived its projector leaving without it.")

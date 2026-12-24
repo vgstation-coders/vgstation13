@@ -200,7 +200,9 @@
 		hologram_turf = get_turf(holoperson)
 
 		if (get_dist(projector_turf, hologram_turf) > holo_range)
-			clear_holo()
+			// A shuttle moves what it carries one by one: only end the hologram once everything has moved
+			spawn(0)
+				check_range()
 			return
 
 	//we only render the ray if the holoperson isn't on top of the projector
@@ -230,6 +232,14 @@
 			ray.transform = turn(M.Scale(1,sqrt(distx*distx+disty*disty)),newangle)
 	else if (ray.loc != src)
 		ray.forceMove(src)
+
+/obj/item/device/hologram_projector/proc/check_range()
+	if (!holoperson)
+		return
+	if (get_dist(get_turf(src), get_turf(holoperson)) > holo_range)
+		clear_holo()
+	else
+		update_ray()
 
 ////////////////////////////////////////////////////////////////////
 //																  //
