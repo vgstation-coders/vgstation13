@@ -1039,10 +1039,7 @@
 /area/shack)
 "LD" = (
 /obj/effect/decal/cleanable/crumbs,
-/obj/structure/bed/chair/office/dark{
-	icon_state = "shuttleseat_GAMER";
-	name = "high quality gamer chair"
-	},
+/obj/structure/bed/chair/office/gamer,
 /obj/effect/landmark/hobostart/grey,
 /turf/simulated/floor/carpet/shag{
 	color = "#AAAAFF"
