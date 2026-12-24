@@ -167,6 +167,7 @@ var/global/list/datum/citation/all_citations = list()
 /datum/citation/proc/print_copy(var/turf/drop_loc, var/paper_type = /obj/item/weapon/paper/citation)
 	var/obj/item/weapon/paper/citation/P = new paper_type(drop_loc)
 	P.name = html_encode(paper_name())
+	P.window_title = html_encode("Official [type_label()] - [recipient_name]")
 	P.extra_head = "<style>body{margin:0;background:#f6e4ab;}</style>"
 	P.info = render_info()
 	P.update_icon()

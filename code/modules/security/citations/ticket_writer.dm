@@ -119,11 +119,10 @@
 	required_access = access_cent_general
 	station_record = FALSE
 
-// Admin-spawn only; also checks the holder's client for admin rights at use, since an emagged
-// material synthesizer can produce any /obj/item/device and hand this to a non-admin otherwise.
+// Admin-spawn only; also checks for admin rights at use, since an emagged material synthesizer can produce any /obj/item/device.
 /obj/item/device/ticket_writer/badmin
 	name = "Fowl Play"
-	desc = "A chicken-shaped TicketWriter of dubious provenance. It works for whoever is holding it."
+	desc = "A chicken-shaped TicketWriter of dubious provenance. It answers only to the admins."
 	icon_state = "ticketwriter_badmin"
 	authority = "Office of Station Administration"
 	citation_label_override = "Warning"

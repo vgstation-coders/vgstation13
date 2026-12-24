@@ -127,6 +127,7 @@
 	var/obj/item/weapon/paper/citation/P = C.print_copy(run_loc_bottom_left)
 	allocated += P
 	TEST_ASSERT(findtext(P.name, "Official Caution - Perp McGee"), "the printed paper's name includes the label and recipient")
+	TEST_ASSERT_EQUAL(P.window_title, "Official Caution - Perp McGee", "the browse window gets a clean title, not the paper's own quoted name")
 	TEST_ASSERT(findtext(P.info, "Perp McGee"), "the printed paper shows the recipient")
 	TEST_ASSERT(findtext(P.info, "Loitering in the hallway"), "the printed paper shows the reason")
 	TEST_ASSERT_EQUAL(P.icon_state, initial(P.icon_state), "a citation paper never gets the base paper's _words overlay state")
@@ -473,6 +474,7 @@
 	TEST_ASSERT(findtext(P.info, "Official Warning"), "the badmin TicketWriter's citations are labelled Warning, not Caution")
 	TEST_ASSERT(findtext(P.info, "Office of Station Administration"), "the badmin TicketWriter's citations are filed under the Office of Station Administration")
 	TEST_ASSERT(findtext(P.name, "Official Warning - Perp"), "the paper's name also uses the Warning label")
+	TEST_ASSERT_EQUAL(P.window_title, "Official Warning - Perp", "the browse window title also uses the Warning label")
 
 /datum/unit_test/citations/centcom_ticket_writer_requires_centcom_access/start()
 	var/mob/living/carbon/human/officer = make_officer(list(access_security)) //Plain security access, no CentCom access.
