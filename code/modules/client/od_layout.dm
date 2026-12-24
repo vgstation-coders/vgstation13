@@ -70,8 +70,19 @@ var/list/od_layout_map_places = list("left" = "Left", "centre" = "Centre", "righ
 		layout = od_layout_from_text(winget(src, "layout_store", "text"))
 	od_layout = layout
 
-	// Positions are in the window's size now, which the anchors then keep as it resizes
-	var/list/size = splittext(winget(src, "mainwindow", "inner-size"), "x")
+	// The window can change size before the panels are placed in it, such as when a player maximizes it as they join.
+	// They'd keep the wrong distance from its edges from then on, so they're placed again until its size stays the same.
+	var/size = winget(src, "mainwindow", "inner-size")
+	while(size && od_layout == layout) // Or the player has picked another layout by now
+		place_od_layout(layout, size)
+		var/new_size = winget(src, "mainwindow", "inner-size")
+		if(new_size == size)
+			break
+		size = new_size
+
+// Puts the panels where the layout says in a window of this size ("1600x900"), which the anchors then keep as it resizes
+/client/proc/place_od_layout(list/layout, window_size)
+	var/list/size = splittext(window_size, "x")
 	if(size.len != 2)
 		return
 	var/width = text2num(size[1])
