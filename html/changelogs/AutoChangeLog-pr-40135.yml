@@ -1,7 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: On OpenDream, the panels and map no longer get stuck at a smaller size if
-    you resize the window while joining.
-- bugfix: On OpenDream, the map no longer overlaps the right-hand panels if you join
-    in a narrow window and then enlarge it.

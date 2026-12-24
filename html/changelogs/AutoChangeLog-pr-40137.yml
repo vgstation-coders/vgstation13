@@ -1,7 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: The gamer chair in the hacker hobo shack no longer appears behind whoever
-    sits in it.
-- bugfix: Armrests and seat straps no longer slip behind the person when a chair is
-    turned, and shuttle seats facing north no longer glow in the dark.
