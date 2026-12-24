@@ -73,7 +73,7 @@
 /client/var/od_skin = null // Whether the client shows OpenDream's own skin rather than the classic one. Null until asked.
 
 /client/proc/uses_od_skin()
-#ifdef OPENDREAM
+#ifdef OPENDREAM_SKINS_EXIST
 	if(isnull(od_skin))
 		od_skin = (winget(src, "mainwindow", "theme") == "nanotrasen")
 	return od_skin
@@ -279,7 +279,7 @@ a.b.on {background: [checked]; border-color: [checked]; color: [od_color_is_ligh
 	var/list/theme = od_skin ? od_skin_theme() : null
 	var/list/dat = list(theme_page_head("Theme"))
 
-#ifdef OPENDREAM
+#ifdef OPENDREAM_SKINS_EXIST
 	dat += "<h2>Skin</h2>"
 	dat += "<a class='b[od_skin ? " on" : ""]' href='byond://?_src_=theme;skin=od'>New</a>"
 	dat += "<a class='b[od_skin ? "" : " on"]' href='byond://?_src_=theme;skin=classic'>Classic</a>"
@@ -318,7 +318,7 @@ a.b.on {background: [checked]; border-color: [checked]; color: [od_color_is_ligh
 		return
 
 	if(href_list["skin"])
-#ifdef OPENDREAM
+#ifdef OPENDREAM_SKINS_EXIST
 		var/skin = (href_list["skin"] == "classic") ? CLASSIC_SKIN_PATH : OD_SKIN_PATH
 		src << browse(null, "window=theme")
 		winset(src, null, "command=\".skin [skin]\"") // OpenDream remembers it for this server, and reconnects to show it
