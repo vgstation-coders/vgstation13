@@ -1,5 +1,3 @@
-// Security citations: TicketWriter cautions, console/PDA fines, approval and payment collection.
-
 /datum/unit_test/citations
 	abstract_type = /datum/unit_test/citations
 	var/list/datum/money_account/registered_accounts

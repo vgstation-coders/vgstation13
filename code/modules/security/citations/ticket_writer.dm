@@ -13,20 +13,13 @@
 	var/authority = "Nanotrasen Corporate Security"
 	var/citation_paper_type = /obj/item/weapon/paper/citation
 	var/printing = FALSE
-	// Overrides the printed label (e.g. "Warning"); null uses the citation's own default.
 	var/citation_label_override
-	// Null skips the access check entirely, unless requires_admin below also applies.
 	var/required_access = access_security
-	// TRUE requires the user's client to hold admin rights, regardless of required_access.
 	var/requires_admin = FALSE
-	// Replaces the citation's neutral flavour-line pool for this subtype.
 	var/list/flavour_pool_override
 	var/station_record = TRUE
-	// Plays when the paper actually prints, not when the prompts open.
 	var/print_sound = 'sound/effects/dotmatrixprinter.ogg'
-	// Shown alongside print_sound; "\The [src] " is prepended automatically.
 	var/print_message
-	// How long the paper takes to actually print.
 	var/print_delay = 1 SECONDS
 
 /obj/item/device/ticket_writer/proc/still_usable(var/mob/living/user)
@@ -50,7 +43,7 @@
 		to_chat(user, "<span class='warning'>\The [src] flashes a denial light. You lack the required access.</span>")
 		return
 
-	//Prevents a second attack_self() from stacking dialogs while these are still open.
+	//Blocks stacked dialogs while these are open.
 	printing = TRUE
 
 	var/recipient = copytext(citation_clean_text(input(user, "Recipient name:", "TicketWriter", "") as text), 1, MAX_NAME_LEN)
@@ -74,11 +67,9 @@
 
 	write_citation(user, recipient, reason)
 
-// Lets the Adminism Fowl Play file under its follower's current (possibly renamed) deity.
 /obj/item/device/ticket_writer/proc/effective_authority(var/mob/living/user)
 	return authority
 
-// No input() calls, so tests can drive this directly.
 /obj/item/device/ticket_writer/proc/write_citation(var/mob/living/user, var/recipient, var/reason)
 	printing = TRUE
 	var/datum/citation/C = new(user, user.get_id_card(), recipient, reason, effective_authority(user), citation_label_override, flavour_pool_override, station_record)

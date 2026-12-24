@@ -48,7 +48,6 @@
 	var/collection_timer_id
 	// Set by the first successful payment; never switched.
 	var/datum/money_account/paid_to_account
-	// FINE_STATUS_PENDING or FINE_STATUS_UNPAID, whichever applied before an appeal, so denying it can restore that.
 	var/pre_appeal_status
 	var/appeal_reason
 	var/appeal_by_name
@@ -58,7 +57,6 @@
 	var/void_by_assignment
 	var/refund_paid = 0
 	var/refund_timer_id
-	// Once an appeal is denied, the fine can't be appealed again.
 	var/appeal_denied = FALSE
 
 /datum/citation/fine/New(var/mob/issuer, var/obj/item/weapon/card/id/issuer_id, var/datum/money_account/recipient_account, var/reason, var/amount)

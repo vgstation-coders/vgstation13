@@ -33,11 +33,9 @@ var/global/list/datum/citation/all_citations = list()
 	var/issuer_assignment
 	var/reason
 	var/flavour_text
-	// Only TRUE once a matching security record is actually found and commented.
 	var/record_commented = FALSE
-	// Overrides the printed label (e.g. "Warning") without a new citation subtype.
 	var/type_label_override
-	// FALSE keeps Centcom/badmin citations off crew records and all_citations; still admin-logged.
+	// FALSE keeps CentCom/badmin citations off crew records and all_citations.
 	var/station_record = TRUE
 
 /datum/citation/New(var/mob/issuer, var/obj/item/weapon/card/id/issuer_id, var/recipient_name, var/reason, var/authority_override, var/type_label_override, var/list/flavour_pool_override, var/station_record = TRUE)
