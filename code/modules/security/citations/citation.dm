@@ -95,8 +95,6 @@ var/global/list/datum/citation/all_citations = list()
 /datum/citation/proc/type_label()
 	return type_label_override || "Caution"
 
-// Exposed separately (not inlined into New()) so tests can assert membership deterministically
-// instead of sampling pick() over many iterations.
 /datum/citation/proc/record_claim_flavour_pool()
 	return list(
 		"This has been noted on your record.",
@@ -153,7 +151,7 @@ var/global/list/datum/citation/all_citations = list()
 // embedded into) - see print_copy(), which separately backgrounds the printed paper's own window.
 /datum/citation/proc/render_info()
 	var/dat = "<div style='font-family:\"Courier New\",monospace;color:#453425;background:#f6e4ab;padding:6px;'>"
-	dat += "<center><b>OFFICIAL [uppertext(type_label())]</b><br>[authority]<br>[station_name()]</center><br>"
+	dat += "<center><b>OFFICIAL [uppertext(type_label())]</b><br>[html_encode(authority)]<br>[station_name()]</center><br>"
 	dat += row_table(list(list("DATE OF ISSUE", issue_time)), TRUE)
 	dat += rule()
 	dat += row_table(header_rows())
@@ -166,7 +164,7 @@ var/global/list/datum/citation/all_citations = list()
 
 /datum/citation/proc/print_copy(var/turf/drop_loc, var/paper_type = /obj/item/weapon/paper/citation)
 	var/obj/item/weapon/paper/citation/P = new paper_type(drop_loc)
-	P.name = html_encode(paper_name())
+	P.name = paper_name()
 	P.window_title = html_encode("Official [type_label()] - [recipient_name]")
 	P.extra_head = "<style>body{margin:0;background:#f6e4ab;}</style>"
 	P.info = render_info()

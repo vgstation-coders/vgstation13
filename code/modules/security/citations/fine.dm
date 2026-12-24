@@ -47,10 +47,9 @@
 	// Counts toward the cumulative FINE_SELF_APPROVE_LIMIT per account.
 	var/approved_via_security_only = FALSE
 	var/collection_timer_id
-	// Where amount_paid actually went; set once collection succeeds and reused, so a later
-	// refund doesn't re-resolve destination_account() and pick a different account.
+	// Where amount_paid actually went; set once a payment actually lands and never switched after that - collection pauses, rather than re-resolving, if this account is later disabled.
 	var/datum/money_account/paid_to_account
-	// FINE_STATUS_PENDING or FINE_STATUS_UNPAID, whichever applied before an appeal, so Uphold can restore it.
+	// FINE_STATUS_PENDING or FINE_STATUS_UNPAID, whichever applied before an appeal, so denying it can restore that.
 	var/pre_appeal_status
 	var/appeal_reason
 	var/appeal_by_name
@@ -60,6 +59,8 @@
 	var/void_by_assignment
 	var/refund_paid = 0
 	var/refund_timer_id
+	// Once an appeal is denied, the fine can't be appealed again.
+	var/appeal_denied = FALSE
 
 /datum/citation/fine/New(var/mob/issuer, var/obj/item/weapon/card/id/issuer_id, var/datum/money_account/recipient_account, var/reason, var/amount)
 	src.recipient_account = recipient_account
@@ -158,8 +159,7 @@
 			security_record.add_named_comment(html_encode(approver_name), html_encode(approver_assignment), "Fine #[id] approved: status now [fine_status].")
 	return TRUE
 
-// HoS, Captain or full access (admin ghosts included); silicons never qualify. Any status but
-// Voided is eligible, since this also backs resolving an appeal with Void.
+// HoS, Captain or full access (admin ghosts included); silicons never qualify. Any status but Voided is eligible, since this also backs granting an appeal by voiding it.
 /datum/citation/fine/proc/can_void(var/obj/item/weapon/card/id/approver_id, var/mob/approver)
 	if(fine_status == FINE_STATUS_VOIDED)
 		return FALSE
@@ -188,13 +188,19 @@
 		if(security_record)
 			security_record.add_named_comment(html_encode(void_by_name), html_encode(void_by_assignment), "Fine #[id] voided: [html_encode(citation_log_line(reason))]")
 	start_refunding()
-	notify_recipient_pda("Your fine #[id] has been voided; $[amount_paid] refunded.")
+	if(amount_paid <= 0)
+		notify_recipient_pda("Your fine #[id] has been voided.")
+	else if(refund_owed() <= 0)
+		notify_recipient_pda("Your fine #[id] has been voided; $[refund_paid] refunded.")
+	else
+		notify_recipient_pda("Your fine #[id] has been voided; $[refund_paid] refunded, $[refund_owed()] more to follow.")
 	return TRUE
 
-// Internal Affairs access (access_lawyer, same as the IAA TicketWriter); silicons never qualify.
-// Only a Pending or Unpaid fine can be appealed - one active appeal at a time, enforced by this status gate.
+// Internal Affairs access (access_lawyer, same as the IAA TicketWriter); silicons never qualify. A Pending or Unpaid fine can be appealed, but only once ever (appeal_denied).
 /datum/citation/fine/proc/can_file_appeal(var/obj/item/weapon/card/id/filer_id, var/mob/filer)
 	if(fine_status != FINE_STATUS_PENDING && fine_status != FINE_STATUS_UNPAID)
+		return FALSE
+	if(appeal_denied)
 		return FALSE
 	if(issilicon(filer))
 		return FALSE
@@ -221,20 +227,20 @@
 	notify_recipient_pda("An appeal has been filed on your fine #[id].")
 	return TRUE
 
-// Resolves an appeal in the recipient's favour: the fine returns to its pre-appeal status and
-// (if that's Unpaid) collection resumes. The other resolution is void(), which also accepts an appealed fine.
-/datum/citation/fine/proc/uphold_appeal(var/mob/resolver, var/obj/item/weapon/card/id/resolver_id)
+// Resolves an appeal against the recipient: the fine returns to its pre-appeal status and (if that's Unpaid) collection resumes. The other resolution is void(), which grants the appeal.
+/datum/citation/fine/proc/deny_appeal(var/mob/resolver, var/obj/item/weapon/card/id/resolver_id)
 	if(fine_status != FINE_STATUS_APPEALED || !can_void(resolver_id, resolver))
 		return FALSE
 	fine_status = pre_appeal_status
 	pre_appeal_status = null
+	appeal_denied = TRUE
 	var/resolver_name = resolver_id ? resolver_id.registered_name : resolver.real_name
 	var/resolver_assignment = resolver_id ? resolver_id.assignment : "Unknown"
-	log_admin("[key_name(resolver)] upheld fine #[id] against [citation_log_line(recipient_name)], dismissing the appeal.")
+	log_admin("[key_name(resolver)] denied the appeal on fine #[id] against [citation_log_line(recipient_name)], restoring it.")
 	if(recipient_name)
 		var/datum/data/record/security_record = data_core.find_security_record_by_name(recipient_name)
 		if(security_record)
-			security_record.add_named_comment(html_encode(resolver_name), html_encode(resolver_assignment), "Fine #[id] appeal denied: fine upheld.")
+			security_record.add_named_comment(html_encode(resolver_name), html_encode(resolver_assignment), "Fine #[id] appeal denied: fine stands.")
 	notify_recipient_pda("The appeal on your fine #[id] was denied; it stands.")
 	if(fine_status == FINE_STATUS_UNPAID)
 		start_collecting()
@@ -264,10 +270,9 @@
 		return
 	if(!recipient_account || recipient_account.disabled)
 		return //Keep retrying.
-	if(!paid_to_account)
-		paid_to_account = destination_account()
-	if(!paid_to_account)
-		return //Keep pending.
+	var/datum/money_account/dest = paid_to_account || destination_account()
+	if(!dest || dest.disabled)
+		return //Keep pending/paused: no usable destination right now. Doesn't re-resolve once paid_to_account is set.
 	var/owed = amount - amount_paid
 	if(owed <= 0)
 		fine_status = FINE_STATUS_PAID
@@ -276,7 +281,8 @@
 	var/payment = min(owed, recipient_account.money)
 	if(payment <= 0)
 		return //Keep retrying.
-	if(recipient_account.charge(payment, paid_to_account, "Fine #[id]: [citation_log_line(reason)]", "[authority]"))
+	if(recipient_account.charge(payment, dest, "Fine #[id]: [citation_log_line(reason)]", "[authority]"))
+		paid_to_account = dest
 		amount_paid += payment
 		if(amount_paid >= amount)
 			fine_status = FINE_STATUS_PAID
@@ -306,12 +312,16 @@
 	if(!recipient_account || !(recipient_account in all_money_accounts))
 		stop_refunding() //The recipient's account is gone; nothing left to refund to.
 		return
+	if(paid_to_account.disabled || recipient_account.disabled)
+		return //Keep retrying: an account is only temporarily disabled, not gone.
 	var/refund_amount = min(owed, paid_to_account.money)
 	if(refund_amount <= 0)
 		return //Keep retrying.
 	if(paid_to_account.charge(refund_amount, recipient_account, "Refund: Fine #[id] voided", "[authority]"))
 		refund_paid += refund_amount
 		if(refund_owed() <= 0)
+			if(refund_timer_id) //Only the retry timer gets here; the initial attempt in void() reports its own result.
+				notify_recipient_pda("The rest of your fine #[id]'s refund has come through; $[refund_paid] refunded in total.")
 			stop_refunding()
 
 /datum/citation/fine/proc/notify_recipient_pda(var/message)

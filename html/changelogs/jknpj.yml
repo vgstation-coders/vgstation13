@@ -3,8 +3,8 @@ delete-after: true
 changes:
 - rscadd: "Added security citations: security staff can issue Official Cautions on the spot with a new TicketWriter handheld (stocked in the officer, warden and HoS lockers, and sold at SecTech), and Official Fines from the security records console or a new Citations PDA app. Small fines self-approve, larger ones need head of security access, and approved fines are deducted from the recipient's account over time."
 - rscadd: "Emergency Response Team leaders now carry a CentCom TicketWriter, which needs CentCom access to use."
-- rscadd: "Admin-spawn only: Fowl Play, a chicken-shaped TicketWriter that issues Official Warnings for anyone holding it, no ID or access needed."
+- rscadd: "Admin-spawn only: Fowl Play, a chicken-shaped TicketWriter that issues Official Warnings. It answers only to admins, no ID needed."
 - rscadd: "Internal Affairs Agents carry a TicketWriter of their own. A battered worn TicketWriter can also turn up in maintenance loot."
 - rscadd: "Citations and fines against crew with a security record now leave a comment on that record, naming the issuing officer and reason."
 - rscadd: "Adminism's chaplain now spawns with their own Fowl Play, which also works for anyone they convert."
-- rscadd: "Head of Security, captain or full access can now void a fine at any stage (pending, unpaid, under appeal or paid), refunding anything already collected and logging a reason. Internal Affairs Agents can put a pending or unpaid fine under appeal, pausing collection, and command can resolve the appeal by upholding it (collection resumes) or voiding it."
+- rscadd: "Head of Security, captain or full access can now void a fine at any stage (pending, unpaid, under appeal or paid), refunding anything already collected and logging a reason. Internal Affairs Agents can put a pending or unpaid fine under appeal once, pausing collection, and command can resolve it by denying the appeal (fine stands, collection resumes) or granting it (void)."

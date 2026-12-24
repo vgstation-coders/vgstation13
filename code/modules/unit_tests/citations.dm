@@ -69,6 +69,11 @@
 	officer.put_in_hands(card)
 	return officer
 
+/// An allocate()d AI, tracked and torn down like any other allocate()d atom; shared by callers in this file so
+/// they don't each stand up their own.
+/datum/unit_test/citations/proc/make_ai()
+	return allocate(/mob/living/silicon/ai)
+
 /// A matching general + security record pair for rec_name; returns the security one.
 /datum/unit_test/citations/proc/make_security_record(var/rec_name, var/rec_id)
 	var/datum/data/record/G = new()
@@ -132,6 +137,17 @@
 	TEST_ASSERT(findtext(P.info, "Loitering in the hallway"), "the printed paper shows the reason")
 	TEST_ASSERT_EQUAL(P.icon_state, initial(P.icon_state), "a citation paper never gets the base paper's _words overlay state")
 
+/datum/unit_test/citations/citation_paper_name_keeps_apostrophe/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+
+	var/datum/citation/C = allocate(/datum/citation, officer, officer_id, "O'Malley", "Reason")
+	var/obj/item/weapon/paper/citation/P = C.print_copy(run_loc_bottom_left)
+	allocated += P
+	TEST_ASSERT(findtext(P.name, "O'Malley"), "the paper's name keeps a literal apostrophe in the recipient's name, not &#39;")
+	TEST_ASSERT(!findtext(P.name, "&#39;"), "the paper's name is not html_encode()d: that would double-encode the item name's own quote marks")
+	TEST_ASSERT_EQUAL(P.window_title, "Official Caution - O&#39;Malley", "the browse window title is still html_encode()d, unlike the item name")
+
 /datum/unit_test/citations/access_denial/start()
 	var/mob/living/carbon/human/bystander = parity_human()
 	TEST_ASSERT(!has_citation_access(bystander, null), "no ID and no admin access is refused")
@@ -142,7 +158,7 @@
 	var/obj/item/weapon/card/id/sec_card = parity_id(list(access_security))
 	TEST_ASSERT(has_citation_access(bystander, sec_card), "an ID with access_security is allowed")
 
-	var/mob/living/silicon/ai/AI = allocate(/mob/living/silicon/ai)
+	var/mob/living/silicon/ai/AI = make_ai()
 	TEST_ASSERT(has_citation_access(AI, null), "the AI has full access and needs no ID")
 
 	// robot_module/New() takes the owning robot, not a loc, so it's constructed directly rather
@@ -215,7 +231,7 @@
 	TEST_ASSERT(F2.can_approve(hos_id, hos), "head of security access can still approve it")
 
 /datum/unit_test/citations/fine_silicon_cannot_approve/start()
-	var/mob/living/silicon/ai/AI = allocate(/mob/living/silicon/ai)
+	var/mob/living/silicon/ai/AI = make_ai()
 	var/datum/money_account/recipient = make_account("Perp", 0)
 
 	var/datum/citation/fine/F = allocate(/datum/citation/fine, AI, null, recipient, "Reason", 50)
@@ -316,6 +332,15 @@
 	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "with no Security department account, the fine still collects via the station account fallback")
 	TEST_ASSERT_EQUAL(fallback_station.money, 100, "the station account receives the fine")
 
+// Captures notify_recipient_pda() calls instead of requiring a real PDA, so void()'s refund-wording can be asserted on directly.
+/datum/citation/fine/test_capture_notify
+	var/list/captured_messages
+
+/datum/citation/fine/test_capture_notify/notify_recipient_pda(var/message)
+	if(!captured_messages)
+		captured_messages = list()
+	captured_messages += message
+
 /datum/unit_test/citations/fine_void_pending_moves_no_money/start()
 	var/mob/living/carbon/human/officer = make_officer()
 	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
@@ -343,7 +368,7 @@
 	F.approve(officer, officer_id)
 	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "the fine is fully paid before voiding")
 
-	TEST_ASSERT(F.void(captain, captain_id, "Appeal upheld off the record"), "the captain can void a paid fine")
+	TEST_ASSERT(F.void(captain, captain_id, "Charged in error"), "the captain can void a paid fine")
 	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_VOIDED, "the fine is now voided")
 	TEST_ASSERT_EQUAL(F.refund_owed(), 0, "the full $100 refunds immediately: the department account can cover it")
 	TEST_ASSERT_EQUAL(recipient.money, 500, "the recipient gets their $100 back")
@@ -379,7 +404,44 @@
 	TEST_ASSERT_EQUAL(recipient.money, 500, "the recipient ends up with the full $100 refunded, back to their starting balance")
 	TEST_ASSERT_NULL(F.refund_timer_id, "the retry timer stops once the refund completes")
 
-/datum/unit_test/citations/fine_appeal_stops_collection_and_uphold_resumes_it/start()
+/datum/unit_test/citations/fine_void_notification_wording_matches_refund_outcome/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/hos = make_officer(list(access_hos), "Head of Security", "HoS Test")
+	var/obj/item/weapon/card/id/hos_id = hos.get_id_card()
+
+	// Nothing ever paid: no refund amount should be mentioned.
+	var/datum/money_account/recipient1 = make_account("Perp1", 500)
+	var/datum/citation/fine/test_capture_notify/F1 = allocate(/datum/citation/fine/test_capture_notify, officer, officer_id, recipient1, "Reason", 100)
+	F1.void(hos, hos_id, "Mistaken identity")
+	TEST_ASSERT_EQUAL(F1.captured_messages[F1.captured_messages.len], "Your fine #[F1.id] has been voided.", "no refund wording when nothing was ever collected")
+
+	// Paid in full, and the refund completes immediately: a single, final-looking refund message.
+	var/datum/money_account/recipient2 = make_account("Perp2", 500)
+	var/datum/money_account/security_dept2 = make_account("Security Department 2", 0)
+	override_security_dept(security_dept2)
+	var/datum/citation/fine/test_capture_notify/F2 = allocate(/datum/citation/fine/test_capture_notify, officer, officer_id, recipient2, "Reason", 100)
+	F2.approve(officer, officer_id)
+	F2.void(hos, hos_id, "Charged in error")
+	TEST_ASSERT_EQUAL(F2.captured_messages[F2.captured_messages.len], "Your fine #[F2.id] has been voided; $100 refunded.", "a fully-immediate refund is reported as done, with no 'more to follow'")
+
+	// Paid in full, but the destination can only refund part of it immediately: wording says more is coming,
+	// and a second message arrives once the retry finishes the job.
+	var/datum/money_account/recipient3 = make_account("Perp3", 500)
+	var/datum/money_account/security_dept3 = make_account("Security Department 3", 0)
+	override_security_dept(security_dept3)
+	var/datum/citation/fine/test_capture_notify/F3 = allocate(/datum/citation/fine/test_capture_notify, officer, officer_id, recipient3, "Reason", 100)
+	F3.approve(officer, officer_id)
+	security_dept3.money = 40
+	F3.void(hos, hos_id, "Reason")
+	TEST_ASSERT_EQUAL(F3.captured_messages[F3.captured_messages.len], "Your fine #[F3.id] has been voided; $40 refunded, $60 more to follow.", "a partial immediate refund says how much is still owed")
+
+	security_dept3.money += 100
+	F3.process_refund()
+	TEST_ASSERT_EQUAL(F3.captured_messages[F3.captured_messages.len], "The rest of your fine #[F3.id]'s refund has come through; $100 refunded in total.", "finishing the refund later sends a follow-up message")
+	TEST_ASSERT_EQUAL(F3.captured_messages.len, 3, "approval, the partial void, and the retry completing each sent exactly one message: no duplicate for the initial refund attempt")
+
+/datum/unit_test/citations/fine_appeal_stops_collection_and_deny_resumes_it/start()
 	var/mob/living/carbon/human/officer = make_officer()
 	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
 	var/mob/living/carbon/human/iaa = make_officer(list(access_lawyer), "Internal Affairs Agent", "IAA Test")
@@ -403,8 +465,8 @@
 	TEST_ASSERT_EQUAL(recipient.money, 500, "nothing is taken from the recipient while the fine is under appeal")
 	TEST_ASSERT_EQUAL(security_dept.money, 0, "nothing reaches the department account while the fine is under appeal")
 
-	TEST_ASSERT(F.uphold_appeal(hos, hos_id), "head of security can uphold the appeal")
-	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "upholding resumed collection, and the recipient can now afford the fine in full")
+	TEST_ASSERT(F.deny_appeal(hos, hos_id), "head of security can deny the appeal")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "denying the appeal resumed collection, and the recipient can now afford the fine in full")
 	TEST_ASSERT_NULL(F.collection_timer_id, "collection finished immediately, so no retry timer is left running")
 	TEST_ASSERT_EQUAL(recipient.money, 400, "collection resumed and took the $100")
 	TEST_ASSERT_EQUAL(security_dept.money, 100, "the department account received the resumed payment")
@@ -431,7 +493,7 @@
 	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_APPEALED, "the fine is now under appeal")
 
 	TEST_ASSERT(F.can_void(captain_id, captain), "a captain can resolve an appealed fine by voiding it")
-	TEST_ASSERT(F.void(captain, captain_id, "Appeal upheld"), "voiding an appealed fine works")
+	TEST_ASSERT(F.void(captain, captain_id, "Appeal granted"), "voiding an appealed fine works")
 	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_VOIDED, "the fine is now voided")
 	TEST_ASSERT_EQUAL(recipient.money, 30, "the $30 already paid is refunded, back to the recipient's balance before the refund")
 
@@ -440,7 +502,7 @@
 	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
 	var/mob/living/carbon/human/iaa = make_officer(list(access_lawyer), "Internal Affairs Agent", "IAA Test")
 	var/obj/item/weapon/card/id/iaa_id = iaa.get_id_card()
-	var/mob/living/silicon/ai/AI = allocate(/mob/living/silicon/ai)
+	var/mob/living/silicon/ai/AI = make_ai()
 	var/datum/money_account/recipient = make_account("Perp", 500)
 
 	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Littering", FINE_SELF_APPROVE_LIMIT)
@@ -451,9 +513,9 @@
 	TEST_ASSERT(!F.can_file_appeal(null, AI), "a silicon cannot file an appeal")
 
 	F.fine_status = FINE_STATUS_APPEALED
-	TEST_ASSERT(!F.uphold_appeal(iaa, iaa_id), "an IAA cannot uphold an appeal")
-	TEST_ASSERT(!F.uphold_appeal(officer, officer_id), "a plain officer cannot uphold an appeal")
-	TEST_ASSERT(!F.uphold_appeal(AI, null), "a silicon cannot uphold an appeal")
+	TEST_ASSERT(!F.deny_appeal(iaa, iaa_id), "an IAA cannot deny an appeal")
+	TEST_ASSERT(!F.deny_appeal(officer, officer_id), "a plain officer cannot deny an appeal")
+	TEST_ASSERT(!F.deny_appeal(AI, null), "a silicon cannot deny an appeal")
 	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_APPEALED, "none of the above actually resolved the appeal")
 
 /datum/unit_test/citations/fine_voided_excluded_from_cumulative_limit/start()
@@ -470,6 +532,73 @@
 
 	var/datum/citation/fine/F2 = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason2", 60)
 	TEST_ASSERT(F2.can_approve(officer_id, officer), "a second $60 fine self-approves: the voided first fine doesn't count toward the cumulative limit")
+
+/datum/unit_test/citations/fine_appeal_only_once_ever/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/iaa = make_officer(list(access_lawyer), "Internal Affairs Agent", "IAA Test")
+	var/obj/item/weapon/card/id/iaa_id = iaa.get_id_card()
+	var/mob/living/carbon/human/hos = make_officer(list(access_hos), "Head of Security", "HoS Test")
+	var/obj/item/weapon/card/id/hos_id = hos.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 0)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	TEST_ASSERT(F.file_appeal(iaa, iaa_id, "First appeal"), "the first appeal can be filed")
+	TEST_ASSERT(F.deny_appeal(hos, hos_id), "head of security denies it")
+	TEST_ASSERT(F.appeal_denied, "the fine is flagged as having had an appeal denied")
+	TEST_ASSERT(!F.can_file_appeal(iaa_id, iaa), "a denied appeal can't be filed again, even though the fine is back to Pending")
+	TEST_ASSERT(!F.file_appeal(iaa, iaa_id, "Second appeal"), "filing a second appeal fails outright")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PENDING, "the fine is unaffected by the rejected second attempt")
+
+/datum/unit_test/citations/fine_collection_pauses_without_switching_when_destination_disabled/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 30)
+	var/datum/money_account/security_dept = make_account("Security Department", 0)
+	var/datum/money_account/fallback_station = make_account("Fallback Station", 0)
+	override_security_dept(security_dept)
+	override_station_account(fallback_station)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	F.approve(officer, officer_id) //Collects the $30 the recipient can afford right now.
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_UNPAID, "only part of the fine is collected; it stays unpaid")
+	TEST_ASSERT_EQUAL(F.paid_to_account, security_dept, "the department account is cached as paid_to_account")
+	TEST_ASSERT_EQUAL(security_dept.money, 30, "the partial payment landed in the department account")
+
+	recipient.money = 100 //The recipient can now afford the rest.
+	security_dept.disabled = TRUE
+	F.collect_payment() //Simulates the retry timer firing.
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_UNPAID, "collection pauses rather than switching to the station account fallback once the cached destination is disabled")
+	TEST_ASSERT_EQUAL(F.amount_paid, 30, "nothing more was collected while paused")
+	TEST_ASSERT_EQUAL(fallback_station.money, 0, "the fallback account never received anything")
+
+	security_dept.disabled = FALSE
+	F.collect_payment()
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "collection resumes into the same cached account once it's re-enabled")
+	TEST_ASSERT_EQUAL(security_dept.money, 100, "the rest of the fine landed back in the same department account")
+
+/datum/unit_test/citations/fine_refund_skips_while_account_disabled/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/hos = make_officer(list(access_hos), "Head of Security", "HoS Test")
+	var/obj/item/weapon/card/id/hos_id = hos.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 500)
+	var/datum/money_account/security_dept = make_account("Security Department", 0)
+	override_security_dept(security_dept)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	F.approve(officer, officer_id)
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "the fine is fully paid before voiding")
+
+	recipient.disabled = TRUE
+	F.void(hos, hos_id, "Reason")
+	TEST_ASSERT_EQUAL(F.refund_owed(), 100, "nothing refunds while the recipient's account is disabled")
+	TEST_ASSERT_NOTNULL(F.refund_timer_id, "the retry timer keeps running rather than giving up")
+
+	recipient.disabled = FALSE
+	F.process_refund()
+	TEST_ASSERT_EQUAL(F.refund_owed(), 0, "the refund completes once the recipient's account is re-enabled")
+	TEST_ASSERT_EQUAL(recipient.money, 500, "the recipient gets their $100 back, to their starting balance")
 
 /datum/unit_test/citations/console_requires_auth/start()
 	var/mob/living/carbon/human/officer = make_officer()
@@ -567,8 +696,11 @@
 	allocated += TW.write_citation(officer, "Perp", "Reason")
 	qdel(TW)
 	sleep(2)
-	// No assertion needed: this test exists to confirm the QDELETED(src) check in write_citation()'s
-	// spawn() keeps it from runtiming against a deleted TicketWriter. Reaching here means it held.
+	// Confirms the QDELETED(src) check in write_citation()'s spawn() both held (no runtime, hence
+	// reaching this point) and actually short-circuited the rest of the callback.
+	TEST_ASSERT_EQUAL(TW.printing, FALSE, "the spawned callback still resets printing before bailing out")
+	var/obj/item/weapon/paper/citation/P = locate() in officer.held_items
+	TEST_ASSERT_NULL(P, "no paper is printed once the TicketWriter is deleted mid-print")
 
 /datum/unit_test/citations/citation_record_comment/start()
 	var/mob/living/carbon/human/officer = make_officer()
@@ -625,7 +757,7 @@
 	for(var/obj/item/weapon/paper/citation/held in bystander.held_items)
 		P = held
 		allocated += held
-	TEST_ASSERT(P, "the badmin TicketWriter still prints a paper with no ID or access")
+	TEST_ASSERT(P, "write_citation() prints a paper regardless of has_access(), which the attack_self() gate checks separately")
 	TEST_ASSERT(findtext(P.info, "Official Warning"), "the badmin TicketWriter's citations are labelled Warning, not Caution")
 	TEST_ASSERT(findtext(P.info, "Office of Station Administration"), "the badmin TicketWriter's citations are filed under the Office of Station Administration")
 	TEST_ASSERT(findtext(P.name, "Official Warning - Perp"), "the paper's name also uses the Warning label")
@@ -688,6 +820,11 @@
 	var/datum/citation/C = TW.write_citation(follower, "Perp", "Reason")
 	allocated += C
 	TEST_ASSERT_EQUAL(C.authority, follower.mind.faith.deity_name, "the citation is filed under the follower's current deity name")
+
+	// The mind itself is leaked on purpose (minds must never be deleted), but detach it from the
+	// mob and faith that allocate() is about to tear down, so it doesn't dangle-reference them.
+	follower.mind.faith = null
+	follower.mind.current = null
 
 /datum/unit_test/citations/adminism_equip_chaplain_gives_fowl_play/start()
 	var/mob/living/carbon/human/chaplain = parity_human()

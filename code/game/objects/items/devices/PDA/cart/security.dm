@@ -37,9 +37,9 @@
 					if(F.fine_status == FINE_STATUS_PENDING)
 						dat += "<a href='byond://?src=\ref[src];action=approve'>Approve</a> | "
 					if(F.fine_status == FINE_STATUS_APPEALED && F.can_void(pda_device.id, user))
-						dat += "<a href='byond://?src=\ref[src];action=uphold'>Uphold</a> | "
+						dat += "<a href='byond://?src=\ref[src];action=deny'>Deny Appeal</a> | "
 					if(F.can_void(pda_device.id, user))
-						dat += "<a href='byond://?src=\ref[src];action=void'>Void</a> | "
+						dat += "<a href='byond://?src=\ref[src];action=void'>[F.fine_status == FINE_STATUS_APPEALED ? "Grant Appeal (Void)" : "Void"]</a> | "
 					if(F.can_file_appeal(pda_device.id, user))
 						dat += "<a href='byond://?src=\ref[src];action=appeal'>Appeal</a> | "
 				dat += "<a href='byond://?src=\ref[src];action=print'>Print Copy</a> | "
@@ -67,8 +67,8 @@
 			void_active(U)
 		if("appeal")
 			appeal_active(U)
-		if("uphold")
-			uphold_active(U)
+		if("deny")
+			deny_active(U)
 		if("print")
 			print_active(U)
 	refresh_pda()
@@ -123,11 +123,20 @@
 	if(!istype(active_citation, /datum/citation/fine))
 		return
 	var/datum/citation/fine/F = active_citation
+	if(F.fine_status == FINE_STATUS_VOIDED)
+		to_chat(U, "<span class='warning'>This fine's status has changed.</span>")
+		return
 	if(!F.can_void(pda_device.id, U))
 		to_chat(U, "<span class='warning'>You need head of security, captain, or full access to void a fine.</span>")
 		return
 	var/void_reason = copytext(citation_clean_text(input(U, "Reason for voiding this fine:", "Citations", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
-	if(!pda_device.can_use(U) || !length(trim(void_reason)) || !F.can_void(pda_device.id, U))
+	if(!pda_device.can_use(U) || !length(trim(void_reason)))
+		return
+	if(F.fine_status == FINE_STATUS_VOIDED)
+		to_chat(U, "<span class='warning'>This fine's status has changed.</span>")
+		return
+	if(!F.can_void(pda_device.id, U))
+		to_chat(U, "<span class='warning'>You need head of security, captain, or full access to void a fine.</span>")
 		return
 	F.void(U, pda_device.id, void_reason)
 
@@ -135,19 +144,31 @@
 	if(!istype(active_citation, /datum/citation/fine))
 		return
 	var/datum/citation/fine/F = active_citation
+	if((F.fine_status != FINE_STATUS_PENDING && F.fine_status != FINE_STATUS_UNPAID) || F.appeal_denied)
+		to_chat(U, "<span class='warning'>This fine's status has changed.</span>")
+		return
 	if(!F.can_file_appeal(pda_device.id, U))
 		to_chat(U, "<span class='warning'>You need Internal Affairs access to file an appeal.</span>")
 		return
 	var/appeal_reason = copytext(citation_clean_text(input(U, "Reason for appeal:", "Citations", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
-	if(!pda_device.can_use(U) || !length(trim(appeal_reason)) || !F.can_file_appeal(pda_device.id, U))
+	if(!pda_device.can_use(U) || !length(trim(appeal_reason)))
+		return
+	if((F.fine_status != FINE_STATUS_PENDING && F.fine_status != FINE_STATUS_UNPAID) || F.appeal_denied)
+		to_chat(U, "<span class='warning'>This fine's status has changed.</span>")
+		return
+	if(!F.can_file_appeal(pda_device.id, U))
+		to_chat(U, "<span class='warning'>You need Internal Affairs access to file an appeal.</span>")
 		return
 	F.file_appeal(U, pda_device.id, appeal_reason)
 
-/datum/pda_app/cart/citations/proc/uphold_active(var/mob/living/U)
+/datum/pda_app/cart/citations/proc/deny_active(var/mob/living/U)
 	if(!istype(active_citation, /datum/citation/fine))
 		return
 	var/datum/citation/fine/F = active_citation
-	if(!F.uphold_appeal(U, pda_device.id))
+	if(F.fine_status != FINE_STATUS_APPEALED)
+		to_chat(U, "<span class='warning'>This fine's status has changed.</span>")
+		return
+	if(!F.deny_appeal(U, pda_device.id))
 		to_chat(U, "<span class='warning'>You need head of security, captain, or full access to resolve an appeal.</span>")
 
 /datum/pda_app/cart/citations/proc/print_active(var/mob/living/U)
