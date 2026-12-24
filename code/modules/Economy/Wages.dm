@@ -67,7 +67,7 @@ If all wages are decreased bellow 100%, for example due to the AI spending all t
 /datum/money_account/proc/get_next_paycheck()
 	return wage_gain + clamp(payroll_adjustment, -wage_gain, wage_gain)
 
-/datum/money_account/proc/can_adjust_payroll()
+/datum/money_account/proc/is_payroll_adjustable()
 	return wage_gain > 0 && (src in all_station_accounts)
 
 /datum/money_account/proc/set_payroll_adjustment(amount, reason)
@@ -81,13 +81,6 @@ If all wages are decreased bellow 100%, for example due to the AI spending all t
 
 /datum/money_account/proc/get_payroll_adjustment_text()
 	return "[payroll_adjustment > 0 ? "bonus" : "docked"] $[abs(payroll_adjustment)]: [payroll_adjustment_reason]"
-
-/mob/proc/can_adjust_payroll()
-	var/obj/item/weapon/card/id/ID = get_id_card()
-	if(!ID)
-		return FALSE
-	var/list/ACL = ID.GetAccess()
-	return (access_hop in ACL) || (access_captain in ACL)
 
 /proc/stationAllowance()//grants the station the allowance it'll need to pay the next salary
 	if(!station_account)
@@ -132,6 +125,7 @@ If all wages are decreased bellow 100%, for example due to the AI spending all t
 	//actually paying the departments and employees
 	for(var/datum/money_account/Acc in all_money_accounts)
 		if(Acc == station_account || !Acc.wage_gain)
+			Acc.clear_payroll_adjustment()
 			continue
 		if(locate(Acc) in all_station_accounts)
 			adjusted_wage_gain = max(round(Acc.get_next_paycheck()*payroll_modifier), 0)
