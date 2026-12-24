@@ -277,12 +277,8 @@
 	if(mind && !client)
 		projector.clear_holo()
 
-	var/turf/T = get_turf(src)
-
-	if(T && T.obscured)
-		projector.clear_holo()
-	else
-		update_ray()
+	// Unlike an AI's holopad hologram, this one doesn't need a camera to see it. Only its distance to the projector counts.
+	update_ray()
 
 /mob/living/simple_animal/hologram/advanced/projector/proc/update_ray()
 	if (projector)
