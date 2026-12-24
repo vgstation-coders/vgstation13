@@ -139,6 +139,8 @@ var/init_station_funds = 0
 	var/virtual = 0
 	var/virtual_wallet_wage_ratio = 50
 	var/wage_gain = 0 // How much an account gains per 'wage' tick.
+	var/payroll_adjustment = 0 // One-shot bonus (+) or dock (-) applied to the next payroll only.
+	var/payroll_adjustment_reason = ""
 	var/disabled = 0
 	var/hidden = FALSE
 	// 0 Unlocked
@@ -283,6 +285,7 @@ var/init_station_funds = 0
 						<b>Account holder:</b> [detailed_account_view.owner_name]<br>
 						<b>Account balance:</b> $[detailed_account_view.money]<br>
 						<b>Assigned wage payout:</b> $[detailed_account_view.wage_gain] <a href='?src=\ref[src];choice=edit_wage_payout;account_num=[detailed_account_view.account_number]'>Edit</a><br>
+						[detailed_account_view.payroll_adjustment ? "<b>Next payroll:</b> [detailed_account_view.get_payroll_adjustment_text()]<br>" : ""]
 						<b>Account status:</b> "}
 					switch(detailed_account_view.disabled)
 						if(0)
