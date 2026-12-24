@@ -1077,6 +1077,15 @@ window "mainwindow"
 		is-visible = false
 		saved-params = "text"
 		text = ""
+	elem "layout_size"
+		type = LABEL
+		pos = 0,0
+		size = 1x1
+		anchor1 = none
+		anchor2 = none
+		is-visible = false
+		saved-params = ""
+		text = ""
 
 window "mapwindow"
 	elem "mapwindow"

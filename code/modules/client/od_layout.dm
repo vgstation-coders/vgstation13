@@ -71,16 +71,18 @@ var/list/od_layout_map_places = list("left" = "Left", "centre" = "Centre", "righ
 	od_layout = layout
 
 	// The window can change size before the panels are placed in it, such as when a player maximizes it as they join.
-	// They'd keep the wrong distance from its edges from then on, so they're placed again until its size stays the same.
+	// They'd keep the wrong distance from its edges from then on, so they're placed again until it had the size they
+	// were placed for.
 	var/size = winget(src, "mainwindow", "inner-size")
 	while(size && od_layout == layout) // Or the player has picked another layout by now
 		place_od_layout(layout, size)
-		var/new_size = winget(src, "mainwindow", "inner-size")
-		if(new_size == size)
+		var/placed_size = winget(src, "layout_size", "text")
+		if(placed_size == size)
 			break
-		size = new_size
+		size = placed_size
 
-// Puts the panels where the layout says in a window of this size ("1600x900"), which the anchors then keep as it resizes
+// Puts the panels where the layout says in a window of this size ("1600x900"), which the anchors then keep as it resizes.
+// The client notes the size the window really had in another hidden label, mainwindow.layout_size.
 /client/proc/place_od_layout(list/layout, window_size)
 	var/list/size = splittext(window_size, "x")
 	if(size.len != 2)
@@ -91,7 +93,9 @@ var/list/od_layout_map_places = list("left" = "Left", "centre" = "Centre", "righ
 	var/list/right = layout["right"]
 	var/left_width = left.len ? OD_LAYOUT_COLUMN_WIDTH : 0
 	var/right_width = right.len ? OD_LAYOUT_COLUMN_WIDTH : 0
-	var/map_width = max(1, width - left_width - right_width)
+	// Below 0 in a window too narrow for the columns, so the anchors give the map the right width once it's wider.
+	// Never 0, which would mean the rest of the window.
+	var/map_width = (width - left_width - right_width) || 1
 
 	// The x of each, and whether it keeps its distance from the left edge of the window or the right one
 	var/map_x
@@ -120,6 +124,8 @@ var/list/od_layout_map_places = list("left" = "Left", "centre" = "Centre", "righ
 	params += od_layout_column("rightchild", right, right_x, columns_follow_right[2], height)
 	// Anchors before pos and size, which lay it out by them
 	params += "mapchild.anchor1=0,0;mapchild.anchor2=100,100;mapchild.pos=[map_x],0;mapchild.size=[map_width]x[height]"
+	// In the same winset, so the window can't change size in between
+	params += "command=\".winset layout_size.text=\[\[mainwindow.inner-size]]\""
 	winset(src, null, jointext(params, ";"))
 	winset(src, "layout_store", "text=\"[od_layout_text(layout)]\"")
 
