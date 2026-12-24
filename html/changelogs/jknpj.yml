@@ -1,10 +1,9 @@
 author: jknpj
 delete-after: true
 changes:
-- rscadd: "Added security citations: security staff can issue Official Cautions on the spot with a new TicketWriter handheld (stocked in the officer, warden and HoS lockers, and sold at SecTech), and Official Fines from the security records console or a new Citations PDA app. Small fines self-approve, larger ones need head of security access, and approved fines are deducted from the recipient's account over time."
-- rscadd: "Emergency Response Team leaders now carry a CentCom TicketWriter, which needs CentCom access to use."
-- rscadd: "Admin-spawn only: Fowl Play, a chicken-shaped TicketWriter that issues Official Warnings. It answers only to admins, no ID needed."
-- rscadd: "Internal Affairs Agents carry a TicketWriter of their own. A battered worn TicketWriter can also turn up in maintenance loot."
-- rscadd: "Citations and fines against crew with a security record now leave a comment on that record, naming the issuing officer and reason."
-- rscadd: "Adminism's chaplain now spawns with their own Fowl Play, which also works for anyone they convert."
-- rscadd: "Head of Security, captain or full access can now void a fine at any stage (pending, unpaid, under appeal or paid), refunding anything already collected and logging a reason. Internal Affairs Agents can put a pending or unpaid fine under appeal once, pausing collection, and command can resolve it by denying the appeal (fine stands, collection resumes) or granting it (void)."
+- rscadd: "Security can issue Official Cautions with the new TicketWriter (security lockers and SecTech), and fines from the security records console or the new Citations PDA app. Fines are taken from the recipient's bank account; officers can approve up to $100 per person, more needs the HoS."
+- rscadd: "The HoS or Captain can void a fine and refund it. Internal Affairs Agents can appeal a fine once, pausing collection until command rules on it."
+- rscadd: "Citations are noted on the recipient's security record."
+- rscadd: "Internal Affairs Agents and ERT leaders carry their own TicketWriters, and a worn one can turn up in maintenance."
+- rscadd: "Adminism chaplains spawn with Fowl Play, a chicken TicketWriter that issues Official Warnings for the faithful. Admins can spawn it too."
+- imageadd: "Sprites for the TicketWriters and the caution slip."

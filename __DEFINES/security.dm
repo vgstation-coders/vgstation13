@@ -16,12 +16,11 @@
 #define FINE_STATUS_APPEALED "Under appeal"
 #define FINE_STATUS_VOIDED "Voided"
 
-//Fines at or under this amount can be approved with general security access. Above it, head of security access is required.
-//This also applies cumulatively: once an account's own security-approved fines add up past this, further ones need head of security approval too.
+//Fines totalling more than this per account (cumulatively) need head of security approval, not just security access.
 #define FINE_SELF_APPROVE_LIMIT 100
-//No fine, however approved, can ever be issued for more than this.
+//Hard cap on any fine, regardless of who approves it.
 #define FINE_MAX_AMOUNT 10000
-//How often an unpaid fine with an underfunded account retries collecting the rest of what's owed.
+//Retry interval for both collecting underfunded fines and refunding voided ones.
 #define FINE_COLLECTION_RETRY_DELAY 30 SECONDS
-//Minimum time between citation prints from the PDA app, to stop spam-printing paper.
+//Minimum time between PDA citation prints, to stop spam-printing paper.
 #define CITATION_PRINT_COOLDOWN 5 SECONDS
