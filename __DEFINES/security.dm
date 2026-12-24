@@ -13,6 +13,8 @@
 #define FINE_STATUS_PENDING "Pending approval"
 #define FINE_STATUS_UNPAID "Unpaid"
 #define FINE_STATUS_PAID "Paid"
+#define FINE_STATUS_APPEALED "Under appeal"
+#define FINE_STATUS_VOIDED "Voided"
 
 //Fines at or under this amount can be approved with general security access. Above it, head of security access is required.
 //This also applies cumulatively: once an account's own security-approved fines add up past this, further ones need head of security approval too.

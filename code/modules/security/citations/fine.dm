@@ -47,6 +47,19 @@
 	// Counts toward the cumulative FINE_SELF_APPROVE_LIMIT per account.
 	var/approved_via_security_only = FALSE
 	var/collection_timer_id
+	// Where amount_paid actually went; set once collection succeeds and reused, so a later
+	// refund doesn't re-resolve destination_account() and pick a different account.
+	var/datum/money_account/paid_to_account
+	// FINE_STATUS_PENDING or FINE_STATUS_UNPAID, whichever applied before an appeal, so Uphold can restore it.
+	var/pre_appeal_status
+	var/appeal_reason
+	var/appeal_by_name
+	var/appeal_by_assignment
+	var/void_reason
+	var/void_by_name
+	var/void_by_assignment
+	var/refund_paid = 0
+	var/refund_timer_id
 
 /datum/citation/fine/New(var/mob/issuer, var/obj/item/weapon/card/id/issuer_id, var/datum/money_account/recipient_account, var/reason, var/amount)
 	src.recipient_account = recipient_account
@@ -55,6 +68,7 @@
 
 /datum/citation/fine/Destroy()
 	stop_collecting()
+	stop_refunding()
 	return ..()
 
 /datum/citation/fine/type_label()
@@ -75,9 +89,20 @@
 	if(approver_name && approver_name != issuer_name)
 		. += list(list("APPROVED BY", html_encode(approver_name)))
 		. += list(list("ASSIGNMENT", html_encode(approver_assignment)))
+	if(appeal_by_name)
+		. += list(list("APPEALED BY", html_encode(appeal_by_name)))
+	if(void_by_name)
+		. += list(list("VOIDED BY", html_encode(void_by_name)))
 
 /datum/citation/fine/body_section()
-	return row_table(list(list("REASON", reason_html()), list("STATUS", fine_status)))
+	var/list/rows = list(list("REASON", reason_html()), list("STATUS", fine_status))
+	if(fine_status == FINE_STATUS_APPEALED && appeal_reason)
+		rows += list(list("APPEAL REASON", html_encode(citation_log_line(appeal_reason))))
+	if(void_reason)
+		rows += list(list("VOID REASON", html_encode(citation_log_line(void_reason))))
+	if(refund_owed() > 0)
+		rows += list(list("REFUND PENDING", "$[refund_owed()]"))
+	return row_table(rows)
 
 /datum/citation/fine/log_issued(var/mob/issuer)
 	log_admin("[key_name(issuer)] issued a [citation_type] (#[id]) to [citation_log_line(recipient_name)] for $[amount]: [citation_log_line(reason)]")
@@ -99,7 +124,7 @@
 /datum/citation/fine/proc/cumulative_security_approved_total()
 	var/total = 0
 	for(var/datum/citation/fine/F in all_citations)
-		if(F == src || !F.approved_via_security_only)
+		if(F == src || !F.approved_via_security_only || F.fine_status == FINE_STATUS_VOIDED)
 			continue
 		if(F.recipient_account == recipient_account)
 			total += F.amount
@@ -133,6 +158,88 @@
 			security_record.add_named_comment(html_encode(approver_name), html_encode(approver_assignment), "Fine #[id] approved: status now [fine_status].")
 	return TRUE
 
+// HoS, Captain or full access (admin ghosts included); silicons never qualify. Any status but
+// Voided is eligible, since this also backs resolving an appeal with Void.
+/datum/citation/fine/proc/can_void(var/obj/item/weapon/card/id/approver_id, var/mob/approver)
+	if(fine_status == FINE_STATUS_VOIDED)
+		return FALSE
+	if(issilicon(approver))
+		return FALSE
+	if(approver && approver.hasFullAccess())
+		return TRUE
+	return (approver_id && ((access_hos in approver_id.GetAccess()) || (access_captain in approver_id.GetAccess())))
+
+/datum/citation/fine/proc/void(var/mob/approver, var/obj/item/weapon/card/id/approver_id, var/reason)
+	if(!can_void(approver_id, approver))
+		return FALSE
+	fine_status = FINE_STATUS_VOIDED
+	pre_appeal_status = null
+	void_reason = reason
+	stop_collecting()
+	if(approver_id)
+		void_by_name = approver_id.registered_name
+		void_by_assignment = approver_id.assignment
+	else
+		void_by_name = approver.real_name
+		void_by_assignment = "Unknown"
+	log_admin("[key_name(approver)] voided fine #[id] against [citation_log_line(recipient_name)] for $[amount]: [citation_log_line(reason)]")
+	if(recipient_name)
+		var/datum/data/record/security_record = data_core.find_security_record_by_name(recipient_name)
+		if(security_record)
+			security_record.add_named_comment(html_encode(void_by_name), html_encode(void_by_assignment), "Fine #[id] voided: [html_encode(citation_log_line(reason))]")
+	start_refunding()
+	notify_recipient_pda("Your fine #[id] has been voided; $[amount_paid] refunded.")
+	return TRUE
+
+// Internal Affairs access (access_lawyer, same as the IAA TicketWriter); silicons never qualify.
+// Only a Pending or Unpaid fine can be appealed - one active appeal at a time, enforced by this status gate.
+/datum/citation/fine/proc/can_file_appeal(var/obj/item/weapon/card/id/filer_id, var/mob/filer)
+	if(fine_status != FINE_STATUS_PENDING && fine_status != FINE_STATUS_UNPAID)
+		return FALSE
+	if(issilicon(filer))
+		return FALSE
+	return (filer_id && (access_lawyer in filer_id.GetAccess()))
+
+/datum/citation/fine/proc/file_appeal(var/mob/filer, var/obj/item/weapon/card/id/filer_id, var/reason)
+	if(!can_file_appeal(filer_id, filer))
+		return FALSE
+	pre_appeal_status = fine_status
+	fine_status = FINE_STATUS_APPEALED
+	appeal_reason = reason
+	stop_collecting()
+	if(filer_id)
+		appeal_by_name = filer_id.registered_name
+		appeal_by_assignment = filer_id.assignment
+	else
+		appeal_by_name = filer.real_name
+		appeal_by_assignment = "Unknown"
+	log_admin("[key_name(filer)] filed an appeal on fine #[id] against [citation_log_line(recipient_name)]: [citation_log_line(reason)]")
+	if(recipient_name)
+		var/datum/data/record/security_record = data_core.find_security_record_by_name(recipient_name)
+		if(security_record)
+			security_record.add_named_comment(html_encode(appeal_by_name), html_encode(appeal_by_assignment), "Fine #[id] appealed: [html_encode(citation_log_line(reason))]")
+	notify_recipient_pda("An appeal has been filed on your fine #[id].")
+	return TRUE
+
+// Resolves an appeal in the recipient's favour: the fine returns to its pre-appeal status and
+// (if that's Unpaid) collection resumes. The other resolution is void(), which also accepts an appealed fine.
+/datum/citation/fine/proc/uphold_appeal(var/mob/resolver, var/obj/item/weapon/card/id/resolver_id)
+	if(fine_status != FINE_STATUS_APPEALED || !can_void(resolver_id, resolver))
+		return FALSE
+	fine_status = pre_appeal_status
+	pre_appeal_status = null
+	var/resolver_name = resolver_id ? resolver_id.registered_name : resolver.real_name
+	var/resolver_assignment = resolver_id ? resolver_id.assignment : "Unknown"
+	log_admin("[key_name(resolver)] upheld fine #[id] against [citation_log_line(recipient_name)], dismissing the appeal.")
+	if(recipient_name)
+		var/datum/data/record/security_record = data_core.find_security_record_by_name(recipient_name)
+		if(security_record)
+			security_record.add_named_comment(html_encode(resolver_name), html_encode(resolver_assignment), "Fine #[id] appeal denied: fine upheld.")
+	notify_recipient_pda("The appeal on your fine #[id] was denied; it stands.")
+	if(fine_status == FINE_STATUS_UNPAID)
+		start_collecting()
+	return TRUE
+
 /datum/citation/fine/proc/destination_account()
 	var/datum/money_account/dept = department_accounts["Security"]
 	if(dept && !dept.disabled && !dept.hidden)
@@ -157,8 +264,9 @@
 		return
 	if(!recipient_account || recipient_account.disabled)
 		return //Keep retrying.
-	var/datum/money_account/dest = destination_account()
-	if(!dest)
+	if(!paid_to_account)
+		paid_to_account = destination_account()
+	if(!paid_to_account)
 		return //Keep pending.
 	var/owed = amount - amount_paid
 	if(owed <= 0)
@@ -168,11 +276,43 @@
 	var/payment = min(owed, recipient_account.money)
 	if(payment <= 0)
 		return //Keep retrying.
-	if(recipient_account.charge(payment, dest, "Fine #[id]: [citation_log_line(reason)]", "[authority]"))
+	if(recipient_account.charge(payment, paid_to_account, "Fine #[id]: [citation_log_line(reason)]", "[authority]"))
 		amount_paid += payment
 		if(amount_paid >= amount)
 			fine_status = FINE_STATUS_PAID
 			stop_collecting()
+
+/datum/citation/fine/proc/refund_owed()
+	return amount_paid - refund_paid
+
+/datum/citation/fine/proc/start_refunding()
+	process_refund()
+	if(refund_owed() > 0 && !refund_timer_id)
+		refund_timer_id = addtimer(new /callback(src, nameof(src::process_refund())), FINE_COLLECTION_RETRY_DELAY, TIMER_LOOP | TIMER_STOPPABLE)
+
+/datum/citation/fine/proc/stop_refunding()
+	if(refund_timer_id)
+		deltimer(refund_timer_id)
+		refund_timer_id = null
+
+/datum/citation/fine/proc/process_refund()
+	var/owed = refund_owed()
+	if(owed <= 0)
+		stop_refunding()
+		return
+	if(!paid_to_account || !(paid_to_account in all_money_accounts))
+		stop_refunding() //The account the fine was paid into is gone; nothing left to refund from.
+		return
+	if(!recipient_account || !(recipient_account in all_money_accounts))
+		stop_refunding() //The recipient's account is gone; nothing left to refund to.
+		return
+	var/refund_amount = min(owed, paid_to_account.money)
+	if(refund_amount <= 0)
+		return //Keep retrying.
+	if(paid_to_account.charge(refund_amount, recipient_account, "Refund: Fine #[id] voided", "[authority]"))
+		refund_paid += refund_amount
+		if(refund_owed() <= 0)
+			stop_refunding()
 
 /datum/citation/fine/proc/notify_recipient_pda(var/message)
 	var/obj/machinery/message_server/server

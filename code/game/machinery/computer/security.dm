@@ -229,6 +229,12 @@
 							var/datum/citation/fine/F = active_citation
 							if(F.fine_status == FINE_STATUS_PENDING)
 								dat += text("<A href='?src=\ref[];choice=Approve Fine'>Approve</A> | ", src)
+							if(F.fine_status == FINE_STATUS_APPEALED && F.can_void(scan, user))
+								dat += text("<A href='?src=\ref[];choice=Uphold Appeal'>Uphold</A> | ", src)
+							if(F.can_void(scan, user))
+								dat += text("<A href='?src=\ref[];choice=Void Fine'>Void</A> | ", src)
+							if(F.can_file_appeal(scan, user))
+								dat += text("<A href='?src=\ref[];choice=Appeal Fine'>Appeal</A> | ", src)
 						dat += text("<A href='?src=\ref[];choice=Print Citation'>Print Copy</A> | <A href='?src=\ref[];choice=Citations'>Back</A>", src, src)
 				else
 		else
@@ -405,6 +411,44 @@ What a mess.*/
 					alert(usr, "You don't have the access to approve a fine this size.")
 					return
 				F.approve(usr, scan)
+
+			if("Void Fine")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!istype(active_citation, /datum/citation/fine))
+					return
+				var/datum/citation/fine/F = active_citation
+				if(!F.can_void(scan, usr))
+					alert(usr, "You need head of security, captain, or full access to void a fine.")
+					return
+				var/void_reason = copytext(citation_clean_text(input(usr, "Reason for voiding this fine:", "Secure. records", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
+				if(!length(trim(void_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)) || !F.can_void(scan, usr))
+					return
+				F.void(usr, scan, void_reason)
+
+			if("Appeal Fine")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!istype(active_citation, /datum/citation/fine))
+					return
+				var/datum/citation/fine/F = active_citation
+				if(!F.can_file_appeal(scan, usr))
+					alert(usr, "You need Internal Affairs access to file an appeal.")
+					return
+				var/appeal_reason = copytext(citation_clean_text(input(usr, "Reason for appeal:", "Secure. records", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
+				if(!length(trim(appeal_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)) || !F.can_file_appeal(scan, usr))
+					return
+				F.file_appeal(usr, scan, appeal_reason)
+
+			if("Uphold Appeal")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!istype(active_citation, /datum/citation/fine))
+					return
+				var/datum/citation/fine/F = active_citation
+				if(!F.uphold_appeal(usr, scan))
+					alert(usr, "You need head of security, captain, or full access to resolve an appeal.")
+					return
 
 			if("Print Citation")
 				if(!authenticated || !active_citation || printing)

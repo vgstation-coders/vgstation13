@@ -316,6 +316,161 @@
 	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "with no Security department account, the fine still collects via the station account fallback")
 	TEST_ASSERT_EQUAL(fallback_station.money, 100, "the station account receives the fine")
 
+/datum/unit_test/citations/fine_void_pending_moves_no_money/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/hos = make_officer(list(access_hos), "Head of Security", "HoS Test")
+	var/obj/item/weapon/card/id/hos_id = hos.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 500)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	TEST_ASSERT(F.void(hos, hos_id, "Mistaken identity"), "head of security can void a pending fine")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_VOIDED, "the fine is now voided")
+	TEST_ASSERT_EQUAL(recipient.money, 500, "no money moves voiding a fine that was never approved")
+	TEST_ASSERT_EQUAL(F.refund_owed(), 0, "there's nothing to refund on an unpaid fine")
+	TEST_ASSERT(admin_log_contains("voided fine #[F.id]"), "the void is admin-logged")
+
+/datum/unit_test/citations/fine_void_paid_full_refund/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/captain = make_officer(list(access_captain), "Captain", "Captain Test")
+	var/obj/item/weapon/card/id/captain_id = captain.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 500)
+	var/datum/money_account/security_dept = make_account("Security Department", 0)
+	override_security_dept(security_dept)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	F.approve(officer, officer_id)
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "the fine is fully paid before voiding")
+
+	TEST_ASSERT(F.void(captain, captain_id, "Appeal upheld off the record"), "the captain can void a paid fine")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_VOIDED, "the fine is now voided")
+	TEST_ASSERT_EQUAL(F.refund_owed(), 0, "the full $100 refunds immediately: the department account can cover it")
+	TEST_ASSERT_EQUAL(recipient.money, 500, "the recipient gets their $100 back")
+	TEST_ASSERT_EQUAL(security_dept.money, 0, "the refund comes back out of the department account that received it")
+	TEST_ASSERT(recipient.transaction_log.len >= 2, "the recipient's account logs both the fine and the refund")
+	var/datum/transaction/last_recipient_txn = recipient.transaction_log[recipient.transaction_log.len]
+	TEST_ASSERT(findtext(last_recipient_txn.purpose, "Refund: Fine #[F.id] voided"), "the recipient's transaction log names the refund")
+	var/datum/transaction/last_dept_txn = security_dept.transaction_log[security_dept.transaction_log.len]
+	TEST_ASSERT(findtext(last_dept_txn.purpose, "Refund: Fine #[F.id] voided"), "the department account's transaction log also names the refund")
+
+/datum/unit_test/citations/fine_void_insufficient_destination_partial_then_full_refund/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/hos = make_officer(list(access_hos), "Head of Security", "HoS Test")
+	var/obj/item/weapon/card/id/hos_id = hos.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 500)
+	var/datum/money_account/security_dept = make_account("Security Department", 0)
+	override_security_dept(security_dept)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	F.approve(officer, officer_id)
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "the fine is fully paid before voiding")
+
+	security_dept.money = 40 //Spent most of it already: only $40 is left to refund from.
+	F.void(hos, hos_id, "Reason")
+	TEST_ASSERT_EQUAL(F.refund_owed(), 60, "only $40 of the $100 refunds immediately")
+	TEST_ASSERT_EQUAL(recipient.money, 440, "the recipient gets the partial refund right away (400 after the fine, plus the $40 refund)")
+	TEST_ASSERT_NOTNULL(F.refund_timer_id, "a retry timer keeps trying to refund the rest")
+
+	security_dept.money += 100
+	F.process_refund()
+	TEST_ASSERT_EQUAL(F.refund_owed(), 0, "the rest refunds once the department account is funded again")
+	TEST_ASSERT_EQUAL(recipient.money, 500, "the recipient ends up with the full $100 refunded, back to their starting balance")
+	TEST_ASSERT_NULL(F.refund_timer_id, "the retry timer stops once the refund completes")
+
+/datum/unit_test/citations/fine_appeal_stops_collection_and_uphold_resumes_it/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/iaa = make_officer(list(access_lawyer), "Internal Affairs Agent", "IAA Test")
+	var/obj/item/weapon/card/id/iaa_id = iaa.get_id_card()
+	var/mob/living/carbon/human/hos = make_officer(list(access_hos), "Head of Security", "HoS Test")
+	var/obj/item/weapon/card/id/hos_id = hos.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 0) //No money yet: approving leaves the fine Unpaid, not immediately Paid.
+	var/datum/money_account/security_dept = make_account("Security Department", 0)
+	override_security_dept(security_dept)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	F.approve(officer, officer_id)
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_UNPAID, "the fine is approved and awaiting collection")
+
+	TEST_ASSERT(F.file_appeal(iaa, iaa_id, "Disputed"), "an IAA can appeal a fine")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_APPEALED, "the fine is now under appeal")
+	TEST_ASSERT_NULL(F.collection_timer_id, "the collection timer stops while a fine is under appeal")
+
+	recipient.money = 500 //The recipient gains money while the appeal is pending.
+	F.collect_payment() //Simulates the retry timer firing; collection must still be a no-op.
+	TEST_ASSERT_EQUAL(recipient.money, 500, "nothing is taken from the recipient while the fine is under appeal")
+	TEST_ASSERT_EQUAL(security_dept.money, 0, "nothing reaches the department account while the fine is under appeal")
+
+	TEST_ASSERT(F.uphold_appeal(hos, hos_id), "head of security can uphold the appeal")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "upholding resumed collection, and the recipient can now afford the fine in full")
+	TEST_ASSERT_NULL(F.collection_timer_id, "collection finished immediately, so no retry timer is left running")
+	TEST_ASSERT_EQUAL(recipient.money, 400, "collection resumed and took the $100")
+	TEST_ASSERT_EQUAL(security_dept.money, 100, "the department account received the resumed payment")
+
+/datum/unit_test/citations/fine_void_from_appeal_refunds/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/iaa = make_officer(list(access_lawyer), "Internal Affairs Agent", "IAA Test")
+	var/obj/item/weapon/card/id/iaa_id = iaa.get_id_card()
+	var/mob/living/carbon/human/captain = make_officer(list(access_captain), "Captain", "Captain Test")
+	var/obj/item/weapon/card/id/captain_id = captain.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 0)
+	var/datum/money_account/security_dept = make_account("Security Department", 0)
+	override_security_dept(security_dept)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	F.approve(officer, officer_id)
+	recipient.money = 30 //Only enough for a partial payment: the fine stays Unpaid.
+	F.collect_payment()
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_UNPAID, "only part of the fine is collected so far")
+	TEST_ASSERT_EQUAL(F.amount_paid, 30, "$30 of the $100 was collected before the appeal")
+
+	TEST_ASSERT(F.file_appeal(iaa, iaa_id, "Disputed after a partial payment"), "an IAA can appeal an unpaid fine with a partial payment on it")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_APPEALED, "the fine is now under appeal")
+
+	TEST_ASSERT(F.can_void(captain_id, captain), "a captain can resolve an appealed fine by voiding it")
+	TEST_ASSERT(F.void(captain, captain_id, "Appeal upheld"), "voiding an appealed fine works")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_VOIDED, "the fine is now voided")
+	TEST_ASSERT_EQUAL(recipient.money, 30, "the $30 already paid is refunded, back to the recipient's balance before the refund")
+
+/datum/unit_test/citations/fine_void_appeal_access_restrictions/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/iaa = make_officer(list(access_lawyer), "Internal Affairs Agent", "IAA Test")
+	var/obj/item/weapon/card/id/iaa_id = iaa.get_id_card()
+	var/mob/living/silicon/ai/AI = allocate(/mob/living/silicon/ai)
+	var/datum/money_account/recipient = make_account("Perp", 500)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Littering", FINE_SELF_APPROVE_LIMIT)
+	TEST_ASSERT(!F.can_void(iaa_id, iaa), "an IAA cannot void a fine")
+	TEST_ASSERT(!F.can_void(officer_id, officer), "a plain officer cannot void a fine")
+	TEST_ASSERT(!F.can_void(null, AI), "a silicon cannot void a fine")
+	TEST_ASSERT(!F.can_file_appeal(officer_id, officer), "a plain officer cannot file an appeal")
+	TEST_ASSERT(!F.can_file_appeal(null, AI), "a silicon cannot file an appeal")
+
+	F.fine_status = FINE_STATUS_APPEALED
+	TEST_ASSERT(!F.uphold_appeal(iaa, iaa_id), "an IAA cannot uphold an appeal")
+	TEST_ASSERT(!F.uphold_appeal(officer, officer_id), "a plain officer cannot uphold an appeal")
+	TEST_ASSERT(!F.uphold_appeal(AI, null), "a silicon cannot uphold an appeal")
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_APPEALED, "none of the above actually resolved the appeal")
+
+/datum/unit_test/citations/fine_voided_excluded_from_cumulative_limit/start()
+	var/mob/living/carbon/human/officer = make_officer(list(access_security))
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/hos = make_officer(list(access_hos), "Head of Security", "HoS Test")
+	var/obj/item/weapon/card/id/hos_id = hos.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 0)
+	override_security_dept(make_account("Security Department", 0))
+
+	var/datum/citation/fine/F1 = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason1", 60)
+	F1.approve(officer, officer_id)
+	TEST_ASSERT(F1.void(hos, hos_id, "Mistaken identity"), "the first fine is voided")
+
+	var/datum/citation/fine/F2 = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason2", 60)
+	TEST_ASSERT(F2.can_approve(officer_id, officer), "a second $60 fine self-approves: the voided first fine doesn't count toward the cumulative limit")
+
 /datum/unit_test/citations/console_requires_auth/start()
 	var/mob/living/carbon/human/officer = make_officer()
 	var/obj/machinery/computer/secure_data/console = make_console(officer)
