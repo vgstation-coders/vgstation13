@@ -25,7 +25,7 @@
 			if(!all_citations.len)
 				dat += "No citations on file.<br>"
 			for(var/datum/citation/C in all_citations)
-				dat += "<a href='byond://?src=\ref[src];action=view;target=\ref[C]'>[C.issue_time] - [C.type_label()] ([C.status_label()]) - [C.recipient_name]</a><br>"
+				dat += "<a href='byond://?src=\ref[src];action=view;target=\ref[C]'>[C.issue_time] - [C.type_label()] ([C.status_label()]) - [html_encode(C.recipient_name)]</a><br>"
 		if(1)
 			if(!active_citation)
 				dat += "Citation not found.<br>"
@@ -65,32 +65,32 @@
 	if(!has_citation_access(U, pda_device.id))
 		to_chat(U, "<span class='warning'>You need security access to do this.</span>")
 		return
-	var/cit_recipient = copytext(sanitize(input(U, "Recipient name:", "Citations", "") as text),1,MAX_NAME_LEN)
-	if(!pda_device.can_use(U) || !length(trim(cit_recipient)))
+	var/cit_recipient = copytext(citation_clean_text(input(U, "Recipient name:", "Citations", "") as text),1,MAX_NAME_LEN)
+	if(!pda_device.can_use(U) || !length(cit_recipient))
 		return
-	var/cit_reason = copytext(sanitize(input(U, "Reason:", "Citations", "") as message),1,MAX_MESSAGE_LEN)
+	var/cit_reason = copytext(citation_clean_text(input(U, "Reason:", "Citations", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
 	if(!pda_device.can_use(U) || !length(trim(cit_reason)) || !has_citation_access(U, pda_device.id))
 		return
-	active_citation = new /datum/citation(U, cit_recipient, cit_reason)
+	active_citation = new /datum/citation(U, pda_device.id, cit_recipient, cit_reason)
 	mode = 1
 
 /datum/pda_app/cart/citations/proc/issue_fine(var/mob/living/U)
 	if(!has_citation_access(U, pda_device.id))
 		to_chat(U, "<span class='warning'>You need security access to do this.</span>")
 		return
-	var/cit_recipient = copytext(sanitize(input(U, "Recipient name:", "Citations", "") as text),1,MAX_NAME_LEN)
-	if(!pda_device.can_use(U) || !length(trim(cit_recipient)))
+	var/datum/money_account/recipient_account = citation_pick_fine_recipient(U)
+	if(!recipient_account || !pda_device.can_use(U))
 		return
-	if(!get_money_account_by_name(cit_recipient))
-		to_chat(U, "<span class='warning'>No money account found for [cit_recipient].</span>")
-		return
-	var/cit_reason = copytext(sanitize(input(U, "Reason:", "Citations", "") as message),1,MAX_MESSAGE_LEN)
+	var/cit_reason = copytext(citation_clean_text(input(U, "Reason:", "Citations", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
 	if(!pda_device.can_use(U) || !length(trim(cit_reason)))
 		return
 	var/cit_amount = round(input(U, "Fine amount ($):", "Citations", 50) as num)
 	if(!cit_amount || cit_amount <= 0 || !pda_device.can_use(U) || !has_citation_access(U, pda_device.id))
 		return
-	var/datum/citation/fine/F = new(U, cit_recipient, cit_reason, cit_amount)
+	if(cit_amount > FINE_MAX_AMOUNT)
+		to_chat(U, "<span class='warning'>Fines cannot exceed $[FINE_MAX_AMOUNT].</span>")
+		return
+	var/datum/citation/fine/F = new(U, pda_device.id, recipient_account, cit_reason, cit_amount)
 	if(F.can_approve(pda_device.id, U))
 		F.approve(U, pda_device.id)
 	active_citation = F
