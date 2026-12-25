@@ -33,7 +33,7 @@
 /turf/simulated/floor/engine,
 /area/awaymission/BMPship3)
 "aj" = (
-/obj/machinery/turret/portable/cannon{
+/obj/machinery/turret/portable{
 	dir = 8;
 	emagged = 1
 	},
