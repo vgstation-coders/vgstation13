@@ -33,10 +33,7 @@
 
 /obj/item/alien_embryo/Topic(href,href_list)
 	if("signup" in href_list)
-		var/mob/dead/observer/O = locate(href_list["signup"])
-		if(!O)
-			return
-		volunteer(O)
+		volunteer(usr)
 
 
 /obj/item/alien_embryo/proc/volunteer(var/mob/dead/observer/O)
