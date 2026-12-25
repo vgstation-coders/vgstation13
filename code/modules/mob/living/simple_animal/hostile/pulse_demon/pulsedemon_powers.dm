@@ -157,12 +157,17 @@
 
 /mob/living/simple_animal/hostile/pulse_demon/Topic(href, href_list)
 	..()
+	if(usr != src)
+		return
 	if(href_list["upgrade"])
-		var/datum/pulse_demon_upgrade/PDU = locate(href_list["thing"])
-		PDU.on_purchase()
+		var/datum/pulse_demon_upgrade/PDU = locate(href_list["thing"]) in possible_upgrades
+		if(PDU?.condition)
+			PDU.on_purchase()
 
 	if(href_list["buy"])
-		var/spell/pulse_demon/PDS = locate(href_list["spell"])
+		var/spell/pulse_demon/PDS = locate(href_list["spell"]) in possible_spells
+		if(!PDS)
+			return
 		if(PDS.purchase_cost > charge)
 			to_chat(src,"<span class='warning'>You cannot afford this ability.</span>")
 			return
@@ -176,7 +181,9 @@
 		show_desc = !show_desc
 
 	if(href_list["quicken"])
-		var/spell/pulse_demon/PDS = locate(href_list["spell"])
+		var/spell/pulse_demon/PDS = locate(href_list["spell"]) in spell_list
+		if(!istype(PDS))
+			return
 		if(PDS.spell_flags & NO_BUTTON)
 			to_chat(src,"<span class='warning'>This cannot be cast, so cannot be quickened.</span>")
 			return
@@ -193,7 +200,9 @@
 			to_chat(usr, "<span class='info'>[temp]</span>")
 
 	if(href_list["empower"])
-		var/spell/pulse_demon/PDS = locate(href_list["spell"])
+		var/spell/pulse_demon/PDS = locate(href_list["spell"]) in spell_list
+		if(!istype(PDS))
+			return
 		if(PDS.empower_cost > charge)
 			to_chat(src,"<span class='warning'>You cannot afford this upgrade.</span>")
 			return

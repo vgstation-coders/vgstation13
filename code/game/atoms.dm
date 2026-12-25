@@ -674,6 +674,8 @@ its easier to just keep the beam vertical.
 		return
 	if((fingerprintslastTS == time_stamp()) && (fingerprintslast == M.key)) //otherwise holding arrow on airlocks spams fingerprints onto it
 		return
+	if(!fingerprintshidden)
+		fingerprintshidden = list()
 	if (ishuman(M))
 		var/mob/living/carbon/human/H = M
 		if (!istype(H.dna, /datum/dna))
@@ -683,11 +685,11 @@ its easier to just keep the beam vertical.
 			fingerprintslast = H.key
 			fingerprintslastTS = time_stamp()
 			return 0
-		if (!( src.fingerprints ))
+		if(fingerprintslast != H.key)
 			fingerprintshidden += text("\[[time_stamp()]\] Real name: [], Key: []",H.real_name, H.key)
 			fingerprintslast = H.key
-			fingerprintslastTS = time_stamp()
-			return 1
+			fingerprintslastTS = null //Or an add_fingerprint() right after this would leave no print
+		return 1
 	else
 		var/ghost = ""
 		if (isobserver(M))
@@ -1227,8 +1229,6 @@ its easier to just keep the beam vertical.
 
 // Returns the virtual x coordinate of this atom
 /atom/proc/vx()
-	if(z <= 6)
-		return x
 	var/datum/virtual_z/V = get_virtual_z()
 	if(!V)
 		return x
@@ -1236,8 +1236,6 @@ its easier to just keep the beam vertical.
 
 // Returns the virtual y coordinate of this atom
 /atom/proc/vy()
-	if(z <= 6)
-		return y
 	var/datum/virtual_z/V = get_virtual_z()
 	if(!V)
 		return y
@@ -1245,9 +1243,23 @@ its easier to just keep the beam vertical.
 
 // Returns the virtual z coordinate of this atom
 /atom/proc/vz()
-	if(z <= 6)
-		return z
 	var/datum/virtual_z/V = get_virtual_z()
 	if(!V)
 		return z
 	return V.vz(src)
+
+// Returns the coordinates that every device shows players for this atom, as list(x, y, z), or null if it isn't on the map.
+// To turn what a player entered back into a turf, use the vLevel's turf_at_display_coords().
+/atom/proc/get_display_coords()
+	var/turf/T = get_turf(src)
+	if(!T)
+		return null
+	var/datum/virtual_z/V = T.get_virtual_z()
+	if(!V)
+		return list(T.x, T.y, T.z)
+	return V.display_coords(T.x, T.y)
+
+// The same coordinates as text: "x, y, z"
+/atom/proc/display_coords_text()
+	var/list/coords = get_display_coords()
+	return coords ? coords.Join(", ") : "unknown"

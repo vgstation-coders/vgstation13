@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Spells, bolas, and attacks on and by mechs now show up in the attack logs.
+- bugfix: Security records now show which AI or cyborg made an entry.

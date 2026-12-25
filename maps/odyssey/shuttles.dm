@@ -148,7 +148,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		// Only every other tile gets a light, like the rest of the level. The lights stay on the
 		// ground when the ship leaves, so lighting every tile leaves a bright patch behind.
 		if(vz && IsEven(T.x) && IsEven(T.y))
-			vz.daynight_turfs |= T
+			vz.daynight_turfs[T] = TRUE
 			daylit_turfs += T
 		if(dest_climate)
 			dest_climate.register_weather_turf(T, TRUE)
@@ -637,7 +637,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		log_game("[key_name(usr)] has cancelled the Recall Jump.")
 		message_admins("[key_name_admin(usr)] has cancelled the Recall Jump.", 1)
 		if(!isobserver(usr))
-			shuttle_log += "\[[worldtime2text()]] Cancelled from [get_area(usr)] ([usr.x-get_world_x_offset(usr.vz())], [usr.y-get_world_y_offset(usr.vz())], [usr.vz()])."
+			shuttle_log += "\[[worldtime2text()]] Cancelled from [get_area(usr)] ([usr.display_coords_text()])."
 		setMenuState(usr, COMM_SCREEN_MAIN)
 		return
 	return ..()
@@ -997,10 +997,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					var/turf/T = locate(tx, ty, dest.z())
 					if(istype(T, /turf/space) && !istype(T, /turf/space/transit) && !istype(T, /turf/unsimulated/border))
 						to_chat(A, "<span class='warning'>You are violently thrown out of hyperspace!</span>")
-						var/mob/living/L = A
-						transit_v.mob_exited(L)
 						A.forceMove(T)
-						dest.mob_entered(L)
 						return
 	..()
 

@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Many menus no longer work once you're out of reach or knocked out.
+- bugfix: The RPD's Autowrench button now works with only a yellow slime.

@@ -103719,9 +103719,6 @@
 /turf/simulated/wall/r_wall,
 /area/mine/explored)
 "emn" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/unsimulated/mineral,
 /area/mine/explored)
 "emo" = (

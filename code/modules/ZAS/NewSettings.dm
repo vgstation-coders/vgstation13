@@ -305,6 +305,7 @@ var/global/ZAS_Settings/zas_settings = new
 			continue
 
 		src.SetFromConfig(name,value)
+	update_fire_settings()
 
 // INTERNAL USE ONLY
 /ZAS_Settings/proc/idfrompath(const/path)
@@ -340,6 +341,7 @@ var/global/ZAS_Settings/zas_settings = new
 		else
 			error("[id] has an invalid typeval.")
 			return FALSE
+	update_fire_settings()
 	to_chat(world, "<span class='notice'><b>[key_name(user, showantag = FALSE)] changed ZAS setting <i>[setting.name]</i> to <i>[displayedValue]</i>.</b></span>")
 	log_admin("<span class='notice'><b>[key_name(user)] changed ZAS setting <i>[setting.name]</i> to <i>[displayedValue]</i>.</b></span>")
 
@@ -361,6 +363,7 @@ var/global/ZAS_Settings/zas_settings = new
 		. = FALSE
 		CRASH("Unknown ZAS setting: [id]")
 	setting.value=value
+	update_fire_settings()
 	return TRUE
 
 // INTERNAL USE ONLY

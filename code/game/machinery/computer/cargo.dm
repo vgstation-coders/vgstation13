@@ -265,6 +265,9 @@ For vending packs, see vending_packs.dm*/
 		ui = new(user, src, "SupplyConsole", name)
 		ui.open()
 
+/obj/machinery/computer/supplycomp/proc/offers_pack(var/datum/supply_packs/pack)
+	return (pack.hidden && hacked) || (pack.contraband && can_order_contraband) || (!pack.contraband && !pack.hidden)
+
 /obj/machinery/computer/supplycomp/ui_data(mob/user)
 	var/list/data = list()
 	var/list/supply_group_data = list()
@@ -279,7 +282,7 @@ For vending packs, see vending_packs.dm*/
 	var/list/packs_list = list()
 	for(var/set_name in SSsupply_shuttle.supply_packs)
 		var/datum/supply_packs/pack = SSsupply_shuttle.supply_packs[set_name]
-		if((pack.hidden && src.hacked) || (pack.contraband && src.can_order_contraband) || (!pack.contraband && !pack.hidden))
+		if(offers_pack(pack))
 			if(search_query)
 				if(findtext(pack.name, search_query))
 					packs_list.Add(list(list("name" = pack.name, "amount" = pack.amount, "cost" = pack.cost, "command1" = list("doorder" = "[set_name]0"), "command2" = list("doorder" = "[set_name]1"), "command3" = list("set_supply_info" = "[set_name]"))))
@@ -436,7 +439,7 @@ For vending packs, see vending_packs.dm*/
 		if(!isnum(multi))
 			return TRUE
 		var/datum/supply_packs/P = SSsupply_shuttle.supply_packs[pack_name]
-		if(!istype(P))
+		if(!istype(P) || !offers_pack(P))
 			return TRUE
 
 		if(acct["check"] && charge_flow_verify_security(linked_db, acct["card"], usr, account) != CARD_CAPTURE_SUCCESS)
@@ -751,6 +754,9 @@ For vending packs, see vending_packs.dm*/
 		ui = new(user, src, "OrderConsole", name)
 		ui.open()
 
+/obj/machinery/computer/ordercomp/proc/offers_pack(var/datum/supply_packs/pack)
+	return !pack.contraband && !pack.hidden
+
 /obj/machinery/computer/ordercomp/ui_data(mob/user)
 	var/list/data = list()
 	var/list/supply_group_data = list()
@@ -764,7 +770,7 @@ For vending packs, see vending_packs.dm*/
 	var/list/packs_list = list()
 	for(var/set_name in SSsupply_shuttle.supply_packs)
 		var/datum/supply_packs/pack = SSsupply_shuttle.supply_packs[set_name]
-		if(!pack.contraband && !pack.hidden)
+		if(offers_pack(pack))
 			if(search_query)
 				if(findtext(pack.name, search_query))
 					packs_list.Add(list(list("name" = pack.name, "amount" = pack.amount, "cost" = pack.cost, "command1" = list("doorder" = "[set_name]0"), "command2" = list("doorder" = "[set_name]1"), "command3" = list("set_supply_info" = "[set_name]"))))
@@ -835,7 +841,7 @@ For vending packs, see vending_packs.dm*/
 		if(!isnum(multi))
 			return TRUE
 		var/datum/supply_packs/P = SSsupply_shuttle.supply_packs[pack_name]
-		if(!istype(P))
+		if(!istype(P) || !offers_pack(P))
 			return TRUE
 
 		if(acct["check"] && charge_flow_verify_security(linked_db, acct["card"], usr, account) != CARD_CAPTURE_SUCCESS)

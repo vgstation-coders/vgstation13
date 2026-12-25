@@ -42,9 +42,7 @@
 /datum/dses_find
 	var/name
 	var/location_name
-	var/x
-	var/y
-	var/z
+	var/coords
 
 /obj/item/device/dses/attack_self(var/mob/user)
 	if(C)
@@ -83,7 +81,7 @@
 			var/current_loc_itt
 			for(var/datum/dses_find/D in positive_locations)
 				current_loc_itt ++
-				t += {"<BR>\the [D.name] in [D.location_name] at [D.x-get_world_x_offset(D.z)] - [D.y-get_world_y_offset(D.z)] - [D.z]
+				t += {"<BR>\the [D.name] in [D.location_name] at [D.coords]
 				 : <A href='?src=\ref[src];wipe=[current_loc_itt]'>Wipe log</A>"}
 			t += "<BR><A href='?src=\ref[src];wipe=0'>Wipe All</A>"
 		t += "<BR><B><HR>Modules installed</HR></B>"
@@ -182,9 +180,8 @@
 		if(module_in_list(TRACKMODULE))
 			var/datum/dses_find/D = new()
 			D.name = detected.name
-			D.x = detected.x
-			D.y = detected.y
-			D.z = detected.z
+			var/list/found_at = detected.get_display_coords()
+			D.coords = found_at.Join(" - ")
 			D.location_name = detected.loc.name
 			positive_locations += D
 

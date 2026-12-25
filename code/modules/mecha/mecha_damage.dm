@@ -83,6 +83,16 @@
 	if(explodes)
 		explosion(T, 0, 0, 1, 3)
 
+/// Logs an attack on the exosuit as one on its pilot, or on the exosuit itself if it's empty. Admins are only warned
+/// about players attacking players.
+/obj/mecha/proc/log_attacked_by(mob/attacker, what_done, object)
+	if(!istype(attacker))
+		return
+	if(occupant)
+		add_attacklogs(attacker, occupant, what_done, object, "piloting \the [src]", (attacker.ckey && occupant.ckey) ? TRUE : FALSE)
+	else
+		add_attacklogs(attacker, src, what_done, object, admin_warn = FALSE)
+
 /obj/mecha/attack_hand(mob/living/user as mob, monkey = FALSE)
 	if(monkey)
 		src.log_message("Attack by paw. Attacker - [user].",1)
@@ -94,6 +104,7 @@
 		return
 	user.do_attack_animation(src, user)
 	if ((M_HULK in user.mutations) && !prob(src.deflect_chance))
+		log_attacked_by(user, "punched")
 		src.take_damage(15)
 		src.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL,MECHA_INT_TANK_BREACH,MECHA_INT_CONTROL_LOST))
 		user.visible_message("<span class='red'><b>[user] hits [src.name], doing some damage.</b></span>", "<span class='red'><b>You hit [src.name] with all your might. The metal creaks and bends.</b></span>")
@@ -109,6 +120,7 @@
 /obj/mecha/attack_alien(mob/living/user as mob)
 	user.do_attack_animation(src, user)
 	src.log_message("Attack by alien. Attacker - [user].",1)
+	log_attacked_by(user, "slashed")
 	if(!prob(src.deflect_chance))
 		src.take_damage(15)
 		src.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL,MECHA_INT_TANK_BREACH,MECHA_INT_CONTROL_LOST))
@@ -130,7 +142,7 @@
 	if(user.melee_damage_upper == 0)
 		user.emote("[user.friendly] [src]")
 	else
-		add_logs(user, src, "attacked", admin = user.ckey ? TRUE : FALSE) //Only add this to the server logs if they're controlled by a player.
+		add_logs(user, occupant || src, "attacked", admin = user.ckey ? TRUE : FALSE, addition = occupant ? "(piloting \the [src])" : null) //Only add this to the server logs if they're controlled by a player.
 		if(!prob(src.deflect_chance))
 			var/damage = rand(user.melee_damage_lower, user.melee_damage_upper)
 			src.take_damage(damage)
@@ -150,6 +162,9 @@
 	if(.)
 		return
 	src.log_message("Hit by [A].",1)
+	if(isobj(A) && A.fingerprintslast)
+		var/client/assailant = directory[ckey(A.fingerprintslast)]
+		log_attacked_by(assailant?.mob, "hit", "thrown [A.name], which they touched last")
 	var/handled = FALSE
 	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
 		if(E.on_mech_hitby(A))
@@ -179,6 +194,7 @@
 	return
 
 /obj/mecha/bullet_act(var/obj/item/projectile/Proj) //wrapper
+	log_attacked_by(Proj.firer, "shot", Proj)
 	if(!enclosed && occupant && !silicon_pilot)
 		if(prob(75))
 			occupant.bullet_act(Proj)
@@ -288,6 +304,7 @@
 	user.delayNextAttack(8)
 	user.do_attack_animation(src, W)
 	src.log_message("Attacked by [W]. Attacker - [user]")
+	log_attacked_by(user, "attacked", W)
 	if(prob(src.deflect_chance))
 		to_chat(user, "<span class='attack'>\The [W] bounces off [src.name] armor.</span>")
 		src.log_append_to_last("Armor saved.")

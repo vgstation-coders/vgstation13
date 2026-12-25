@@ -12,6 +12,14 @@ var/global/media_transmitters=list()
 	..()
 	connect_frequency()
 
+/obj/machinery/media/transmitter/Destroy()
+	disconnect_frequency()
+	..()
+
+// Only receivers play what it sends, not the area it's in.
+/obj/machinery/media/transmitter/update_media_source()
+	return
+
 /obj/machinery/media/transmitter/proc/broadcast(var/url="", var/start_time=0, var/finish_time=0, var/datum/song_info/song_info=null)
 	media_url = url
 	media_start_time = start_time
@@ -24,7 +32,7 @@ var/global/media_transmitters=list()
 	var/freq = num2text(media_frequency)
 	if(freq in media_transmitters)
 		transmitters = media_transmitters[freq]
-	transmitters.Add(src)
+	transmitters |= src
 	media_transmitters[freq]=transmitters
 	update_music()
 
@@ -56,5 +64,11 @@ var/global/media_transmitters=list()
 	if(freq in media_transmitters)
 		transmitters = media_transmitters[freq]
 	transmitters.Remove(src)
-	media_transmitters[freq]=transmitters
+	if(transmitters.len)
+		media_transmitters[freq]=transmitters
+	else
+		media_transmitters -= freq // Receivers pick() from any list they find here
 	clear_music()
+	for(var/obj/machinery/media/transmitter/T in transmitters) // Whoever else sends on it is heard again
+		if(T.media_url)
+			T.update_music()

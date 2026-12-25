@@ -157,6 +157,7 @@
 /datum/zLevel/dynamic/odyssey/post_mapload()
 	var/datum/virtual_z/new_vz = new(src, OUTPOST_MAX_X, OUTPOST_MAX_Y, 1, 1, skip_turf_setup = FALSE, base_id = 1)
 	new_vz.name = "Nanotrasen Outpost"
+	new_vz.keep_active()
 	new_vz.level_type = VZ_PLANET
 	daynight_v_lvls += new_vz
 	new_vz.gps_allowed = TRUE
@@ -170,7 +171,7 @@
 	map.vLevels |= new_vz
 
 	for(var/obj/docking_port/destination/D in all_docking_ports)
-		if(D.vz() == new_vz.id)
+		if(D.get_virtual_z() == new_vz)
 			D.base_turf_type = /turf/unsimulated/floor/planetary/concrete
 			D.refill_area = /area/surface/nt_outpost
 	SSmapping.queue_planets(3)

@@ -210,7 +210,8 @@
 	return 0
 
 /obj/item/weapon/gun/dartgun/Topic(href, href_list)
-	src.add_fingerprint(usr)
+	if(..())
+		return
 	if(href_list["stop_mix"])
 		var/index = text2num(href_list["stop_mix"])
 		if(index <= beakers.len)

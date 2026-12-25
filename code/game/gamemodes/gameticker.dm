@@ -70,6 +70,8 @@ var/datum/controller/gameticker/ticker
 		login_music = file("sound/music/b12_combined_start.ogg")
 	else
 		login_music = file("[path][pick(filenames)]")
+	for(var/mob/new_player/player in player_list) // They logged in before there was any music to play
+		player.client?.playtitlemusic()
 
 	send2maindiscord("**Server is loaded** and in pre-game lobby at `[config.server? "byond://[config.server]" : "byond://[world.address]:[world.port]"]`", TRUE)
 	do

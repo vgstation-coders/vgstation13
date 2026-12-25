@@ -787,9 +787,18 @@ var/global/list/loopModeNames=list(
 	if(playlists.Find(playlist_name))
 		new /obj/item/weapon/vinyl(get_turf(src), playlist_name, playlists[playlist_name])
 		playlists.Remove(playlist_name)
-		if(playlist == playlist_name)
+		if(playlist_id == playlist_name)
 			stop_playing()
-			playlist = playlists[1]
+			current_song = 0
+			next_song = 0
+			selected_song = 0
+			if(playlists.len)
+				playlist_id = playlists[1]
+				playlist = null
+			else
+				playlist_id = ""
+				playlist = list()
+			update_icon()
 	else
 		visible_message("<span class='warning'>[bicon(src)] \The [src] buzzes, unable to eject the vinyl.</span>")
 
@@ -838,7 +847,7 @@ var/global/list/loopModeNames=list(
 
 /obj/machinery/media/jukebox/kick_act(mob/living/H)
 	..()
-	if(stat & (FORCEDISABLE|NOPOWER) || any_power_cut())
+	if(stat & (FORCEDISABLE|NOPOWER) || any_power_cut() || emagged)
 		return
 	playing=!playing
 	update_music()
@@ -850,7 +859,7 @@ var/global/list/loopModeNames=list(
 	if(istype(user,/mob/living/simple_animal/construct/armoured))
 		playsound(src, 'sound/weapons/heavysmash.ogg', 75, 1)
 		shake(1, 3)
-		if(stat & (FORCEDISABLE|NOPOWER) || any_power_cut())
+		if(stat & (FORCEDISABLE|NOPOWER) || any_power_cut() || emagged)
 			return
 		playing=!playing
 		update_music()

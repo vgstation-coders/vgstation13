@@ -409,7 +409,7 @@
 			var/datum/virtual_z/vz = planet.v
 			for(var/obj/item/device/gps/planetary/gps in GPS_list)
 				var/turf/gps_turf = get_turf(gps)
-				var/datum/virtual_z/gps_vz = gps_turf.get_virtual_z()
+				var/datum/virtual_z/gps_vz = gps_turf?.get_virtual_z()
 				if(!gps_vz)
 					continue
 				if(gps_vz == vz && gps.transmitting)
@@ -509,8 +509,8 @@
 	accumulate_scan_energy(power_consumed)
 	use_power(power_consumed)
 
-	// Check if scan is complete
-	if(current_scan_energy >= required_scan_energy)
+	// Check if scan is complete. Only one planet generates at a time, so if another one is, hold on until it's done
+	if(current_scan_energy >= required_scan_energy && !SSmapping.generating)
 		complete_scan()
 
 /// Accumulate energy for the current scan based on power consumed
@@ -786,7 +786,7 @@
 			to_chat(user, "<span class='warning'>Unable to determine shuttle dimensions.</span>")
 			return FALSE
 
-		var/obj/docking_port/destination/planet_surface/surface_port = find_shuttle_landing_position(shuttle, planet)
+		var/obj/docking_port/destination/planet_surface/surface_port = planet.v.get_shuttle_landing_zone(shuttle, shuttle_size)
 		if(!surface_port)
 			to_chat(user, "<span class='warning'>No suitable landing zone found on [planet.planet_name].</span>")
 			return FALSE
@@ -811,74 +811,6 @@
 		return TRUE
 
 	return FALSE
-
-/// Find a valid landing position on a planet for the shuttle, with permissive terrain checks.
-/// Only requires: 5 turf edge buffer, no overlap with placed ruins.
-/obj/machinery/planet_scanner/shuttle/proc/find_shuttle_landing_position(datum/shuttle/shuttle, datum/planet_type/planet)
-	var/datum/virtual_z/vz = planet.v
-	if(!vz || !shuttle?.linked_port)
-		return null
-
-	var/list/size = shuttle.get_size()
-	if(!size)
-		return null
-	var/shuttle_width = size[1]
-	var/shuttle_height = size[2]
-
-	var/list/offsets = shuttle.get_docking_port_offset()
-	if(!offsets || offsets.len < 2)
-		return null
-	var/port_offset_x = offsets[1]
-	var/port_offset_y = offsets[2]
-
-	// 5 turf edge buffer
-	var/buffer = 5
-	var/safe_x_min = vz.x_min + buffer
-	var/safe_x_max = vz.x_max - shuttle_width - buffer + 1
-	var/safe_y_min = vz.y_min + buffer
-	var/safe_y_max = vz.y_max - shuttle_height - buffer + 1
-
-	if(safe_x_max < safe_x_min || safe_y_max < safe_y_min)
-		return null
-
-	// Try random positions, check for ruin overlap only
-	for(var/attempt = 1 to 50)
-		var/try_x = rand(safe_x_min, safe_x_max)
-		var/try_y = rand(safe_y_min, safe_y_max)
-
-		// Check overlap with placed ruins
-		var/valid = TRUE
-		for(var/list/placed in vz.placed_ruins)
-			var/placed_x = placed[1]
-			var/placed_y = placed[2]
-			var/placed_w = placed[3]
-			var/placed_h = placed[4]
-			// AABB overlap check with a small buffer around ruins
-			if(!((try_x + shuttle_width) < placed_x || try_x > (placed_x + placed_w) || (try_y + shuttle_height) < placed_y || try_y > (placed_y + placed_h)))
-				valid = FALSE
-				break
-
-		if(!valid)
-			continue
-
-		// Valid position found - create docking port
-		var/port_x = try_x + port_offset_x
-		var/port_y = try_y + port_offset_y
-		var/turf/port_base = locate(port_x, port_y, vz.z())
-		var/turf/port_turf = get_step(port_base, shuttle.linked_port.dir)
-		var/port_dir = turn(shuttle.linked_port.dir, 180)
-
-		var/obj/docking_port/destination/planet_surface/dock = new(port_turf)
-		dock.dir = port_dir
-		dock.areaname = "[planet.planet_name] surface"
-		dock.planet = planet
-		if(planet.default_baseturf)
-			dock.base_turf_type = planet.default_baseturf
-
-		return dock
-
-	return null
-
 
 // Cleanup defines
 #undef PLANET_SCANNER_MAX_SCANS

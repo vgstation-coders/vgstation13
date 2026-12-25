@@ -22,14 +22,12 @@
 	return RECYK_BIOLOGICAL
 
 /mob/Destroy() // This makes sure that mobs with clients/keys are not just deleted from the game.
-	var/datum/virtual_z/vz = get_virtual_z()
-	if(vz)
-		vz.mob_exited(src)
-
 	for(var/datum/mind/mind in heard_by)
 		for(var/M in mind.heard_before)
 			if(mind.heard_before[M] == src)
 				mind.heard_before[M] = null
+	if(transmogged_from?.contained_mob) //It's deleted with us below, and would delete us right back
+		transmogged_from.contained_mob.transmogged_to = null
 	unset_machine()
 	if(mind && mind.current == src)
 		mind.current = null
@@ -69,7 +67,12 @@
 	if(transmogged_from)
 		QDEL_NULL(transmogged_from)
 	if(transmogged_to)
-		QDEL_NULL(transmogged_to)
+		var/mob/new_form = transmogged_to
+		transmogged_to = null
+		if(new_form.transmogged_from)
+			new_form.transmogged_from.contained_mob = null
+		forceMove(null) //We're inside it, and it deletes everything in it
+		qdel(new_form)
 	if(control_object.len)
 		for(var/A in control_object)
 			qdel(A)
@@ -1315,6 +1318,8 @@ Use this proc preferably at the end of an equipment loadout
 		)
 	src << browse('html/changelog.html', "window=changes;size=675x650")
 
+	if(uses_od_skin())
+		winset(src, "rpane.changelog", "style-class=OpenBoth") // Filled since they connected, if it was new to them
 	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash)
 		prefs.SetChangelog(ckey, changelog_hash)
 		winset(src, "rpane.changelog", "background-color=none;font-style=;")
@@ -1429,11 +1434,15 @@ Use this proc preferably at the end of an equipment loadout
 
 /mob/Topic(href,href_list[])
 	if(href_list["mach_close"])
+		if(usr != src)
+			return
 		var/t1 = text("window=[href_list["mach_close"]]")
 		unset_machine()
 		src << browse(null, t1)
 	else if (href_list["lookitem"])
 		var/obj/item/I = locate(href_list["lookitem"])
+		if(!istype(I) || !(get_turf(I) in view(usr.client?.eye || usr)))
+			return
 		usr.examination(I)
 	else
 		return ..()
@@ -1941,10 +1950,10 @@ Use this proc preferably at the end of an equipment loadout
 		if (client)
 			if(pulledby) // If we have a client, we add attack logs
 				add_logs(pulledby, src, "pulled into a suppermatter object", TRUE, source, get_coordinates_string(source))
-			else if(last_bumped_by_timestamp - 0.1 SECONDS <= world.time <= last_bumped_by_timestamp + 0.1 SECONDS) // If got bumped into a supermatter
+			else if(world.time <= last_bumped_by_timestamp + 0.1 SECONDS) // If got bumped into a supermatter
 				var/mob/hostile = last_bumped_by.get()
 				add_logs(hostile, src, "bumped into a supermatter object", TRUE, source, get_coordinates_string(source))
-			else if(last_thrown_by_timestamp - 0.1 SECONDS <= world.time <= last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a supermatter
+			else if(world.time <= last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a supermatter
 				var/mob/hostile = last_thrown_by.get()
 				add_logs(hostile, src, "thrown into a supermatter object", TRUE, source, get_coordinates_string(source))
 			else
@@ -2323,6 +2332,10 @@ Use this proc preferably at the end of an equipment loadout
 	if(src.client && src.client.media && !src.client.media.forced)
 		spawn()
 			src.update_music()
+
+/mob/change_area(var/area/oldarea, var/area/newarea)
+	..()
+	update_music()
 
 /mob/proc/isUnholy()
 	return (isanycultist(src) || isvampire(src))

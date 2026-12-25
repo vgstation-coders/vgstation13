@@ -1,7 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Breaking a wall in a planet's ruin no longer leaves another planet's ground
-    behind.
-- bugfix: Ruins of the same kind on different planets no longer share power, alarms
-    and story journals.

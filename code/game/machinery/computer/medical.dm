@@ -115,11 +115,12 @@
 					var/bdat = null
 					for(var/obj/machinery/bot/medbot/M in machines)
 
-						if(M.z != z)
-							continue	//only find medibots on the same z-level as the computer
+						if(M.get_virtual_z() != get_virtual_z())
+							continue	//only find medibots on the same vLevel as the computer
 						var/turf/bl = get_turf(M)
 						if(bl)	//if it can't find a turf for the medibot, then it probably shouldn't be showing up
-							bdat += "[M.name] - <b>\[[bl.x-get_world_x_offset(bl.vz())],[bl.y-get_world_y_offset(bl.vz())]\]</b> - [M.on ? "Online" : "Offline"]<br>"
+							var/list/bot_coords = bl.get_display_coords()
+							bdat += "[M.name] - <b>\[[bot_coords[1]],[bot_coords[2]]\]</b> - [M.on ? "Online" : "Offline"]<br>"
 							if((!isnull(M.reagent_glass)) && M.use_beaker)
 								bdat += "Reservoir: \[[M.reagent_glass.reagents.total_volume]/[M.reagent_glass.reagents.maximum_volume]\]<br>"
 							else
@@ -179,6 +180,12 @@
 	<A href='?src=\ref[src];field=vir_desc;edit_vir=\ref[v]'>[v.fields["custom_desc"]]</A>
 	<br><b>Management:</b><br> <A href='?src=\ref[src];field=del_vir;del_vir=\ref[v]'>Delete</A>"}
 	return dat
+
+// The pathogen record a link is about, which has to be in the database.
+/obj/machinery/computer/med_data/proc/find_pathogen(var/ref)
+	for(var/ID in virusDB)
+		if("\ref[virusDB[ID]]" == ref)
+			return virusDB[ID]
 
 /obj/machinery/computer/med_data/Topic(href, href_list)
 	if(..())
@@ -258,8 +265,9 @@
 				active2 = null
 
 			if(href_list["vir"])
-				var/datum/data/record/v = locate(href_list["vir"])
-				temp = pathogen_dat(v)
+				var/datum/data/record/v = find_pathogen(href_list["vir"])
+				if(v)
+					temp = pathogen_dat(v)
 
 			if (href_list["del_all"])
 				temp = text("Are you sure you wish to delete all records?<br>\n\t<A href='?src=\ref[];temp=1;del_all2=1'>Yes</A><br>\n\t<A href='?src=\ref[];temp=1'>No</A><br>", src, src)
@@ -363,7 +371,7 @@
 							active1.fields["dna"] = t1
 					/*
 					if("vir_name")
-						var/datum/data/record/v = locate(href_list["edit_vir"])
+						var/datum/data/record/v = find_pathogen(href_list["edit_vir"])
 						if (v)
 							var/t1 = copytext(sanitize(input("Please input pathogen name:", "VirusDB", v.fields["name"], null)  as text),1,MAX_MESSAGE_LEN)
 							if ((!( t1 ) || !( authenticated ) || usr.stat || usr.restrained() || (!in_range(src, usr) && (!istype(usr, /mob/living/silicon))) || active1 != a1))
@@ -371,7 +379,7 @@
 							v.fields["name"] = t1
 					*/
 					if("vir_nickname")
-						var/datum/data/record/v = locate(href_list["edit_vir"])
+						var/datum/data/record/v = find_pathogen(href_list["edit_vir"])
 						if (v)
 							var/t1 = copytext(sanitize(input("Please input pathogen nickname:", "VirusDB", v.fields["nickname"], null)  as text),1,MAX_MESSAGE_LEN)
 							if ((!( t1 ) || !( authenticated ) || usr.stat || usr.restrained() || (!in_range(src, usr) && (!istype(usr, /mob/living/silicon))) || active1 != a1))
@@ -379,7 +387,7 @@
 							v.fields["nickname"] = t1
 							temp = pathogen_dat(v)
 					if("vir_desc")
-						var/datum/data/record/v = locate(href_list["edit_vir"])
+						var/datum/data/record/v = find_pathogen(href_list["edit_vir"])
 						if (v)
 							var/t1 = copytext(sanitize(input("Please input information about pathogen:", "VirusDB", v.fields["custom_desc"], null)  as message),1,MAX_MESSAGE_LEN)
 							if ((!( t1 ) || !( authenticated ) || usr.stat || usr.restrained() || (!in_range(src, usr) && (!istype(usr, /mob/living/silicon))) || active1 != a1))
@@ -387,11 +395,11 @@
 							v.fields["custom_desc"] = t1
 							temp = pathogen_dat(v)
 					if("danger_vir")
-						var/datum/data/record/v = locate(href_list["edit_vir"])
+						var/datum/data/record/v = find_pathogen(href_list["edit_vir"])
 						if (v)
 							temp = text("<B>Pathogen Dangerousness:</B><BR>\n\t<A href='?src=\ref[];temp=1;danger_vir=dangerous;edit_vir=\ref[v]'>*DANGEROUS*</A><BR>\n\t<A href='?src=\ref[];temp=1;danger_vir=undetermined;edit_vir=\ref[v]'>Undetermined</A><BR>\n\t<A href='?src=\ref[];temp=1;danger_vir=safe;edit_vir=\ref[v]'>Safe</A><BR>", src, src, src)
 					if("del_vir")
-						var/datum/data/record/V = locate(href_list["del_vir"])
+						var/datum/data/record/V = find_pathogen(href_list["del_vir"])
 						if(V)
 							virusDB.Remove("[V.fields["id"]]-[V.fields["sub"]]")
 							qdel(V)
@@ -446,7 +454,7 @@
 							active2.fields["b_type"] = "O+"
 
 			if (href_list["danger_vir"])
-				var/datum/data/record/v = locate(href_list["edit_vir"])
+				var/datum/data/record/v = find_pathogen(href_list["edit_vir"])
 				if (v)
 					switch(href_list["danger_vir"])
 						if("dangerous")

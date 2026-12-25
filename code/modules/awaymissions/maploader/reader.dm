@@ -107,15 +107,14 @@ var/list/map_dimension_cache = list()
 			continue
 		if(tline == "")//we reached the map "layout"
 			if(model_key != "")
-				grid_models[model_key] = model_contents
+				grid_models[model_key] = copytext(model_contents,1,findlasttext(model_contents,")"))//without the bracket that closes the model
 			break
 		if(copytext(tline,1,2) == quote)
 			if(model_key != "")
-				grid_models[model_key] = model_contents
+				grid_models[model_key] = copytext(model_contents,1,findlasttext(model_contents,")"))//without the bracket that closes the model
 			model_key = copytext(tline,2,2+key_len)
 			model_contents = ""
 		var/model_line = replacetext(tline,"\"[model_key]\" = (","")
-		model_line = replacetext(model_line,")","")
 		model_line = replacetext(model_line,"\t","")
 		model_contents += model_line
 		if (remove_lag)
@@ -289,10 +288,11 @@ var/list/map_dimension_cache = list()
 	var/index=1
 	var/old_position = 1
 	var/dpos
+	var/list/delimiters = find_delimiter_positions(model,",","{","}")
 
 	do
 		//finding next member (e.g /turf/unsimulated/wall{icon_state = "rock"} or /area/mine/explored)
-		dpos= find_next_delimiter_position(model,old_position,",","{","}")//find next delimiter (comma here) that's not within {...}
+		dpos = index <= delimiters.len ? delimiters[index] : 0//the next delimiter (comma here) that's not within {...}
 
 		var/full_def = copytext(model,old_position,dpos)//full definition, e.g : /obj/foo/bar{variables=derp}
 		var/atom_def = text2path(copytext(full_def,1,findtext(full_def,"{")))//path definition, e.g /obj/foo/bar
@@ -327,7 +327,7 @@ var/list/map_dimension_cache = list()
 	_preloader.setup(members_attributes[index])//preloader for assigning  set variables on atom creation
 
 	//Locate the area object
-	instance = locate(members[index])
+	instance = get_area_of_type(members[index])
 	if(!isarea(instance))
 		WARNING("Instance at [members[index]] is not an area!")
 	var/area_passthrough = istype(instance, /area/template_noop)
@@ -438,33 +438,102 @@ var/list/map_dimension_cache = list()
 	return instance
 
 //text trimming (both directions) helper proc
-//optionally removes quotes before and after the text (for variable name)
-/proc/trim_text(var/what as text,var/trim_quotes=0)
+/proc/trim_text(var/what as text)
 	while(length(what) && (findtext(what," ",1,2)))
 		what=copytext(what,2,0)
 	while(length(what) && (findtext(what," ",length(what),0)))
 		what=copytext(what,1,length(what))
-	if(trim_quotes)
-		while(length(what) && (findtext(what,quote,1,2)))
-			what=copytext(what,2,0)
-		while(length(what) && (findtext(what,quote,length(what),0)))
-			what=copytext(what,1,length(what))
 	return what
 
-//find the position of the next delimiter,skipping whatever is comprised between opening_escape and closing_escape
-//returns 0 if reached the last delimiter
-/proc/find_next_delimiter_position(var/text as text,var/initial_position as num, var/delimiter=",",var/opening_escape=quote,var/closing_escape=quote)
-	var/position = initial_position
-	var/next_delimiter = findtext(text,delimiter,position,0)
-	var/next_opening = findtext(text,opening_escape,position,0)
+//find the positions of the delimiters, skipping whatever is in a string, or between opening_escape and closing_escape
+//an opening_escape that never closes is just part of the text
+/proc/find_delimiter_positions(var/text as text,var/delimiter=",",var/opening_escape="(",var/closing_escape=")")
+	var/list/positions = list()
+	if(!findtext(text,delimiter))
+		return positions
 
-	while((next_opening != 0) && (next_opening < next_delimiter))
-		position = findtext(text,closing_escape,next_opening + 1,0)+1
-		next_delimiter = findtext(text,delimiter,position,0)
-		next_opening = findtext(text,opening_escape,position,0)
+	var/special_characters = quote + delimiter + opening_escape + closing_escape
+	var/list/found_before = list()//for each opening_escape that is still open, how many delimiters came before it
+	var/position = 1 + nonspantext(text,special_characters)
+	while(position <= length(text))
+		var/character = copytext(text,position,position + 1)
+		if(character == quote)
+			position = find_closing_quote(text,position + 1)
+			if(!position)//never closed
+				break
+		else if(character == delimiter)
+			positions += position
+		else if(character == opening_escape)
+			found_before += positions.len
+		else if(found_before.len)//the delimiters since its opening_escape don't count
+			positions.len = found_before[found_before.len]
+			found_before.len--
+		position += 1 + nonspantext(text,special_characters,position + 1)
+	return positions
 
-	return next_delimiter
+//find the quote that ends the string that position is in, skipping the ones that are part of it (\")
+/proc/find_closing_quote(var/text as text,var/position as num)
+	. = findtext(text,quote,position)
+	var/backslash = findtext(text,"\\",position,.)
+	while(. && backslash)
+		position = backslash + 2//past the backslash and the character it escapes
+		. = findtext(text,quote,position)
+		backslash = findtext(text,"\\",position,.)
 
+//turn a string from a map file, with its quotes, into the text that it is in a compiled map
+/proc/read_quoted_text(var/text as text)
+	text = copytext(text,2,find_closing_quote(text,2))
+	. = ""
+	var/position = 1
+	var/backslash = findtext(text,"\\")
+	while(backslash)
+		. += copytext(text,position,backslash)
+		position = backslash + 1
+		if(copytext(text,position,position + 9) == "improper ")//the space belongs to the macro
+			. += "\improper"
+			position += 9
+		else if(copytext(text,position,position + 7) == "proper ")
+			. += "\proper"
+			position += 7
+		else
+			var/escaped = copytext(text,position,position + 1)
+			switch(escaped)
+				if("n")
+					. += "\n"
+					position++
+				if("t")
+					. += "\t"
+					position++
+				if("\"","\\","\[","]")
+					. += escaped
+					position++
+				else//any other macro (\red, \the...) stays as it's written
+					. += "\\"
+		backslash = findtext(text,"\\",position)
+	. += copytext(text,position)
+
+//turn a value from a map file into what it is in a compiled map
+/proc/read_map_value(var/text as text)
+	if(findtext(text,quote,1,2))
+		return read_quoted_text(text)
+
+	var/number = text2num(text)
+	if(isnum(number))
+		return number
+
+	if(text == "null")
+		return null
+
+	if(copytext(text,1,6) == "list(")
+		return readlist(copytext(text,6,length(text)))
+
+	if(findtext(text,"'",1,2))
+		return file(copytext(text,2,length(text)))
+
+	if(findtext(text,"/",1,2))
+		return text2path(text) || text
+
+	return text
 
 //build a list from variables in text form (e.g {var1="derp"; var2; var3=7} => list(var1="derp", var2, var3=7))
 //return the filled list
@@ -472,47 +541,39 @@ var/list/map_dimension_cache = list()
 
 
 	var/list/to_return = list()
+	var/in_list = (delimiter == ",")//these are the entries of a list, and not the variables of an object
 
 	var/position
 	var/old_position = 1
+	var/index = 1
+	var/list/delimiters = find_delimiter_positions(text,delimiter)
 
 	do
-		//find next delimiter that is not within  "..."
-		position = find_next_delimiter_position(text,old_position,delimiter)
+		//find next delimiter that is not within  "..." or (...)
+		position = index <= delimiters.len ? delimiters[index] : 0
+		index++
 
 		//check if this is a simple variable (as in list(var1, var2)) or an associative one (as in list(var1="foo",var2=7))
 		var/equal_position = findtext(text,"=",old_position, position)
+		if(equal_position && in_list)//one in a string or in another list doesn't count
+			var/list/equals = find_delimiter_positions(copytext(text,old_position,position),"=")
+			equal_position = equals.len ? equals[1] + old_position - 1 : 0
 
-		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)),1)//the name of the variable, must trim quotes to build a BYOND compliant associatives list
+		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)))//the name of the variable
 		old_position = position + 1
 
+		if(trim_left == "")//nothing in here, as in list()
+			continue
+
+		if(in_list)
+			trim_left = read_map_value(trim_left)
+
 		if(equal_position)//associative var, so do the association
-			var/trim_right = trim_text(copytext(text,equal_position+1,position))//the content of the variable
-
-			//Check for string
-			if(findtext(trim_right,quote,1,2))
-				trim_right = copytext(trim_right,2,findtext(trim_right,quote,3,0))
-
-			//Check for number
-			else if(isnum(text2num(trim_right)))
-				trim_right = text2num(trim_right)
-
-			//Check for null
-			else if(trim_right == "null")
-				trim_right = null
-
-			//Check for list
-			else if(copytext(trim_right,1,5) == "list")
-				trim_right = readlist(copytext(trim_right,6,length(trim_right)))
-
-			//Check for file
-			else if(copytext(trim_right,1,2) == "'")
-				trim_right = file(copytext(trim_right,2,length(trim_right)))
-
-			to_return[trim_left] = trim_right
+			to_return[trim_left] = read_map_value(trim_text(copytext(text,equal_position + 1,position)))//the content of the variable
 
 		else//simple var
-			to_return[trim_left] = null
+			to_return.len++
+			to_return[to_return.len] = trim_left
 
 	while(position != 0)
 

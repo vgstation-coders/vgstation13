@@ -78,7 +78,7 @@
 		if(z_data["usesHolomap"])
 			map_active = (active_holomap_z == Z.z)
 		else if(user?.mind)
-			var/datum/mind_ui/window/zlevel_map/zmap = user.mind.GetWindow(/datum/mind_ui/window/zlevel_map, Z)
+			var/datum/mind_ui/window/zlevel_map/zmap = user.mind.GetWindow(/datum/mind_ui/window/zlevel_map, Z, viewer = user)
 			map_active = zmap?.active ? TRUE : FALSE
 
 		z_data["holomapActive"] = map_active
@@ -90,6 +90,7 @@
 			v_data["name"] = V.name
 			v_data["ref"] = "\ref[V]"
 			v_data["active"] = V.active
+			v_data["canPause"] = V.can_pause()
 			v_data["sizeX"] = V.size_x
 			v_data["sizeY"] = V.size_y
 
@@ -100,7 +101,7 @@
 			var/paused_mobs = 0
 
 			for(var/mob/living/L in mobs_list)
-				if(L.paused)
+				if(SSmob.is_paused(L))
 					paused_mobs++
 				else
 					processing_mobs++
@@ -433,12 +434,13 @@
 
 			else
 				// Toggle MindUI for virtual z-levels
-				if(!usr.mind)
-					to_chat(usr, "<span class='warning'>You need a mind to view the virtual z-level map.</span>")
-					return FALSE
+				if(!usr.mind) // The map belongs to a mind, which a dead pAI's ghost lacks. Give it one like observers get in the lobby.
+					usr.mind = new /datum/mind(usr.key)
+					usr.mind.active = 1
+					usr.mind.current = usr
 
 				// If already showing this z-level, close it
-				var/datum/mind_ui/window/zlevel_map/existing_zmap = usr.mind.GetWindow(/datum/mind_ui/window/zlevel_map, Z)
+				var/datum/mind_ui/window/zlevel_map/existing_zmap = usr.mind.GetWindow(/datum/mind_ui/window/zlevel_map, Z, viewer = usr)
 				if(existing_zmap)
 					existing_zmap.Close()
 					to_chat(usr, "<span class='notice'>Closed virtual z-level map for Z-[Z.z] ([Z.name]).</span>")
@@ -446,7 +448,8 @@
 					return TRUE
 
 				// Opening it closes the map of any other z-level (don't set active_holomap_z - that's only for holomaps)
-				if(!usr.mind.OpenWindow(/datum/mind_ui/window/zlevel_map, Z))
+				// It's opened for the mob rather than its mind, whose current mob is the body that an admin ghost left
+				if(!usr.OpenWindow(/datum/mind_ui/window/zlevel_map, Z))
 					to_chat(usr, "<span class='warning'>Failed to initialize z-level map interface.</span>")
 					return FALSE
 

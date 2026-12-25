@@ -87,7 +87,7 @@ var/global/list/cloudnine_stuff = list(
 	if(M && !isUnconscious() && M.a_intent == I_HELP)
 		M.delayNextAttack(2 SECONDS)
 		var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-		heart.plane = ABOVE_HUMAN_PLANE
+		heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 		flick_overlay(heart, list(M.client), 20)
 		if(!my_wheel)
 			flick("hammy-rest", src)
@@ -327,7 +327,7 @@ var/list/omnitoolable = list(/obj/machinery/alarm,/obj/machinery/power/apc)
 	playsound(loc, 'sound/effects/spray.ogg', 50, 1)
 	var/image/void = image('icons/effects/effects.dmi',user ? user : src,"bhole3")
 	flick_overlay(void, clients_in_moblist(view(7,loc)), 1 SECONDS)
-	void.plane = ABOVE_HUMAN_PLANE
+	void.plane = user ? relative_plane_to_plane(ABOVE_HUMAN_PLANE, user.plane) : relative_plane(ABOVE_HUMAN_PLANE)
 	if(user)
 		user.delayNextAttack(2 SECONDS)
 		user.update_inv_hands()

@@ -19,7 +19,7 @@
 /obj/machinery/media/proc/hookMediaOutput(var/obj/machinery/media/transmitter/T, exclusive=0)
 	if(exclusive)
 		exclusive_hook=T
-	hooked.Add(T)
+	hooked |= T
 	return 1
 
 /obj/machinery/media/proc/unhookMediaOutput(var/obj/machinery/media/transmitter/T)
@@ -31,6 +31,10 @@
 // Notify everyone in the area of new music.
 // YOU MUST SET MEDIA_URL AND MEDIA_START_TIME YOURSELF!
 /obj/machinery/media/proc/update_music()
+	resend_music()
+
+// Sends what's playing to everyone who should hear it now, without starting it over like a jukebox's update_music() does.
+/obj/machinery/media/proc/resend_music()
 	// Broadcasting shit
 	for(var/obj/machinery/media/transmitter/T in hooked)
 //		testing("[src] Writing media to [T].")
@@ -53,6 +57,8 @@
 
 /obj/machinery/media/proc/update_media_source()
 	var/area/A = get_area(src)
+	if(master_area && master_area != A)
+		disconnect_media_source()
 	if(!A)
 		return
 	// Check if there's a media source already.
@@ -69,16 +75,11 @@
 	master_area=A
 
 /obj/machinery/media/proc/disconnect_media_source()
-	var/area/A = get_area(src)
+	var/area/A = master_area // We may be in another one by now
+	master_area=null
 
-	// Sanity
-	if(!A)
-		master_area=null
-		return
-
-	// Check if there's a media source already.
-	if(A && A.media_source && A.media_source!=src)
-		master_area=null
+	// Check if there's another media source already.
+	if(!A || A.media_source!=src)
 		return
 
 	// Update Media Source.
@@ -88,18 +89,25 @@
 	for(var/mob/M in mobs_in_area(A))
 		if(M && M.client)
 			M.update_music()
-	master_area=null
 
 /obj/machinery/media/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
-	..()
-	if(anchored)
-		update_music()
+	var/area/old_area = get_area(src)
+	. = ..()
+	if(anchored && get_area(src) != old_area)
+		resend_music()
 
 /obj/machinery/media/forceMove(atom/destination, step_x = 0, step_y = 0, no_tp = FALSE, harderforce = FALSE, glide_size_override = 0)
-	disconnect_media_source()
+	var/area/old_area = get_area(src)
+	. = ..()
+	if(!anchored)
+		disconnect_media_source()
+	else if(get_area(src) != old_area)
+		resend_music()
+
+/obj/machinery/media/change_area(var/area/oldarea, var/area/newarea)
 	..()
-	if(anchored)
-		update_music()
+	if(master_area == oldarea)
+		resend_music()
 
 /obj/machinery/media/New()
 	..()
