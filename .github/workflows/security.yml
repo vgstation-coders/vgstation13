@@ -1,0 +1,181 @@
+name: Security
+
+# Looks for risky code. It only reports for now: warnings and the summary show what it found, and no finding fails a job.
+on:
+  pull_request:
+    branches: [ Bleeding-Edge ]
+    paths:
+    - '**.dm'
+    - 'tools/ci/**'
+    - '.github/workflows/security.yml'
+  schedule:
+    - cron: "23 8 * * *"
+    - cron: "41 9 * * 1"
+  # Allows you to run this workflow manually from the Actions tab, on a fork too.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # By pull request number: head_ref is only the branch name, which PRs from different forks can share.
+  group: security-${{github.event.pull_request.number || github.run_id}}
+  cancel-in-progress: true
+
+jobs:
+  # tools/ci/check_security.py explains the rules, and how to resolve a hit.
+  patterns:
+    name: Look for risky patterns
+    runs-on: ubuntu-24.04
+    # Scheduled runs only on the main repository, not on every fork.
+    if: github.event_name != 'schedule' || github.repository == 'vgstation-coders/vgstation13'
+    timeout-minutes: 10
+    outputs:
+      run-all: ${{steps.changes.outputs.run-all}}
+    steps:
+      # The merge commit and the commit it merges into.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Load versions from dependencies.sh
+        run: |
+          source dependencies.sh
+          echo "PYTHON_VERSION=$PYTHON_VERSION" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{env.PYTHON_VERSION}}
+
+      - name: Test the check
+        run: python tools/ci/check_security_test.py
+
+      # A PR only hears about the files it changes, a renamed file's old name included.
+      - name: Look for risky patterns
+        run: |
+          files=()
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            mapfile -d '' files < <(git diff --name-only --no-renames -z HEAD^1 HEAD)
+          fi
+          python tools/ci/check_security.py "${files[@]}"
+
+      # The jobs below run on a schedule, and on PRs that change them.
+      - name: Look for changes to this workflow
+        id: changes
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || git diff --name-only HEAD^1 HEAD | grep -qE \
+            '^(\.github/workflows/security\.yml|tools/ci/(check_security|list_links)\.py|code/modules/unit_tests/forged_links\.dm)$'
+          then
+            echo "run-all=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  forged-links:
+    name: Send forged links
+    needs: patterns
+    if: needs.patterns.outputs.run-all == 'true' && github.event.schedule != '41 9 * * 1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Load versions from dependencies.sh
+        run: |
+          source dependencies.sh
+          echo "PYTHON_VERSION=$PYTHON_VERSION" >> "$GITHUB_ENV"
+          echo "BYOND_MAJOR=$BYOND_MAJOR" >> "$GITHUB_ENV"
+          echo "BYOND_MINOR=$BYOND_MINOR" >> "$GITHUB_ENV"
+          echo "RUST_G_VERSION=$RUST_G_VERSION" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=$ImageOS-$ImageVersion" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{env.PYTHON_VERSION}}
+
+      # The same caches as the test jobs in ci.yml.
+      - uses: actions/cache@v6
+        name: Cache BYOND libraries
+        id: byond-libs-cache
+        with:
+          path: ~/byond-libs
+          key: byond-libs-${{env.RUNNER_IMAGE}}-${{hashFiles('tools/ci/install_byond_libs.sh')}}
+
+      - name: Download BYOND libraries
+        if: steps.byond-libs-cache.outputs.cache-hit != 'true'
+        run: tools/ci/install_byond_libs.sh ~/byond-libs
+
+      - uses: actions/cache@v6
+        name: Cache BYOND installation
+        with:
+          path: ~/BYOND-${{env.BYOND_MAJOR}}.${{env.BYOND_MINOR}}
+          key: BYOND-${{runner.os}}-${{env.BYOND_MAJOR}}.${{env.BYOND_MINOR}}
+
+      - uses: actions/cache@v6
+        name: Cache rust_g
+        id: rust-g-cache
+        with:
+          path: ~/rust-g
+          key: rust-g-${{env.RUST_G_VERSION}}
+
+      - name: Download rust_g
+        if: steps.rust-g-cache.outputs.cache-hit != 'true'
+        run: tools/travis/install_rust_g.sh ~/rust-g
+
+      - name: Send forged links
+        env:
+          DM_UNIT_TESTS: 1
+          DM_UNIT_TESTS_ONLY: /datum/unit_test/forged_links
+        shell: bash
+        run: |
+          tools/travis/install-byond.sh
+          source $HOME/BYOND-${BYOND_MAJOR}.${BYOND_MINOR}/byond/bin/byondsetup
+          export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HOME/byond-libs:$HOME/rust-g"
+          python tools/ci/list_links.py
+          tools/travis/build.py 2>&1 | tools/ci/annotate_byond.py
+          cp tools/travis/config/config.txt config/
+          tools/travis/run_tests.py > test.log 2>&1 || true
+          sed 's/^::error/::warning/' test.log
+          {
+            echo "### Links that work for someone who can't have the window open"
+            sed -n 's/^::error.*title=.*forged_links::/- /p' test.log
+            echo
+            sed -n 's/^NOT COVERED: //p' test.log
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Fails the job if the test didn't get to the end, not for what it found.
+          grep -q '^UNIT TESTS FINISHED' test.log
+
+  # Everything but the DM code, which CodeQL doesn't support. Its findings are only in the repository's Security tab,
+  # which needs write access.
+  codeql:
+    name: CodeQL (${{matrix.language}})
+    needs: patterns
+    if: needs.patterns.outputs.run-all == 'true' && github.event.schedule != '23 8 * * *'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [ javascript-typescript, python, actions ]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{matrix.language}}
+          build-mode: none
+          # Built or copied from somewhere else
+          config: |
+            paths-ignore:
+              - '**/*.min.js'
+              - tgui/.yarn
+              - tgui/public
+              - html/tetris/tetris_browser_compile.js
+
+      - uses: github/codeql-action/analyze@v4

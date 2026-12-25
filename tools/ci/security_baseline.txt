@@ -1,0 +1,98 @@
+locate-link	code/datums/ai_laws.dm	2fc53ac6 2fc53ac6
+locate-link	code/datums/datumvars.dm	0244a64f 0c279753 11cbb99a 17f90580 1a931a69 1cc0309c 23791f12 2cc1dafc 325a6436 3333ec3d 39b4a1f8 3ebfe420 425083bc 498df0d7 49c748be 554ab06a 661db18b 6b36c713 70182396 724bdc4a 74323588 7738b630 7cda6274 8c46c628 94bda59e 9663850c 9681259a b0073bd5 bd86e941 c3dfe87d c7681282 c78bbcc9 c900fb8b cdc82df3 d13ff976 d5956d2e e57a32e7 ec4d2ad1 ed105e65 f3d9c2e3 fe5d3794
+locate-link	code/datums/gamemode/factions/bloodcult/bloodcult_items.dm	3d97dbb6 fff1c614
+locate-link	code/datums/gamemode/factions/legacy_cult/cult.dm	2f72f665
+locate-link	code/datums/gamemode/role/role.dm	6426fec0
+locate-link	code/datums/mind.dm	535cd473 535cd473 5d5afea8 82926027 a223150e ac3d94b2 d0bdece3 f4498751
+locate-link	code/datums/recruiter.dm	1adb9b07
+locate-link	code/datums/research/research_tree.dm	969465ab
+locate-link	code/game/atoms.dm	372d6362
+locate-link	code/game/gamemodes/blob/overmind.dm	e128d883
+locate-link	code/game/gamemodes/wizard/spellbook.dm	5970c640 5970c640 94e98954
+locate-link	code/game/machinery/bots/draculabot.dm	ebe1ea0a
+locate-link	code/game/machinery/computer/atmos_control.dm	840b474a
+locate-link	code/game/machinery/computer/medical.dm	3a870c85 3a870c85 3a870c85 3a870c85 7d25b508 bbcc8611 ca5e2094 e2ca9fe9
+locate-link	code/game/machinery/computer/message.dm	4aa672a4 4e19efb4 63af2c57 9c0392a1 9c6fda20 f85b590b
+locate-link	code/game/machinery/computer/prisoner.dm	076c8c71 0df5181e 1387c22c 4064ecd1 89b0a8d6
+locate-link	code/game/machinery/computer/robot.dm	042f0d7c 042f0d7c 042f0d7c
+locate-link	code/game/machinery/computer/security.dm	047de01e ca5e2094
+locate-link	code/game/machinery/hailing.dm	db8beba0
+locate-link	code/game/machinery/newscaster.dm	0aa97dc9 34ced362 40f512ad 600f3eb6 67eede6a 74cc4c1c aa71199d ca69479d d635d45e
+locate-link	code/game/machinery/requests_console.dm	06ca4c44
+locate-link	code/game/objects/items/devices/PDA/apps/games/minesweeper.dm	26d4d9b7 2d8b71ce
+locate-link	code/game/objects/items/devices/PDA/apps/messenger.dm	00e896bb d37dce75 d37dce75
+locate-link	code/game/objects/items/devices/PDA/apps/purchased.dm	aa1271fe b30f5872
+locate-link	code/game/objects/items/devices/PDA/cart/medical.dm	012a00ea b2e558f0
+locate-link	code/game/objects/items/devices/PDA/cart/misc.dm	fa05c882
+locate-link	code/game/objects/items/devices/PDA/cart/security.dm	4c72a41f c962cd76
+locate-link	code/game/objects/items/devices/PDA/radio.dm	3fde12f2 436389ab fc3140ef
+locate-link	code/game/objects/items/devices/radio/radio.dm	515e7239 f5b84c33
+locate-link	code/game/objects/structures/noticeboard.dm	1eb3c2e3 5f9a855a a6de6dbc
+locate-link	code/modules/RCD/schematics/engi.dm	6e4bb8cd 6e4bb8cd
+locate-link	code/modules/admin/level_manager.dm	18618d9a 18618d9a 18618d9a 18618d9a 18618d9a 18618d9a 18618d9a 18618d9a 18618d9a 18618d9a 18618d9a f488f9f2 f488f9f2
+locate-link	code/modules/admin/topic.dm	02c9a564 02cbd4e3 02cbd4e3 02cbd4e3 04a30fb3 0a7f9651 0c0c450d 0d93b086 0e6d6c15 13391e6f 14a744f1 15a08941 15c22273 160c1170 16f16e91 1805d151 18e1a15f 1b00867b 1b2f23f7 1c41ea32 1cd4542b 2065b29c 20d01d29 243dc15e 26e0d61d 28740938 29bf8701 29c290d2 2cd7124e 2fc53ac6 2fc53ac6 2fc53ac6 2fc53ac6 330b385d 33f7f855 3526777d 3fde12f2 3fde12f2 417dafdb 4281abfb 43368420 4a9e2593 4c0eaf18 4fb38b66 509b504c 535cd473 535cd473 535cd473 58561362 59120799 5b7cf4ab 5e4cb766 5e4cb766 5e4cb766 60360493 63ee5de1 654862e6 65b1265d 6d33a343 6f8a4c34 7286253a 737c7eb5 7449f9ed 75b289f1 7895fdab 79a019d7 7d92da7a 7ed366dd 82926027 82926027 8357d015 852154d5 8a304db4 8f397e49 90bf67d9 955ffc05 964cd962 96b39b5e 978facaf 99cdafa2 9ed31471 a223150e a85f4d69 a90de290 aa684580 ab0b117d ad37ea23 add7f253 b3064cb0 b3064cb0 b9058ec8 bc080368 c434a4b4 cb440d4c cc561121 cc85ea43 d0bdece3 d1d16b70 d5a4072b d68dfe94 d9cd1c12 d9eaec2e dfd48af3 e37cffc9 e4dfff47 e5d18e9d e6ab1d8b e7889ccd e7aa4fa5 ec6947a0 f289da1b f363a22e f759b828 f90cb3bc fda3203c
+locate-link	code/modules/assembly/assembly_frame.dm	7f303e13 fdd63852
+locate-link	code/modules/atmos_automation/console.dm	2587373a a3094c5e e52c71df
+locate-link	code/modules/atmos_automation/statements.dm	2587373a 2587373a e52c71df e52c71df
+locate-link	code/modules/client/client_procs.dm	58d5fcc5
+locate-link	code/modules/client/preferences/pref_datums_character.dm	24391fd1
+locate-link	code/modules/clothing/suits/miscellaneous.dm	24f9203a 4667d3b4 7845dbef 7c143cf1 80fda935 95ca99d3 a521b0bd d70eee61 f641e2df
+locate-link	code/modules/games/cards_html.dm	7084243f
+locate-link	code/modules/hydroponics/eggincubator.dm	11f2e53f
+locate-link	code/modules/hydroponics/seed_mobs.dm	1adb9b07
+locate-link	code/modules/library/computers/checkout.dm	8f04eeb2 efe1bd1a
+locate-link	code/modules/mecha/working/working.dm	b523e30b
+locate-link	code/modules/medical/computer/cloning.dm	5eaf3135 6cd861d6 cc46ee8e d1153f2c
+locate-link	code/modules/mob/dead/observer/observer.dm	0936f4b2 3c563153 a4dae540
+locate-link	code/modules/mob/living/carbon/alien/larva/alien_embryo.dm	1adb9b07
+locate-link	code/modules/mob/living/carbon/human/human.dm	2a6ce40c
+locate-link	code/modules/mob/living/silicon/ai/ai.dm	515e7239 a66b69b7 f5b84c33
+locate-link	code/modules/mob/living/silicon/mommi/mommi.dm	718018b7
+locate-link	code/modules/mob/living/silicon/pai/recruit.dm	077088f2 d94c47c6 d94c47c6
+locate-link	code/modules/mob/living/silicon/pai/software.dm	58813677 5eb38e25 8fd338a0
+locate-link	code/modules/mob/living/silicon/robot/robot.dm	29314102 718018b7 7a710a9a
+locate-link	code/modules/mob/living/simple_animal/hostile/pulse_demon/pulsedemon_powers.dm	8a1d613f 8a1d613f 8a1d613f cb9bd4da
+locate-link	code/modules/mob/mob.dm	37230718
+locate-link	code/modules/paperwork/filingcabinet.dm	bb585278
+locate-link	code/modules/paperwork/folders.dm	0433dcd7 1eb3c2e3 a6de6dbc
+locate-link	code/modules/power/monitor.dm	29017fa8
+locate-link	code/modules/power/rust/fuel_control.dm	37417e74
+locate-link	code/modules/reagents/machinery/chem_master.dm	0957c6dd 5b3a1ff2 c4867ca0
+locate-link	code/modules/research/rdconsole.dm	3a695924
+locate-link	code/modules/trader/crates/zincsaucier.dm	ac27f43b
+sql-text	code/controllers/subsystem/dbcore.dm	69a8e504
+sql-text	code/datums/feedback.dm	29dc93f2
+sql-text	code/modules/admin/DB ban/functions.dm	21c7cd90 21c7cd90 55beba31 5f6911b4 d9e25b50
+sql-text	code/modules/client/client_procs.dm	48a30d28
+sql-text	code/modules/client/opendream_accounts.dm	f30d6597
+sql-text	code/modules/client/preferences/preferences_savefile.dm	1755a0f4 e8d2aa5b
+sql-text	code/modules/library/computers/base.dm	121b38d5 38975929
+sql-text	code/modules/migrations/mysql/mysql_controller.dm	90f48618
+sql-text	code/modules/migrations/mysql/mysql_migration.dm	90f48618 90f48618 90f48618
+topic-parent	code/datums/gamemode/factions/legacy_cult/ritual.dm	cc846811
+topic-parent	code/datums/gamemode/factions/legacy_cult/talisman.dm	6d695735
+topic-parent	code/game/machinery/ATMOSPHERICS/hvac/spaceheater.dm	0f5883f5
+topic-parent	code/game/machinery/autoborger.dm	26a919bd
+topic-parent	code/game/machinery/newscaster.dm	454c7ab8
+topic-parent	code/game/machinery/smartglass.dm	5ec1eebb
+topic-parent	code/game/objects/items/devices/aicard.dm	390a7fb4
+topic-parent	code/game/objects/items/devices/pager.dm	bb405eff
+topic-parent	code/game/objects/items/devices/paicard.dm	61d7eb7b
+topic-parent	code/game/objects/items/devices/radio/electropack.dm	99ba78b3
+topic-parent	code/game/objects/items/devices/radio/radio.dm	62177dce
+topic-parent	code/game/objects/items/weapons/implants/implantchair.dm	890679aa
+topic-parent	code/modules/Economy/EFTPOS.dm	4ddac3fb
+topic-parent	code/modules/RCD/engie.dm	4f812094 8d14b669
+topic-parent	code/modules/fissionreactor/fuelmaker.dm	d5bf9ff1
+topic-parent	code/modules/fissionreactor/objects_external.dm	438fbdd3
+topic-parent	code/modules/games/cards_html.dm	1879b427
+topic-parent	code/modules/mecha/equipment/mecha_equipment.dm	6ad7dde4
+topic-parent	code/modules/mob/living/carbon/alien/larva/alien_embryo.dm	45e2a9aa
+topic-parent	code/modules/reagents/dartgun.dm	916776a9
+topic-parent	code/modules/research/xenoarchaeology/artifact/artifact_replicator.dm	485e0bf1
+topic-range	code/datums/gamemode/factions/bloodcult/bloodcult_buildings.dm	cf734311
+topic-range	code/game/gamemodes/blob/blobs/core.dm	6b9c4f2d
+topic-range	code/game/machinery/turrets.dm	1e90fe71
+topic-range	code/game/objects/structures/noticeboard.dm	71f00196
+topic-range	code/modules/mecha/combat/combat.dm	823e3052
+topic-range	code/modules/research/xenoarchaeology/tools/anomaly_container.dm	eeb26e91
