@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The cash register's screen blinks red when it refuses a card or cash.
