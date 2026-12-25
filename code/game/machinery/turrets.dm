@@ -357,13 +357,15 @@
 		src.die()
 
 /obj/machinery/turret/proc/die() // called when the turret dies, ie, health <= 0
+	var/was_broken = stat & BROKEN // Every hit on the wreck ends up here again
 	src.health = 0
 	setDensity(FALSE)
 	src.stat |= BROKEN // enables the BROKEN bit
 	src.icon_state = "destroyed_target_prism"
 	invisibility = 0
 	spawn(3)
-		anim(target = src, a_icon = 'icons/effects/effects.dmi', flick_anim = "explosion")
+		if(!was_broken)
+			anim(target = src, a_icon = 'icons/effects/effects.dmi', flick_anim = "explosion")
 		src.setDensity(TRUE)
 		if (cover!=null) // deletes the cover - no need on keeping it there!
 			QDEL_NULL(cover)
