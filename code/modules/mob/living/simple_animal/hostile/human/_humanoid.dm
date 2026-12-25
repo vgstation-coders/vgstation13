@@ -55,6 +55,8 @@
 	return armor[type]
 
 /mob/living/simple_animal/hostile/humanoid/death(var/gibbed = FALSE)
+	if(stat == DEAD)//a blast kills it and then gibs it
+		return
 	..(gibbed)
 	if(corpse)
 		new corpse(loc)
