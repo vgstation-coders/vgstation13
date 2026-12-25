@@ -1755,7 +1755,6 @@
 #include "code\modules\events\old_vendotron_event\vendor_teleport_event.dm"
 #include "code\modules\ext_scripts\copylogs.dm"
 #include "code\modules\ext_scripts\discord.dm"
-#include "code\modules\ext_scripts\irc.dm"
 #include "code\modules\ext_scripts\python.dm"
 #include "code\modules\ext_scripts\watchdog.dm"
 #include "code\modules\fish\fish_eggs.dm"

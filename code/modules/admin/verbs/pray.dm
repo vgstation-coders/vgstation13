@@ -67,15 +67,12 @@
 	var/admin_number_present = admins.len - admin_number_afk
 	if(admin_number_present <= 0)
 		if(!admin_number_afk)
-			send2adminirc("[uppertext(type)] [key]: [admin_msg] - No admins online")
 			send2admindiscord("**[type]**: [key]: `[replacetext(admin_msg, "`", "\\`")]` - **No admins online**", TRUE)
 
 		else
-			send2adminirc("[uppertext(type)] [key]: [admin_msg] - All admins AFK ([admin_number_afk])")
 			send2admindiscord("**[type]**: [key]: `[replacetext(admin_msg, "`", "\\`")]` - **All admins AFK** ([admin_number_afk])", TRUE)
 
 	else
-		send2adminirc("[uppertext(type)] [key]: [admin_msg]")
 		send2admindiscord("**[type]**: [key]: `[replacetext(admin_msg, "`", "\\`")]` - **[admin_number_present]** Active admins, **[admin_number_afk]** AFK admins.")
 
 	log_admin("[uppertext(type)]: [key] at [formatJumpTo(jumploc)]: [admin_msg]")

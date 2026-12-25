@@ -8,8 +8,6 @@ import json
 import logging
 import logging.handlers
 import shutil
-import cPickle
-import HTMLParser
 
 MONITOR = ('127.0.0.1', 1336)  # IP, port.
 RESTART_COMMAND = "/home/gmod/byond/ss13.sh"  # What shell script restarts SS13?
@@ -26,29 +24,6 @@ CONFIGPATH = '/home/gmod/byond/config/'  # Where is your current list of config 
 
 GIT_REMOTE = 'origin'
 GIT_BRANCH = 'Bleeding-Edge'
-
-NUDGE_IP  = 'localhost'     # IP to nudge
-NUDGE_PORT= 45678           # Port to nudge
-NUDGE_ID  = 'Test Watchdog' # ID tag (use the same as the server, looks better)
-NUDGE_KEY = ''              # PASSCODE USED ON THE BOT!
-
-def send_nudge(message):
-	try:
-		data = {}
-		
-		data['key'] = NUDGE_KEY
-		data['id'] = NUDGE_ID
-		data['channel'] = 'nudges'
-		data['data'] = message
-		
-		pickled = cPickle.dumps(data)
-		s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-		s.connect((NUDGE_IP, NUDGE_PORT))
-		s.send(pickled)
-		s.close()
-	except socket.error as e:
-		print(str(e))
-		return
 
 def git_commit():
 	try:
@@ -82,20 +57,18 @@ def Compile(serverState):
 	if stdout:
 		for line in stdout.split('\n'):
 			if 'error:' in line:
-				send_nudge('COMPILE ERROR: {0}'.format(line))
 				failed = True
 				logging.error(line)
 			else:
 				logging.info(line)
 				
 	if failed:
-		send_nudge('Compile failed. Waiting for next commit.')
 		log.info('Compile failed. Waiting for next commit.')
 		waiting_for_next_commit = True
 		return
-	next_nudge = 'Update completed. Restarting...'
+	message = 'Update completed. Restarting...'
 	if waiting_for_next_commit:
-		next_nudge = 'Update completed, and successfully compiled! Restarting...'
+		message = 'Update completed, and successfully compiled! Restarting...'
 		waiting_for_next_commit = False
 	# Update MOTD
 	inputRules = os.path.join(CONFIGPATH, 'motd.txt')
@@ -109,8 +82,7 @@ def Compile(serverState):
 	os.chdir(cwd)
 
 	if serverState:
-		send_nudge(next_nudge)
-		log.info(next_nudge)
+		log.info(message)
 	
 	# Recheck in a bit to be sure
 	lastState = False
@@ -130,13 +102,13 @@ def PerformServerReadyCheck(serverState):
 	srf_exists = os.path.isfile(serverreadyfile)
 	if not srf_exists and 'players' in last_response:
 		srf_exists = last_response['players'] == 0
-	nudgemsg = "Server has "
+	message = "Server has "
 	if (srf_exists):
-		nudgemsg += "sent the READY signal."
+		message += "sent the READY signal."
 	elif (not serverState):
-		nudgemsg += "exited."
+		message += "exited."
 	if srf_exists or not serverState:
-		send_nudge(nudgemsg + ' Now recompiling.')
+		log.info(message + ' Now recompiling.')
 		waiting_on_server_response = False
 		if srf_exists:
 			os.remove(serverreadyfile)
@@ -163,7 +135,7 @@ def checkForUpdate(serverState):
 	currentBranch = git_branch()
 	if currentCommit != lastCommit and lastCommit is not None:
 		lastCommit = currentCommit
-		send_nudge('Updating server to {GIT_REMOTE}/{GIT_COMMIT}!'.format(GIT_REMOTE=GIT_REMOTE, GIT_COMMIT=currentCommit))
+		log.info('Updating server to {GIT_REMOTE}/{GIT_COMMIT}!'.format(GIT_REMOTE=GIT_REMOTE, GIT_COMMIT=currentCommit))
 		subprocess.call('git reset --hard {0}/{1}'.format(GIT_REMOTE, GIT_BRANCH), shell=True) 
 		subprocess.call('cp -a {0} {1}'.format(CONFIGPATH, GAMEPATH), shell=True)
 
@@ -184,7 +156,7 @@ def checkForUpdate(serverState):
 		if WAIT_FOR_SERVER_RESPONSE:
 			# if not waiting_on_server_response:
 			waiting_on_server_response = True
-			send_nudge('Waiting for server to exit.')
+			log.info('Waiting for server to exit.')
 			with open(os.path.join(GAMEPATH, 'data', 'UPDATE_READY.txt'), 'w') as updatenotice:
 				updatenotice.write('{GIT_REMOTE}/{GIT_BRANCH} {GIT_COMMIT}'.format(GIT_REMOTE=GIT_REMOTE, GIT_COMMIT=currentCommit, GIT_BRANCH=currentBranch))
 			PerformServerReadyCheck(serverState)
@@ -311,7 +283,6 @@ log.addHandler(consoleHandler)
 
 log.info('-----')
 log.info('/vg/station Watchdog: Started.')
-send_nudge('Watchdog script restarted.')
 lastState = True
 failChain = 0
 firstRun = True
@@ -337,24 +308,19 @@ while True:
 		failChain += 1
 		if lastState == False:
 			if failChain > MAX_FAILURES:
-				send_nudge('Watchdog script has failed to restart the server.')
 				log.error('Too many failures, quitting!')
 				sys.exit(1)
 			log.error('Try {0}/{1}...'.format(failChain, MAX_FAILURES))
-			send_nudge('Try {0}/{1}...'.format(failChain, MAX_FAILURES))
 		else:
 			log.error("Detected a problem, attempting restart ({0}/{1}).".format(failChain, MAX_FAILURES))
-			send_nudge('Attempting restart ({0}/{1})...'.format(failChain, MAX_FAILURES))
 		subprocess.call(RESTART_COMMAND, shell=True)
 		time.sleep(50)  # Sleep 50 seconds for a total of almost 2 minutes before we ping again.
 		lastState = False
 	else:
 		if lastState == False:
 			log.info('Server is confirmed to be back up and running.')
-			send_nudge('Server is back online and responding to queries.')
 		if firstRun:
 			log.info('Server is confirmed to be up and running.')
-			send_nudge('Server is online and responding to queries.')
 		else:
 			checkForUpdate(True)
 		

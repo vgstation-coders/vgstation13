@@ -210,7 +210,6 @@ For the main html chat area
 				var/admin_number_afk = get_afk_admins()
 				var/available_admins = admins_number - admin_number_afk
 				//Probably not a good idea to print IP and CID in these channels
-				send2adminirc("[key_name(src.owner)] has a cookie from a banned account! (Matched: [found["ckey"]]) [available_admins ? "" : "No non-AFK admins online"]")
 				send2admindiscord("**[key_name(src.owner)] has a cookie from a banned account! (Matched: [found["ckey"]]) [available_admins ? "" : "No non-AFK admins online"]**", !available_admins)
 
 	cookieSent = 1

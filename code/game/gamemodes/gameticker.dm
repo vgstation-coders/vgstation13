@@ -722,7 +722,6 @@ var/datum/controller/gameticker/ticker
 		Holiday_Game_Start()
 
 		if(0 == admins.len)
-			send2adminirc("Round has started with no admins online.")
 			send2admindiscord("**Round has started with no admins online.**", TRUE)
 		send2maindiscord("**The game has started**")
 

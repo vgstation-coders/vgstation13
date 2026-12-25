@@ -380,7 +380,6 @@ var/global/datum/controller/vote/vote = new()
 				map_paths = get_all_maps()
 				var/msg = "A map vote was initiated with these options: [english_list(get_list_of_keys(maps))]."
 				send2maindiscord(msg)
-				send2mainirc(msg)
 				send2ickdiscord("**A round has ended.** You can discuss it at https://boards.4chan.org/vm/catalog#s=ss13g. A new round will begin soon.")
 			else
 				return 0
