@@ -697,6 +697,10 @@
 	return
 
 /obj/structure/turret/gun_turret/Topic(href, href_list)
+	if(!isAdminGhost(usr) && (usr.incapacitated() || (!in_range(src, usr) && !issilicon(usr))))
+		return
+	if(admin_only && !check_rights(R_ADMIN))
+		return
 	if(href_list["power"])
 		src.on = !src.on
 		if(src.on)
