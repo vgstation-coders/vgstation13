@@ -50,6 +50,7 @@
 #include "link_checks.dm"
 #include "map_element_areas.dm"
 #include "map_loader_text.dm"
+#include "maploader_pipe_directions.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"
 #include "menu_state.dm"
