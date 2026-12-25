@@ -97,6 +97,8 @@ jobs:
           python tools/dmi-validhunt/dmi-validhunt.py icons/ || true
       - name: Make sure test maps or vaults aren't ticked
         run: find -name '*.dme' -exec cat {} \; | awk '/maps\\test.*|\.dmm/ { exit 1 }'
+      - name: Make sure flick() gets the icon state first and the object second
+        run: "! grep -rnE --include='*.dm' '\\bflick\\([[:space:]]*[A-Za-z_.]+[[:space:]]*,[[:space:]]*\"' code"
 
       # OpenDream linting
       - name: Setup .NET SDK
