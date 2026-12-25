@@ -444,9 +444,9 @@ var/global/list/item_mimic_disguises = list(
 	if(desc)
 		to_chat(user, desc)
 
-/mob/living/simple_animal/hostile/mimic/crate/item/death(var/gibbed = FALSE)
+/mob/living/simple_animal/hostile/mimic/crate/item/Destroy()
 	copied_object = meat_type //Without this line, mimics would spawn items they're disguised as. Since they're relatively weak and can appear as gatling guns, this is required!
-	..(gibbed)
+	return ..()
 
 /mob/living/simple_animal/hostile/mimic/crate/item/attackby(obj/W, mob/user)
 	if(angry) //If we're angry - proceed as normal

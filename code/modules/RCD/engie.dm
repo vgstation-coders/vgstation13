@@ -67,6 +67,8 @@
 
 
 /obj/item/device/rcd/matter/engineering/Topic(var/href, var/list/href_list)
+	if(!can_use_menu(usr))
+		return
 	if(href_list["clear_images"])
 		loaded_clients=new()
 	if(href_list["set_group"])
@@ -272,6 +274,8 @@
 
 
 /obj/item/device/rcd/borg/engineering/Topic(var/href, var/list/href_list)
+	if(!can_use_menu(usr))
+		return
 	if(href_list["clear_images"])
 		loaded_clients=new()
 	if(href_list["set_group"])

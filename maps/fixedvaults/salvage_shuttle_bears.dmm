@@ -7,7 +7,9 @@
 /turf/space,
 /area)
 "B" = (
-/mob/living/simple_animal/hostile/bear/polarbear,
+/mob/living/simple_animal/hostile/bear/polarbear{
+	faction = "russian"
+	},
 /turf/space,
 /area)
 "S" = (

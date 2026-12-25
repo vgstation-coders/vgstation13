@@ -7190,9 +7190,7 @@
 	icon_state = "1-2"
 	},
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -33515,9 +33513,7 @@
 /area/medical/chemistry)
 "bjT" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -237067,7 +237063,7 @@ cHq
 cyP
 cKg
 cLJ
-cNa
+cNb
 cOD
 cPQ
 cRk

@@ -1407,7 +1407,7 @@ var/list/all_bible_styles = list(
 
 	sleep(0.1 SECONDS)
 	if(G.canbe_fired())
-		G.Fire(subject,preacher,0,0,1)
+		G.Fire(subject,preacher)
 	else
 		G.click_empty(preacher)
 		return FALSE

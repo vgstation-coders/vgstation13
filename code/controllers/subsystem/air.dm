@@ -421,7 +421,7 @@ Total Unsimulated Turfs: [world.maxx*world.maxy*world.maxz - simulated_turf_coun
 	#ifdef ZASDBG
 	ASSERT(istype(H))
 	#endif
-	processing_parts[SSAIR_HOTSPOT] |= H
+	processing_parts[SSAIR_HOTSPOT] += H
 
 
 /datum/subsystem/air/proc/remove_hotspot(var/obj/effect/fire/H)

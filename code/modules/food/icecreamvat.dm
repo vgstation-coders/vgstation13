@@ -135,6 +135,8 @@
 	else if(href_list["remove"] && href_list["amount"])
 		var/id = href_list["remove"]
 		var/amount = text2num(href_list["amount"])
+		if(amount <= 0)
+			return
 		if(reagents.has_reagent(id))
 			if(beaker)
 				to_add.trans_id_to(beaker,id,amount)

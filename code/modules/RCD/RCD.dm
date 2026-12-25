@@ -145,6 +145,12 @@
 
 	interface.updateContent("fav_list", dat)
 
+// Whether a mob can use the menu: it holds the device, or drives the exosuit it's mounted on.
+/obj/item/device/rcd/proc/can_use_menu(var/mob/user)
+	if(user.incapacitated())
+		return FALSE
+	return (src in user) || (istype(loc, /obj/item/mecha_parts/mecha_equipment) && istype(user.loc, /obj/mecha) && loc.loc == user.loc)
+
 /obj/item/device/rcd/Topic(var/href, var/list/href_list)
 	. = ..()
 	if (. || usr.isStunned() || !(src in usr))

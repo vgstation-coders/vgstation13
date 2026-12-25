@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Fixed many cortical borer bugs, such as freezing inside a warm host and
+    teleporting items with the extensible arm.
+- tweak: Cortical borers now make chemicals while their host is unconscious.

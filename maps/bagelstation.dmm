@@ -16883,22 +16883,6 @@
 /obj/structure/table/woodentable,
 /obj/item/device/taperecorder,
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
-	dir = 8;
-	listening = 0;
-	name = "Station Intercom (General)";
-	pixel_x = -28;
-	pixel_y = 16
-	},
-/obj/item/device/radio/intercom{
-	broadcasting = 1;
-	dir = 8;
-	listening = 0;
-	name = "Station Intercom (General)";
-	pixel_x = -28;
-	pixel_y = -16
-	},
-/obj/item/device/radio/intercom{
 	dir = 8;
 	name = "Station Intercom (General)";
 	pixel_x = -28
@@ -17169,12 +17153,11 @@
 	},
 /area/crew_quarters/toilet)
 "aKm" = (
-/turf/simulated/floor{
-	icon_state = "dark vault full"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 1
 	},
 /turf/simulated/floor{
-	icon_state = "siding1";
-	tag = "icon-siding1"
+	icon_state = "dark vault full"
 	},
 /area/crew_quarters/fitness)
 "aKn" = (
@@ -17800,12 +17783,11 @@
 /turf/simulated/floor/plating,
 /area/maintenance/fpmaint)
 "aLq" = (
-/turf/simulated/floor{
-	icon_state = "dark vault full"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 9
 	},
 /turf/simulated/floor{
-	icon_state = "siding9";
-	tag = "icon-siding9"
+	icon_state = "dark vault full"
 	},
 /area/crew_quarters/fitness)
 "aLr" = (
@@ -17846,12 +17828,11 @@
 /turf/simulated/floor/plating,
 /area/maintenance/fpmaint)
 "aLu" = (
-/turf/simulated/floor{
-	icon_state = "dark vault full"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 4
 	},
 /turf/simulated/floor{
-	icon_state = "siding4";
-	tag = "icon-siding4"
+	icon_state = "dark vault full"
 	},
 /area/crew_quarters/fitness)
 "aLv" = (
@@ -22291,12 +22272,11 @@
 	},
 /area/science/lab)
 "aUl" = (
-/turf/simulated/floor{
-	icon_state = "dark vault full"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 8
 	},
 /turf/simulated/floor{
-	icon_state = "siding8";
-	tag = "icon-siding8"
+	icon_state = "dark vault full"
 	},
 /area/crew_quarters/fitness)
 "aUm" = (
@@ -22451,21 +22431,17 @@
 	},
 /area/crew_quarters/fitness)
 "aUx" = (
+/obj/effect/decal/warning_stripes/siding,
 /turf/simulated/floor{
 	icon_state = "dark vault full"
-	},
-/turf/simulated/floor{
-	icon_state = "siding2";
-	tag = "icon-siding2"
 	},
 /area/crew_quarters/fitness)
 "aUy" = (
-/turf/simulated/floor{
-	icon_state = "dark vault full"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 6
 	},
 /turf/simulated/floor{
-	icon_state = "siding6";
-	tag = "icon-siding6"
+	icon_state = "dark vault full"
 	},
 /area/crew_quarters/fitness)
 "aUz" = (
@@ -27731,11 +27707,10 @@
 /obj/structure/window/reinforced{
 	dir = 4
 	},
-/turf/simulated/floor/plating,
-/turf/simulated/floor{
-	icon_state = "siding8";
-	tag = "icon-siding8"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 8
 	},
+/turf/simulated/floor/plating,
 /area/science/robotics)
 "bem" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
@@ -28176,11 +28151,10 @@
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/plating,
-/turf/simulated/floor{
-	icon_state = "siding8";
-	tag = "icon-siding8"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 8
 	},
+/turf/simulated/floor/plating,
 /area/science/robotics)
 "bfg" = (
 /obj/machinery/door/firedoor/border_only{
@@ -28730,11 +28704,10 @@
 /obj/structure/window/reinforced{
 	dir = 4
 	},
-/turf/simulated/floor/plating,
-/turf/simulated/floor{
-	icon_state = "siding8";
-	tag = "icon-siding8"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 8
 	},
+/turf/simulated/floor/plating,
 /area/science/robotics)
 "bgg" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
@@ -30046,11 +30019,10 @@
 /obj/structure/window/reinforced{
 	dir = 1
 	},
-/turf/simulated/floor/plating,
-/turf/simulated/floor{
-	icon_state = "siding4";
-	tag = "icon-siding4"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 4
 	},
+/turf/simulated/floor/plating,
 /area/medical/genetics)
 "bip" = (
 /obj/structure/cable/white{
@@ -30718,11 +30690,10 @@
 /obj/structure/window/reinforced{
 	dir = 8
 	},
-/turf/simulated/floor/plating,
-/turf/simulated/floor{
-	icon_state = "siding4";
-	tag = "icon-siding4"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 4
 	},
+/turf/simulated/floor/plating,
 /area/medical/genetics)
 "bjz" = (
 /obj/structure/disposalpipe/segment,
@@ -32297,11 +32268,10 @@
 	dir = 8
 	},
 /obj/machinery/status_display,
-/turf/simulated/floor/plating,
-/turf/simulated/floor{
-	icon_state = "siding4";
-	tag = "icon-siding4"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 4
 	},
+/turf/simulated/floor/plating,
 /area/medical/genetics)
 "bmJ" = (
 /obj/structure/grille,
@@ -33044,11 +33014,10 @@
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
 	},
-/turf/simulated/floor/plating,
-/turf/simulated/floor{
-	icon_state = "siding4";
-	tag = "icon-siding4"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 4
 	},
+/turf/simulated/floor/plating,
 /area/medical/genetics_cloning)
 "bod" = (
 /obj/structure/morgue,
@@ -33776,11 +33745,10 @@
 	dir = 8
 	},
 /obj/structure/window/reinforced,
-/turf/simulated/floor/plating,
-/turf/simulated/floor{
-	icon_state = "siding4";
-	tag = "icon-siding4"
+/obj/effect/decal/warning_stripes/siding{
+	dir = 4
 	},
+/turf/simulated/floor/plating,
 /area/medical/genetics_cloning)
 "bpy" = (
 /obj/structure/morgue,
@@ -37576,7 +37544,7 @@
 	},
 /obj/item/weapon/circuitboard/splicer,
 /turf/simulated/floor/plating,
-/area)
+/area/storage/tech)
 "bwC" = (
 /obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden{
 	dir = 4

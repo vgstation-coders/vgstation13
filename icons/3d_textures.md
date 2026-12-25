@@ -1,6 +1,6 @@
 # 3D textures for OpenDream's 3D view
 
-OpenDream's client can draw the map through a tilted 3D camera. Walls, doors and windows become boxes on their own, but most
+OpenDream's client can draw the map through a tilted 3D camera. Walls, airlocks and windows become boxes on their own, but most
 machines are 2D sprites standing up like cards. A machine looks solid once its icon has **3D textures**: a box built from a front,
 sides and a top.
 
@@ -175,7 +175,7 @@ Faces can be animated, like any icon state. They have one direction: the game tu
 ## Where each face goes
 
 Each face is drawn at one pixel per pixel of the map's icons (32 to a tile), and lined up with the tile. The images are as big as the
-2D icon's.
+2D icon's, or higher for something taller than its icon: walls are 40 pixels high, so blast doors and shutters have images of 32x40.
 
 - The **top's** opaque pixels are the box's footprint: where it stands on the tile. The bottom row of the image is the tile's south edge.
 - The **front's** opaque pixels are how high the box starts and ends. The bottom row of the image is the floor.
@@ -223,6 +223,8 @@ from a window, and not into the next machine if there's another way. It keeps fa
 
 `shield fixed` isn't a face: any icon of that name keeps `shield` from being turned, for parts that join the ones next to them.
 
+`blast door` isn't a face either: any icon of that name makes `blast` a [door](#doors).
+
 Curtains (anything with "curtain" in its name) run along the row they're in instead, else between the walls beside them.
 
 ## Beds
@@ -238,6 +240,18 @@ them: a headboard, a monitor on an arm. Other models on the tile, such as a beds
 drawn over them, so a bedsheet's box starts at the floor.
 
 People lying down are drawn flat on the floor, so what they can lie on needs a `rest` state, or the model hides them.
+
+## Doors
+
+Airlocks are boxes without any 3D textures. A door that has them needs a `door` state too: with `pdoor1 door`, `pdoor1` stands across the
+way through, between the walls, windows and other doors beside it, whatever its `dir`. Give it to every state of the door: closed,
+open, and the ones it flicks as it moves.
+
+- A closed door hides what's on its tile, such as a window or a table, and the light stops at it like at a wall. Have it fill the tile.
+- One on a layer that's under everything else is open. It doesn't hide who's in it, so leave the way through empty.
+- The glow of a door that's moving, an effect that only flicks a state, goes on the faces of that state if it has a `door` state.
+
+`icons/obj/doors/rapid_pdoor.3d.dmi` has the blast doors, pod doors and shutters.
 
 ## Worth knowing
 

@@ -85,7 +85,7 @@ var/global/gourmonger_saturation = 0
 		LoseTarget()	//Functions as a reset too, in case they're fixated on something out of their reach or whatever
 		if(prob(5))
 			var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-			heart.plane = ABOVE_HUMAN_PLANE
+			heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 			flick_overlay(heart, list(user.client), 20)
 
 /mob/living/simple_animal/hostile/gourmonger/CanAttack(var/atom/the_target) //My hands are tied. I swear I had a reason for this copy paste. It also trims some weight from targeting.
