@@ -11,6 +11,7 @@
 	var/alien_whitelist_id = null // "Diona"
 	var/recruitment_timeout = 600
 	var/logging = FALSE
+	var/datum/ghost_recruitment/recruiter/recruitment // Lists the role in the Ghost Roles window while applications are open
 
 	// Called when a volunteer has been added.
 	// Args:
@@ -54,7 +55,12 @@
 		nonrecruiting_player(O)
 		//to_chat(O, "<span class='recruit'>Someone is harvesting [display_name]. ([formatGhostJump(subject)] | <a href='?src=\ref[src];signup=\ref[O]'>Sign up</a>)</span>")
 
+	QDEL_NULL(recruitment)
+	recruitment = new(recruitment_timeout, src)
+	var/datum/ghost_recruitment/recruiter/this_recruitment = recruitment
 	spawn(recruitment_timeout)
+		if(recruitment == this_recruitment) // Otherwise another request replaced this one
+			QDEL_NULL(recruitment)
 		if(!currently_querying || currently_querying.len==0)
 			recruited.invoke_async(null)
 			return
@@ -114,6 +120,7 @@
 	return O.client
 
 /datum/recruiter/Destroy()
+	QDEL_NULL(recruitment)
 	subject = null
 	currently_querying = null
 	player_volunteering = null

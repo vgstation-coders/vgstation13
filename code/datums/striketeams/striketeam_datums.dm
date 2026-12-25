@@ -14,6 +14,7 @@ var/list/sent_strike_teams = list()
 
 	var/list/applicants = list()
 	var/searching = FALSE
+	var/datum/ghost_recruitment/striketeam/recruitment // Lists the team in the Ghost Roles window while applications are open
 
 	var/leader_key = ""
 	var/leader_name = "" //Currently only called by deathsquad striketeam
@@ -75,6 +76,7 @@ var/list/sent_strike_teams = list()
 	var/fake = FALSE//Antag Madness
 
 	if ((antag_madness != ANTAG_MADNESS_EARLY) || (striketeam_name != TEAM_ERT))//if we're early during Antag Madness, ERT attempts will "fake" their search for players
+		recruitment = new(1 MINUTES, src)
 		for(var/mob/dead/observer/O in dead_mob_list)
 			if(!O.client || jobban_isbanned(O, ROLE_STRIKE))
 				continue
@@ -89,6 +91,7 @@ var/list/sent_strike_teams = list()
 
 	spawn(1 MINUTES)
 		searching = FALSE
+		QDEL_NULL(recruitment)
 
 		if (!fake)
 			for(var/mob/dead/observer/O in dead_mob_list)

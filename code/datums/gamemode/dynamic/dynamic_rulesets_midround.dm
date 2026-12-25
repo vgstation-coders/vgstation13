@@ -37,6 +37,7 @@
 /datum/dynamic_ruleset/midround/from_ghosts/
 	weight = 0
 	var/makeBody = TRUE
+	var/datum/ghost_recruitment/dynamic/recruitment // Lists the ruleset in the Ghost Roles window while applications are open
 
 /datum/dynamic_ruleset/midround/trim_candidates()
 	//unlike the previous two types, these rulesets are not meant for /mob/new_player
@@ -113,6 +114,12 @@
 	send_applications(possible_candidates)
 	return 1
 
+// Whether this player may apply at all. What they answered in their role preferences doesn't matter.
+/datum/dynamic_ruleset/midround/from_ghosts/proc/can_volunteer(var/mob/M)
+	if(!M.client || isantagbanned(M) || jobban_isbanned(M, initial(role_category.id)))
+		return FALSE
+	return !(role_category_override && jobban_isbanned(M, role_category_override))
+
 /datum/dynamic_ruleset/midround/from_ghosts/proc/send_applications(var/list/possible_volunteers = list())
 	if (possible_volunteers.len <= 0)//this shouldn't happen, as ready() should return 0 if there is not a single valid candidate
 		message_admins("Possible volunteers was 0. This shouldn't appear, because of ready(), unless you forced it!")
@@ -121,11 +128,10 @@
 	log_admin("DYNAMIC MODE: Polling [possible_volunteers.len] players to apply for the [name] ruleset.")
 
 	searching = 1
-	var/role_id = initial(role_category.id)
+	recruitment = new(1 MINUTES, src)
 	var/icon/logo_icon = icon('icons/logos.dmi', logo)
 	for(var/mob/M in possible_volunteers)
-		var/banned_factor = (jobban_isbanned(M, role_id) || isantagbanned(M) || (role_category_override && jobban_isbanned(M, role_category_override)))
-		if(!M.client || banned_factor || M.client.is_afk())
+		if(!can_volunteer(M) || M.client.is_afk())
 			continue
 
 		to_chat(M, "[logo ? "[bicon(logo_icon)]" : ""]<span class='recruit'>Dynamic is looking for volunteers to become \a [initial(role_category.id)]. (<a href='?src=\ref[src];signup=\ref[M]'>Apply now!</a>)</span>[logo ? "[bicon(logo_icon)]" : ""]")
@@ -134,6 +140,7 @@
 
 	spawn(1 MINUTES)
 		searching = 0
+		QDEL_NULL(recruitment)
 		for(var/mob/M in possible_volunteers)
 			if(!M.client || jobban_isbanned(M, role_category))
 				continue
@@ -1178,6 +1185,9 @@
 		if(isdivergentclone(M))
 			list_observers -= M
 
+
+/datum/dynamic_ruleset/midround/from_ghosts/divergentclone/can_volunteer(var/mob/M)
+	return !isdivergentclone(M) && ..()
 
 /datum/dynamic_ruleset/midround/from_ghosts/divergentclone/ready(var/forced = 0)
 	if(!config.revival_cloning)
