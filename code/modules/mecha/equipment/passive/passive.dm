@@ -30,7 +30,7 @@
 	fits_max_w_class = W_CLASS_LARGE
 	max_combined_w_class = 28
 	slot_flags = 0
-	rustle_sound = 'sound/effects/rustle-metal.ogg'
+	rustle_sound = "rustle-metal"
 	var/obj/item/mecha_parts/mecha_equipment/mech_part
 
 /obj/item/weapon/storage/mechrack/Destroy()
