@@ -61,6 +61,9 @@
 		return
 	if(issilicon(user) && istype(target.loc,/obj/item/weapon/robot_module))
 		return
+	if(!proximity_flag)
+		to_chat(user, "<span class='notice'>You're not close enough.</span>")
+		return
 	if(is_type_in_list(target, cannot_wrap))
 		to_chat(user, "<span class='notice'>You can't wrap that.</span>")
 		return
@@ -69,9 +72,6 @@
 		return
 	if( (target in user) && !(target in user.held_items)) // Can wrap things in held items.
 		to_chat(user, "<span class='notice'>That's not gonna work.</span>")
-		return
-	if(!proximity_flag)
-		to_chat(user, "<span class='notice'>You're not close enough.</span>")
 		return
 	if(ishuman(attacked))
 		return try_wrap_human(attacked,user)
