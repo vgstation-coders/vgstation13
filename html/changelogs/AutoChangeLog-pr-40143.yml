@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The bookcases in the wild west away mission no longer show an error sprite.
