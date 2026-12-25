@@ -288,10 +288,11 @@ var/list/map_dimension_cache = list()
 	var/index=1
 	var/old_position = 1
 	var/dpos
+	var/list/delimiters = find_delimiter_positions(model,",","{","}")
 
 	do
 		//finding next member (e.g /turf/unsimulated/wall{icon_state = "rock"} or /area/mine/explored)
-		dpos= find_next_delimiter_position(model,old_position,",","{","}")//find next delimiter (comma here) that's not within {...}
+		dpos = index <= delimiters.len ? delimiters[index] : 0//the next delimiter (comma here) that's not within {...}
 
 		var/full_def = copytext(model,old_position,dpos)//full definition, e.g : /obj/foo/bar{variables=derp}
 		var/atom_def = text2path(copytext(full_def,1,findtext(full_def,"{")))//path definition, e.g /obj/foo/bar
@@ -444,24 +445,31 @@ var/list/map_dimension_cache = list()
 		what=copytext(what,1,length(what))
 	return what
 
-//find the position of the next delimiter,skipping whatever is in a string,or comprised between opening_escape and closing_escape
-//returns 0 if reached the last delimiter
-/proc/find_next_delimiter_position(var/text as text,var/initial_position as num, var/delimiter=",",var/opening_escape="(",var/closing_escape=")")
-	var/position = initial_position
-	. = findtext(text,delimiter,position)
-	while(.)
-		var/next_string = findtext(text,quote,position,.)
-		var/next_opening = findtext(text,opening_escape,position,.)
-		if(next_string && (!next_opening || next_string < next_opening))
-			position = find_closing_quote(text,next_string + 1)
-		else if(next_opening)
-			position = find_next_delimiter_position(text,next_opening + 1,closing_escape,opening_escape,closing_escape)
-		else
-			return
-		if(!position)//never closed
-			return 0
-		position++
-		. = findtext(text,delimiter,position)
+//find the positions of the delimiters, skipping whatever is in a string, or between opening_escape and closing_escape
+//an opening_escape that never closes is just part of the text
+/proc/find_delimiter_positions(var/text as text,var/delimiter=",",var/opening_escape="(",var/closing_escape=")")
+	var/list/positions = list()
+	if(!findtext(text,delimiter))
+		return positions
+
+	var/special_characters = quote + delimiter + opening_escape + closing_escape
+	var/list/found_before = list()//for each opening_escape that is still open, how many delimiters came before it
+	var/position = 1 + nonspantext(text,special_characters)
+	while(position <= length(text))
+		var/character = copytext(text,position,position + 1)
+		if(character == quote)
+			position = find_closing_quote(text,position + 1)
+			if(!position)//never closed
+				break
+		else if(character == delimiter)
+			positions += position
+		else if(character == opening_escape)
+			found_before += positions.len
+		else if(found_before.len)//the delimiters since its opening_escape don't count
+			positions.len = found_before[found_before.len]
+			found_before.len--
+		position += 1 + nonspantext(text,special_characters,position + 1)
+	return positions
 
 //find the quote that ends the string that position is in, skipping the ones that are part of it (\")
 /proc/find_closing_quote(var/text as text,var/position as num)
@@ -537,17 +545,19 @@ var/list/map_dimension_cache = list()
 
 	var/position
 	var/old_position = 1
+	var/index = 1
+	var/list/delimiters = find_delimiter_positions(text,delimiter)
 
 	do
 		//find next delimiter that is not within  "..." or (...)
-		position = find_next_delimiter_position(text,old_position,delimiter)
+		position = index <= delimiters.len ? delimiters[index] : 0
+		index++
 
 		//check if this is a simple variable (as in list(var1, var2)) or an associative one (as in list(var1="foo",var2=7))
 		var/equal_position = findtext(text,"=",old_position, position)
 		if(equal_position && in_list)//one in a string or in another list doesn't count
-			equal_position = find_next_delimiter_position(text,old_position,"=")
-			if(position && equal_position > position)
-				equal_position = 0
+			var/list/equals = find_delimiter_positions(copytext(text,old_position,position),"=")
+			equal_position = equals.len ? equals[1] + old_position - 1 : 0
 
 		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)))//the name of the variable
 		old_position = position + 1

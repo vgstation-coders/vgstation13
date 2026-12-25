@@ -98,6 +98,11 @@ ab
 		TEST_ASSERT_EQUAL(values["after"], 2, "The number after [text] was misread")
 		TEST_ASSERT(same_value(values["value"], compiled_values[text]), "[text] differs from a compiled one: [json_encode(values["value"])]")
 
+	// A bracket that never closes is just part of the text
+	var/list/unclosed = readlist("a = foo (bar; b = list((1, (2, 3), 4); c = \"(;\"; d = (2; e = 3", ";")
+	var/list/expected = list("a" = "foo (bar", "b" = list("(1", "(2, 3)", 4), "c" = "(;", "d" = "(2", "e" = 3)
+	TEST_ASSERT(same_value(unclosed, expected), "Brackets that never close hid something: [json_encode(unclosed)]")
+
 /datum/unit_test/map_loader_values/proc/same_value(var/value, var/other)
 	if(!istype(value, /list) || !istype(other, /list))
 		return value == other
