@@ -1,7 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: The lottery ticket machine buzzes when it turns a ticket down.
-- bugfix: The red crowbar makes a sound when it misses.
-- bugfix: Jingle bells play all three of their jingles.
-- bugfix: The HECU gas mask can say "period".

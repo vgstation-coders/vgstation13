@@ -1,8 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Snow falls on more snow tiles, and in space during Smissmas.
-- bugfix: Power connectors show a red light when their battery is empty.
-- bugfix: Misprinted flatpack instructions have a red stamp on them.
-- bugfix: Turrets explode when they're destroyed.
-- bugfix: Destroyed turrets no longer look intact again.
