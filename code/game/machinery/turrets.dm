@@ -58,7 +58,13 @@
 	density = 0
 	var/obj/machinery/turret/host = null
 
+// A turret can be BROKEN without having been destroyed. That one still has its health.
+/obj/machinery/turret/proc/is_wreck()
+	return (stat & BROKEN) && health <= 0
+
 /obj/machinery/turret/power_change()
+	if(is_wreck())
+		return
 	if(stat & BROKEN)
 		icon_state = "grey_target_prism"
 	else
@@ -79,7 +85,8 @@
 			stat &= ~NOPOWER
 		else
 			spawn(rand(0, 15))
-				src.icon_state = "grey_target_prism"
+				if(!is_wreck())
+					src.icon_state = "grey_target_prism"
 				stat |= NOPOWER
 
 /obj/machinery/turret/proc/setState(var/enabled, var/lethal)
