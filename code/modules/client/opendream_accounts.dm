@@ -1,7 +1,8 @@
 // The key each player plays under on OpenDream, where they log in with an SS14 account instead of a BYOND key.
 // OpenDream asks /world/opendream_key() for it when they connect:
 // - An account linked to a BYOND key plays under that key, with its characters, bans, notes and ranks. Players link
-//   theirs with Link-BYOND-Key and a code from the BYOND link world (tools/byond_link_world).
+//   theirs with Link-BYOND-Key and a code from the BYOND server (opendream_link_codes.dm), or from the BYOND link world
+//   (tools/byond_link_world) once that has taken its place.
 // - Any other account keeps the first key it was given: its SS14 name, or Name@ss14 (then Name@ss14.2 and up) when a
 //   BYOND player, an admin or another account has that name's ckey.
 // Every key given out is a row of the opendream_accounts table, so no ckey goes to two accounts. The table is in the
@@ -11,7 +12,7 @@
 // accounts can't: no one could tell whether their name is a BYOND player's.
 #ifdef OPENDREAM_KEY_HOOK_EXISTS
 
-// The secret the BYOND link world signs its codes with
+// The secret the link codes are signed with
 #define BYOND_LINK_SECRET_FILE "config/byond_link_secret.txt"
 
 // What each row's key is to its account
@@ -157,7 +158,7 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 		return null
 	return !rows.len
 
-// Links the account to the BYOND key in a code from the BYOND link world. Returns one of the LINK_ defines.
+// Links the account to the BYOND key in a link code. Returns one of the LINK_ defines.
 /datum/opendream_accounts/proc/link_account(user_id, code)
 	if(!secret)
 		return LINK_NOT_SET_UP
@@ -211,7 +212,7 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 		return null
 	return list(key, minute, lowertext(parts[3]))
 
-// Must match link_signature() in tools/byond_link_world/byond_link_world.dm
+// Must match byond_link_code() in opendream_link_codes.dm and link_signature() in tools/byond_link_world/byond_link_world.dm
 /datum/opendream_accounts/proc/code_signature(key, minute)
 	return copytext(md5("[secret]|[key]|[num2text(minute, 10)]|[secret]"), 1, 13)
 
@@ -426,7 +427,7 @@ var/global/datum/opendream_accounts/opendream_accounts = new
 /client/New()
 	. = ..()
 	if(src && findtext(key, "@ss14"))
-		to_chat(src, "<span class='info'>A BYOND player has your SS14 name here. If that's you, join /vg/station on BYOND for a code, then use OOC &gt; Link-BYOND-Key.</span>")
+		to_chat(src, "<span class='info'>A BYOND player has your SS14 name here. If that's you, join /vg/station on BYOND for a code (OOC &gt; OpenDream-Link-Code), then use OOC &gt; Link-BYOND-Key here.</span>")
 
 /client/add_admin_verbs()
 	..()
