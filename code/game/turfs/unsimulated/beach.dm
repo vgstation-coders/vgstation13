@@ -66,14 +66,14 @@ var/obj/effect/beach_water/unsimmed/BWU
 	name = "Shallows"
 	desc = "Shallow water that you can submerge in only waist deep."
 	icon_state = "water"
-	var/image/water // Over the objects on the turf
+	var/image/water // Over the objects on the turf, but not over people
 	var/image/wading_water // Over what wades in it, on its own plane
 	turf_flags = NO_RUINS|NO_FLORA|NO_LOOT
 
 /turf/unsimulated/beach/shallows/New()
 	..()
-	water = image("icon"='icons/misc/beach.dmi',"icon_state"="shallow-water","layer"=MOB_LAYER+0.1)
-	water.plane = MOB_PLANE
+	water = image("icon"='icons/misc/beach.dmi',"icon_state"="shallow-water","layer"=CHAIR_LEG_LAYER+0.1)
+	water.plane = relative_plane(OBJ_PLANE)
 	wading_water = image("icon"='icons/misc/beach.dmi',"icon_state"="shallow-water","layer"=MOB_LAYER+0.1)
 
 //Entered() takes place after the object enters

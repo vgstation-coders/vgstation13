@@ -103,7 +103,7 @@
 			playsound(src, 'sound/items/eatfood.ogg', rand(10,50), 1)
 			visible_message("<span class='notice'>[user] feeds \the [O] to [src].</span>")
 			var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-			heart.plane = ABOVE_HUMAN_PLANE
+			heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 			flick_overlay(heart, list(user.client), 20)
 			qdel(O)
 		else
@@ -293,7 +293,7 @@
 		switch(M.a_intent)
 			if(I_HELP)
 				var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-				heart.plane = ABOVE_HUMAN_PLANE
+				heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 				flick_overlay(heart, list(M.client), 20)
 				emote("me", EMOTE_AUDIBLE, pick("clucks happily.","cocks happily.","spreads out wings!","wraps wings around your leg! [M]."))
 				playsound(loc, 'sound/voice/chick.ogg', 80, 1)

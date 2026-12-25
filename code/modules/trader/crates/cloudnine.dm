@@ -87,7 +87,7 @@ var/global/list/cloudnine_stuff = list(
 	if(M && !isUnconscious() && M.a_intent == I_HELP)
 		M.delayNextAttack(2 SECONDS)
 		var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-		heart.plane = ABOVE_HUMAN_PLANE
+		heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 		flick_overlay(heart, list(M.client), 20)
 		if(!my_wheel)
 			flick("hammy-rest", src)
