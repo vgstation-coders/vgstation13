@@ -414,7 +414,7 @@ var/const/POS_HEADER = {"<html>
 
 // Goes over the register, as "pos-error" is only its screen
 /obj/machinery/pos/proc/flash_error()
-	anim(target = src, a_icon = icon, flick_anim = "pos-error", direction = dir)
+	anim(target = src, a_icon = icon, flick_anim = "pos-error", direction = dir, offX = pixel_x, offY = pixel_y)
 
 /obj/machinery/pos/attack_robot(var/mob/user)
 	if(isMoMMI(user))
