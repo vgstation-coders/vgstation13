@@ -145,12 +145,6 @@
 		/obj/structure/bed/chair/vehicle/snowmobile/syndicate,
 		/obj/structure/bed/chair/vehicle/snowmobile/universal,
 		/obj/structure/bed/chair/vehicle/tractor,
-		// Left in media_receivers[][]
-		/mob/living/carbon/complex/gondola/radio,
-		/obj/machinery/media/receiver,
-		/obj/machinery/media/receiver/boombox,
-		/obj/machinery/media/receiver/boombox/wallmount/muzak,
-		/obj/machinery/media/receiver/boombox/wallmount/shuttle,
 		// Held by /datum/construction/flatpack_unpack.holder
 		/obj/structure/closet/crate/flatpack/ancient,
 		/obj/structure/closet/crate/flatpack/ancient/chemmaster_electrolyzer,
@@ -166,11 +160,6 @@
 		/obj/machinery/computer/pod/old,
 		/obj/machinery/computer/pod/old/swf,
 		/obj/machinery/computer/pod/old/syndicate,
-		// Left in media_transmitters[][]
-		/obj/machinery/media/transmitter,
-		/obj/machinery/media/transmitter/broadcast,
-		/obj/machinery/media/transmitter/broadcast/dj,
-		/obj/machinery/media/transmitter/broadcast/shuttle,
 		// Left in pitbulls_exclude_kinlist[]
 		/mob/living/simple_animal/hostile/pitbull,
 		/mob/living/simple_animal/hostile/pitbull/summoned_pitbull,
@@ -326,8 +315,6 @@
 		/obj/item/device/rcd/matter/engineering,
 		// Held by /datum/rcd_scematic_grouping/build_wall/engi_std/CE.linked_rcd
 		/obj/item/device/rcd/matter/engineering/pre_loaded/adv,
-		// Held by /datum/reagents.my_atom
-		/mob/living/simple_animal/hostile/retaliate/goat,
 		// Held by /datum/selection_schematic/airlock_schematic.master
 		/obj/item/mecha_parts/mecha_equipment/tool/red,
 		// Held by /datum/selection_schematic/airlock_schematic/glass_command.master

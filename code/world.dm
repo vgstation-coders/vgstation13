@@ -239,7 +239,7 @@ var/auxtools_path
 	var/procWatch = start_watch()
 	log_startup_progress("\[[time2text(world.realtime)]\]: Preshutdown begin")
 	var/watch = start_watch()
-	stop_all_media()
+	stop_all_media(until_reboot = TRUE)
 	log_startup_progress("\[[time2text(world.realtime)]\]: stop_all_media finished in [stop_watch(watch)]s")
 	log_startup_progress("\[[time2text(world.realtime)]\]: beginning html_interfaces shutdown")
 	watch = start_watch()

@@ -39,6 +39,7 @@
 #include "human.dm"
 #include "icons.dm"
 #include "jukebox_playlist.dm"
+#include "jukebox_sources.dm"
 #include "languages.dm"
 #include "level_manager.dm"
 #include "map_element_areas.dm"

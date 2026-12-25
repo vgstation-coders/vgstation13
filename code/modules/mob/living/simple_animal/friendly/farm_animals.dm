@@ -40,6 +40,10 @@
 		udder.my_atom = src
 	..()
 
+/mob/living/simple_animal/hostile/retaliate/goat/Destroy()
+	QDEL_NULL(udder)
+	return ..()
+
 /mob/living/simple_animal/hostile/retaliate/goat/Life()
 	if(timestopped)
 		return 0 //under effects of time magick
