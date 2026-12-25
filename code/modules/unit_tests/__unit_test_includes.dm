@@ -38,6 +38,7 @@
 #include "hailing.dm"
 #include "held_light.dm"
 #include "hexadecimal.dm"
+#include "hidden_hud.dm"
 #include "hide_plating.dm"
 #include "highscores.dm"
 #include "hour_calculations.dm"
