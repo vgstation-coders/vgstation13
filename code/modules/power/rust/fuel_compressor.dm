@@ -121,13 +121,15 @@ var/const/max_fuel_amount = 24
 
 	if( href_list["change_reagent"] )
 		var/cur_reagent = href_list["change_reagent"]
+		if(!(cur_reagent in new_assembly_quantities))
+			return
 		var/avail_rods = 300
 		for(var/rod in new_assembly_quantities)
 			avail_rods -= new_assembly_quantities[rod]
 		avail_rods += new_assembly_quantities[cur_reagent]
 		avail_rods = max(avail_rods, 0)
 
-		var/new_amount = min(input("Enter new [cur_reagent] rod amount (max [avail_rods])", "Fuel Assembly Rod Composition ([cur_reagent])") as num, avail_rods)
+		var/new_amount = clamp(round(input("Enter new [cur_reagent] rod amount (max [avail_rods])", "Fuel Assembly Rod Composition ([cur_reagent])") as num), 0, avail_rods)
 		new_assembly_quantities[cur_reagent] = new_amount
 
 	updateDialog()

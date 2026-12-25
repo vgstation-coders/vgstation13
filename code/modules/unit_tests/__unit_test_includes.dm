@@ -2,6 +2,7 @@
 // BEGIN_INCLUDE
 #include "_unit_test.dm"
 #include "airlock_controllers.dm"
+#include "amount_limits.dm"
 #include "atmos_control_login.dm"
 #include "attack_logs.dm"
 #include "autolathe.dm"
