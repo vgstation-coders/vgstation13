@@ -1,11 +1,8 @@
-/datum/hud/proc/pai_hud()
+/mob/living/silicon/pai
+	hud_type = /datum/hud/pai
 
-	mymob.zone_sel = new /obj/abstract/screen/zone_sel
-	mymob.zone_sel.icon = 'icons/mob/screen1_robot.dmi'
-	mymob.zone_sel.overlays.len = 0
-	mymob.zone_sel.overlays += image('icons/mob/zone_sel.dmi', "[mymob.zone_sel.selecting]")
-
-	mymob.zone_sel.pointer_to_var = &mymob.zone_sel
+/datum/hud/pai/initialize_screen_objects()
+	add_zone_selector('icons/mob/screen1_robot.dmi')
 
 	mymob.client.reset_screen()
 

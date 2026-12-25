@@ -94,7 +94,7 @@
 	..()
 	if(client && hud_used)
 		if(!hud_used.spider_food_display)
-			hud_used.spider_hud()
+			hud_used.initialize_screen_objects()
 		hud_used.spider_food_display.maptext_width = WORLD_ICON_SIZE
 		hud_used.spider_food_display.maptext_height = WORLD_ICON_SIZE
 		if (fed > 0)
@@ -139,7 +139,7 @@
 		add_spell(new /spell/spider_nurse_evolution, "spider_spell_ready", /obj/abstract/screen/movable/spell_master/spider)
 
 	if(!hud_used.spider_queen_counter)
-		hud_used.spider_hud()
+		hud_used.initialize_screen_objects()
 	hud_used.spider_queen_counter.maptext_width = WORLD_ICON_SIZE
 	hud_used.spider_queen_counter.maptext_height = WORLD_ICON_SIZE
 	var/list/quota = get_queen_quota(MIN_SPIDERS_PER_PLAYER_QUEEN)

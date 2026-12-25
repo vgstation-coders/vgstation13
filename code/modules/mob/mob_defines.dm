@@ -167,6 +167,7 @@
 	var/seer = 0 // Legacy Cult
 
 	var/datum/hud/hud_used = null
+	var/hud_type = /datum/hud
 
 	var/list/grabbed_by = list()
 	var/list/requests = list()

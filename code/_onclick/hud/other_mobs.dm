@@ -1,130 +1,83 @@
 
-/datum/hud/proc/unplayer_hud()
-	return
+/mob/dead/observer
+	hud_type = /datum/hud/ghost
 
-/datum/hud/proc/ghost_hud()
-	mymob.visible = new /obj/abstract/screen
-	mymob.visible.icon = 'icons/mob/screen1_ghost.dmi'
-	mymob.visible.icon_state = "visible0"
-	mymob.visible.name = "visible"
-	mymob.visible.screen_loc = ui_health
-
-	mymob.visible.pointer_to_var = &mymob.visible
+/datum/hud/ghost/initialize_screen_objects()
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "visible", HUD_GROUP_INFO, 'icons/mob/screen1_ghost.dmi', ui_health, FALSE, &mymob.visible)
+	S.icon_state = "visible0"
+	S.name = "visible"
 
 	mymob.client.reset_screen()
 
 	mymob.client.screen += list(mymob.visible)
 
-/datum/hud/proc/corgi_hud()
+/mob/living/simple_animal/corgi
+	hud_type = /datum/hud/corgi
 
-	mymob.healths = new /obj/abstract/screen
-	mymob.healths.icon = 'icons/mob/screen1_corgi.dmi'
-	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
-	mymob.healths.screen_loc = ui_health
+/datum/hud/corgi/initialize_screen_objects()
+	var/corgi_icon = 'icons/mob/screen1_corgi.dmi'
 
-	mymob.healths.pointer_to_var = &mymob.healths
-
-	mymob.pullin = new /obj/abstract/screen
-	mymob.pullin.icon = 'icons/mob/screen1_corgi.dmi'
-	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
-	mymob.pullin.screen_loc = ui_construct_pull
-
-	mymob.pullin.pointer_to_var = &mymob.pullin
+	add_health_display(corgi_icon)
+	add_pull_display(corgi_icon, ui_construct_pull)
 
 	mymob.client.reset_screen()
 
 	mymob.client.screen += list(mymob.healths, mymob.pullin)
 
-/datum/hud/proc/brain_hud(ui_style = 'icons/mob/screen1_Midnight.dmi')
+/mob/living/carbon/slime
+	hud_type = /datum/hud/slime
 
-/datum/hud/proc/slime_hud()
+/mob/living/simple_animal/slime
+	hud_type = /datum/hud/slime
 
-	mymob.healths = new /obj/abstract/screen
-	mymob.healths.icon = 'icons/mob/screen1_slime.dmi'
-	mymob.healths.icon_state = "slime_health0"
-	mymob.healths.name = "health"
-	mymob.healths.screen_loc = ui_construct_health
+/datum/hud/slime/initialize_screen_objects()
+	var/slime_icon = 'icons/mob/screen1_slime.dmi'
 
-	mymob.healths.pointer_to_var = &mymob.healths
-
-	mymob.pullin = new /obj/abstract/screen
-	mymob.pullin.icon = 'icons/mob/screen1_slime.dmi'
-	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
-	mymob.pullin.screen_loc = ui_construct_pull
-
-	mymob.pullin.pointer_to_var = &mymob.pullin
-
-	mymob.zone_sel = new /obj/abstract/screen/zone_sel
-	mymob.zone_sel.icon = 'icons/mob/screen1_slime.dmi'
-	mymob.zone_sel.overlays.len = 0
-	mymob.zone_sel.overlays += image('icons/mob/zone_sel.dmi', "[mymob.zone_sel.selecting]")
+	add_health_display(slime_icon, ui_construct_health, "slime_health0")
+	add_pull_display(slime_icon, ui_construct_pull)
+	add_zone_selector(slime_icon, FALSE, FALSE)
 
 	mymob.client.reset_screen()
 
 	mymob.client.screen += list(mymob.healths, mymob.pullin, mymob.zone_sel)
 
-/datum/hud/proc/shade_hud()
+/mob/living/simple_animal/shade
+	hud_type = /datum/hud/shade
 
-	mymob.healths = new /obj/abstract/screen
-	mymob.healths.icon = 'icons/mob/screen1_shade.dmi'
-	mymob.healths.icon_state = "shade_health0"
-	mymob.healths.name = "health"
-	mymob.healths.screen_loc = ui_construct_health
+/datum/hud/shade/initialize_screen_objects()
+	var/shade_icon = 'icons/mob/screen1_shade.dmi'
 
-	mymob.healths.pointer_to_var = &mymob.healths
-
-	mymob.pullin = new /obj/abstract/screen
-	mymob.pullin.icon = 'icons/mob/screen1_shade.dmi'
-	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
-	mymob.pullin.screen_loc = ui_construct_pull
-
-	mymob.pullin.pointer_to_var = &mymob.pullin
-
-	mymob.zone_sel = new /obj/abstract/screen/zone_sel
-	mymob.zone_sel.icon = 'icons/mob/screen1_shade.dmi'
-	mymob.zone_sel.overlays.len = 0
-	mymob.zone_sel.overlays += image('icons/mob/zone_sel.dmi', "[mymob.zone_sel.selecting]")
-
-	mymob.zone_sel.pointer_to_var = &mymob.zone_sel
+	add_health_display(shade_icon, ui_construct_health, "shade_health0")
+	add_pull_display(shade_icon, ui_construct_pull)
+	add_zone_selector(shade_icon)
 
 	////////SOUL BLADE HUD ELEMENTS////////
-	mymob.healths2 = new /obj/abstract/screen
-	mymob.healths2.icon = 'icons/mob/screen1_shade.dmi'
-	mymob.healths2.icon_state = "blade_ok"
-	mymob.healths2.name = "blade integrity"
-	mymob.healths2.screen_loc = ui_construct_sword
-
-	mymob.healths2.pointer_to_var = &mymob.healths2
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "blade_integrity", HUD_GROUP_INFO, shade_icon, ui_construct_sword, FALSE, &mymob.healths2)
+	S.icon_state = "blade_ok"
+	S.name = "blade integrity"
 	///////////////////////////////////////
 
 	mymob.client.reset_screen()
 
 	mymob.client.screen += list(mymob.healths, mymob.pullin, mymob.zone_sel)
 
-/datum/hud/proc/borer_hud()
+/mob/living/simple_animal/borer
+	hud_type = /datum/hud/borer
 
-	mymob.healths = new /obj/abstract/screen
-	mymob.healths.icon = 'icons/mob/screen1_borer.dmi'
-	mymob.healths.icon_state = "borer_health0"
-	mymob.healths.name = "health"
-	mymob.healths.screen_loc = ui_construct_health
-	mymob.healths.pointer_to_var = &mymob.healths2
+/datum/hud/borer/initialize_screen_objects()
+	var/borer_icon = 'icons/mob/screen1_borer.dmi'
 
-	mymob.zone_sel = new /obj/abstract/screen/zone_sel
-	mymob.zone_sel.icon = 'icons/mob/screen1_borer.dmi'
-	mymob.zone_sel.overlays.len = 0
-	mymob.zone_sel.overlays += image('icons/mob/zone_sel.dmi', "[mymob.zone_sel.selecting]")
-	mymob.zone_sel.pointer_to_var = &mymob.zone_sel
+	add_health_display(borer_icon, ui_construct_health, "borer_health0")
+	add_zone_selector(borer_icon)
 
 	mymob.client.reset_screen()
 
 	mymob.client.screen += list(mymob.healths, mymob.zone_sel)
 
-/datum/hud/proc/construct_hud()
+/mob/living/simple_animal/construct
+	hud_type = /datum/hud/construct
+
+/datum/hud/construct/initialize_screen_objects()
 	var/constructtype
 
 	if(istype(mymob,/mob/living/simple_animal/construct/armoured))
@@ -137,113 +90,139 @@
 		constructtype = "harvester"
 
 	if(constructtype)
-		mymob.healths = new /obj/abstract/screen
-		mymob.healths.icon = 'icons/mob/screen1_construct.dmi'
-		mymob.healths.icon_state = "[constructtype]_health0"
-		mymob.healths.name = "health"
-		mymob.healths.screen_loc = ui_construct_health
-		mymob.healths.pointer_to_var = &mymob.healths
-
-		mymob.pullin = new /obj/abstract/screen
-		mymob.pullin.icon = 'icons/mob/screen1_construct.dmi'
-		mymob.pullin.icon_state = "pull0"
-		mymob.pullin.name = "pull"
-		mymob.pullin.screen_loc = ui_construct_pull
-		mymob.pullin.pointer_to_var = &mymob.pullin
-
-		mymob.zone_sel = new /obj/abstract/screen/zone_sel
-		mymob.zone_sel.icon = 'icons/mob/screen1_construct.dmi'
-		mymob.zone_sel.overlays.len = 0
-		mymob.zone_sel.overlays += image('icons/mob/zone_sel.dmi', "[mymob.zone_sel.selecting]")
-		mymob.zone_sel.pointer_to_var = &mymob.zone_sel
+		var/construct_icon = 'icons/mob/screen1_construct.dmi'
+		add_health_display(construct_icon, ui_construct_health, "[constructtype]_health0")
+		add_pull_display(construct_icon, ui_construct_pull)
+		add_zone_selector(construct_icon)
 
 	mymob.client.reset_screen()
 
 	mymob.client.screen += list(mymob.healths, mymob.pullin, mymob.zone_sel)
 
-/datum/hud/proc/vampire_hud(ui_style = 'icons/mob/screen1_Midnight.dmi')
+/mob/living/simple_animal/hostile/giant_spider
+	hud_type = /datum/hud/spider
 
-	vampire_blood_display = new /obj/abstract/screen
-	vampire_blood_display.name = "Vampire Blood"
-	vampire_blood_display.icon_state = "dark128"
-	vampire_blood_display.screen_loc = ui_under_health
-	vampire_blood_display.pointer_to_var = &vampire_blood_display
+/datum/hud/spider/initialize_screen_objects()
+	var/spider_icon = 'icons/mob/screen1_spider.dmi'
+
+	add_health_display(spider_icon, ui_construct_health)
+	add_pull_display(spider_icon, ui_construct_pull)
+	add_zone_selector(spider_icon)
+
+	mymob.client.screen += list(mymob.healths, mymob.pullin, mymob.zone_sel)
+
+	spider_counters_hud()
+
+/mob/living/simple_animal/hostile/pulse_demon
+	hud_type = /datum/hud/pulsedemon
+
+/datum/hud/pulsedemon/initialize_screen_objects()
+	add_health_display('icons/mob/screen1_pulsedemon.dmi')
+
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "vampire_blood_display", HUD_GROUP_INFO, null, ui_under_health, FALSE, &vampire_blood_display)
+	S.name = "Charge"
+	S.icon_state = "dark128"
+
+	mymob.client.reset_screen()
+
+	mymob.client.screen += list(mymob.healths,vampire_blood_display)
+
+/mob/living/simple_animal/hostile/grue
+	hud_type = /datum/hud/grue
+
+/datum/hud/grue/initialize_screen_objects()
+	var/grue_icon = 'icons/mob/screen1_grue.dmi'
+
+	add_health_display(grue_icon)
+
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "darkness", HUD_GROUP_INFO, grue_icon, ui_under_health, FALSE, &mymob.healths2)
+	S.icon_state = "lightlevel_dim"
+	S.name = "darkness"
+
+	mymob.client.screen += list(mymob.healths,mymob.healths2)
+
+/datum/hud/proc/vampire_hud()
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "vampire_blood_display", HUD_GROUP_INFO, null, ui_under_health, FALSE, &vampire_blood_display)
+	S.name = "Vampire Blood"
+	S.icon_state = "dark128"
 
 	mymob.client.screen += list(vampire_blood_display)
 
-/datum/hud/proc/streamer_hud(ui_style = 'icons/mob/screen1_Midnight.dmi')
-	streamer_display = new /obj/abstract/screen
-	streamer_display.name = "Streaming Stats"
-	streamer_display.icon = null
-	streamer_display.screen_loc = ui_more_under_health_and_to_the_left
-	streamer_display.pointer_to_var = &streamer_display
+/datum/hud/proc/streamer_hud()
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "streamer_display", HUD_GROUP_INFO, null, ui_more_under_health_and_to_the_left, FALSE, &streamer_display)
+	S.name = "Streaming Stats"
+	S.icon = null
 
 	mymob.client.screen += list(streamer_display)
 
 /datum/hud/proc/changeling_hud()
-
-	vampire_blood_display = new /obj/abstract/screen
-	vampire_blood_display.name = "Changeling Chems"
-	vampire_blood_display.icon_state = "dark128"
-	vampire_blood_display.screen_loc = ui_under_health
-	vampire_blood_display.pointer_to_var = &vampire_blood_display
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "vampire_blood_display", HUD_GROUP_INFO, null, ui_under_health, FALSE, &vampire_blood_display)
+	S.name = "Changeling Chems"
+	S.icon_state = "dark128"
 
 	mymob.client.screen += list(vampire_blood_display)
 
 /datum/hud/proc/countdown_blob()
-
-	countdown_display = new /obj/abstract/screen
-	countdown_display.icon = 'icons/mob/screen_countdowns.dmi'
-	countdown_display.name = "Burst Countdown"
-	countdown_display.icon_state = "countdown_blob"
-	countdown_display.screen_loc = ui_under_health
-	countdown_display.pointer_to_var = &countdown_display
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "countdown_display", HUD_GROUP_INFO, 'icons/mob/screen_countdowns.dmi', ui_under_health, FALSE, &countdown_display)
+	S.name = "Burst Countdown"
+	S.icon_state = "countdown_blob"
 
 	mymob.client.screen += list(countdown_display)
 
 /datum/hud/proc/countdown_monkey()
-
-	countdown_display = new /obj/abstract/screen
-	countdown_display.icon = 'icons/mob/screen_countdowns.dmi'
-	countdown_display.name = "Primitive Countdown"
-	countdown_display.icon_state = "countdown_monkey"
-	countdown_display.screen_loc = ui_under_health
-	countdown_display.pointer_to_var = &countdown_display
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "countdown_display", HUD_GROUP_INFO, 'icons/mob/screen_countdowns.dmi', ui_under_health, FALSE, &countdown_display)
+	S.name = "Primitive Countdown"
+	S.icon_state = "countdown_monkey"
 
 	mymob.client.screen += list(countdown_display)
 
 /datum/hud/proc/countdown_time_agent()
-
-	countdown_display = new /obj/abstract/screen
-	countdown_display.name = "Time Countdown"
-	countdown_display.icon = 'icons/mob/screen_countdowns.dmi'
-	countdown_display.icon_state = "countdown_default"
-	countdown_display.screen_loc = ui_under_health
-	countdown_display.pointer_to_var = &countdown_display
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "countdown_display", HUD_GROUP_INFO, 'icons/mob/screen_countdowns.dmi', ui_under_health, FALSE, &countdown_display)
+	S.name = "Time Countdown"
+	S.icon_state = "countdown_default"
 
 	mymob.client.screen += list(countdown_display)
 
-/datum/hud/proc/cult_hud(ui_style = 'icons/mob/screen1_cult.dmi')
+/datum/hud/proc/cult_hud()
+	var/cult_icon = 'icons/mob/screen1_cult.dmi'
 
-	cult_Act_display = new /obj/abstract/screen
-	cult_Act_display.icon = ui_style
-	cult_Act_display.name = "Prologue: The Reunion"
-	cult_Act_display.icon_state = ""
-	cult_Act_display.screen_loc = ui_cult_Act
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen, "cult_Act_display", HUD_GROUP_INFO, cult_icon, ui_cult_Act, FALSE, &cult_Act_display)
+	S.name = "Prologue: The Reunion"
+	S.icon_state = ""
 	pulse_atom(cult_Act_display)
-	cult_Act_display.pointer_to_var = &cult_Act_display
 
-	cult_tattoo_display = new /obj/abstract/screen
-	cult_tattoo_display.icon = ui_style
-	cult_tattoo_display.name = "Arcane Tattoos: none"
-	cult_tattoo_display.icon_state = ""
-	cult_tattoo_display.screen_loc = ui_cult_tattoos
-	cult_tattoo_display.pointer_to_var = &cult_tattoo_display
+	S = add_screen_object(/obj/abstract/screen, "cult_tattoo_display", HUD_GROUP_INFO, cult_icon, ui_cult_tattoos, FALSE, &cult_tattoo_display)
+	S.name = "Arcane Tattoos: none"
+	S.icon_state = ""
 
 	//pulse_atom(cult_tattoo_display)
 
 	if (mymob?.client)
 		mymob.client.screen += list(cult_Act_display,cult_tattoo_display)
+
+// The food, queen and growth counters of the spiders. Which ones a spider gets depends on its kind.
+/datum/hud/proc/spider_counters_hud()
+	var/obj/abstract/screen/S
+	//Nurse
+	if (istype(mymob,/mob/living/simple_animal/hostile/giant_spider/nurse))
+		S = add_screen_object(/obj/abstract/screen, "spider_food_display", HUD_GROUP_INFO, 'icons/mob/screen_spells.dmi', ui_under_health, FALSE, &spider_food_display)
+		S.icon_state = "spider_spell_base"
+		S.name = "Food"
+		mymob.client.screen += list(spider_food_display)
+
+		if (!istype(mymob,/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider))
+			S = add_screen_object(/obj/abstract/screen, "spider_queen_counter", HUD_GROUP_INFO, 'icons/mob/screen_spells.dmi', ui_more_under_health, FALSE, &spider_queen_counter)
+			S.icon_state = "spider_spell_base"
+			S.name = "Queen Requirement"
+			mymob.client.screen += list(spider_queen_counter)
+
+	//Spiderling
+	if (istype(mymob,/mob/living/simple_animal/hostile/giant_spider/spiderling))
+		S = add_screen_object(/obj/abstract/screen, "spiderling_growth_display", HUD_GROUP_INFO, 'icons/mob/screen_spells.dmi', ui_under_health, FALSE, &spiderling_growth_display)
+		S.icon_state = "spider_spell_base"
+		S.name = "Growth"
+
+		mymob.client.screen += list(spiderling_growth_display)
 
 /datum/hud/proc/pulse_atom(var/obj/abstract/screen/A)
 	animate(A, color = list(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1,0,0,0,0), time = 10, loop = -1)
@@ -262,95 +241,3 @@
 	animate(color = list(1.375,0.19,0,0,0,1.375,0.19,0,0.19,0,1.375,0,0,0,0,1,0,0,0,0), time = 1)
 	animate(color = list(1.25,0.12,0,0,0,1.25,0.12,0,0.12,0,1.25,0,0,0,0,1,0,0,0,0), time = 1)
 	animate(color = list(1.125,0.06,0,0,0,1.125,0.06,0,0.06,0,1.125,0,0,0,0,1,0,0,0,0), time = 1)
-
-
-/datum/hud/proc/spider_hud()
-
-	mymob.healths = new /obj/abstract/screen
-	mymob.healths.icon = 'icons/mob/screen1_spider.dmi'
-	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
-	mymob.healths.screen_loc = ui_construct_health
-	mymob.healths.pointer_to_var = &mymob.healths
-
-	mymob.pullin = new /obj/abstract/screen
-	mymob.pullin.icon = 'icons/mob/screen1_spider.dmi'
-	mymob.pullin.icon_state = "pull0"
-	mymob.pullin.name = "pull"
-	mymob.pullin.screen_loc = ui_construct_pull
-	mymob.pullin.pointer_to_var = &mymob.pullin
-
-	mymob.zone_sel = new /obj/abstract/screen/zone_sel
-	mymob.zone_sel.icon = 'icons/mob/screen1_spider.dmi'
-	mymob.zone_sel.overlays.len = 0
-	mymob.zone_sel.overlays += image('icons/mob/zone_sel.dmi', "[mymob.zone_sel.selecting]")
-	mymob.zone_sel.pointer_to_var = &mymob.zone_sel
-
-	mymob.client.screen += list(mymob.healths, mymob.pullin, mymob.zone_sel)
-
-	//Nurse
-	if (istype(mymob,/mob/living/simple_animal/hostile/giant_spider/nurse))
-		spider_food_display = new /obj/abstract/screen
-		spider_food_display.icon = 'icons/mob/screen_spells.dmi'
-		spider_food_display.icon_state = "spider_spell_base"
-		spider_food_display.name = "Food"
-		spider_food_display.screen_loc = ui_under_health
-		spider_food_display.pointer_to_var = &spider_food_display
-		mymob.client.screen += list(spider_food_display)
-
-		if (!istype(mymob,/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider))
-			spider_queen_counter = new /obj/abstract/screen
-			spider_queen_counter.icon = 'icons/mob/screen_spells.dmi'
-			spider_queen_counter.icon_state = "spider_spell_base"
-			spider_queen_counter.name = "Queen Requirement"
-			spider_queen_counter.screen_loc = ui_more_under_health
-			spider_queen_counter.pointer_to_var = &spider_queen_counter
-			mymob.client.screen += list(spider_queen_counter)
-
-	//Spiderling
-	if (istype(mymob,/mob/living/simple_animal/hostile/giant_spider/spiderling))
-		spiderling_growth_display = new /obj/abstract/screen
-		spiderling_growth_display.icon = 'icons/mob/screen_spells.dmi'
-		spiderling_growth_display.icon_state = "spider_spell_base"
-		spiderling_growth_display.name = "Growth"
-		spiderling_growth_display.screen_loc = ui_under_health
-		spiderling_growth_display.pointer_to_var = &spiderling_growth_display
-
-		mymob.client.screen += list(spiderling_growth_display)
-
-/datum/hud/proc/pulsedemon_hud()
-
-	mymob.healths = new /obj/abstract/screen
-	mymob.healths.icon = 'icons/mob/screen1_pulsedemon.dmi'
-	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
-	mymob.healths.screen_loc = ui_health
-	mymob.healths.pointer_to_var = &mymob.healths
-
-	vampire_blood_display = new /obj/abstract/screen
-	vampire_blood_display.name = "Charge"
-	vampire_blood_display.icon_state = "dark128"
-	vampire_blood_display.screen_loc = ui_under_health
-	vampire_blood_display.pointer_to_var = &vampire_blood_display
-
-	mymob.client.reset_screen()
-
-	mymob.client.screen += list(mymob.healths,vampire_blood_display)
-
-/datum/hud/proc/grue_hud()
-
-	mymob.healths = new /obj/abstract/screen
-	mymob.healths.icon = 'icons/mob/screen1_grue.dmi'
-	mymob.healths.icon_state = "health0"
-	mymob.healths.name = "health"
-	mymob.healths.screen_loc = ui_health
-	mymob.healths.pointer_to_var = &mymob.healths
-
-	mymob.healths2 = new /obj/abstract/screen
-	mymob.healths2.icon= 'icons/mob/screen1_grue.dmi'
-	mymob.healths2.icon_state= "lightlevel_dim"
-	mymob.healths2.name= "darkness"
-	mymob.healths2.screen_loc=ui_under_health
-	mymob.healths2.pointer_to_var = &mymob.healths2
-
-	mymob.client.screen += list(mymob.healths,mymob.healths2)

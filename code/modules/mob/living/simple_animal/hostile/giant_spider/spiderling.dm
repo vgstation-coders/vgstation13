@@ -93,7 +93,7 @@
 	..()
 	if(client && hud_used)
 		if(!hud_used.spiderling_growth_display)
-			hud_used.spider_hud()
+			hud_used.initialize_screen_objects()
 		hud_used.spiderling_growth_display.maptext_width = WORLD_ICON_SIZE
 		hud_used.spiderling_growth_display.maptext_height = WORLD_ICON_SIZE
 		if (amount_grown >= 100)

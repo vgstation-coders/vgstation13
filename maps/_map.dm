@@ -274,10 +274,7 @@ var/global/list/accessable_v_levels = list(
 
 /datum/map/proc/give_AI_jumps(var/list/L)
 	var/obj/abstract/screen/using
-	using = new /obj/abstract/screen
-	using.name = "AI Core"
-	using.icon = 'icons/mob/screen_ai.dmi'
-	using.icon_state = "ai_core"
+	using = new /obj/abstract/screen/ai_core
 	using.screen_loc = ui_ai_core
 	L += using
 	return L
