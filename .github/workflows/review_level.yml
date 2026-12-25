@@ -1,0 +1,58 @@
+name: Review level
+
+# Says what review a pull request needs before it's merged, and whether it has had it. "Review levels" in CONTRIBUTING.md
+# explains the levels, and tools/ci/review_level.py works them out and lists the high-risk files.
+#
+# On a pull request this only informs, whatever ENFORCE is set to. Pushes and reviews start separate runs, which report
+# separate checks on the same commit, so a failure from before an approval could stay next to the pass from after it.
+# The merge queue checks each pull request once, right before merging, so that's where this can fail.
+#
+# To enforce the levels, once Bleeding-Edge has a merge queue:
+#  1. Make "Review level" a required check, and turn on "Only merge non-failing pull requests" in the queue's settings.
+#  2. Set ENFORCE below to 'true'.
+# The queue runs the pull request's own version of this check, so a pull request that changes it could switch it off.
+# Look for that before queueing one that changes .github or tools/ci.
+on:
+  pull_request:
+    branches: [ Bleeding-Edge ]
+    types: [ opened, reopened, synchronize, edited, labeled, unlabeled ]
+  pull_request_review:
+    types: [ submitted, dismissed ]
+  merge_group:
+    branches: [ Bleeding-Edge ]
+    types: [ checks_requested ]
+
+env:
+  # THE SETTING: 'true' makes the merge queue refuse a level 3 pull request without its approval, and a level 2 or 3 one
+  # that its author queued. A missing review at level 2 never blocks. 'false' only informs.
+  ENFORCE: 'false'
+
+permissions:
+  contents: read
+  issues: read # For who put a pull request in the merge queue.
+  pull-requests: read
+
+jobs:
+  review-level:
+    name: Review level
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github
+            tools/changelog
+            tools/ci
+
+      # Reads the pull request from GitHub's API instead of from expressions here: anyone can write its title, body and
+      # branch name.
+      - name: Work out the review level
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/review_level.py
+
+      - name: Test this check
+        if: always()
+        run: python3 tools/ci/test_review_level.py
