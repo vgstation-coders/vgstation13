@@ -54,7 +54,7 @@
 	pixel_x = -10;
 	pixel_y = 6
 	},
-/mob/living/complex_animal/panther,
+/mob/living/simple_animal/complex/panther,
 /turf/template_noop,
 /area/exposed_ruin)
 "t" = (
@@ -103,7 +103,7 @@
 /turf/template_noop,
 /area/template_noop)
 "U" = (
-/mob/living/complex_animal/panther,
+/mob/living/simple_animal/complex/panther,
 /turf/template_noop,
 /area/exposed_ruin)
 
