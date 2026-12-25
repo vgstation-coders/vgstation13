@@ -233,6 +233,9 @@
 	var/asset_cdn_url = ""
 	//Is Dynamic+ Enabled
 	var/dynamic_plus = FALSE
+	
+	var/lowpop_access_relaxation_start_threshold=8 //how many players present (start of round) must there be for this to activate. counts ALL clients. set to 0 to disable system.
+	var/lowpop_access_relaxation_end_threshold=8 //how many players present during the round until the relaxed access is removed. ONLY counts clients inside bodies
 
 
 /datum/configuration/New()
@@ -681,6 +684,10 @@
 					rsclist = value
 				if("rscstring")
 					rscstring = value
+				if("lowpop_access_relaxation_start_threshold")
+					lowpop_access_relaxation_start_threshold=max(0,text2num(value))
+				if("lowpop_access_relaxation_end_threshold")
+					lowpop_access_relaxation_end_threshold=max(0,text2num(value))					
 				else
 					diary << "Unknown setting in configuration: '[name]'"
 
