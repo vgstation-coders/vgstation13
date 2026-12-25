@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Cultists who reconnect during an astral journey are no longer kicked or
+    put in a brain when their body dies.
