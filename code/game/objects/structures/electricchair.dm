@@ -18,9 +18,10 @@
 		var/obj/structure/bed/chair/C = new /obj/structure/bed/chair(loc)
 		W.playtoolsound(src, 50)
 		C.dir = dir
-		part.forceMove(loc)
-		part.master = null
-		part = null
+		if(part)
+			part.forceMove(loc)
+			part.master = null
+			part = null
 		qdel(src)
 
 /obj/structure/bed/chair/e_chair/verb/toggle()
