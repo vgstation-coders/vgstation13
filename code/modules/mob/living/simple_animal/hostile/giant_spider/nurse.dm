@@ -35,18 +35,41 @@
 	target_rules.Add(D)
 
 /mob/living/simple_animal/hostile/giant_spider/nurse/proc/check_evolve()
-	if(get_spider_count() >= get_queen_req(MIN_SPIDERS_PER_NPC_QUEEN) && !key && prob(10))	//don't evolve if there's a player inside
-		grow_up()
-		return 1
-	return 0
+	if(key || !prob(10))	//don't evolve if there's a player inside
+		return 0
+	var/list/quota = get_queen_quota(MIN_SPIDERS_PER_NPC_QUEEN)
+	if(quota[1] < quota[2])
+		return 0
+	grow_up()
+	return 1
 
-/mob/living/simple_animal/hostile/giant_spider/nurse/proc/get_spider_count()
-	var/result = animal_count[/mob/living/simple_animal/hostile/giant_spider] + animal_count[/mob/living/simple_animal/hostile/giant_spider/hunter] + animal_count[/mob/living/simple_animal/hostile/giant_spider/spiderling] + animal_count[/mob/living/simple_animal/hostile/giant_spider/nurse] + animal_count[/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider]
+/**
+ * Returns how many spiders there are and how many it takes for one more queen, as list(spiders, required).
+ *
+ * Counts the spiders on the nurse's vLevel, so that the ones in a vault and the ones on the station don't use up each other's
+ * queens. The whole world needs half as many spiders per queen, so that taking queens off to other levels doesn't make room for
+ * an army of them. If only that is missing, its numbers are returned.
+ */
+/mob/living/simple_animal/hostile/giant_spider/nurse/proc/get_queen_quota(var/req = MIN_SPIDERS_PER_PLAYER_QUEEN)
+	var/list/level_count = get_level_animal_count(src, /mob/living/simple_animal/hostile/giant_spider)
+	var/list/quota = list(get_spider_count(level_count), get_queen_req(level_count, req))
+	if(quota[1] < quota[2])
+		return quota
+	var/list/world_quota = list(get_spider_count(animal_count), get_queen_req(animal_count, req / 2))
+	if(world_quota[1] < world_quota[2])
+		return world_quota
+	return quota
+
+/// How many spiders there are in a list of animal types and their numbers, like animal_count.
+/mob/living/simple_animal/hostile/giant_spider/nurse/proc/get_spider_count(var/list/counts)
+	var/result = counts[/mob/living/simple_animal/hostile/giant_spider] + counts[/mob/living/simple_animal/hostile/giant_spider/hunter] + counts[/mob/living/simple_animal/hostile/giant_spider/spiderling] + counts[/mob/living/simple_animal/hostile/giant_spider/nurse] + counts[/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider]
 	return result
 
-/mob/living/simple_animal/hostile/giant_spider/nurse/proc/get_queen_req(var/req = MIN_SPIDERS_PER_PLAYER_QUEEN)
-	var/result = (1 + animal_count[/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider]) * req
+/// How many spiders it takes for one more queen than there are in the list, at req spiders per queen.
+/mob/living/simple_animal/hostile/giant_spider/nurse/proc/get_queen_req(var/list/counts, var/req)
+	var/result = (1 + counts[/mob/living/simple_animal/hostile/giant_spider/nurse/queen_spider]) * req
 	return result
+
 /mob/living/simple_animal/hostile/giant_spider/nurse/ListTargets()
 	. = ..()
 	for(var/target in .)
@@ -104,9 +127,8 @@
 	if (!isturf(loc))
 		to_chat(src,"<span class='warning'>You need to stand in the open before you can grow up.</span>")
 		return
-	var/spider_count = get_spider_count()
-	var/queen_req = get_queen_req(MIN_SPIDERS_PER_PLAYER_QUEEN)
-	if (spider_count < queen_req)
+	var/list/quota = get_queen_quota(MIN_SPIDERS_PER_PLAYER_QUEEN)
+	if (quota[1] < quota[2])
 		to_chat(src,"<span class='warning'>There aren't enough spiders to warrant a new queen, lay some more eggs first. Cocoon some mobs to get the food you need to lay eggs.</span>")
 		return
 	grow_up()
@@ -120,8 +142,9 @@
 		hud_used.spider_hud()
 	hud_used.spider_queen_counter.maptext_width = WORLD_ICON_SIZE
 	hud_used.spider_queen_counter.maptext_height = WORLD_ICON_SIZE
-	var/spider_count = get_spider_count()
-	var/queen_req = get_queen_req(MIN_SPIDERS_PER_PLAYER_QUEEN)
+	var/list/quota = get_queen_quota(MIN_SPIDERS_PER_PLAYER_QUEEN)
+	var/spider_count = quota[1]
+	var/queen_req = quota[2]
 	if (spider_count >= queen_req)
 		hud_used.spider_queen_counter.maptext = "<div align='center' valign='middle' style='position:relative; top:0px; left:6px'><br><font color='#33FF33'>[spider_count]/[queen_req]</font></div>"
 	else

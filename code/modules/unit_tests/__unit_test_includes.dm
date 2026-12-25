@@ -3,6 +3,7 @@
 #include "_unit_test.dm"
 #include "airlock_controllers.dm"
 #include "amount_limits.dm"
+#include "animal_caps.dm"
 #include "atmos_control_login.dm"
 #include "attack_logs.dm"
 #include "autolathe.dm"
