@@ -38,8 +38,19 @@ var/const/BLOOD_VOLUME_SURVIVE = 122
 
 	vessel.add_reagent(BLOOD,560)
 
+//Empties the vessel, then refills it with our own blood if our species has any
+/mob/living/carbon/human/proc/reset_blood()
+	vessel.clear_reagents()
+	if(species && species.anatomy_flags & NO_BLOOD)
+		return
+
+	vessel.add_reagent(BLOOD,560)
+	copy_dna_data_to_blood_reagent()
+
 //Resets blood data
 /mob/living/carbon/human/proc/copy_dna_data_to_blood_reagent()
+	if(!dna)
+		return
 	for(var/datum/reagent/blood/B in vessel.reagent_list)
 		if(B.id == BLOOD)
 			B.data = list(

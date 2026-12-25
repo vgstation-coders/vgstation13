@@ -332,6 +332,8 @@
 		return 0
 
 	else if(istype(M, /mob/living/carbon/human) && (!controlled_splash || user.a_intent == I_HELP))
+		if(!can_swallow(M, user))
+			return 1
 
 		user.visible_message("<span class='danger'>[user] attempts to feed [M] \the [src].</span>", "<span class='danger'>You attempt to feed [M] \the [src].</span>")
 

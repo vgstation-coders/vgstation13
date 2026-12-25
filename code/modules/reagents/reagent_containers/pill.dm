@@ -55,6 +55,9 @@
 			self_message = "<span class='notice'>You partially crush \the [src] into \the [target].[target.reagents.is_full()? " It is now full." : ""]</span>", range = 2)
 
 /obj/item/weapon/reagent_containers/pill/proc/try_feed(mob/target, mob/user)
+	if(!can_swallow(target, user))
+		return 1
+
 	// Feeding others needs time to succeed
 	if (user != target && (ishuman(target) || ismonkey(target)))
 		user.visible_message("<span class='warning'>[user] attempts to force [target] to swallow \the [src].</span>", "<span class='notice'>You attempt to force [target] to swallow \the [src].</span>")

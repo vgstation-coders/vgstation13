@@ -96,6 +96,7 @@
 #include "shuttles.dm"
 #include "skin_tone.dm"
 #include "smelting.dm"
+#include "species_traits.dm"
 #include "spiders.dm"
 #include "sqlite_prefs.dm"
 #include "state_laws.dm"

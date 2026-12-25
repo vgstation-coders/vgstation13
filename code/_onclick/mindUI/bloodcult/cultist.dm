@@ -469,7 +469,7 @@
 		if(ishuman(user))
 			var/mob/living/carbon/human/H = user
 			var/datum/reagent/blood/B = get_blood(H.vessel)
-			if (B && !(H.species.flags & NO_BLOOD))
+			if (B && !(H.species.anatomy_flags & NO_BLOOD))
 				to_chat(user, "<span class='notice'>You sheath \the [dagger] back inside your body[dagger.stacks ? ", along with the stolen blood" : ""].</span>")
 				H.vessel.add_reagent(BLOOD, 5 + dagger.stacks * 5)
 				H.vessel.update_total()
