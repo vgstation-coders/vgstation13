@@ -12,7 +12,7 @@
 #define INVESTIGATE_DIR "data/investigate/"
 
 // Just in case
-#define AVAILABLE_INVESTIGATIONS list(I_HREFS,I_NOTES,I_NTSL,I_SINGULO,I_ATMOS,I_CHEMS,I_WIRES,I_GHOST,I_ARTIFACT)
+#define AVAILABLE_INVESTIGATIONS list(I_HREFS,I_NOTES,I_NTSL,I_SINGULO,I_ATMOS,I_CHEMS,I_WIRES,I_GHOST,I_ARTIFACT,I_ACCESS)
 
 // Actual list of global controllers.
 var/global/list/investigations=list(
@@ -25,7 +25,8 @@ var/global/list/investigations=list(
 	I_WIRES   = null, // Set on world.New()
 	I_GHOST   = null, // Set on world.New()
 	I_ARTIFACT= null, // Set on world.New()
-	I_RCD     = null  // Set on world.New()
+	I_RCD     = null, // Set on world.New()
+	I_ACCESS  = null  // Set on world.New()
 )
 
 // Handles appending shit to log.
