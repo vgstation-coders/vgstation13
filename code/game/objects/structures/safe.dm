@@ -195,7 +195,7 @@ FLOOR SAFES
 		if (I.is_screwdriver(user))
 			if(alert("Randomize the tumblers' unlocked positions?","Randomize Tumblers","Do it","Cancel") == "Do it")
 				randomize_tumblers()
-				playsound(get_turf(src), "sound/items/screwdriver.ogg", 10, 1)
+				playsound(get_turf(src), 'sound/items/Screwdriver.ogg', 10, 1)
 				return
 		var/turf/T = get_turf(src)
 		user.drop_item(I, T)

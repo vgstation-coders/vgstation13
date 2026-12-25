@@ -4139,10 +4139,10 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 	if(istype(I, /obj/item/toy/lotto_ticket))
 		var/obj/item/toy/lotto_ticket/T = I
 		if(!T.revealed)
-			playsound(src, "buzz-sigh", 50, 1)
+			playsound(src, 'sound/machines/buzz-sigh.ogg', 50, 1)
 			visible_message("<b>[src]</b>'s monitor flashes, \"This ticket cannot be read until the film is scratched off.\"")
 		else if(!T.iswinner)
-			playsound(src, "buzz-sigh", 50, 1)
+			playsound(src, 'sound/machines/buzz-sigh.ogg', 50, 1)
 			visible_message("<b>[src]</b>'s monitor flashes, \"This ticket is not a winning ticket.\"")
 		else
 			dispense_funds(T.winnings)
@@ -4152,7 +4152,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 			qdel(T)
 	if(istype(I, /obj/item/weapon/paper/lotto_numbers))
 		if(!winning_numbers.len)
-			playsound(src, "buzz-sigh", 50, 1)
+			playsound(src, 'sound/machines/buzz-sigh.ogg', 50, 1)
 			visible_message("<b>[src]</b>'s monitor flashes, \"These numbers cannot be redeemed until the lotto draw.\"")
 			return
 		var/obj/item/weapon/paper/lotto_numbers/LN = I
@@ -4164,7 +4164,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 			if(winning_numbers[i] == LN.winning_numbers[i])
 				matches++
 		if(!bonusmatch || matches < (LOTTO_SAMPLE - 4))
-			playsound(src, "buzz-sigh", 50, 1)
+			playsound(src, 'sound/machines/buzz-sigh.ogg', 50, 1)
 			visible_message("<b>[src]</b>'s monitor flashes, \"These numbers have no win. [bonusmatch ? "(Not enough matches, [matches+1] of at least [LOTTO_SAMPLE - 3])" : "(Bonus number not matched)"]\"")
 			return
 		else
@@ -4202,7 +4202,7 @@ var/global/list/obj/item/weapon/paper/lotto_numbers/lotto_papers = list()
 
 /obj/machinery/vending/lotto/proc/dispense_funds(var/amount)
 	if(station_jackpot <= 0)
-		playsound(src, "buzz-sigh", 50, 1)
+		playsound(src, 'sound/machines/buzz-sigh.ogg', 50, 1)
 		visible_message("<b>[src]</b>'s monitor flashes, \"The Central Command Lottery Fund is empty, and cannot dispense money.\"")
 		return
 	playsound(src, "polaroid", 50, 1)
