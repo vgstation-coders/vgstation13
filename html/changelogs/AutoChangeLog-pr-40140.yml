@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Typed screams and coughs no longer copy the text of the last person who
+    was hurt, silent or mouthless.
