@@ -731,10 +731,7 @@
 /turf/simulated/floor/wood,
 /area/awaymission/wwmines)
 "cm" = (
-/obj/structure/bookcase{
-	icon_state = "book-5";
-	tag = "icon-book-5"
-	},
+/obj/structure/bookcase,
 /turf/simulated/floor/wood,
 /area/awaymission/wwgov)
 "cn" = (
@@ -858,10 +855,7 @@
 	},
 /area/awaymission/wwgov)
 "cI" = (
-/obj/structure/bookcase{
-	icon_state = "book-5";
-	tag = "icon-book-5"
-	},
+/obj/structure/bookcase,
 /turf/simulated/floor/wood,
 /area/awaymission/wwmines)
 "cJ" = (
