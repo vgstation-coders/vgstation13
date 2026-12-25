@@ -19,12 +19,11 @@
 /area/ruin)
 "h" = (
 /obj/structure/table/woodentable,
-/mob/living/simple_animal/complex/dinosaur{
+/mob/living/simple_animal/complex/dinosaur/stuffed{
 	icon_state = "dino_dead";
 	pixel_y = 8;
 	stat = 2;
-	health = 0;
-	ticks_dead = -1800
+	health = 0
 	},
 /turf/simulated/floor/wood,
 /area/ruin)
