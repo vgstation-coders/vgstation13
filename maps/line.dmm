@@ -24274,9 +24274,6 @@
 	},
 /area/research_outpost/xenobot)
 "dUU" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /obj/structure/lattice,
 /turf/space,
 /area)
@@ -24300,9 +24297,6 @@
 /turf/space,
 /area)
 "dUY" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SW"
-	},
 /turf/simulated/wall/r_wall,
 /area/research_outpost/hallway)
 "dUZ" = (
@@ -24320,9 +24314,6 @@
 /turf/simulated/floor/plating,
 /area/research_outpost/hallway)
 "dVa" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SW"
-	},
 /turf/space,
 /area)
 "dVb" = (
@@ -24341,9 +24332,6 @@
 /obj/structure/window/reinforced{
 	dir = 4
 	},
-/obj/structure/transit_tube{
-	icon_state = "D-NE"
-	},
 /turf/simulated/floor/plating,
 /area/research_outpost/xenobot)
 "dVd" = (
@@ -24355,9 +24343,6 @@
 /area)
 "dVe" = (
 /obj/structure/lattice,
-/obj/structure/transit_tube{
-	icon_state = "D-SW"
-	},
 /turf/space,
 /area)
 "dVf" = (
@@ -24440,9 +24425,6 @@
 /turf/space,
 /area)
 "dVp" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NE"
-	},
 /turf/simulated/wall/r_wall,
 /area/research_outpost/atmos)
 "dVq" = (
@@ -25793,16 +25775,10 @@
 /area/mine/explored)
 "dYw" = (
 /obj/structure/lattice,
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/space,
 /area)
 "dYx" = (
 /obj/structure/lattice,
-/obj/structure/transit_tube{
-	icon_state = "D-NW"
-	},
 /turf/space,
 /area)
 "dYy" = (
@@ -25961,9 +25937,6 @@
 /turf/simulated/floor/plating,
 /area/research_outpost/atmos)
 "dYR" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/space,
 /area)
 "dYS" = (
@@ -26156,9 +26129,6 @@
 /turf/simulated/floor/plating,
 /area/research_outpost/atmos)
 "dZn" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NW"
-	},
 /turf/unsimulated/floor/asteroid,
 /area/mine/explored)
 "dZo" = (
@@ -26451,9 +26421,6 @@
 	name = "Toxins Storage"
 	})
 "dZS" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NE"
-	},
 /turf/unsimulated/floor/asteroid,
 /area/mine/explored)
 "dZT" = (
@@ -26862,9 +26829,6 @@
 	},
 /area/mine/explored)
 "eaw" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NW"
-	},
 /turf/space,
 /area)
 "eax" = (
@@ -27552,9 +27516,6 @@
 /turf/simulated/floor/plating,
 /area/research_outpost/power)
 "ebD" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/unsimulated/mineral,
 /area/mine/explored)
 "ebE" = (
@@ -27629,9 +27590,6 @@
 	name = "Toxins Storage"
 	})
 "ebL" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NE"
-	},
 /turf/space,
 /area)
 "ebM" = (
@@ -27915,9 +27873,6 @@
 	},
 /area/mine/explored)
 "ecp" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NW"
-	},
 /turf/unsimulated/mineral,
 /area/mine/explored)
 "ecq" = (
@@ -27930,9 +27885,6 @@
 	},
 /area/mine/explored)
 "ecr" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/unsimulated/floor/asteroid,
 /area/mine/explored)
 "ecs" = (
@@ -28290,9 +28242,6 @@
 /obj/structure/disposalpipe/segment{
 	dir = 4
 	},
-/obj/structure/transit_tube{
-	icon_state = "D-SW"
-	},
 /turf/simulated/floor/plating,
 /area/research_outpost/hallway)
 "eda" = (
@@ -28369,9 +28318,6 @@
 /obj/structure/window/reinforced,
 /obj/structure/disposalpipe/segment{
 	dir = 4
-	},
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
 	},
 /turf/simulated/floor/plating,
 /area/research_outpost/hallway)
@@ -28850,9 +28796,6 @@
 	},
 /area/research_outpost/hallway)
 "edW" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NE"
-	},
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "whitepurple"
@@ -28887,9 +28830,6 @@
 	},
 /area/research_outpost/hallway)
 "eea" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NW"
-	},
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "whitepurple"
@@ -29186,9 +29126,6 @@
 /turf/simulated/floor,
 /area/research_outpost/entry)
 "eeA" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SW"
-	},
 /obj/structure/flora/pottedplant/random,
 /obj/effect/decal/warning_stripes{
 	icon_state = "bot"
@@ -30115,9 +30052,6 @@
 	},
 /obj/structure/window/reinforced{
 	dir = 4
-	},
-/obj/structure/transit_tube{
-	icon_state = "D-NE"
 	},
 /turf/simulated/floor/plating,
 /area/research_outpost/entry)
@@ -31634,9 +31568,6 @@
 /turf/simulated/floor/plating,
 /area/maintenance/fpmaint)
 "eij" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/simulated/wall/r_wall,
 /area/research_outpost/entry)
 "eik" = (
@@ -32214,9 +32145,6 @@
 	},
 /area/medical/cmo)
 "ejj" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/unsimulated/floor/airless{
 	icon_state = "asteroidplating"
 	},
@@ -32945,9 +32873,6 @@
 	},
 /area/mine/explored)
 "eky" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NW"
-	},
 /turf/unsimulated/mineral,
 /area/mine/unexplored)
 "ekz" = (
@@ -34830,9 +34755,6 @@
 /turf/simulated/floor,
 /area/research_outpost/gearstore)
 "eou" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/simulated/wall/r_wall,
 /area/research_outpost/maintstore2)
 "eov" = (
@@ -34984,9 +34906,6 @@
 /obj/structure/window/reinforced{
 	dir = 8
 	},
-/obj/structure/transit_tube{
-	icon_state = "D-SW"
-	},
 /obj/structure/lattice,
 /turf/space,
 /area)
@@ -35119,9 +35038,6 @@
 /turf/unsimulated/floor/asteroid,
 /area/mine/explored)
 "epi" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NW"
-	},
 /turf/unsimulated/floor/airless{
 	icon_state = "asteroidplating"
 	},
@@ -35402,9 +35318,6 @@
 /obj/structure/window/reinforced{
 	dir = 1
 	},
-/obj/structure/transit_tube{
-	icon_state = "D-NE"
-	},
 /turf/simulated/floor/plating,
 /area/mine/explored)
 "epW" = (
@@ -35431,9 +35344,6 @@
 	},
 /obj/structure/window/reinforced{
 	dir = 8
-	},
-/obj/structure/transit_tube{
-	icon_state = "D-NW"
 	},
 /turf/simulated/floor/plating,
 /area/mine/explored)
@@ -35489,9 +35399,6 @@
 /turf/simulated/floor,
 /area/research_outpost/gearstore)
 "eqd" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SW"
-	},
 /turf/simulated/wall/r_wall,
 /area/mine/explored)
 "eqe" = (
@@ -35513,18 +35420,12 @@
 /turf/unsimulated/floor/asteroid,
 /area/mine/explored)
 "eqg" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SW"
-	},
 /turf/simulated/wall/r_wall,
 /area/research_outpost/dorm2{
 	icon_state = "toxlab";
 	name = "Toxins"
 	})
 "eqh" = (
-/obj/structure/transit_tube{
-	icon_state = "D-SE"
-	},
 /turf/simulated/wall/r_wall,
 /area/research_outpost/dorm2{
 	icon_state = "toxlab";
@@ -35882,9 +35783,6 @@
 /turf/simulated/wall/r_wall,
 /area/mine/explored)
 "eqY" = (
-/obj/structure/transit_tube{
-	icon_state = "D-NE"
-	},
 /obj/effect/decal/warning_stripes{
 	icon_state = "unloading"
 	},
