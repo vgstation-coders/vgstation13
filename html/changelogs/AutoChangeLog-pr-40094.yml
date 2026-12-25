@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Spiders and roaches in vaults no longer stop the station's from making queens
+    or breeding.
