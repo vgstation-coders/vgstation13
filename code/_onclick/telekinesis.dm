@@ -155,6 +155,7 @@ var/const/tk_maxrange = 15
 
 	else
 		apply_focus_overlay()
+		focus.add_hiddenprint(user) //thrown items are blamed on whoever touched them last
 		focus.throw_at(target, 10, 1)
 		last_throw = world.time
 		return

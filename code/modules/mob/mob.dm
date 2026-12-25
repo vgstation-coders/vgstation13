@@ -1946,10 +1946,10 @@ Use this proc preferably at the end of an equipment loadout
 		if (client)
 			if(pulledby) // If we have a client, we add attack logs
 				add_logs(pulledby, src, "pulled into a suppermatter object", TRUE, source, get_coordinates_string(source))
-			else if(last_bumped_by_timestamp - 0.1 SECONDS <= world.time <= last_bumped_by_timestamp + 0.1 SECONDS) // If got bumped into a supermatter
+			else if(world.time <= last_bumped_by_timestamp + 0.1 SECONDS) // If got bumped into a supermatter
 				var/mob/hostile = last_bumped_by.get()
 				add_logs(hostile, src, "bumped into a supermatter object", TRUE, source, get_coordinates_string(source))
-			else if(last_thrown_by_timestamp - 0.1 SECONDS <= world.time <= last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a supermatter
+			else if(world.time <= last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a supermatter
 				var/mob/hostile = last_thrown_by.get()
 				add_logs(hostile, src, "thrown into a supermatter object", TRUE, source, get_coordinates_string(source))
 			else

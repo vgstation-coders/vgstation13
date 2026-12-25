@@ -45,8 +45,7 @@
 			M.apply_damage(rand(force/2, force), damtype, target_zone, armor_reduction, 0, 0) //handles all the damage specifics such as updatehealth()
 			src.occupant_message("You hit [target].")
 			src.visible_message("<span class='red'><b>[src.name] hits [target].</b></span>")
-			message_admins("[key_name_and_info(src.occupant)] mech punched [target] with [src.name] ([formatJumpTo(src)])",0,1)
-			log_attack("[key_name(src.occupant)] mech punched [target] with [src.name] ([formatLocation(src)])")
+			add_logs(src.occupant, M, "mech punched", object = src.name, addition = "([formatLocation(src)])")
 		else
 			step_away(M,src)
 			src.occupant_message("You push [target] out of the way.")
