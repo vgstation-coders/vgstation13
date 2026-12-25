@@ -1,0 +1,8 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The electric chair's helmet and armrests now go over the person sitting
+    in it.
+- bugfix: Electric chairs without a shock kit can be taken apart.
+- bugfix: Some comfy chairs on Dorfstation and two away missions are no longer invisible.
+- imageadd: Thrones are now 3D in OpenDream's 2.5D view.
