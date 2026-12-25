@@ -1,0 +1,8 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Assemblies show the light of a running timer or proximity sensor on their
+    left side again.
+- bugfix: A timer's light goes out when the timer goes off.
+- bugfix: A tank bomb no longer shows an infrared beam after its emitter is switched
+    off.
