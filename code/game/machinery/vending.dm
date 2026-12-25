@@ -640,7 +640,7 @@ var/global/num_vending_terminals = 1
  *  usr is the mob who gets the change.
  */
 /obj/machinery/vending/proc/pay_with_cash(var/obj/item/weapon/spacecash/cashmoney, mob/user)
-	if(!currently_vending)
+	if(!currently_vending || !check_purchase(user))
 		return
 	visible_message("<span class='info'>[usr] inserts a credit chip into [src].</span>", "You hear a whirr.")
 	credits_held += cashmoney.get_total()
@@ -658,25 +658,45 @@ var/global/num_vending_terminals = 1
 /obj/machinery/vending/scan_card(var/obj/item/weapon/card/I)
 	if(!currently_vending)
 		return
-	if (istype(I, /obj/item/weapon/card))
-		var/charge_response = charge_flow(linked_db, I, usr, currently_vending.price - credits_held, linked_account, "Purchase of [currently_vending.product_name]", src.name, machine_id)
+	if (istype(I, /obj/item/weapon/card) && check_purchase(usr))
+		// Someone may cancel or pick another product while we wait for the PIN, so this payment keeps its product, price and cash
+		var/datum/data/vending_product/product = currently_vending
+		var/datum/money_account/account = linked_account
+		var/price = product.price
+		var/cash = credits_held
+		credits_held = 0
+		var/charge_response = charge_flow(linked_db, I, usr, price - cash, account, "Purchase of [product.product_name]", src.name, machine_id)
 		switch(charge_response)
 			if(CARD_CAPTURE_SUCCESS)
 				playsound(src, 'sound/machines/chime.ogg', 50, 1)
 				visible_message("[bicon(src)] \The [src] chimes.")
-				if(credits_held)
-					linked_account.charge(-credits_held, null, "Partial purchase of [currently_vending.product_name]", src.name, machine_id, linked_account.owner_name)
-					credits_held=0
+				if(cash)
+					account.charge(-cash, null, "Partial purchase of [product.product_name]", src.name, machine_id, account.owner_name)
 				// Vend the item
-				src.vend(src.currently_vending, usr)
-				currently_vending = null
+				if(is_on_sale(product))
+					src.vend(product, usr)
+				else if(account.charge(price, null, "Refund of [product.product_name]", src.name, machine_id, account.owner_name))
+					to_chat(usr, "<span class='warning'>[src] doesn't sell \the [product.product_name] anymore, and gives your money back.</span>")
+					dispense_change(price)
+				if(currently_vending == product)
+					cancel_purchase()
 				src.updateUsrDialog()
 			if(CARD_CAPTURE_FAILURE_USER_CANCELED)
-				currently_vending = null
+				return_cash(product, cash)
+				if(currently_vending == product)
+					cancel_purchase()
 				src.updateUsrDialog()
 			else
+				return_cash(product, cash)
 				playsound(src, 'sound/machines/alert.ogg', 50, 1)
 				visible_message("[bicon(src)] \The [src] buzzes.")
+
+// Gives back the cash a failed card payment for product kept aside: to the machine if it still waits for that payment, or as change.
+/obj/machinery/vending/proc/return_cash(datum/data/vending_product/product, cash)
+	if(currently_vending == product)
+		credits_held += cash
+	else if(cash)
+		dispense_change(cash)
 
 /obj/machinery/vending/attack_paw(mob/user as mob)
 	return attack_hand(user)
@@ -1003,6 +1023,9 @@ var/global/num_vending_terminals = 1
 	if(!coin)
 		to_chat(user, "There is no coin in this machine.")
 		return FALSE
+	if(currently_vending) // The coin pays for premium products
+		to_chat(user, "<span class='warning'>Pay for \the [currently_vending.product_name] or cancel it first.</span>")
+		return FALSE
 	if(is_locking(/datum/locking_category/gum_stuck))
 		to_chat(user, "<span class='warning'>[bicon(src)] Something's blocking the coin slot!</span>")
 		return FALSE
@@ -1021,11 +1044,31 @@ var/global/num_vending_terminals = 1
 		return FALSE
 	return TRUE
 
+// Whether R is in stock, and the machine is hacked if it's contraband, or has a coin if it's premium.
+/obj/machinery/vending/proc/is_on_sale(datum/data/vending_product/R)
+	if(R.amount <= 0)
+		return FALSE
+	switch(R.category)
+		if(VEND_CAT_HIDDEN)
+			return extended_inventory
+		if(VEND_CAT_COIN)
+			return !isnull(coin)
+	return TRUE
+
+// Whether the product being paid for is still on sale. Tells user and cancels its purchase if it isn't.
+/obj/machinery/vending/proc/check_purchase(mob/user)
+	if(is_on_sale(currently_vending))
+		return TRUE
+	to_chat(user, "<span class='warning'>[src] doesn't sell \the [currently_vending.product_name] anymore.</span>")
+	cancel_purchase()
+	src.updateUsrDialog()
+	return FALSE
+
 // Vends R to user, or starts its payment if it has a price, unless free_vend. Returns a VEND_RESULT_*
 /obj/machinery/vending/proc/request_vend(datum/data/vending_product/R, mob/user, free_vend = FALSE)
 	if (!check_vend_access(user))
 		return VEND_RESULT_DENIED
-	if (!R || !istype(R) || R.amount <= 0)
+	if (!istype(R) || !is_on_sale(R))
 		return VEND_RESULT_NONE
 	if(!R.price || free_vend) //free_vend for MoMMI and Service Borgs
 		src.vend(R, user)

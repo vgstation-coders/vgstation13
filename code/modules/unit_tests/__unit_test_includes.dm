@@ -49,6 +49,7 @@
 #include "map_loader_text.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"
+#include "menu_state.dm"
 #include "mind_ui.dm"
 #include "mind_ui_schema.dm"
 #include "mirror_reflection.dm"

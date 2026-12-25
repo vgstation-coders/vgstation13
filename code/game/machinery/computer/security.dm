@@ -209,6 +209,14 @@
 	onclose(user, "secure_rec")
 	return
 
+// What the console offers: only the ID slot and the login until someone logs in, and ranks to those who may change them.
+/obj/machinery/computer/secure_data/proc/can_choose(var/choice)
+	if(!authenticated)
+		return choice in list("Confirm Identity", "Log In", "Log Out", "Clear Screen")
+	if(choice == "Change Rank")
+		return rank in list("Head of Personnel", "Captain", "AI")
+	return TRUE
+
 /*Revised /N
 I can't be bothered to look more of the actual code outside of switch but that probably needs revising too.
 What a mess.*/
@@ -221,6 +229,8 @@ What a mess.*/
 		active2 = null
 	if ((usr.contents.Find(src) || (in_range(src, usr) && istype(loc, /turf))) || isAdminGhost(usr) || (istype(usr, /mob/living/silicon)))
 		usr.set_machine(src)
+		if(!can_choose(href_list["choice"]))
+			return
 		switch(href_list["choice"])
 // SORTING!
 			if("Sorting")
