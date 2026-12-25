@@ -276,10 +276,7 @@
 	},
 /area/awaymission/syndishuttle)
 "bh" = (
-/obj/machinery/sleeper{
-	icon_state = "sleeper_0-r";
-	orient = "RIGHT"
-	},
+/obj/machinery/sleeper,
 /turf/simulated/floor/shuttle{
 	icon_state = "floor4"
 	},
