@@ -3790,9 +3790,7 @@
 /area/awaymission/gateroom)
 "kp" = (
 /obj/structure/bed/chair/comfy/brown{
-	dir = 4;
-	icon_state = "comfychair_brown";
-	tag = "icon-comfychair_brown (EAST)"
+	dir = 4
 	},
 /turf/simulated/floor/wood,
 /area/awaymission/southblock)
@@ -4029,9 +4027,7 @@
 /area/awaymission/gateroom)
 "kV" = (
 /obj/structure/bed/chair/comfy/brown{
-	dir = 8;
-	icon_state = "comfychair_brown";
-	tag = "icon-comfychair_brown (WEST)"
+	dir = 8
 	},
 /turf/simulated/floor/wood,
 /area/awaymission/southblock)

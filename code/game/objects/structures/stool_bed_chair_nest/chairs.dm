@@ -245,10 +245,16 @@
 	icon_state = "skullthrone"
 	name = "skull throne"
 	desc = pick("Put Khorny pun here.","Well, now what?","Now all that is required is a goblet made from your 'other' enemies' skulls.")
+	overlays -= buckle_overlay
+	make_armrest()
+	update_layering()
 
 /obj/structure/bed/chair/wood/throne/New()
 	..()
-	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_arm", CHAIR_ARMREST_LAYER)
+	make_armrest()
+
+/obj/structure/bed/chair/wood/throne/proc/make_armrest()
+	buckle_overlay = image(icon, "[icon_state]_arm", CHAIR_ARMREST_LAYER)
 
 /obj/structure/bed/chair/holowood/normal
 	icon_state = "wooden_chair"

@@ -1276,17 +1276,13 @@
 /area/awaymission/wwmines)
 "dN" = (
 /obj/structure/bed/chair/comfy/brown{
-	dir = 8;
-	icon_state = "comfychair_brown";
-	tag = "icon-comfychair_brown (WEST)"
+	dir = 8
 	},
 /turf/simulated/floor/wood,
 /area/awaymission/wwmines)
 "dO" = (
 /obj/structure/bed/chair/comfy/brown{
-	dir = 4;
-	icon_state = "comfychair_brown";
-	tag = "icon-comfychair_brown (EAST)"
+	dir = 4
 	},
 /turf/simulated/floor/wood,
 /area/awaymission/wwmines)
@@ -1513,9 +1509,7 @@
 /area/awaymission/wwmines)
 "en" = (
 /obj/structure/bed/chair/comfy/brown{
-	dir = 4;
-	icon_state = "comfychair_brown";
-	tag = "icon-comfychair_brown (EAST)"
+	dir = 4
 	},
 /turf/simulated/floor/carpet,
 /area/awaymission/wwmines)
@@ -1525,9 +1519,7 @@
 /area/awaymission/wwmines)
 "ep" = (
 /obj/structure/bed/chair/comfy/brown{
-	dir = 8;
-	icon_state = "comfychair_brown";
-	tag = "icon-comfychair_brown (WEST)"
+	dir = 8
 	},
 /turf/simulated/floor/carpet,
 /area/awaymission/wwmines)
@@ -1748,8 +1740,7 @@
 /area/awaymission/wwmines)
 "eU" = (
 /obj/structure/bed/chair/comfy/beige{
-	dir = 1;
-	icon_state = "comfychair_beige"
+	dir = 1
 	},
 /turf/simulated/floor/carpet,
 /area/awaymission/wwmines)

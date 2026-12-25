@@ -28732,8 +28732,7 @@
 "qfB" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/bed/chair/comfy/teal{
-	dir = 1;
-	icon_state = "comfychair_teal"
+	dir = 1
 	},
 /obj/effect/landmark/corpse/captain,
 /turf/simulated/floor/carpet,
@@ -43659,8 +43658,7 @@
 "yjL" = (
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/bed/chair/comfy/teal{
-	dir = 8;
-	icon_state = "comfychair_teal"
+	dir = 8
 	},
 /turf/simulated/floor/wood,
 /area/derelict/bridge{
