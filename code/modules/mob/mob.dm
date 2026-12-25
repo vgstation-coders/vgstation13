@@ -26,6 +26,8 @@
 		for(var/M in mind.heard_before)
 			if(mind.heard_before[M] == src)
 				mind.heard_before[M] = null
+	if(transmogged_from?.contained_mob) //It's deleted with us below, and would delete us right back
+		transmogged_from.contained_mob.transmogged_to = null
 	unset_machine()
 	if(mind && mind.current == src)
 		mind.current = null
@@ -65,7 +67,12 @@
 	if(transmogged_from)
 		QDEL_NULL(transmogged_from)
 	if(transmogged_to)
-		QDEL_NULL(transmogged_to)
+		var/mob/new_form = transmogged_to
+		transmogged_to = null
+		if(new_form.transmogged_from)
+			new_form.transmogged_from.contained_mob = null
+		forceMove(null) //We're inside it, and it deletes everything in it
+		qdel(new_form)
 	if(control_object.len)
 		for(var/A in control_object)
 			qdel(A)
