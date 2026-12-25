@@ -89,7 +89,7 @@
 		overlays += image(icon = icon, icon_state = "[a_left.icon_state]_left")
 		for(var/O in a_left.attached_overlays)
 			var/image/I = a_left.attached_overlays[O]
-			var/image/J = image(icon = I.icon, icon_state = "[I.icon_state]_r", dir = I.dir)
+			var/image/J = image(icon = I.icon, icon_state = "[I.icon_state]_l", dir = I.dir)
 			J.layer = I.layer
 			J.plane = I.plane
 			overlays += J
