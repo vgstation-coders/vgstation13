@@ -27,6 +27,7 @@
 #include "dynamic_mode.dm"
 #include "edge_drift.dm"
 #include "effects_on_mobs.dm"
+#include "emote_text.dm"
 #include "encounter_vaults.dm"
 #include "events.dm"
 #include "examine.dm"
