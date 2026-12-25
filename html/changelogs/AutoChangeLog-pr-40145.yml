@@ -1,0 +1,10 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: The heal spell's sparkles show on people again.
+- bugfix: Chefs, janitors, pilots, cultists and diona spearmen show the items they
+    hold.
+- bugfix: Shallow water covers the legs of everyone who wades in it.
+- bugfix: The antimatter fireaxe's void shows on its wielder again.
+- bugfix: Hearts over petted animals and stickybomb flashes no longer glow in the
+    dark.
