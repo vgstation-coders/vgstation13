@@ -573,6 +573,7 @@ var/list/astral_projections = list()
 /mob/living/simple_animal/astral_projection/Login()
 	..()
 	if (mind && mind == anchor?.mind)//reconnecting took our body's mind: if the body is gibbed, its brain would take us along
+		RemoveAllUIs()//they'd act on our body
 		mind.current = anchor
 		mind.active = 0
 	client.CAN_MOVE_DIAGONALLY = 1
