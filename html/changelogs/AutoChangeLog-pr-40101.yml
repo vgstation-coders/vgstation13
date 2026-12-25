@@ -1,6 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Jukeboxes no longer start their song over when a shuttle or cart moves them.
-- bugfix: Jukeboxes can be unlinked from radio transmitters.
-- bugfix: Loot crates no longer lose random power injectors.

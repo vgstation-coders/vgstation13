@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Admin ghosts can open the Level Manager's map of virtual z-levels, and its
-    legend is readable.

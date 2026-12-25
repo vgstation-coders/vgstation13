@@ -1,7 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Fire no longer burns people twice at once, or burns the alcohol and medicine
-    inside them.
-- bugfix: Burning objects go out in space, and stacks burn one by one.
-- tweak: Pills burn up in a fire.

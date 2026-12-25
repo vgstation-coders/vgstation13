@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Several consoles now check your login and what they offer every time you
-    use them.
