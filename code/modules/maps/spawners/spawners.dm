@@ -308,6 +308,7 @@
 		/obj/item/device/assembly/voice,
 		/obj/item/weapon/storage/belt/utility,
 		/obj/item/device/multitool,
+		/obj/item/device/ticket_writer/old,
 		/obj/item/device/paicard,
 		/obj/item/device/flashlight,
 		/obj/item/device/flashlight/lantern,

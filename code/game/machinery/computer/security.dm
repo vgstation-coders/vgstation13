@@ -20,6 +20,7 @@
 	//Sorting Variables
 	var/sortBy = "name"
 	var/order = 1 // -1 = Descending - 1 = Ascending
+	var/datum/citation/active_citation = null
 
 	light_color = LIGHT_COLOR_RED
 
@@ -71,6 +72,7 @@
 <p style='text-align:center;'>"}
 					dat += text("<A href='?src=\ref[];choice=Search Records'>Search Records</A><BR>", src)
 					dat += text("<A href='?src=\ref[];choice=New Record (General)'>New Record</A><BR>", src)
+					dat += text("<A href='?src=\ref[];choice=Citations'>Citations</A><BR>", src)
 					dat += {"
 </p>
 <table style="text-align:center;" cellspacing="0" width="100%">
@@ -202,6 +204,38 @@
 							dat += text("<td>[]</td></tr>", crimstat)
 						dat += "</table><hr width='75%' />"
 						dat += text("<br><A href='?src=\ref[];choice=Return'>Return to index.</A>", src)
+				if(5.0)
+					dat += text("<A href='?src=\ref[];choice=New Caution'>Issue Caution</A> | <A href='?src=\ref[];choice=New Fine'>Issue Fine</A><BR><BR>", src, src)
+					dat += {"
+<table style="text-align:center;" border="1" cellspacing="0" width="100%">
+<tr>
+<th>Date</th>
+<th>Type</th>
+<th>Status</th>
+<th>Recipient</th>
+<th></th>
+</tr>					"}
+					for(var/datum/citation/C in all_citations)
+						dat += text("<tr><td>[]</td><td>[]</td><td>[]</td><td>[]</td><td><A href='?src=\ref[];choice=View Citation;d_cit=\ref[]'>View</A></td></tr>", C.issue_time, C.type_label(), C.status_label(), html_encode(C.recipient_name), src, C)
+					dat += "</table><hr width='75%' />"
+					dat += text("<br><A href='?src=\ref[];choice=Return'>Back</A>", src)
+				if(6.0)
+					if(!active_citation)
+						dat += text("Citation not found.<br><A href='?src=\ref[];choice=Citations'>Back</A>", src)
+					else
+						dat += active_citation.render_info()
+						dat += "<br>"
+						if(istype(active_citation, /datum/citation/fine))
+							var/datum/citation/fine/F = active_citation
+							if(F.fine_status == FINE_STATUS_PENDING)
+								dat += text("<A href='?src=\ref[];choice=Approve Fine'>Approve</A> | ", src)
+							if(F.fine_status == FINE_STATUS_APPEALED && F.can_void(scan, user))
+								dat += text("<A href='?src=\ref[];choice=Deny Appeal'>Deny Appeal</A> | ", src)
+							if(F.can_void(scan, user))
+								dat += text("<A href='?src=\ref[];choice=Void Fine'>[F.fine_status == FINE_STATUS_APPEALED ? "Grant Appeal (Void)" : "Void"]</A> | ", src)
+							if(F.can_file_appeal(scan, user))
+								dat += text("<A href='?src=\ref[];choice=Appeal Fine'>Appeal</A> | ", src)
+						dat += text("<A href='?src=\ref[];choice=Print Citation'>Print Copy</A> | <A href='?src=\ref[];choice=Citations'>Back</A>", src, src)
 				else
 		else
 			dat += text("<A href='?src=\ref[];choice=Log In'>{Log In}</A>", src)
@@ -261,6 +295,7 @@ What a mess.*/
 				screen = null
 				active1 = null
 				active2 = null
+				active_citation = null
 
 			if("Log In")
 				if(isAdminGhost(usr))
@@ -311,6 +346,143 @@ What a mess.*/
 				screen = 2
 				active1 = null
 				active2 = null
+
+//CITATION FUNCTIONS
+			if("Citations")
+				screen = 5
+				active_citation = null
+
+			if("View Citation")
+				if(!authenticated)
+					return
+				active_citation = locate(href_list["d_cit"]) in all_citations
+				screen = 6
+
+			if("New Caution")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!has_citation_access(usr, scan))
+					alert(usr, "You need security access on your ID to do this.")
+					return
+				var/cit_recipient = copytext(citation_clean_text(input(usr, "Recipient name:", "Secure. records", "") as text),1,MAX_NAME_LEN)
+				if(!length(cit_recipient) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				var/cit_reason = copytext(citation_clean_text(input(usr, "Reason:", "Secure. records", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
+				if(!length(trim(cit_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)) || !has_citation_access(usr, scan))
+					return
+				var/obj/item/weapon/card/id/issuer_id = issilicon(usr) ? null : scan
+				active_citation = new /datum/citation(usr, issuer_id, cit_recipient, cit_reason)
+				screen = 6
+
+			if("New Fine")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!has_citation_access(usr, scan))
+					alert(usr, "You need security access on your ID to do this.")
+					return
+				var/datum/money_account/recipient_account = citation_pick_fine_recipient(usr)
+				if(!recipient_account || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				var/cit_reason = copytext(citation_clean_text(input(usr, "Reason:", "Secure. records", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
+				if(!length(trim(cit_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				var/cit_amount = round(input(usr, "Fine amount ($):", "Secure. records", 50) as num)
+				if(!cit_amount || cit_amount <= 0 || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)) || !has_citation_access(usr, scan))
+					return
+				if(cit_amount > FINE_MAX_AMOUNT)
+					alert(usr, "Fines cannot exceed $[FINE_MAX_AMOUNT].")
+					return
+				var/obj/item/weapon/card/id/issuer_id = issilicon(usr) ? null : scan
+				var/datum/citation/fine/F = new(usr, issuer_id, recipient_account, cit_reason, cit_amount)
+				if(F.can_approve(issuer_id, usr))
+					F.approve(usr, issuer_id)
+				active_citation = F
+				screen = 6
+
+			if("Approve Fine")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!istype(active_citation, /datum/citation/fine))
+					return
+				var/datum/citation/fine/F = active_citation
+				if(F.fine_status != FINE_STATUS_PENDING)
+					return
+				if(!F.can_approve(scan, usr))
+					alert(usr, "You don't have the access to approve a fine this size.")
+					return
+				F.approve(usr, scan)
+
+			if("Void Fine")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!istype(active_citation, /datum/citation/fine))
+					return
+				var/datum/citation/fine/F = active_citation
+				if(F.fine_status == FINE_STATUS_VOIDED)
+					alert(usr, "This fine's status has changed.")
+					return
+				if(!F.can_void(scan, usr))
+					alert(usr, "You need head of security, captain, or full access to void a fine.")
+					return
+				var/void_reason = copytext(citation_clean_text(input(usr, "Reason for voiding this fine:", "Secure. records", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
+				if(!length(trim(void_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(F.fine_status == FINE_STATUS_VOIDED)
+					alert(usr, "This fine's status has changed.")
+					return
+				if(!F.can_void(scan, usr))
+					alert(usr, "You need head of security, captain, or full access to void a fine.")
+					return
+				F.void(usr, scan, void_reason)
+
+			if("Appeal Fine")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!istype(active_citation, /datum/citation/fine))
+					return
+				var/datum/citation/fine/F = active_citation
+				if((F.fine_status != FINE_STATUS_PENDING && F.fine_status != FINE_STATUS_UNPAID) || F.appeal_denied)
+					alert(usr, "This fine's status has changed.")
+					return
+				if(!F.can_file_appeal(scan, usr))
+					alert(usr, "You need Internal Affairs access to file an appeal.")
+					return
+				var/appeal_reason = copytext(citation_clean_text(input(usr, "Reason for appeal:", "Secure. records", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
+				if(!length(trim(appeal_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if((F.fine_status != FINE_STATUS_PENDING && F.fine_status != FINE_STATUS_UNPAID) || F.appeal_denied)
+					alert(usr, "This fine's status has changed.")
+					return
+				if(!F.can_file_appeal(scan, usr))
+					alert(usr, "You need Internal Affairs access to file an appeal.")
+					return
+				F.file_appeal(usr, scan, appeal_reason)
+
+			if("Deny Appeal")
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
+					return
+				if(!istype(active_citation, /datum/citation/fine))
+					return
+				var/datum/citation/fine/F = active_citation
+				if(F.fine_status != FINE_STATUS_APPEALED)
+					alert(usr, "This fine's status has changed.")
+					return
+				if(!F.deny_appeal(usr, scan))
+					alert(usr, "You need head of security, captain, or full access to resolve an appeal.")
+					return
+
+			if("Print Citation")
+				if(!authenticated || !active_citation || printing)
+					return
+				var/datum/citation/to_print = active_citation
+				printing = 1
+				sleep(50)
+				if(!authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)) || !(to_print in all_citations))
+					printing = null
+					return
+				playsound(loc, "sound/effects/dotmatrixprinter.ogg", 40, 1)
+				to_print.print_copy(loc)
+				printing = null
 
 			if ("Browse Record")
 				var/datum/data/record/R = locate(href_list["d_rec"])
@@ -383,10 +555,7 @@ What a mess.*/
 				var/t1 = copytext(sanitize(input("Add Comment:", "Secure. records", null, null)  as message),1,MAX_MESSAGE_LEN)
 				if ((!( t1 ) || !( authenticated ) || usr.stat || usr.restrained() || (!in_range(src, usr) && (!istype(usr, /mob/living/silicon))) || active2 != a2))
 					return
-				var/counter = 1
-				while(active2.fields[text("com_[]", counter)])
-					counter++
-				active2.fields[text("com_[]", counter)] = text("Made by [] ([]) on [], []<BR>[]", authenticated, rank, "[time2text(world.realtime, "DDD MMM DD")] [worldtime2text(give_seconds = TRUE)]", game_year, t1)
+				active2.add_named_comment(authenticated, rank, t1)
 
 			if ("Delete Record (ALL)")
 				if (active1)

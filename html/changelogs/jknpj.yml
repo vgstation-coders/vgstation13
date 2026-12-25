@@ -1,0 +1,8 @@
+author: jknpj
+delete-after: true
+changes:
+- rscadd: "Security can issue Official Cautions with the new TicketWriter (security lockers and SecTech), and fines from the security records console or the new Citations PDA app. Fines are taken from the recipient's bank account; officers can approve up to $100 per person, more needs the HoS."
+- rscadd: "The HoS or Captain can void a fine and refund it. Internal Affairs Agents can appeal a fine once, pausing collection until command rules on it."
+- rscadd: "Citations are noted on the recipient's security record."
+- rscadd: "Internal Affairs Agents and ERT leaders carry their own TicketWriters, and a worn one can turn up in maintenance."
+- rscadd: "Adminism chaplains spawn with Fowl Play, a chicken TicketWriter that issues Official Warnings for the faithful. Admins can spawn it too."
