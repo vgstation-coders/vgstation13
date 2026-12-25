@@ -583,8 +583,8 @@ var/list/astral_projections = list()
 		return
 	projection_destroyed = TRUE
 	astral_projections -= src
-	//the projection has ended, let's return to our body
-	if (anchor && anchor.stat != DEAD && client)
+	//the projection has ended, let's return to our body, unless it's being deleted, which has already moved it to nullspace
+	if (anchor?.loc && anchor.stat != DEAD && client)
 		if (key)
 			if (tangibility)
 				var/obj/effect/afterimage/A = new (loc,anchor,10)
@@ -604,7 +604,8 @@ var/list/astral_projections = list()
 			shade.name = "[real_name] the Shade"
 			shade.real_name = "[real_name]"
 			mind.transfer_to(shade)
-			shade.key = key
+			if (key)//the mind only brings the player along if it's active, and setting a null key would kick them
+				shade.key = key
 			update_faction_icons()
 			to_chat(shade, "<span class='sinister'>It appears your body was unfortunately destroyed. The remains of your soul made their way to your astral projection where they merge together, forming a shade.</span>")
 	invisibility = 101
@@ -625,7 +626,7 @@ var/list/astral_projections = list()
 	if (anchor)
 		var/turf/T = get_turf(anchor)
 		var/turf/U = get_turf(src)
-		if (T.z != U.z)
+		if (!T || !U || T.z != U.z)
 			to_chat(src, "<span class='warning'>You cannot sustain the astral projection at such a distance.</span>")
 			death()
 			return
