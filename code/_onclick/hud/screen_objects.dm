@@ -200,6 +200,11 @@
 		else
 			//master isn't storage, exit
 			return 1
+	if(istype(master, /obj/item/weapon/storage))
+		var/obj/item/weapon/storage/S = master
+		if(!is_holder_of(usr, S) && !S.Adjacent(usr, MAX_ITEM_DEPTH)) //They were carried away from it with it still open
+			S.close(usr)
+			return 1
 	if(master)
 		var/obj/item/I = usr.get_active_hand()
 		var/obj/item/master_item = master

@@ -126,8 +126,10 @@
 		threshold_source = href_list["set_threshold"]
 
 	if(href_list["set_constant"])
-		constant_threshold = input("Set threshold [mode2label[mode]], in [mode2unit[mode]].", "Threshold", constant_threshold) as num
-		constant_threshold = max(0, constant_threshold)
+		var/new_threshold = input("Set threshold [mode2label[mode]], in [mode2unit[mode]].", "Threshold", constant_threshold) as num
+		if(..()) //They may have walked away while the window was open
+			return
+		constant_threshold = max(0, new_threshold)
 
 	update_icon()
 	updateUsrDialog()

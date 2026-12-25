@@ -14,7 +14,7 @@ import re
 import sys
 from collections import defaultdict
 
-# AIRLOCK_CONTROL_RANGE in code/game/machinery/airlock_control.dm: how far door and sensor reports travel.
+# AIRLOCK_CONTROL_RANGE in code/game/machinery/airlock_control.dm: how far a controller's commands and door and sensor reports travel.
 CONTROL_RANGE = 8
 
 CONTROLLER = "/obj/machinery/embedded_controller/radio"
@@ -214,17 +214,11 @@ def wiring_problems(controller, devices, devices_by_tag):
         if not tagged:
             problems.append('{} is "{}", but no {} has that id_tag.'.format(tag_var, dm_text(tag), kind))
             continue
-        if kind == "vent pump":
-            # The controller's commands reach its whole frequency, so the pump can be anywhere on it.
-            if not any(device.frequency == frequency for device in tagged):
-                for device in tagged:
-                    problems.append('The {} "{}" at {} {}'.format(kind, dm_text(tag), device.location(), frequency_problem(device, frequency)))
-            continue
         in_range = [device for device in tagged if controller.distance(device) <= CONTROL_RANGE]
         if not in_range:
             nearest = min(controller.distance(device) for device in tagged)
             where = "" if nearest == float("inf") else " (the nearest is {} tiles away)".format(nearest)
-            problems.append('{} is "{}", but no {} with that id_tag is within {} tiles on this z-level{}, so its reports never arrive.'.format(
+            problems.append('{} is "{}", but no {} with that id_tag is within {} tiles on this z-level{}, so they can\'t hear each other.'.format(
                 tag_var, dm_text(tag), kind, CONTROL_RANGE, where))
             continue
         for device in in_range:

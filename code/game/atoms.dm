@@ -674,6 +674,8 @@ its easier to just keep the beam vertical.
 		return
 	if((fingerprintslastTS == time_stamp()) && (fingerprintslast == M.key)) //otherwise holding arrow on airlocks spams fingerprints onto it
 		return
+	if(!fingerprintshidden)
+		fingerprintshidden = list()
 	if (ishuman(M))
 		var/mob/living/carbon/human/H = M
 		if (!istype(H.dna, /datum/dna))
@@ -683,11 +685,11 @@ its easier to just keep the beam vertical.
 			fingerprintslast = H.key
 			fingerprintslastTS = time_stamp()
 			return 0
-		if (!( src.fingerprints ))
+		if(fingerprintslast != H.key)
 			fingerprintshidden += text("\[[time_stamp()]\] Real name: [], Key: []",H.real_name, H.key)
 			fingerprintslast = H.key
-			fingerprintslastTS = time_stamp()
-			return 1
+			fingerprintslastTS = null //Or an add_fingerprint() right after this would leave no print
+		return 1
 	else
 		var/ghost = ""
 		if (isobserver(M))

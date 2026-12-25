@@ -515,6 +515,7 @@
 	var/user_loc = user.loc
 	var/target_loc = target.loc
 	var/holding = user.get_active_hand()
+	var/tk_item = tk_item_in_reach(target, holding)
 	var/delayfraction = round(delay/numticks)
 	var/image/progbar
 	if(user && user.client && user.client.prefs.get_pref(/datum/preference_setting/toggle/progress_bars))
@@ -542,7 +543,7 @@
 					if(progbar)
 						progbar.loc = null
 			return 0
-		if ( user.loc != user_loc || target.loc != target_loc || (needs_item && (holding && !user.is_holding_item(holding)) || (!holding && user.get_active_hand())) || user.isStunned())
+		if ( user.loc != user_loc || target.loc != target_loc || (needs_item && (holding && !user.is_holding_item(holding)) || (!holding && user.get_active_hand())) || (needs_item && tk_item && tk_item_in_reach(target, holding) != tk_item) || user.isStunned())
 			if(progbar)
 				progbar.icon_state = "prog_bar_stopped"
 				spawn(2)
@@ -626,7 +627,7 @@
 		remove_progress_bar(user, progress_bar)
 
 // Returns TRUE if the checks passed
-/proc/do_after_default_checks(mob/user, use_user_turf, user_original_location, atom/target, target_original_location, needhand, obj/item/originally_held_item)
+/proc/do_after_default_checks(mob/user, use_user_turf, user_original_location, atom/target, target_original_location, needhand, obj/item/originally_held_item, obj/item/tk_item)
 	if(!user)
 		return FALSE
 	if(user.isStunned())
@@ -639,6 +640,8 @@
 	if(needhand)
 		if(originally_held_item)
 			if(!user.is_holding_item(originally_held_item))
+				return FALSE
+			if(tk_item && tk_item_in_reach(target, originally_held_item) != tk_item)
 				return FALSE
 		else
 			if(user.get_active_hand())
@@ -679,6 +682,7 @@
 	else
 		Location = user.loc
 	var/holding = user.get_active_hand()
+	var/tk_item = tk_item_in_reach(target, holding)
 	var/target_location = target.loc
 	var/image/progbar
 	//var/image/barbar
@@ -702,9 +706,9 @@
 		sleep(delayfraction)
 		var/success
 		if(custom_checks)
-			success = custom_checks.invoke(user, use_user_turf, Location, target, target_location, needhand, holding)
+			success = custom_checks.invoke(user, use_user_turf, Location, target, target_location, needhand, holding, tk_item)
 		else
-			success = do_after_default_checks(user, use_user_turf, Location, target, target_location, needhand, holding)
+			success = do_after_default_checks(user, use_user_turf, Location, target, target_location, needhand, holding, tk_item)
 		if(!success)
 			if(progbar)
 				stop_progress_bar(user, progbar)

@@ -147,6 +147,7 @@
 	icon_state = "streetalch_elixir"
 	item_state = "beaker"
 	volume = 1000
+	flammable = FALSE //It's a flask, not a pill
 	flags = NOREACT
 	layer = ABOVE_OBJ_LAYER
 

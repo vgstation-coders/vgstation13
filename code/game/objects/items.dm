@@ -253,7 +253,7 @@ var/global/objects_thrown_when_explode = FALSE
 
 /obj/item/Topic(href, href_list)
 	.=..()
-	if(href_list["close"])
+	if(is_close_link(href_list))
 		return
 
 	if(usr.incapacitated())
@@ -1832,26 +1832,23 @@ var/global/objects_thrown_when_explode = FALSE
 		L.apply_damage(10,BURN,(pick(LIMB_LEFT_HAND, LIMB_RIGHT_HAND)))
 		L.visible_message("[user] snuffs out the burning [src].","You snuff out the burning [src], burning your hand in the process.")
 
-/obj/item/checkburn()
-	if(!flammable)
-		CRASH("[src] tried to burn despite not being flammable!")
-	if(on_fire)
-		return
-	if(!smoking)
-		checksmoke()
+/obj/item/checkburn(datum/gas_mixture/air)
+	if(!smoking && !on_fire && air.temperature >= autoignition_temperature * SMOULDER_TEMPERATURE_RATIO)
+		smoking = TRUE
+		SSburnable.smouldering += src
+		smoulder()
 	..()
 
-/obj/item/proc/checksmoke()
-	var/datum/gas_mixture/G = return_air()
-	if(!G)
+// Smokes more the closer the air is to setting src on fire, until that is too cold or src burns.
+// SSburnable calls this for everything in its smouldering list.
+/obj/item/proc/smoulder()
+	var/datum/gas_mixture/air = return_air()
+	var/smoke_temperature = autoignition_temperature * SMOULDER_TEMPERATURE_RATIO
+	if(gcDestroyed || on_fire || !air || air.temperature < smoke_temperature)
+		remove_particles(PS_SMOKE)
+		smoking = FALSE
+		SSburnable.smouldering -= src
 		return
-	while(G && G.temperature >= (autoignition_temperature * 0.75))
-		if(!smoking)
-			add_particles(PS_SMOKE)
-			smoking = TRUE
-		var/rate = clamp(lerp_generic(G.temperature,autoignition_temperature * 0.75,autoignition_temperature,0.1,1),0.1,1)
-		adjust_particles(PVAR_SPAWNING,rate,PS_SMOKE)
-		sleep(10 SECONDS)
-		G = return_air()
-	remove_particles(PS_SMOKE)
-	smoking = FALSE
+	add_particles(PS_SMOKE)
+	var/rate = clamp(lerp_generic(air.temperature,smoke_temperature,autoignition_temperature,0.1,1),0.1,1)
+	adjust_particles(PVAR_SPAWNING,rate,PS_SMOKE)

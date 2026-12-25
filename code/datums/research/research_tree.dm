@@ -62,6 +62,8 @@
 /datum/research_tree/Topic(href, href_list)
 	if("unlock" in href_list)
 		var/mob/viewer = locate(href_list["user"])
+		if(viewer != usr)
+			return
 		var/datum/unlockable/unlock = locate(usable_unlocks[href_list["unlock"]])
 		if(!unlock)
 			return

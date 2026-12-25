@@ -17,6 +17,7 @@
 	user.examination(bombtank)
 
 /obj/item/device/onetankbomb/update_icon()
+	overlays.len = 0
 	if(bombtank)
 		icon_state = bombtank.icon_state
 	if(bombassembly)

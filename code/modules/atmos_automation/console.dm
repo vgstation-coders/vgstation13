@@ -178,7 +178,7 @@
 		return 1
 
 	if(href_list["label"])
-		var/datum/automation/A=locate(href_list["label"])
+		var/datum/automation/A=locate(href_list["label"]) in automations
 		if(!A)
 			return 1
 		var/nl=input(usr, "Please enter a label for this automation task.") as text|null
@@ -197,7 +197,7 @@
 					continue
 				A.OnReset()
 		else
-			var/datum/automation/A=locate(href_list["reset"])
+			var/datum/automation/A=locate(href_list["reset"]) in automations
 			if(!A)
 				return 1
 			A.OnReset()
@@ -217,7 +217,7 @@
 				A.OnRemove()
 				automations.Remove(A)
 		else
-			var/datum/automation/A=locate(href_list["remove"])
+			var/datum/automation/A=locate(href_list["remove"]) in automations
 			if(!A)
 				return 1
 			A.OnRemove()

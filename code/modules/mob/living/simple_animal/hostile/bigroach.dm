@@ -79,7 +79,7 @@
 			var/obj/item/egg = new egg_type(get_turf(target))
 
 			//40% chance for the egg to be fertile
-			if(prob(40) && (animal_count[/mob/living/simple_animal/hostile/bigroach] < ANIMAL_CHILD_CAP))
+			if(prob(40) && !animal_cap_reached(/mob/living/simple_animal/hostile/bigroach, src))
 				processing_objects.Add(egg)
 
 	return ..()

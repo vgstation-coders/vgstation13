@@ -39,6 +39,7 @@
 		for(var/req in access_list)
 			if(req in I.access)
 				return 1
+		return 0
 	return 1
 
 /obj/mecha/GetAccess()

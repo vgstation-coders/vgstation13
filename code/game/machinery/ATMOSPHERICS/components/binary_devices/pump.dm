@@ -169,6 +169,8 @@ air2.volume
 		investigation_log(I_ATMOS,"was turned [on ? "on" : "off"] by [key_name(usr)].")
 	if(href_list["set_press"])
 		var/new_pressure = input(usr,"Enter new output pressure (0-[MAX_PRESSURE]kPa)","Pressure control",src.target_pressure) as num
+		if(..()) //They may have walked away while the window was open
+			return
 		src.target_pressure = max(0, min(MAX_PRESSURE, new_pressure))
 		investigation_log(I_ATMOS,"was set to [target_pressure] kPa by [key_name(usr)].")
 	usr.set_machine(src)

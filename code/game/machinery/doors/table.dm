@@ -348,6 +348,7 @@
 	prefix = "wood"
 	health = 50
 	flammable = TRUE
+	w_class = W_CLASS_LARGE
 	w_type = RECYK_WOOD
 	sheet_type = /obj/item/stack/sheet/wood
 

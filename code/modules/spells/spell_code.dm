@@ -280,7 +280,7 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 			return
 		invocation(user, targets)
 
-		user.attack_log += text("\[[time_stamp()]\] <font color='red'>[user.real_name] ([user.ckey]) cast the spell [name].</font>")
+		log_cast(targets, user)
 		INVOKE_EVENT(user, /event/spellcast, "spell" = src, "user" = user, "targets" = targets)
 
 		if(prob(critfailchance))
@@ -344,7 +344,7 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 			return
 		invocation(user, target)
 
-		user.attack_log += text("\[[time_stamp()]\] <font color='red'>[user.real_name] ([user.ckey]) cast the spell [name].</font>")
+		log_cast(target, user)
 		INVOKE_EVENT(user, /event/spellcast, "spell" = src, "user" = user, "targets" = target)
 
 		if(prob(critfailchance))
@@ -357,6 +357,23 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 			take_charge(holder, 0)
 		return 1
 	return 0
+
+/// Private: logs a cast in the server's attack log and in those of the caster and of every other mob it was aimed at.
+/spell/proc/log_cast(list/targets, mob/user)
+	var/cast_txt = "[user.real_name] ([user.ckey]) cast the spell [name]"
+	var/list/victims = list()
+	if(!(spell_flags & TALKED_BEFORE)) //Telepathy and the like can reach half the crew, and aren't attacks
+		for(var/mob/living/target in targets)
+			victims |= target
+		victims -= user
+	var/list/victim_names = list()
+	for(var/mob/living/victim in victims)
+		victim_names += "[victim.name][victim.ckey ? " ([victim.ckey])" : " (no key)"]"
+		victim.attack_log += "\[[time_stamp()]\] <font color='orange'>[cast_txt] on them.</font>"
+	if(victim_names.len)
+		cast_txt += " on [english_list(victim_names)]"
+	user.attack_log += "\[[time_stamp()]\] <font color='red'>[cast_txt].</font>"
+	log_attack("<font color='red'>[cast_txt] ([formatLocation(user)])</font>")
 
 /// Public: automatically called in the master proc for channelled spells.
 /spell/proc/before_channel(mob/user)

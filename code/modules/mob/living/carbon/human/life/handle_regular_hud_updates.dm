@@ -26,7 +26,7 @@
 	var/datum/organ/internal/eyes/E = src.internal_organs_by_name["eyes"]
 	if(E)
 		see_in_dark = E.see_in_dark
-	else if (M_SKELETON in src.mutations) //Skeleton sight bugfix
+	else if (isskellington(src) || (M_SKELETON in src.mutations)) //Skeleton sight bugfix
 		see_in_dark = 1
 	see_invisible = see_in_dark > 2 ? SEE_INVISIBLE_LEVEL_ONE : SEE_INVISIBLE_LIVING
 

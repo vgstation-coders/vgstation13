@@ -729,7 +729,7 @@
 		switch(M.a_intent)
 			if(I_HELP)
 				var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-				heart.plane = ABOVE_HUMAN_PLANE
+				heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 				flick_overlay(heart, list(M.client), 2 SECONDS)
 				emote("me", EMOTE_AUDIBLE, pick(responses_good))
 				//calm down when petted.

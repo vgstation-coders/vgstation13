@@ -562,32 +562,19 @@ var/global/list/air_alarms = list()
 
 	if(auto_suppress)
 		var/area/this_area = get_area(src)
-		var/fires_needed = ceil(this_area.total_floors * 0.25) //25% coverage of fire needed.
-		var/fire_amount = 0
-
-		if(this_area.total_floors)
-			for(var/obj/effect/fire/fire in SSair.processing_parts[SSAIR_HOTSPOT])
-				if(get_area(fire) == this_area)
-					fire_amount++
-					if(fire_amount >= fires_needed)
-						preset_key = "Fire Suppression"
-						mode = AALARM_MODE_FIRE
-						apply_preset(1)
-						auto_suppress = FALSE
-						config.suppression_mode = FALSE
-						break
+		if(this_area.active_fires && this_area.total_floors && this_area.active_fires >= this_area.total_floors * 0.25) //25% coverage of fire needed.
+			preset_key = "Fire Suppression"
+			mode = AALARM_MODE_FIRE
+			apply_preset(1)
+			auto_suppress = FALSE
+			config.suppression_mode = FALSE
 
 	if(preset_key == "Fire Suppression")
 		var/datum/airalarm_threshold/current_pressure_threshold_suppress = config.pressure_threshold
 		var/target_pressure_suppress = (current_pressure_threshold_suppress.min_1() + current_pressure_threshold_suppress.max_1()) / 2
 		var/target_temp = config.target_temperature
 		var/area/this_area = get_area(src)
-		var/has_fire = FALSE
-		for(var/obj/effect/fire/Fire in SSair.processing_parts[SSAIR_HOTSPOT])
-			if(get_area(Fire) == this_area)
-				has_fire = TRUE
-				break
-		if(!has_fire && abs(environment.return_temperature() - target_temp) <= 2 && environment.return_pressure() <= target_pressure_suppress * 1.05) // <=2 to match the 2 degrees over/under on alarm thermostats.
+		if(!this_area.active_fires && abs(environment.return_temperature() - target_temp) <= 2 && environment.return_pressure() <= target_pressure_suppress * 1.05) // <=2 to match the 2 degrees over/under on alarm thermostats.
 			preset_key = "Human"
 			mode = AALARM_MODE_SCRUBBING
 			apply_preset(1)

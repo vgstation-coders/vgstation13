@@ -126,9 +126,8 @@
 	..()
 	if(scanning && !active)
 		var/turf/T = get_turf(src)
-		for(var/obj/effect/fire in range(scan_range,T))
+		if(locate(/obj/effect/fire) in range(scan_range,T))
 			trigger()
-			return
 
 /obj/machinery/firefoam_popper/update_icon()
 	if(active)
@@ -137,17 +136,19 @@
 		return 1
 
 /obj/machinery/firefoam_popper/ignite()
-	if(active)
-		return
-	trigger()
-	..()
+	if(!active)
+		trigger()
+	return ..()
 
 /obj/machinery/firefoam_popper/proc/trigger()
+	set waitfor = FALSE // Whatever set us off, like the air system, doesn't have to wait until we go off
 	active = TRUE
 	machines -= src
 	icon_state = "popper_firing"
 	playsound(src,'sound/effects/hiss.ogg',30,0,-1)
 	sleep(3 SECONDS)
+	if(gcDestroyed)
+		return
 	var/turf/epicenter = get_turf(src)
 	for(var/turf/T in dview(covered_range, epicenter, INVISIBILITY_MAXIMUM))
 		if(cheap_pythag(T.x - epicenter.x,T.y - epicenter.y) <= covered_range + 0.5)
