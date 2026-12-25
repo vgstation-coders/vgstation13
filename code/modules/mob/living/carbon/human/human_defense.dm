@@ -339,8 +339,7 @@ emp_act
 	if(!istype(T) || T.amount == 0)
 		return FALSE
 
-	var/datum/organ/external/head/head = get_organ(LIMB_HEAD)
-	if(!head || head.status & ORGAN_DESTROYED) //if they don't have a head then there's no teeth
+	if(!hasmouth()) //if they don't have a head or a mouth then there's no teeth
 		return FALSE
 
 	var/amount = rand(1,3)

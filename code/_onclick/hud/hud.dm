@@ -105,7 +105,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		var/obj/item/I = mymob.get_item_by_slot(slot.slot_id)
 		if(!I)
 			continue
-		I.screen_loc = (hud_shown && is_group_wanted(slot.group)) ? slot.screen_loc : null
+		I.screen_loc = (hud_shown && is_group_wanted(slot.group)) ? slot.get_screen_loc(I) : null
 
 /*
 	Screen object registry
@@ -282,7 +282,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	return inv_box
 
 /datum/hud/proc/add_inventory_slot(datum/inventory_slot/slot, ui_icon, apply_style = FALSE)
-	inventory_slots += slot
+	inventory_slots |= slot
 	return add_inventory_button("slot_[slot.slot_id]", slot.group, slot.name, slot.slot_id, slot.icon_state, slot.screen_loc, slot.dir, ui_icon, apply_style)
 
 /datum/hud/proc/add_swap_hand_buttons(ui_icon, apply_style = FALSE, loc1 = ui_swaphand1, loc2 = ui_swaphand2)
@@ -376,8 +376,11 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 				return
 
 			hud_used.toggle_hud_shown()
+			if(!hud_used.hud_shown)
+				to_chat(src, "<span class='notice'>You hid your HUD. Press F12 to show it again.</span>")
 
 			hud_used.update_inventory_slots()
+			hud_used.reorganize_alerts()
 			update_action_buttons(TRUE)
 		else
 			to_chat(usr, "<span class='warning'>Inventory hiding is currently only supported for human mobs, sorry.</span>")

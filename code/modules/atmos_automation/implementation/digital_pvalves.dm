@@ -25,6 +25,10 @@
 	return "<a href=\"?src=\ref[src];set_enable=1\">[enable?"Enable":"Disable"]</a> conditional valve <a href=\"?src=\ref[src];set_subject=1\">[fmtString(cvalve)]</a>"
 
 /datum/automation/set_conditional_valve_status/Topic(href,href_list)
+	. = ..()
+	if(.)
+		return
+
 	if(href_list["set_enable"])
 		enable =! enable
 		parent.updateUsrDialog()

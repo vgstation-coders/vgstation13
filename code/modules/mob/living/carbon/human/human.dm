@@ -1350,6 +1350,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	else
 		new_species_name = "Human"
 
+	var/was_bloodless = species && (species.anatomy_flags & NO_BLOOD)
 	if(src.species)
 		//if(src.species.language)	src.remove_language(species.language)
 		if(src.species.abilities)
@@ -1360,6 +1361,9 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 					remove_spell(spell)
 		for(var/L in species.known_languages)
 			remove_language(L)
+		//Only the ones the old species gave. Mutations from genetics, viruses and so on stay.
+		mutations -= species_mutations
+		species_mutations.len = 0
 		species.clear_organs(src)
 
 	var/datum/species/S = all_species[new_species_name]
@@ -1424,6 +1428,13 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 
 	if(dna)
 		dna.species = new_species_name
+
+	if(vessel) //New() fills it after the first set_species()
+		if(was_bloodless || (species.anatomy_flags & NO_BLOOD))
+			reset_blood()
+		else
+			copy_dna_data_to_blood_reagent() //Same amount of blood, but in the new species' colour
+
 	//Now re-apply all the damages from before the transformation
 	if(transfer_damage)
 		apply_stored_damages(recorded_external_damage, recorded_internal_damage)
@@ -1935,6 +1946,9 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 
 /mob/living/carbon/human/hasmouth()
 	if(species.flags & SPECIES_NO_MOUTH)
+		return 0
+	var/datum/organ/external/head/head_organ = get_organ(LIMB_HEAD)
+	if(!head_organ || (head_organ.status & ORGAN_DESTROYED))
 		return 0
 	return hasmouth
 

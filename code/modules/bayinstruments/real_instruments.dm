@@ -32,6 +32,8 @@
 /obj/structure/synthesized_instrument/Topic(href, href_list)
 	if (..())
 		return 1
+	if(usr.incapacitated() || !in_range(src, usr))
+		return 1
 
 	var/target = href_list["target"]
 	var/value = text2num(href_list["value"])

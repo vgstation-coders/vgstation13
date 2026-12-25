@@ -73,7 +73,7 @@
 
 	if(method == TOUCH && ishuman(M) && !isgrey(M))
 		var/mob/living/carbon/human/H = M
-		if(H.species.flags & NO_BLOOD)
+		if(H.species.anatomy_flags & NO_BLOOD)
 			return
 		var/screamed = FALSE
 		var/damage = (10 / zone_sels.len) * (H.vessel.total_volume / 600)

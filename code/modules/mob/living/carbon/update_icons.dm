@@ -92,9 +92,9 @@
 /mob/living/carbon/update_hud()	//TODO: do away with this if possible
 	if(client)
 		client.screen |= contents
-		if(hud_used)
-			update_internals()
-			hud_used.update_inventory_slots(list(HUD_GROUP_TOGGLEABLE_INVENTORY)) 	//Updates the screenloc of the items on the 'other' inventory bar
+	if(hud_used)
+		update_internals()
+		hud_used.update_inventory_slots()
 
 /mob/living/carbon/proc/update_inv_by_slot(slot_flags)
 	if(slot_flags & SLOT_BACK)

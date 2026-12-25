@@ -118,6 +118,8 @@
 		on = !on
 	if(href_list["set_press"])
 		var/new_pressure = input(usr,"Enter new output pressure (0-4500kPa)","Pressure control",src.target_pressure) as num
+		if(..()) //They may have walked away while the window was open
+			return
 		src.target_pressure = max(0, min(4500, new_pressure))
 	if(href_list["node1_c"])
 		var/value = text2num(href_list["node1_c"])

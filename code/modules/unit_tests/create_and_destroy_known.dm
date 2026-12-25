@@ -145,12 +145,6 @@
 		/obj/structure/bed/chair/vehicle/snowmobile/syndicate,
 		/obj/structure/bed/chair/vehicle/snowmobile/universal,
 		/obj/structure/bed/chair/vehicle/tractor,
-		// Left in media_receivers[][]
-		/mob/living/carbon/complex/gondola/radio,
-		/obj/machinery/media/receiver,
-		/obj/machinery/media/receiver/boombox,
-		/obj/machinery/media/receiver/boombox/wallmount/muzak,
-		/obj/machinery/media/receiver/boombox/wallmount/shuttle,
 		// Held by /datum/construction/flatpack_unpack.holder
 		/obj/structure/closet/crate/flatpack/ancient,
 		/obj/structure/closet/crate/flatpack/ancient/chemmaster_electrolyzer,
@@ -166,11 +160,6 @@
 		/obj/machinery/computer/pod/old,
 		/obj/machinery/computer/pod/old/swf,
 		/obj/machinery/computer/pod/old/syndicate,
-		// Left in media_transmitters[][]
-		/obj/machinery/media/transmitter,
-		/obj/machinery/media/transmitter/broadcast,
-		/obj/machinery/media/transmitter/broadcast/dj,
-		/obj/machinery/media/transmitter/broadcast/shuttle,
 		// Left in pitbulls_exclude_kinlist[]
 		/mob/living/simple_animal/hostile/pitbull,
 		/mob/living/simple_animal/hostile/pitbull/summoned_pitbull,
@@ -192,10 +181,6 @@
 		/obj/abstract/loot_spawner/trash,
 		/obj/abstract/loot_spawner/trash/on_ground,
 		/obj/item/trash/soda_cans,
-		// Held by /datum/rcd_grouped_schematic/destroy_all.linked_rcd
-		/obj/item/device/rcd/matter/engineering/mech,
-		/obj/item/device/rcd/matter/engineering/pre_loaded/adv/admin,
-		/obj/item/device/rcd/matter/engineering/rust_vault,
 		// Held by /datum/subsystem/plant.processing_plants[]
 		/obj/effect/plantsegment,
 		/obj/effect/plantsegment/creeper,
@@ -320,24 +305,6 @@
 		/obj/item/mecha_parts/mecha_equipment/tool/sleeper,
 		// Held by /datum/global_iterator/mech_synth.arg_list[]
 		/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun,
-		// Held by /datum/rcd_grouped_schematic/airlock/external.linked_rcd
-		/obj/item/device/rcd/matter/engineering/pre_loaded,
-		// Held by /datum/rcd_grouped_schematic/airlock/mining.linked_rcd
-		/obj/item/device/rcd/matter/engineering,
-		// Held by /datum/rcd_scematic_grouping/build_wall/engi_std/CE.linked_rcd
-		/obj/item/device/rcd/matter/engineering/pre_loaded/adv,
-		// Held by /datum/reagents.my_atom
-		/mob/living/simple_animal/hostile/retaliate/goat,
-		// Held by /datum/selection_schematic/airlock_schematic.master
-		/obj/item/mecha_parts/mecha_equipment/tool/red,
-		// Held by /datum/selection_schematic/airlock_schematic/glass_command.master
-		/obj/item/weapon/robot_module/engineering,
-		// Held by /datum/selection_schematic/airlock_schematic/glass_med.master
-		/obj/structure/closet/crate/rcd,
-		// Held by /datum/selection_schematic/airlock_schematic/glass_sci.master
-		/obj/item/weapon/robot_module/mommi/soviet,
-		// Held by /datum/selection_schematic/airlock_schematic/med.master
-		/mob/living/silicon/robot/mommi/soviet,
 		// Held by /datum/shuttle/admin.control_consoles[]
 		/obj/machinery/computer/shuttle_control/admin_shuttle,
 		// Held by /datum/shuttle/bagel.control_consoles[]
@@ -420,8 +387,6 @@
 		/obj/item/clothing/suit/space/time,
 		// Held by /spell/mech/marauder/thrusters.linked_mech
 		/obj/mecha/combat/marauder/seraph,
-		// Held by /spell/mech/phazon/phasing.linked_mech
-		/obj/mecha/combat/phazon,
 		// Left in account_DBs[]
 		/obj/machinery/account_database,
 		// Left in allfaxes[]
@@ -432,8 +397,6 @@
 		/obj/item/weapon/pinpointer/advpinpointer/time_agent,
 		// Left in processing_objects[]
 		/obj/effect/rust_em_field,
-		// Left in rcd_list[]
-		/obj/item/device/rcd/borg/engineering,
 		// Left in sec_key_lockup
 		/obj/structure/closet/secure_closet/sec_snowmobile_keys,
 		// Only in some runs, mostly through random loot.

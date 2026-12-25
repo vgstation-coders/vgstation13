@@ -672,4 +672,6 @@ var/const/MAX_SAVE_SLOTS = 16
 			prefs.current_tab = GENERAL_SETUP
 		if(2)
 			prefs.current_tab = SPECIAL_ROLES_SETUP
+		if(3)
+			prefs.current_tab = CHARACTER_SETUP
 	prefs.ShowChoices(usr)

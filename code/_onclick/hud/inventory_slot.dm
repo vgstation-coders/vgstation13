@@ -7,6 +7,9 @@
 	var/screen_loc	// Set in New(), the ui_ defines cannot be used in a var declaration
 	var/group = HUD_GROUP_STATIC	// HUD_GROUP_TOGGLEABLE_INVENTORY for the slots that are in the pop-up inventory
 
+/datum/inventory_slot/proc/get_screen_loc(obj/item/I)
+	return screen_loc
+
 /datum/inventory_slot/uniform
 	name = "i_clothing"
 	slot_id = slot_w_uniform
@@ -85,6 +88,9 @@
 /datum/inventory_slot/suit_storage/New()
 	..()
 	screen_loc = ui_sstore1
+
+/datum/inventory_slot/suit_storage/get_screen_loc(obj/item/I)
+	return "WEST+2:[(10+initial(I.pixel_x))*PIXEL_MULTIPLIER],SOUTH:[(5+initial(I.pixel_y))*PIXEL_MULTIPLIER]"
 
 /datum/inventory_slot/gloves
 	name = "gloves"

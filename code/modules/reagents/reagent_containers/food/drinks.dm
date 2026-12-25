@@ -332,6 +332,8 @@
 		return 0
 
 	else if(istype(M, /mob/living/carbon/human) && (!controlled_splash || user.a_intent == I_HELP))
+		if(!can_swallow(M, user))
+			return 1
 
 		user.visible_message("<span class='danger'>[user] attempts to feed [M] \the [src].</span>", "<span class='danger'>You attempt to feed [M] \the [src].</span>")
 
@@ -2232,10 +2234,7 @@
 			if(lit)
 				new /obj/effect/decal/cleanable/ash(get_turf(src))
 				var/turf/loca = get_turf(src)
-				var/fueltemp = possible_fuels[FUEL]
-				if(loca)
-					new /obj/effect/fire(loca)
-					loca.hotspot_expose(fueltemp["max_temperature"], FULL_FLAME,1)
+				loca?.start_fire()
 			else
 				new /obj/item/weapon/reagent_containers/glass/rag(get_turf(src))
 

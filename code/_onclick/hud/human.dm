@@ -1,6 +1,12 @@
 /mob/living/carbon/human
 	hud_type = /datum/hud/human
 
+// The slots are made without a client too, worn items take their place on the screen from them.
+/datum/hud/human/New(mob/owner)
+	for(var/slot_type in list(/datum/inventory_slot/uniform, /datum/inventory_slot/suit, /datum/inventory_slot/id, /datum/inventory_slot/mask, /datum/inventory_slot/back, /datum/inventory_slot/left_pocket, /datum/inventory_slot/right_pocket, /datum/inventory_slot/suit_storage, /datum/inventory_slot/gloves, /datum/inventory_slot/glasses, /datum/inventory_slot/ears, /datum/inventory_slot/head, /datum/inventory_slot/shoes, /datum/inventory_slot/belt))
+		inventory_slots += new slot_type
+	..()
+
 /datum/hud/human/initialize_screen_objects()
 	add_intent_selector(ui_style, "intent_"+mymob.a_intent)
 	add_move_intent(ui_style, TRUE)
@@ -10,8 +16,8 @@
 	init_hand_icons(ui_style, TRUE)
 	add_swap_hand_buttons(ui_style, TRUE)
 
-	for(var/slot_type in list(/datum/inventory_slot/uniform, /datum/inventory_slot/suit, /datum/inventory_slot/id, /datum/inventory_slot/mask, /datum/inventory_slot/back, /datum/inventory_slot/left_pocket, /datum/inventory_slot/right_pocket, /datum/inventory_slot/suit_storage, /datum/inventory_slot/gloves, /datum/inventory_slot/glasses, /datum/inventory_slot/ears, /datum/inventory_slot/head, /datum/inventory_slot/shoes, /datum/inventory_slot/belt))
-		add_inventory_slot(new slot_type, ui_style, TRUE)
+	for(var/datum/inventory_slot/slot in inventory_slots)
+		add_inventory_slot(slot, ui_style, TRUE)
 
 	add_screen_object(/obj/abstract/screen/resist, "resist", HUD_GROUP_HOTKEYS, ui_style, ui_pull_resist, TRUE)
 
@@ -46,7 +52,8 @@
 	set desc = "This disables or enables the user interface buttons which can be used with hotkeys."
 
 	if(hud_used.hotkey_ui_hidden)
-		client.screen += hud_used.hotkeybuttons
+		if(hud_used.hud_shown) //F12 brings them back otherwise
+			client.screen += hud_used.hotkeybuttons
 		hud_used.hotkey_ui_hidden = 0
 	else
 		client.screen -= hud_used.hotkeybuttons

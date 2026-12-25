@@ -60,6 +60,9 @@
 		if(M == user)
 			to_chat(M, "<span class='warning'>You are too muscular to fit in the wheelchair!</span>")
 		return 0
+	if(isanimal(M) && M.size <= SIZE_TINY)
+		to_chat(user, "<span class='warning'>\The [M] is too small to buckle in.</span>")
+		return 0
 	return 1
 
 /obj/structure/bed/chair/vehicle/wheelchair/proc/check_hands(var/mob/user)

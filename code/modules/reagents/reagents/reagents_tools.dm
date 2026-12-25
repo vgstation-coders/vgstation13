@@ -470,7 +470,7 @@
 		if(11 to INFINITY)
 			if(ishuman(M))
 				var/mob/living/carbon/human/H = M
-				if(prob(5))
+				if(!(H.species.anatomy_flags & NO_BLOOD) && prob(5))
 					H.emote("me", 1, "coughs up blood!")
 					H.drip(10)
 				else if(prob(5))

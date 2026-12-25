@@ -207,7 +207,7 @@
 		stuck_to.overlays -= self_overlay
 		self_overlay.icon_state = "stickybomb_flick"
 		self_overlay.layer = PROJECTILE_LAYER
-		self_overlay.plane = EFFECTS_PLANE
+		self_overlay.plane = relative_plane_to_plane(EFFECTS_PLANE, stuck_to.plane)
 		stuck_to.overlays += self_overlay
 	alpha = 255
 	spawn(3)
