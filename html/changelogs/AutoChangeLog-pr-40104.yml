@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Fixed many things that could be done from too far away, including with telekinesis.
+- bugfix: Breaking out of a present, parcel or cocoon no longer teleports you back
+    to where you started.
