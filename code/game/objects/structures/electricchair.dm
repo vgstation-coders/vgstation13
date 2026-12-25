@@ -8,9 +8,7 @@
 
 /obj/structure/bed/chair/e_chair/New()
 	..()
-	var/image/over = image('icons/obj/objects.dmi', src, "echair_over",OBJ_LAYER, dir)
-	over.plane = ABOVE_HUMAN_PLANE
-	overlays += over
+	buckle_overlay = image(icon, "echair_over", CHAIR_ARMREST_LAYER)
 
 /obj/structure/bed/chair/e_chair/Destroy()
 	return ..()
@@ -20,9 +18,10 @@
 		var/obj/structure/bed/chair/C = new /obj/structure/bed/chair(loc)
 		W.playtoolsound(src, 50)
 		C.dir = dir
-		part.forceMove(loc)
-		part.master = null
-		part = null
+		if(part)
+			part.forceMove(loc)
+			part.master = null
+			part = null
 		qdel(src)
 
 /obj/structure/bed/chair/e_chair/verb/toggle()
@@ -36,13 +35,6 @@
 	on = !on
 	icon_state = "echair[on]"
 	to_chat(usr, "<span class='notice'>You switch [on ? "on" : "off"] [src].</span>")
-
-/obj/structure/bed/chair/e_chair/change_dir(new_dir, changer)
-	. = ..()
-	overlays.len = 0
-	var/image/electric_chair_overlay = image('icons/obj/objects.dmi', src, "echair_over")
-	electric_chair_overlay.plane = ABOVE_HUMAN_PLANE
-	overlays += electric_chair_overlay
 
 /obj/structure/bed/chair/e_chair/proc/shock()
 	if(!on)

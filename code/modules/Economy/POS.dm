@@ -412,6 +412,10 @@ var/const/POS_HEADER = {"<html>
 	else
 		overlays += image(icon = icon, icon_state = "pos-standby")
 
+// Goes over the register, as "pos-error" is only its screen
+/obj/machinery/pos/proc/flash_error()
+	anim(target = src, a_icon = icon, flick_anim = "pos-error", direction = dir, offX = pixel_x, offY = pixel_y)
+
 /obj/machinery/pos/attack_robot(var/mob/user)
 	if(isMoMMI(user))
 		return attack_hand(user)
@@ -486,7 +490,7 @@ var/const/POS_HEADER = {"<html>
 			visible_message("<span class='warning'>The machine buzzes, and flashes \"DATABASE UNAVAILABLE\" on the screen.</span>","You hear a buzz.")
 		else
 			visible_message("<span class='warning'>The machine buzzes, and flashes \"CARD CAPTURE ERROR\" on the screen.</span>","You hear a buzz.")
-	flick(src,"pos-error")
+	flash_error()
 
 
 /obj/machinery/pos/Topic(var/href, var/list/href_list)
@@ -600,17 +604,17 @@ var/const/POS_HEADER = {"<html>
 		else
 			if(screen!=POS_SCREEN_FINALIZE)
 				visible_message("<span class='notice'>The machine buzzes.</span>","<span class='warning'>You hear a buzz.</span>")
-				flick(src,"pos-error")
+				flash_error()
 				return
 			connect_account(user, C)
 	else if(istype(A,/obj/item/weapon/spacecash))
 		if(!linked_account)
 			visible_message("<span class='warning'>The machine buzzes, and flashes \"NO LINKED ACCOUNT\" on the screen.</span>","You hear a buzz.")
-			flick(src,"pos-error")
+			flash_error()
 			return
 		if(!logged_in || screen!=POS_SCREEN_FINALIZE)
 			visible_message("<span class='notice'>The machine buzzes.</span>","<span class='warning'>You hear a buzz.</span>")
-			flick(src,"pos-error")
+			flash_error()
 			return
 		var/obj/item/weapon/spacecash/C=A
 		credits_held += C.get_total()
