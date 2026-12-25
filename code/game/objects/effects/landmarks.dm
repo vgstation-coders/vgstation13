@@ -195,6 +195,15 @@ var/obj/effect/landmark/unit_test_top_right/unit_test_area_top_right
 /obj/effect/landmark/hobostart/grey
 	preset = /datum/hobo_preset/grey
 
+/obj/effect/landmark/hobostart/insectoid
+	preset = /datum/hobo_preset/insectoid
+
+/obj/effect/landmark/hobostart/fungal
+	preset = /datum/hobo_preset/fungal
+
+/obj/effect/landmark/hobostart/exotic
+	preset = /datum/hobo_preset/exotic
+
 var/list/map_landmarks = list()
 
 /obj/effect/landmark/map_element
