@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Windoors and turret controls in vaults open for IDs that have their access.
+- bugfix: Anyone can use the exosuit fabricator on the lightspeed ship.
