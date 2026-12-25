@@ -242,6 +242,10 @@
 	current_menu=schem_groups[1]?.name
 	schem_groups[1]?.switch_to()
 
+/obj/item/device/rcd/borg/engineering/Destroy()
+	. = ..()
+	rcd_list -= src
+
 /obj/item/device/rcd/borg/engineering/pickup(var/mob/living/L)
 	..()
 	if(L.client)
