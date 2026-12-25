@@ -56,7 +56,7 @@
 
 /mob/living/simple_animal/hostile/mothership_saucerdrone/death(var/gibbed = FALSE)
 	..(TRUE)
-	playsound(src, "sound/effects/explosion_small1.ogg", 50, 1)
+	playsound(src, 'sound/effects/Explosion_Small1.ogg', 50, 1)
 	visible_message("<span class='warning'>\The [src] loses altitude and crash lands!</span>")
 	qdel(src)
 
