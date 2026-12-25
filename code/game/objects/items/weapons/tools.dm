@@ -717,7 +717,7 @@
 	icon = 'icons/obj/items.dmi'
 	icon_state = "red_crowbar"
 	item_state = "crowbar_red"
-	miss_sound = "sounds/weapons/cbar_miss1.ogg"
+	miss_sound = 'sound/weapons/cbar_miss1.ogg'
 	hitsound = "crowbar_hitbod"
 
 /obj/item/tool/crowbar/red/New()

@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Several menus no longer act on things they don't list.
+- bugfix: Starting exosuit maintenance needs an ID with engineering or robotics access,
+    as intended.

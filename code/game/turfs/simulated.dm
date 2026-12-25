@@ -37,8 +37,6 @@
 	if(istype(loc, /area/chapel))
 		holy = 1
 	levelupdate()
-	if(flammable)
-		zone?.burnable_atoms |= src
 
 
 /turf/simulated/Entered(atom/A, atom/OL)

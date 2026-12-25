@@ -924,7 +924,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	if(n_name && !user.incapacitated())
 		name = "[n_name]"
 	var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-	heart.plane = ABOVE_HUMAN_PLANE
+	heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 	flick_overlay(heart, list(user.client), 20)
 
 

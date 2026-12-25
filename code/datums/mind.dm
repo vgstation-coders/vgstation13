@@ -99,6 +99,7 @@
 		transfer_to_without_current(new_character)
 		return
 
+	new_character.attack_log |= current.attack_log //|= so that a mind going back to an old body doesn't double its log
 	new_character.attack_log += "\[[time_stamp()]\]: mind transfer from [current] to [new_character]"
 
 	for (var/role in antag_roles)

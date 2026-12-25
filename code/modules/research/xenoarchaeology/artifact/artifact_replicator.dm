@@ -179,6 +179,8 @@
 	user << browse(HTML_SKELETON(dat), "window=alien_replicator")
 
 /obj/machinery/replicator/Topic(href, href_list)
+	if(..())
+		return
 	if(spawning_types.len > 0)
 		to_chat(usr, "<span class='warning'>The machine is already processing something. The buttons are unresponsive.</span>")
 		return

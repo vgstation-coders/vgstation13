@@ -81,25 +81,35 @@
 	return
 
 
+// The implants the console lists: ones in somebody, on this level.
+/obj/machinery/computer/prisoner/proc/can_control(var/obj/item/weapon/implant/implant)
+	if(!implant || !implant.imp_in)
+		return FALSE
+	var/turf/T = get_turf(implant)
+	return !T || T.z == z
+
 /obj/machinery/computer/prisoner/Topic(href, href_list)
 	if(..())
 		return 1
 	else
 		usr.set_machine(src)
 
+		if(!screen && !href_list["lock"])
+			return
+
 		if(href_list["inject1"])
-			var/obj/item/weapon/implant/I = locate(href_list["inject1"])
-			if(istype(I))
+			var/obj/item/weapon/implant/I = locate(href_list["inject1"]) in chemical_implants
+			if(can_control(I))
 				I.activate(1)
 
 		else if(href_list["inject5"])
-			var/obj/item/weapon/implant/I = locate(href_list["inject5"])
-			if(istype(I))
+			var/obj/item/weapon/implant/I = locate(href_list["inject5"]) in chemical_implants
+			if(can_control(I))
 				I.activate(5)
 
 		else if(href_list["inject10"])
-			var/obj/item/weapon/implant/I = locate(href_list["inject10"])
-			if(istype(I))
+			var/obj/item/weapon/implant/I = locate(href_list["inject10"]) in chemical_implants
+			if(can_control(I))
 				I.activate(10)
 
 		else if(href_list["lock"])
@@ -109,19 +119,22 @@
 				to_chat(usr, "Unauthorized Access.")
 
 		else if(href_list["warn"])
-			var/obj/item/weapon/implant/tracking/I = locate(href_list["warn"])
-			if(!istype(I) || !I.imp_in)
+			var/obj/item/weapon/implant/tracking/I = locate(href_list["warn"]) in tracking_implants
+			if(!can_control(I))
 				return
 			var/warning = copytext(sanitize(input(usr,"Message:","Enter your message here!","")),1,MAX_MESSAGE_LEN)
-			if(!warning)
+			if(!warning || !screen || !can_control(I) || !can_act(usr))
+				return
+			// Like Topic(), which lets an admin ghost use the console from anywhere.
+			if(!is_in_range(usr) && !canGhostWrite(usr, src, "", ghost_write ? PERMIT_ALL : 0))
 				return
 
 			var/mob/living/carbon/R = I.imp_in
 			to_chat(R, "<span class='good'>You hear a voice in your head saying: '[warning]'</span>")
 
 		else if(href_list["explode"])
-			var/obj/item/weapon/implant/explosive/remote/I = locate(href_list["explode"])
-			if(istype(I))
+			var/obj/item/weapon/implant/explosive/remote/I = locate(href_list["explode"]) in remote_implants
+			if(can_control(I))
 				I.activate(usr)
 
 		src.add_fingerprint(usr)

@@ -35,8 +35,7 @@
 "aj" = (
 /obj/machinery/turret/portable{
 	dir = 8;
-	emagged = 1;
-	installation = /obj/item/weapon/gun/energy/lasercannon
+	emagged = 1
 	},
 /turf/simulated/floor/engine,
 /area/awaymission/BMPship3)

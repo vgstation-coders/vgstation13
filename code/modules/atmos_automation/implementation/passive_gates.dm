@@ -23,6 +23,10 @@
 	return "Set passive gate <a href=\"?src=\ref[src];set_subject=1\">[fmtString(gate)]</a> to <a href=\"?src=\ref[src];set_state=1\">[state?"open":"closed"]</a>."
 
 /datum/automation/set_passive_gate_state/Topic(href,href_list)
+	. = ..()
+	if(.)
+		return
+
 	if(href_list["set_state"])
 		state=!state
 		parent.updateUsrDialog()

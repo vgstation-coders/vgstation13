@@ -4,8 +4,8 @@
 
  	decay_rate = 0 // 5% chance of a turf decaying on lighting update/airflow (there's no actual tick for turfs)
 
- 	var/space_overlay1 = null
- 	var/space_overlay2 = null
+ 	var/image/space_overlay1 = null
+ 	var/image/space_overlay2 = null
 
 /datum/universal_state/christmas/OnTurfChange(var/turf/T)
 	if(istype(T,/turf/simulated/floor))
@@ -17,8 +17,10 @@
 
 // Apply changes when entering state
 /datum/universal_state/christmas/OnEnter()
-	space_overlay1 = image(icon='icons/turf/weatherfx.dmi',icon_state="snowlayer1")
-	space_overlay2 = image(icon='icons/turf/weatherfx.dmi',icon_state="snowlayer2")
+	space_overlay1 = image(icon='icons/turf/weatherfx.dmi',icon_state="snowfall_calm1")
+	space_overlay2 = image(icon='icons/turf/weatherfx.dmi',icon_state="snowfall_calm2")
+	space_overlay1.plane = ABOVE_PARALLAX_PLANE // On space's own plane, the parallax hides it
+	space_overlay2.plane = ABOVE_PARALLAX_PLANE
 
 	to_chat(world, "<span class='sinister' style='font-size:22pt'>You feel a sudden chill in the air...</span>")
 

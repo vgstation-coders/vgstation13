@@ -298,7 +298,7 @@
 		return
 
 	if(href_list["picture"])
-		if(!ishigherbeing(usr))
+		if(!ishigherbeing(usr) || !img || !Adjacent(usr, 1))
 			return
 		var/mob/living/carbon/human/H = usr
 		H.put_in_hands(img)

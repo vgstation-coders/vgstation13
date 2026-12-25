@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Changing species now updates your blood and removes the old species' mutations.
+- bugfix: Many effects now respect species that lack blood, a mouth, breath, sweat
+    glands or flesh.

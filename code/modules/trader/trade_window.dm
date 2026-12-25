@@ -247,7 +247,7 @@
 
 /obj/structure/trade_window/proc/locate_data(var/product_name, mob/user)
 	for(var/datum/trade_product/TP in SStrade.all_trade_merch)
-		if(TP.name == product_name)
+		if(TP.name == product_name && TP.totalsold < TP.maxunits)
 			product_selected = TP
 			trade(user)
 			return

@@ -223,7 +223,7 @@ var/global/list/pillIcon2Name = list("oblong purple-pink", "oblong green-white",
 	if(container)
 		var/datum/reagents/R = container.reagents
 		if(href_list["analyze"])
-			var/datum/reagent/reagent = locate(href_list["analyze"])
+			var/datum/reagent/reagent = locate(href_list["analyze"]) in (R.reagent_list + reagents.reagent_list)
 			var/dat = list()
 			if(!reagent)
 				dat += "No info. Please contact technical support if you believe this is an error."
@@ -246,7 +246,9 @@ var/global/list/pillIcon2Name = list("oblong purple-pink", "oblong green-white",
 		else if(href_list["electrolyze"])
 			if(!electrolytic)
 				return
-			var/datum/reagent/target = locate(href_list["electrolyze"])
+			var/datum/reagent/target = locate(href_list["electrolyze"]) in R.reagent_list
+			if(!target)
+				return
 			var/datum/chemical_reaction/unreaction
 			for(var/poss in typesof(/datum/chemical_reaction/))
 				var/datum/chemical_reaction/check = poss

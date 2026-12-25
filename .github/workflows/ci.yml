@@ -97,6 +97,11 @@ jobs:
           python tools/dmi-validhunt/dmi-validhunt.py icons/ || true
       - name: Make sure test maps or vaults aren't ticked
         run: find -name '*.dme' -exec cat {} \; | awk '/maps\\test.*|\.dmm/ { exit 1 }'
+      - name: Make sure flick() gets the icon state first and the object second
+        run: |
+          rc=0
+          grep -rnE --include='*.dm' '\bflick\([[:space:]]*(src[[:space:]]*,|[A-Za-z0-9_.]+[[:space:]]*,[[:space:]]*")' code || rc=$?
+          [ $rc -eq 1 ] # 0 is a match, and 2 is grep failing
 
       # OpenDream linting
       - name: Setup .NET SDK
@@ -204,6 +209,32 @@ jobs:
           cp tools/travis/config/config.txt config/
           # Fails the job unless the world reports that every test ran and passed.
           tools/travis/run_tests.py 2>&1
+
+  # OpenDreamProject/OpenDream compiles Bleeding-Edge in its own CI, and this compiles it the same way: with the
+  # compiler from its latest release and the flags of compile-vgstation in its compiler-test.yml.
+  # Upstream defines OPENDREAM too, but lacks the features only vgstation-coders/OpenDream has. If this fails on one
+  # of those, check for that feature's own define, such as OPENDREAM_SKINS_EXIST, instead of OPENDREAM.
+  upstream-opendream:
+    name: Compile on upstream OpenDream
+    runs-on: ubuntu-24.04
+    if: "!contains(github.event.head_commit.message, '[ci skip]')"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.x
+
+      - name: Install upstream OpenDream
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: "OpenDreamProject/OpenDream"
+          tag: "latest"
+          fileName: "DMCompiler_linux-x64.tar.gz"
+          extract: true
+
+      - name: Compile
+        run: ./DMCompiler_linux-x64/DMCompiler vgstation13.dme --suppress-unimplemented --suppress-unsupported --version=516.1655 | bash tools/ci/annotate_od.sh
 
   # The same unit tests, run on OpenDream (vgstation-coders/OpenDream master, which the OpenDream server runs).
   # A runtime or failed unit test fails the job, unless tools/ci/opendream_known_problems/<map>.txt lists it as a
