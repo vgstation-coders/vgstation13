@@ -363,7 +363,7 @@
 	src.icon_state = "destroyed_target_prism"
 	invisibility = 0
 	spawn(3)
-		flick("explosion", src)
+		anim(target = src, a_icon = 'icons/effects/effects.dmi', flick_anim = "explosion")
 		src.setDensity(TRUE)
 		if (cover!=null) // deletes the cover - no need on keeping it there!
 			QDEL_NULL(cover)
