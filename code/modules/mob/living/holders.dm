@@ -279,7 +279,6 @@
 
 	user.put_in_active_hand(B)
 	to_chat(stored_mob, "<span class='big danger'>Delicious!</span>")
-	stored_mob.ghostize(0)
 	qdel(stored_mob)
 	qdel(src)
 

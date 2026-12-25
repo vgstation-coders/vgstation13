@@ -559,7 +559,6 @@
 		B.detach()
 		if(gibbed)
 			to_chat(B, "<span class='danger'>As your host is violently destroyed, so are you!</span>")
-			B.ghostize(0)
 			qdel(B)
 		else
 			to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
@@ -573,7 +572,7 @@
 			if(!ishuman(target))
 				if(currenthostlimb != LIMB_HEAD)
 					to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
-					return
+					continue
 			var/mob/living/carbon/C = target
 			if(!B.perform_infestation(C, currenthostlimb))
 				to_chat(B, "<span class='notice'>You're forcefully popped out of your host!</span>")
