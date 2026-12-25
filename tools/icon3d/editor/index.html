@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; base-uri 'none'">
+	<title>Flatpack</title>
+	<link rel="icon" href="data:,">
+	<link rel="stylesheet" href="css/editor.css">
+</head>
+<body>
+	<header>
+		<h1>Flatpack</h1>
+		<button type="button" id="open" title="Open (Ctrl+O)">Open…</button>
+		<button type="button" id="save" title="Save (Ctrl+S)" disabled>Save</button>
+		<button type="button" id="save-as" disabled>Save as…</button>
+		<div id="history" class="group"></div>
+		<p id="file" hidden><strong id="file-name"></strong> <span id="unsaved">unsaved</span> <span id="sprite-name" class="quiet"></span></p>
+		<button type="button" id="help">Shortcuts</button>
+		<div id="notice" role="status" hidden>
+			<p id="notice-text"></p>
+			<button type="button" id="notice-open"></button>
+			<button type="button" id="notice-none">There isn't one</button>
+		</div>
+	</header>
+
+	<main id="start">
+		<div>
+			<button type="button" id="start-open" class="primary">Open…</button>
+			<p class="quiet">or drop .dmi files here</p>
+		</div>
+	</main>
+
+	<main id="workspace" hidden>
+		<section id="sidebar" aria-label="Models">
+			<div id="model-tools" class="group"></div>
+			<input type="search" id="model-search" placeholder="Search" aria-label="Search models" autocomplete="off">
+			<div id="models" role="listbox" aria-label="Models"></div>
+			<p id="no-models-found" class="quiet" hidden>No matches.</p>
+			<button type="button" id="other-states" class="link" hidden></button>
+		</section>
+
+		<section id="middle">
+			<div id="view">
+				<div class="bar">
+					<div id="preview-modes" class="group" role="group" aria-label="What dragging does"></div>
+					<div id="preview-views" class="group" role="group" aria-label="Camera"></div>
+					<div id="preview-extras" class="group"></div>
+				</div>
+				<canvas id="preview" tabindex="0" aria-label="3D view"></canvas>
+				<p id="preview-hint" class="quiet"></p>
+				<div id="no-model">
+					<p>No models yet.</p>
+					<button type="button" id="no-model-new" class="primary">New model</button>
+				</div>
+				<div id="toast" role="status" hidden></div>
+			</div>
+
+			<div id="details">
+				<div class="tabs" role="tablist">
+					<button type="button" role="tab" id="tab-boxes" aria-selected="true" aria-controls="page-boxes">Boxes</button>
+					<button type="button" role="tab" id="tab-model" aria-selected="false" aria-controls="page-model">Model</button>
+					<button type="button" role="tab" id="tab-problems" aria-selected="false" aria-controls="page-problems">No problems</button>
+				</div>
+
+				<div id="page-boxes" role="tabpanel" aria-labelledby="tab-boxes">
+					<div class="bar">
+						<div id="boxes" role="listbox" aria-label="Boxes"></div>
+						<div id="box-tools" class="group"></div>
+					</div>
+					<p id="box-locked" hidden>Sized by the model it's drawn on.</p>
+					<fieldset id="box-fields">
+						<div class="numbers">
+							<span></span><span class="quiet">Starts at</span><span class="quiet">Size</span>
+							<span>Left to right</span>
+							<input type="number" id="box-x" aria-label="Pixels from the left of the tile">
+							<input type="number" id="box-w" aria-label="Width">
+							<span>Front to back</span>
+							<input type="number" id="box-y" aria-label="Pixels from the front of the tile">
+							<input type="number" id="box-d" aria-label="Depth">
+							<span>Floor to top</span>
+							<input type="number" id="box-z" aria-label="Pixels above the floor">
+							<input type="number" id="box-h" aria-label="Height">
+						</div>
+						<div class="options">
+							<label><input type="checkbox" id="stretch"> Stretch art when resizing</label>
+							<label title="Overlays draw on the box with their number">Box number
+								<input type="number" id="box-number" min="1" max="999"></label>
+						</div>
+					</fieldset>
+				</div>
+
+				<div id="page-model" role="tabpanel" aria-labelledby="tab-model" hidden>
+					<div class="setting">
+						<span title="For overlays. Not saved.">Drawn on</span>
+						<div>
+							<button type="button" id="drawn-on"></button>
+							<button type="button" id="other-file" class="link"></button>
+						</div>
+					</div>
+					<div class="setting">
+						<span>Turning</span>
+						<div>
+							<label title="Otherwise it faces away from the wall behind it"><input type="checkbox" id="fixed"> Always face south</label>
+							<p id="fixed-note" hidden>Turns with its 2D directions.</p>
+						</div>
+					</div>
+					<div class="setting">
+						<label for="rest-kind">Surface</label>
+						<div>
+							<select id="rest-kind">
+								<option value="nothing">None</option>
+								<option value="bed">Bed</option>
+								<option value="shelves">Shelves</option>
+							</select>
+							<span id="rest-fields">
+								<label><span id="rest-levels-label">Height</span> <input type="text" id="rest-levels" autocomplete="off"></label>
+								<label>From <input type="number" id="rest-left" min="0" aria-label="Pixels from the left where it starts"></label>
+								<label>to <input type="number" id="rest-right" min="1" aria-label="Pixels from the left where it ends"></label>
+							</span>
+						</div>
+					</div>
+				</div>
+
+				<div id="page-problems" role="tabpanel" aria-labelledby="tab-problems" hidden>
+					<p id="no-problems"></p>
+					<ul id="problems"></ul>
+				</div>
+			</div>
+		</section>
+
+		<section id="painter" aria-label="Paint a side">
+			<div id="slots" class="tabs" role="tablist" aria-label="Side of the box"></div>
+			<div id="tools" class="group" role="group" aria-label="Tools"></div>
+			<div id="side-room"><canvas id="side" aria-label="Pixels of this side"></canvas></div>
+			<p id="side-note"></p>
+			<label id="share-sides-field" hidden><input type="checkbox" id="share-sides"> Left mirrors right</label>
+			<div id="colors">
+				<input type="color" id="color" aria-label="Color" title="Choose a color">
+				<label>Opacity <input type="range" id="opacity" min="5" max="100"> <span id="opacity-value"></span></label>
+				<div id="palette" role="group" aria-label="Colors in this model and its icon"></div>
+			</div>
+			<div id="frames"></div>
+		</section>
+	</main>
+
+	<input type="file" id="file-input" accept=".dmi,.png" multiple hidden>
+
+	<script src="js/png.js"></script>
+	<script src="js/dmi.js"></script>
+	<script src="js/model.js"></script>
+	<script src="js/render.js"></script>
+	<script src="js/paint.js"></script>
+	<script src="js/sprite.js"></script>
+	<script src="js/checks.js"></script>
+	<script src="js/merge.js"></script>
+	<script src="js/ui/dom.js"></script>
+	<script src="js/ui/editor.js"></script>
+	<script src="js/ui/stroke.js"></script>
+	<script src="js/ui/picker.js"></script>
+	<script src="js/ui/preview.js"></script>
+	<script src="js/ui/painter.js"></script>
+	<script src="js/ui/models.js"></script>
+	<script src="js/ui/details.js"></script>
+	<script src="js/ui/newModel.js"></script>
+	<script src="js/ui/files.js"></script>
+	<script src="js/ui/app.js"></script>
+</body>
+</html>
