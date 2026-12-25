@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Pipe manifolds in vaults, away missions and hobo shacks now connect to the
-    pipes around them.
