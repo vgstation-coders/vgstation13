@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Croesus drops his closet of cash when he dies.
+- bugfix: Skeletal giants no longer leave a body next to their bones.
