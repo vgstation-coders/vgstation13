@@ -127,7 +127,7 @@
 		if (BLOODCULT_STAGE_DEFEATED)
 			..()
 			var/datum/virtual_z/vz = map.getVLevel(map.zMainStation)
-			vz.transitionLoops = TRUE
+			vz.transitionLoops = FALSE
 			command_alert(/datum/command_alert/eclipse_bloodstone_broken)
 			if (sun.eclipse == ECLIPSE_ONGOING)//destruction of the blood stone instantly ends the Eclipse
 				sun.eclipse_manager.eclipse_end()

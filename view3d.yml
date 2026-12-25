@@ -1,0 +1,128 @@
+# What OpenDream's 3D view (".view3d on" in its client) has to know about the game: which atoms are walls, doors, tables and
+# so on, as their sprites don't say. BYOND doesn't use this file, and no DM code refers to it.
+#
+# To try an edit, save the file and type ".view3d reload" in the client. The server's log names the line of any mistake. A
+# setting with a mistake in it, or one that's left out, has its default, which suits any game.
+#
+# Opaque turfs and objs are boxes as tall as a wall without being listed. Other objs and mobs stand up as flat cards facing
+# the camera, or lie flat if they belong on the floor. The lists below are for everything else. An atom is in a list if one
+# of its lines fits it, and everything on that line has to:
+#   plane       its plane
+#   layer       its layer, or min_layer and max_layer for all layers between two
+#   name        a part of its name, in any case
+#   state       a part of its icon_state
+#   not_state   something that isn't a part of its icon_state
+#   except      with "except: true", what fits the line is left out of the list, whatever the other lines say
+#
+# Planes and layers are numbers here. They come from __DEFINES/planes+layers.dm, so a change there may need one here.
+
+# ---- What stands up and what lies flat ----
+
+# Movables on planes below OBJ_PLANE lie flat (pipes, wires, blood), and the others stand up
+upright_plane: 4
+
+# Movables on OBJ_PLANE below TABLE_LAYER lie flat too: conveyor belts, open firelocks, open blast doors, spider webs
+upright_layer: 0.5
+
+# Things that lie flat though their plane and layer say they'd stand up
+flat:
+- { name: telepad }
+- { name: paint light }
+
+# ---- Walls, windows and doors ----
+
+# In tiles
+wall_height: 1.25
+
+# See-through turfs that are walls all the same
+clear_walls:
+- { name: wall }
+- { name: window }
+
+# See-through objs that are boxes like walls. One that only fills a strip along the edge of its tile is a thin panel there.
+boxes:
+- { plane: 4, layer: 1 }                # Open doors (OPEN_DOOR_LAYER) and vending machines
+- { plane: 4, layer: 5 }                # Windows on one side of a tile (SIDE_WINDOW_LAYER)
+- { plane: 4, layer: 6 }                # Full windows (FULL_WINDOW_LAYER)
+- { plane: 4, layer: 11 }               # Closed doors (CLOSED_DOOR_LAYER)
+- { plane: 10, layer: 5, state: door }  # Closed firedoors (ABOVE_HUMAN_PLANE, CLOSED_FIREDOOR_LAYER)
+- { name: girder }
+- { name: inflatable, not_state: folded }
+- { name: shuttle window }
+- { name: crate weigher, except: true }
+
+# Boxes that only show their sprite on the two sides that people go through
+doors:
+- { plane: 4, layer: 11 }               # Closed doors (CLOSED_DOOR_LAYER)
+- { plane: 4, layer: 12 }               # Closed blast doors and shutters (ABOVE_DOOR_LAYER)
+- { plane: 10, layer: 5, state: door }  # Closed firedoors
+- { plane: 4, layer: 1, state: door }   # Open doors, but not vending machines
+- { name: airlock assembly }
+- { name: barricade, except: true }
+
+# Things on OBJ_PLANE from this layer up hang on the window on their tile, as they would on a wall: signs and status displays.
+# This is SIDE_WINDOW_LAYER.
+window_layer: 5
+
+# Things that stay cards even if they're opaque
+cards:
+- { name: explosive particles }
+- { name: black hole }
+
+# Turfs that stay black where the player can't see, instead of being covered in fog
+open_turfs:
+- { name: space }
+
+# ---- Furniture and the like ----
+
+# Low boxes with the top of their sprite on top, and what's on their tile standing on them
+tables:
+- { plane: 4, layer: 0.5 }              # TABLE_LAYER
+- { name: rack, except: true }          # Open ones stay cards
+- { name: shelf, except: true }
+
+# In tiles
+table_height: 0.45
+
+# How many rows of pixels at the bottom of a table's sprite show its edge and legs, which go on its sides
+table_front: 8
+
+# Thin sheets across the middle of their tile, towards the walls, windows and others like them beside it
+gratings:
+- { name: grille }
+- { name: airshield }
+
+# Sheets across their tile between the walls and windows beside it, whatever way they face
+curtains:
+- { name: curtain }
+- { name: plastic flaps }
+
+# Sheets along the edge of their tile that their dir is towards, as high as they're drawn
+fences:
+- { name: fence }
+- { name: railing }
+
+# ---- Pipes and cables: things lying flat that stick out of the floor ----
+
+# Round ones
+pipes:
+- { plane: -3, layer: 3 }                           # Disposal pipes on plating (ABOVE_PLATING_PLANE)
+- { plane: -3, min_layer: 5, max_layer: 6 }         # Pipes and cables on plating
+- { plane: 1, min_layer: 9.9, max_layer: 10.1 }     # Exposed pipes (ABOVE_TURF_PLANE). Each pipe layer moves them a little.
+
+# What's fitted to them, with a flat top
+fittings:
+- { plane: -3, layer: 8 }                           # Cable terminals
+- { plane: 1, min_layer: 10.9, max_layer: 13.1 }    # Exposed valves, pumps, filters and connectors
+
+# ---- Verbs ----
+
+# Turned with the camera, so that a key moves the player the way it points on screen. The first argument is a dir. The .north,
+# .south, .east and .west verbs, and others named for those directions, are turned without being listed.
+turn_verbs: [ MoveKey ]
+
+# Only a player in the lobby has these, as they're typed. The lobby is shown in 2D.
+lobby_verbs: [ new-player-panel ]
+
+# The category of the view's own verbs
+verb_category: OOC

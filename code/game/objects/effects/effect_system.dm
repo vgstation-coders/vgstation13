@@ -1007,7 +1007,7 @@ steam.start() -- spawns the effect
 	if ((M_HULK in user.mutations) || (prob(50)))
 		user.do_attack_animation(src, user)
 		user.visible_message("<span class='warning'>[user] smashes through \the [src].</span>","<span class='notice'>You smash through \the [src].</span>")
-		src.ChangeTurf(get_base_turf(src.z))
+		src.ChangeTurf(get_underlying_turf())
 	else
 		to_chat(user, "<span class='notice'>You hit \the [src] but bounce off it.</span>")
 
@@ -1024,12 +1024,12 @@ steam.start() -- spawns the effect
 		G.affecting.forceMove(src.loc)
 		visible_message("<span class='warning'>[G.assailant] smashes [G.affecting] through \the [src].</span>")
 		qdel(C)
-		src.ChangeTurf(get_base_turf(src.z))
+		src.ChangeTurf(get_underlying_turf())
 		return
 
 	if(prob(C.force*20 - 25))
 		user.visible_message("<span class='warning'>[user] smashes through \the [src].</span>","<span class='notice'>You smash through \the [src] with \the [C].</span>")
-		src.ChangeTurf(get_base_turf(src.z))
+		src.ChangeTurf(get_underlying_turf())
 	else
 		to_chat(user, "<span class='notice'>You hit \the [src] to no effect.</span>")
 

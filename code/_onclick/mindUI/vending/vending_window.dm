@@ -44,11 +44,11 @@
 	var/hovered = 0					// The index of the product under the mouse, on the shelf we look at
 	var/balance = null				// The money on the ID the viewer wears, or null if they wear none. Read with the window's data.
 
-/datum/mind_ui/window/vending/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema)
+/datum/mind_ui/window/vending/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema, var/mob/viewer)
 	// One machine's window replaces another's, like the HTML window does. single_instance only replaces those with the same schema.
 	if(istype(M))
 		for(var/datum/mind_ui/window/vending/other in M.activeWindows.Copy())
-			if(other.host != host_datum)
+			if(other.host != host_datum && other.GetUser() == viewer)
 				other.Close()
 	var/datum/mind_ui_schema/S = get_mind_ui_schema(schema)
 	shelf_size = vending_shelf_size(S?.data) // before ..(), which already lays out the shelf
@@ -364,7 +364,7 @@
 		return FALSE
 	if(!get_mind_ui_schema(mind_ui_schema))
 		return FALSE
-	// Refused to ghosts that can re-enter their body, aghosted admins among them: they keep the HTML window, see /mob/proc/CanUseMindWindows()
+	// Refused to ghosts that can re-enter their body, unless they're admins: they keep the HTML window, see /mob/proc/CanUseMindWindows()
 	if(!user.OpenWindow(/datum/mind_ui/window/vending, src, mind_ui_schema))
 		return FALSE
 	user << browse(null, "window=vending")
@@ -768,6 +768,9 @@ var/list/vending_art_raisings = list()
 		if("take")
 			var/obj/item/I = mind_ui_bin_item()
 			if(!I)
+				return FALSE
+			if(!isliving(user)) // ghosts have no hands, and an item's attack_hand() expects a body
+				to_chat(user, "<span class='notice'>You need a body to take \the [I] out of \the [src].</span>")
 				return FALSE
 			if(user.get_active_hand())
 				to_chat(user, "<span class='notice'>You need an empty hand to take \the [I] out of \the [src].</span>")

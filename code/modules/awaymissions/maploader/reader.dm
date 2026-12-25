@@ -107,15 +107,14 @@ var/list/map_dimension_cache = list()
 			continue
 		if(tline == "")//we reached the map "layout"
 			if(model_key != "")
-				grid_models[model_key] = model_contents
+				grid_models[model_key] = copytext(model_contents,1,findlasttext(model_contents,")"))//without the bracket that closes the model
 			break
 		if(copytext(tline,1,2) == quote)
 			if(model_key != "")
-				grid_models[model_key] = model_contents
+				grid_models[model_key] = copytext(model_contents,1,findlasttext(model_contents,")"))//without the bracket that closes the model
 			model_key = copytext(tline,2,2+key_len)
 			model_contents = ""
 		var/model_line = replacetext(tline,"\"[model_key]\" = (","")
-		model_line = replacetext(model_line,")","")
 		model_line = replacetext(model_line,"\t","")
 		model_contents += model_line
 		if (remove_lag)
@@ -166,7 +165,7 @@ var/list/map_dimension_cache = list()
 		clipmax_x = min(clipmax_x,map_width)
 		clipmax_y = min(clipmax_y,map_height)
 
-		var/x_check = rotate == 0 || rotate == 180 ? map_width + x_offset : max(map_width, map_height) + x_offset
+		var/x_check = rotate == 0 || rotate == 180 ? map_width + x_offset : map_height + x_offset
 		var/y_check = rotate == 0 || rotate == 180 ? map_height + y_offset : map_width + y_offset
 		if(world.maxx < x_check)
 			var/old_max_x = world.maxx + 1
@@ -194,7 +193,7 @@ var/list/map_dimension_cache = list()
 
 		//then proceed it line by line, starting from top
 		ycrd = (y_offset + map_height + 1) - (map_height - clipmax_y)
-		ycrd_rotate = (x_offset + map_width + 1) - (map_height - clipmax_y)
+		ycrd_rotate = (x_offset + map_height + 1) - (map_height - clipmax_y)
 		ycrd_flip = y_offset + (map_height - clipmax_y)
 		ycrd_flip_rotate = x_offset + (map_height - clipmax_y)
 
@@ -219,13 +218,13 @@ var/list/map_dimension_cache = list()
 				var/parse_key = copytext(grid_line,mpos,mpos+key_len)
 				switch(rotate)
 					if(0)
-						spawned_atoms |= parse_grid(grid_models[parse_key],xcrd,ycrd,zcrd+z_offset,rotate,overwrite)
+						spawned_atoms |= parse_grid(grid_models[parse_key],xcrd,ycrd,zcrd+z_offset,rotate,overwrite,map_element)
 					if(90)
-						spawned_atoms |= parse_grid(grid_models[parse_key],ycrd_rotate,xcrd_flip_rotate,zcrd+z_offset,rotate,overwrite)
+						spawned_atoms |= parse_grid(grid_models[parse_key],ycrd_rotate,xcrd_flip_rotate,zcrd+z_offset,rotate,overwrite,map_element)
 					if(180)
-						spawned_atoms |= parse_grid(grid_models[parse_key],xcrd_flip,ycrd_flip,zcrd+z_offset,rotate,overwrite)
+						spawned_atoms |= parse_grid(grid_models[parse_key],xcrd_flip,ycrd_flip,zcrd+z_offset,rotate,overwrite,map_element)
 					if(270)
-						spawned_atoms |= parse_grid(grid_models[parse_key],ycrd_flip_rotate,xcrd_rotate,zcrd+z_offset,rotate,overwrite)
+						spawned_atoms |= parse_grid(grid_models[parse_key],ycrd_flip_rotate,xcrd_rotate,zcrd+z_offset,rotate,overwrite,map_element)
 				if (remove_lag)
 					CHECK_TICK
 			if(map_element)
@@ -271,7 +270,7 @@ var/list/map_dimension_cache = list()
  * A list with all spawned atoms
  *
  */
-/dmm_suite/proc/parse_grid(var/model as text,var/xcrd as num,var/ycrd as num,var/zcrd as num,var/rotate as num,var/overwrite as num)
+/dmm_suite/proc/parse_grid(var/model as text,var/xcrd as num,var/ycrd as num,var/zcrd as num,var/rotate as num,var/overwrite as num,var/datum/map_element/map_element)
 	/*Method parse_grid()
 	- Accepts a text string containing a comma separated list of type paths of the
 		same construction as those contained in a .dmm file, and instantiates them.
@@ -327,12 +326,14 @@ var/list/map_dimension_cache = list()
 	_preloader.setup(members_attributes[index])//preloader for assigning  set variables on atom creation
 
 	//Locate the area object
-	instance = locate(members[index])
+	instance = get_area_of_type(members[index])
 	if(!isarea(instance))
 		WARNING("Instance at [members[index]] is not an area!")
 	var/area_passthrough = istype(instance, /area/template_noop)
 	if(area_passthrough)
 		instance = get_area(locate(xcrd,ycrd,zcrd))
+	else if(map_element?.own_areas && members[index] != /area)
+		instance = map_element.get_own_area(members[index])
 	if(!isspace(instance)) //Space is the default area and contains every loaded turf by default
 		instance.contents.Add(locate(xcrd,ycrd,zcrd))
 		spawned_atoms.Add(instance)
@@ -436,17 +437,11 @@ var/list/map_dimension_cache = list()
 	return instance
 
 //text trimming (both directions) helper proc
-//optionally removes quotes before and after the text (for variable name)
-/proc/trim_text(var/what as text,var/trim_quotes=0)
+/proc/trim_text(var/what as text)
 	while(length(what) && (findtext(what," ",1,2)))
 		what=copytext(what,2,0)
 	while(length(what) && (findtext(what," ",length(what),0)))
 		what=copytext(what,1,length(what))
-	if(trim_quotes)
-		while(length(what) && (findtext(what,quote,1,2)))
-			what=copytext(what,2,0)
-		while(length(what) && (findtext(what,quote,length(what),0)))
-			what=copytext(what,1,length(what))
 	return what
 
 //find the position of the next delimiter,skipping whatever is comprised between opening_escape and closing_escape
@@ -457,12 +452,55 @@ var/list/map_dimension_cache = list()
 	var/next_opening = findtext(text,opening_escape,position,0)
 
 	while((next_opening != 0) && (next_opening < next_delimiter))
-		position = findtext(text,closing_escape,next_opening + 1,0)+1
+		position = (closing_escape == quote) ? find_closing_quote(text,next_opening + 1) : find_next_delimiter_position(text,next_opening + 1,closing_escape)//one in a string doesn't count
+		if(!position)//never closed
+			return 0
+		position++
 		next_delimiter = findtext(text,delimiter,position,0)
 		next_opening = findtext(text,opening_escape,position,0)
 
 	return next_delimiter
 
+//find the quote that ends the string that position is in, skipping the ones that are part of it (\")
+/proc/find_closing_quote(var/text as text,var/position as num)
+	. = findtext(text,quote,position)
+	var/backslash = findtext(text,"\\",position,.)
+	while(. && backslash)
+		position = backslash + 2//past the backslash and the character it escapes
+		. = findtext(text,quote,position)
+		backslash = findtext(text,"\\",position,.)
+
+//turn a string from a map file, with its quotes, into the text that it is in a compiled map
+/proc/read_quoted_text(var/text as text)
+	text = copytext(text,2,find_closing_quote(text,2))
+	. = ""
+	var/position = 1
+	var/backslash = findtext(text,"\\")
+	while(backslash)
+		. += copytext(text,position,backslash)
+		position = backslash + 1
+		if(copytext(text,position,position + 9) == "improper ")//the space belongs to the macro
+			. += "\improper"
+			position += 9
+		else if(copytext(text,position,position + 7) == "proper ")
+			. += "\proper"
+			position += 7
+		else
+			var/escaped = copytext(text,position,position + 1)
+			switch(escaped)
+				if("n")
+					. += "\n"
+					position++
+				if("t")
+					. += "\t"
+					position++
+				if("\"","\\","\[","]")
+					. += escaped
+					position++
+				else//any other macro (\red, \the...) stays as it's written
+					. += "\\"
+		backslash = findtext(text,"\\",position)
+	. += copytext(text,position)
 
 //build a list from variables in text form (e.g {var1="derp"; var2; var3=7} => list(var1="derp", var2, var3=7))
 //return the filled list
@@ -481,7 +519,9 @@ var/list/map_dimension_cache = list()
 		//check if this is a simple variable (as in list(var1, var2)) or an associative one (as in list(var1="foo",var2=7))
 		var/equal_position = findtext(text,"=",old_position, position)
 
-		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)),1)//the name of the variable, must trim quotes to build a BYOND compliant associatives list
+		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)))//the name of the variable
+		if(findtext(trim_left,quote,1,2))//must lose its quotes to build a BYOND compliant associatives list
+			trim_left = read_quoted_text(trim_left)
 		old_position = position + 1
 
 		if(equal_position)//associative var, so do the association
@@ -489,7 +529,7 @@ var/list/map_dimension_cache = list()
 
 			//Check for string
 			if(findtext(trim_right,quote,1,2))
-				trim_right = copytext(trim_right,2,findtext(trim_right,quote,3,0))
+				trim_right = read_quoted_text(trim_right)
 
 			//Check for number
 			else if(isnum(text2num(trim_right)))
