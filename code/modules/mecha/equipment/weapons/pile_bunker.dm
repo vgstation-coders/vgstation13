@@ -27,6 +27,11 @@
 	QDEL_NULL(pr_pile_bunker)
 	..()
 
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/can_attach(obj/mecha/combat/M, override = FALSE)
+	if(..() && !istype(M, /obj/mecha/combat/honker) && !istype(M, /obj/mecha/combat/roswell))
+		return TRUE
+	return FALSE
+
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/attach(obj/mecha/M)
 	extra_spells = list(new /spell/mech/pile_bunker/arm(M, src))
 	..()
