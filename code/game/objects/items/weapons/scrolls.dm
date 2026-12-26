@@ -49,6 +49,11 @@
 		attack_self(H)
 	return
 
+/obj/item/weapon/teleportation_scroll/proc/can_teleport(var/mob/user)
+	if(!user || user.stat || user.restrained() || uses < 1)
+		return FALSE
+	return user == loc || (in_range(src, user) && istype(loc, /turf))
+
 /obj/item/weapon/teleportation_scroll/proc/teleportscroll(var/mob/user)
 	var/A
 	A = input(user, "Area to jump to", "BOOYEA", A) as null|anything in teleportlocs
@@ -58,9 +63,7 @@
 
 	var/area/thearea = teleportlocs[A]
 
-	if (!user || user.stat || user.restrained())
-		return
-	if(!((user == loc || (in_range(src, user) && istype(src.loc, /turf)))))
+	if(!can_teleport(user))
 		return
 
 	var/datum/effect/system/smoke_spread/smoke = new /datum/effect/system/smoke_spread()
@@ -88,7 +91,6 @@
 	var/list/tempL = L
 	var/attempt = null
 	var/success = 0
-	var/prev_v = user.get_virtual_z()
 	if(istype(thearea,/area/turret_protected/ai) && ishuman(user))
 		var/aifound = FALSE
 		for(var/mob/living/M in player_list)
@@ -97,10 +99,11 @@
 				break
 		if(!aifound)
 			aifound = alert(user,"This room has no active AI, become a fake one here?","The wizard of...","Yea","Nay") == "Nay"
+			if(!can_teleport(user))
+				return
 		if(!aifound)
 			var/mob/living/carbon/human/H = user
 			H.make_fake_ai()
-			INVOKE_EVENT(user, /event/v_transition, "user" = user, "to_v" = user.get_virtual_z(), "from_v" = prev_v)
 			smoke.start()
 			src.uses -= 1
 			log_game("[key_name(user)] teleported to [thearea.name] using a scroll.")
@@ -111,12 +114,10 @@
 		if(!success)
 			tempL.Remove(attempt)
 		else
-			INVOKE_EVENT(user, /event/v_transition, "user" = user, "to_v" = user.get_virtual_z(), "from_v" = prev_v)
 			break
 
 	if(!success)
 		user.forceMove(pick(L))
-		INVOKE_EVENT(user, /event/v_transition, "user" = user, "to_v" = user.get_virtual_z(), "from_v" = prev_v)
 
 	smoke.start()
 	src.uses -= 1

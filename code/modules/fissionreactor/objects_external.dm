@@ -672,7 +672,7 @@ CRITICAL<br>
 		S.message=msg
 		S.radio=src
 		S.speaker=src
-		Broadcast_Message(S,0,0,0,list(src.z))
+		Broadcast_Message(S,0,0,0,list(src.z),list(get_virtual_z()))
 		qdel(S)
 	if(level>=3) //oh SHIT, everyone needs to know about this! RUN! AAAAAAAAA!
 		var/datum/speech/S=new()
@@ -682,7 +682,7 @@ CRITICAL<br>
 		S.message=msg
 		S.radio=src
 		S.speaker=src
-		Broadcast_Message(S,0,0,0,list(src.z))
+		Broadcast_Message(S,0,0,0,list(src.z),list(get_virtual_z()))
 		qdel(S)
 
 

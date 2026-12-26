@@ -1,6 +1,6 @@
 import { filter, sort } from 'common/collections';
 import { useState } from 'react';
-import { Box, Button, Flex, Icon, Input, NoticeBox, Section, Table, Tabs } from 'tgui-core/components';
+import { Box, Button, Flex, Input, NoticeBox, Section, Table, Tabs } from 'tgui-core/components';
 import { round, toFixed } from 'tgui-core/math';
 import { createSearch, decodeHtmlEntities } from 'tgui-core/string';
 
@@ -27,7 +27,7 @@ export const formatMoney = (value, precision = 0) => {
   if (precision > 0) {
     fixed = toFixed(value, precision);
   } else {
-    fixed = String(round(value, precision))
+    fixed = String(round(value, precision));
   }
   // Place thousand separators
   const length = fixed.length;

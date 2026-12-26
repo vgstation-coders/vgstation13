@@ -52,7 +52,6 @@
 	time_coeff = T
 
 /obj/machinery/botany/process()
-
 	..()
 	if(!active)
 		return
@@ -64,7 +63,7 @@
 	return attack_hand(user)
 
 /obj/machinery/botany/attack_hand(mob/user as mob)
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/botany/proc/finished_task()
 	active = 0
@@ -84,7 +83,7 @@
 			playsound(src, 'sound/machines/twobeep.ogg', 50, 0)
 			loaded_disk = null
 
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 /obj/machinery/botany/conveyor_act(var/atom/movable/AM, var/obj/machinery/conveyor/CB)
 	if(istype(AM,/obj/item/seeds))
@@ -95,7 +94,7 @@
 			return FALSE
 		S.forceMove(src)
 		loaded_seed = AM
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return TRUE
 
 	if(istype(AM,/obj/item/weapon/disk/botany))
@@ -113,7 +112,7 @@
 		AM.forceMove(src)
 
 		loaded_disk = AM
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 		return TRUE
 	return FALSE
 
@@ -131,7 +130,7 @@
 				S.forceMove(src)
 			loaded_seed = W
 			to_chat(user, "You load [W] into [src].")
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 		return
 
 	if(istype(W,/obj/item/weapon/disk/botany))
@@ -155,7 +154,7 @@
 
 			loaded_disk = W
 			to_chat(user, "You load [W] into [src].")
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 
 		return
 	return ..()
@@ -196,12 +195,46 @@
 		update_moody_light('icons/lighting/moody_lights.dmi', "overlay_traitcopier")
 		icon_state = "traitcopier"
 
-/obj/machinery/botany/extractor/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
+/obj/machinery/botany/proc/handle_ui_eject(action)
+	if(action == "eject_packet")
+		if(!loaded_seed)
+			return TRUE
+		loaded_seed.forceMove(get_turf(src))
 
+		if(loaded_seed.seed.name == "new line" || isnull(SSplant.seeds[loaded_seed.seed.name]))
+			loaded_seed.seed.uid = SSplant.seeds.len + 1
+			loaded_seed.seed.name = "[loaded_seed.seed.uid]"
+			SSplant.seeds[loaded_seed.seed.name] = loaded_seed.seed
+
+		loaded_seed.update_seed()
+		visible_message("[bicon(src)] [src] beeps and spits out [loaded_seed].")
+
+		loaded_seed = null
+		return TRUE
+
+	if(action == "eject_disk")
+		if(!loaded_disk)
+			return TRUE
+		loaded_disk.forceMove(get_turf(src))
+		visible_message("[bicon(src)] [src] beeps and spits out [loaded_disk].")
+
+		loaded_disk = null
+		return TRUE
+
+	return FALSE
+
+/obj/machinery/botany/extractor/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user)
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Botany", "Lysis-isolation Centrifuge UI")
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
+/obj/machinery/botany/extractor/ui_data(mob/user)
 	var/list/data = list()
+	data["kind"] = "extractor"
 	var/static/list/gene_tag_list = list(
 		list("tag" = GENE_PHYTOCHEMISTRY),
 		list("tag" = GENE_MORPHOLOGY),
@@ -235,94 +268,53 @@
 		data["hasGenetics"] = 0
 		data["sourceName"] = 0
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "botany_isolator.tmpl", "Lysis-isolation Centrifuge UI", 470, 450)
-		ui.set_initial_data(data)
-		ui.open()
-		//ui.set_auto_update(1)
+	return data
 
-/obj/machinery/botany/Topic(href, href_list)
-
-	if(..())
-		return 1
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-
-	if(href_list["eject_packet"])
-		if(!loaded_seed)
-			return
-		loaded_seed.forceMove(get_turf(src))
-
-		if(loaded_seed.seed.name == "new line" || isnull(SSplant.seeds[loaded_seed.seed.name]))
-			loaded_seed.seed.uid = SSplant.seeds.len + 1
-			loaded_seed.seed.name = "[loaded_seed.seed.uid]"
-			SSplant.seeds[loaded_seed.seed.name] = loaded_seed.seed
-
-		loaded_seed.update_seed()
-		visible_message("[bicon(src)] [src] beeps and spits out [loaded_seed].")
-
-		loaded_seed = null
-
-	if(href_list["eject_disk"])
-		if(!loaded_disk)
-			return
-		loaded_disk.forceMove(get_turf(src))
-		visible_message("[bicon(src)] [src] beeps and spits out [loaded_disk].")
-
-		loaded_disk = null
+/obj/machinery/botany/extractor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
 	usr.set_machine(src)
 	src.add_fingerprint(usr)
 
-/obj/machinery/botany/extractor/Topic(href, href_list)
+	if(handle_ui_eject(action))
+		return TRUE
 
-	if(..())
-		return 1
-
-	usr.set_machine(src)
-	src.add_fingerprint(usr)
-
-	if(href_list["scan_genome"])
-
+	if(action == "scan_genome")
 		if(!loaded_seed)
-			return
-
+			return TRUE
 		last_action = world.time
 		active = 1
-
 		if(loaded_seed && loaded_seed.seed)
 			genetics = loaded_seed.seed
-
 		QDEL_NULL(loaded_seed)
+		return TRUE
 
-	if(href_list["get_gene"])
-
+	if(action == "get_gene")
 		if(!genetics || !loaded_disk)
-			return
-
+			return TRUE
 		last_action = world.time
 		active = 1
-
-		var/datum/plantgene/P = genetics.get_gene(href_list["get_gene"])
+		var/datum/plantgene/P = genetics.get_gene(params["get_gene"])
 		if(!P)
-			return
+			return TRUE
 		loaded_disk.genes += P
-
 		loaded_disk.genesource = "[genetics.display_name]"
 		if(!genetics.roundstart)
 			loaded_disk.genesource += " (variety #[genetics.uid])"
-
-		loaded_disk.name += " ([href_list["get_gene"]], #[genetics.uid])"
-		loaded_disk.desc += " The label reads 'gene [href_list["get_gene"]], sampled from [genetics.display_name]'."
+		loaded_disk.name += " ([params["get_gene"]], #[genetics.uid])"
+		loaded_disk.desc += " The label reads 'gene [params["get_gene"]], sampled from [genetics.display_name]'."
 		eject_disk = 1
+		return TRUE
 
-	if(href_list["clear_buffer"])
+	if(action == "clear_buffer")
 		if(!genetics)
-			return
+			return TRUE
 		genetics = null
-	return 1
+		return TRUE
+
+	return FALSE
 
 // Fires an extracted trait into another packet of seeds with a chance
 // of destroying it based on the size/complexity of the plasmid.
@@ -348,13 +340,18 @@
 	RefreshParts()
 
 
-/obj/machinery/botany/editor/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
-
+/obj/machinery/botany/editor/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user)
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Botany", "Bioballistic Delivery UI")
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
+/obj/machinery/botany/editor/ui_data(mob/user)
 	var/list/data = list()
-
+	data["kind"] = "editor"
 	data["activity"] = active
 	data["mode"] = mode
 	data["times_to_splice"] = times_to_splice
@@ -363,14 +360,10 @@
 		data["disk"] = 1
 		data["sourceName"] = loaded_disk.genesource
 		data["locus"] = ""
-
 		for(var/datum/plantgene/P in loaded_disk.genes)
 			if(data["locus"] != "")
 				data["locus"] += ", "
-
 			data["locus"] += P.genetype
-
-
 	else
 		data["disk"] = 0
 		data["sourceName"] = 0
@@ -381,56 +374,55 @@
 	else
 		data["loaded"] = 0
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "botany_editor.tmpl", "Bioballistic Delivery UI", 470, 450)
-		ui.set_initial_data(data)
-		ui.open()
-		//ui.set_auto_update(1)
+	return data
 
-/obj/machinery/botany/editor/Topic(href, href_list)
+/obj/machinery/botany/editor/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
-	if(..())
-		return 1
+	usr.set_machine(src)
+	src.add_fingerprint(usr)
 
-	if( href_list["change_splice_amount"])
-		var/new_amount = input(usr, "Enter the number of times to perform the SPLICE command: (Between 1 and 10)","Enter Multsplice Coefficient",times_to_splice) as num
-		new_amount = clamp(1,new_amount,10)
-		times_to_splice = new_amount
+	if(handle_ui_eject(action))
+		return TRUE
 
-	if(href_list["apply_gene"])
+	if(action == "change_splice_amount")
+		var/new_amount = tgui_input_number(usr, "Enter the number of times to perform the SPLICE command: (Between 1 and 10)", "Enter Multsplice Coefficient", times_to_splice, 10, 1)
+		if(isnull(new_amount))
+			return TRUE
+		times_to_splice = clamp(1, new_amount, 10)
+		return TRUE
+
+	if(action == "apply_gene")
 		if(!loaded_disk || !loaded_seed)
-			return
-
+			return TRUE
 		last_action = world.time
 		active = 1
-
 		if(!isnull(SSplant.seeds[loaded_seed.seed.name]))
 			loaded_seed.seed = loaded_seed.seed.diverge(1)
 			loaded_seed.seed_type = loaded_seed.seed.name
 			loaded_seed.update_seed()
-
 		if(prob(loaded_seed.modified))
 			failed_task = 1
 			loaded_seed.modified = 101
-
 		for(var/datum/plantgene/gene in loaded_disk.genes)
 			if(mode == GENEGUN_MODE_SPLICE)
-				for(var/i = 0, i < times_to_splice, i++) //multisplice
+				for(var/i = 0, i < times_to_splice, i++)
 					loaded_seed.seed.apply_gene(gene, mode, usr)
 			else
 				loaded_seed.seed.apply_gene(gene, mode, usr)
+		return TRUE
 
-	else if(href_list["toggle_mode"])
+	if(action == "toggle_mode")
 		switch(mode)
 			if(GENEGUN_MODE_SPLICE)
 				mode = GENEGUN_MODE_PURGE
 			if(GENEGUN_MODE_PURGE)
 				mode = GENEGUN_MODE_SPLICE
+		return TRUE
 
-	usr.set_machine(src)
-	src.add_fingerprint(usr)
-	return 1
+	return FALSE
 
 /obj/machinery/botany/editor/process()
 	if(!active)

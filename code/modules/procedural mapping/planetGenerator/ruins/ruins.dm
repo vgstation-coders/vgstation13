@@ -13,6 +13,7 @@
 /datum/map_element/ruin
 	var/ruin_type = RUIN_TYPE_GENERIC
 	var/cost = RUIN_COST_MEDIUM
+	own_areas = TRUE // Each planet sets its own base turf and vLevel on its ruins' areas
 
 /datum/map_element/ruin/initialize(list/objects)
 	..(objects)

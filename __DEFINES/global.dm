@@ -114,13 +114,6 @@ var/list/reg_dna = list(  )
 var/CELLRATE = 0.002  // multiplier for watts per tick <> cell storage (eg: .002 means if there is a load of 1000 watts, 20 units will be taken from a cell per second)
 var/CHARGELEVEL = 0.001 // Cap for how fast cells charge, as a percentage-per-tick (.001 means cellcharge is capped to 1% per second)
 
-// COORDINATE OFFSETS
-// Used for telescience.  Only apply to GPSes and other things that display coordinates to players.
-// The idea is that coordinates given will be entirely different from those displayed on the map in DreamMaker,
-//  while still making it very simple to lock onto someone who is drifting in space.
-var/list/WORLD_X_OFFSET = list()
-var/list/WORLD_Y_OFFSET = list()
-
 var/shuttle_z = map.zCentcomm	//default
 var/airtunnel_start = 68 // default
 var/airtunnel_stop = 68 // default
@@ -175,9 +168,6 @@ var/gravity_is_on = 1
 var/join_motd = null
 
 var/polarstar = 0 //1 means that the polar star has been found, 2 means that the spur modification kit has been found
-
-// nanomanager, the manager for Nano UIs
-var/datum/nanomanager/nanomanager = new()
 
 	// MySQL configuration
 

@@ -125,7 +125,7 @@
 	if (href_list["scrubber_interface"])
 		if(usr != src.occupant)
 			return
-		scrubber.ui_interact(occupant)
+		scrubber.tgui_interact(occupant)
 		return
 	if (href_list["scrubber_connect"])
 		if(usr != src.occupant)

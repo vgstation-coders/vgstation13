@@ -16,6 +16,10 @@ var/list/existing_vaults = list()
 	var/spawn_cost = 3	//The amount of "points" a vault costs to spawn, much larger/complicated vaults costing more, with simpler costing less
 	//Spawn cost's will be defined even if inheretence makes it redundant, this is because vault makers are often less experienced with code and so the clarity will help
 
+	/// The vault's footprint as list(x1, y1, x2, y2, z), so SSmob can skip its mobs while no player is near.
+	/// Null when the vault's vLevel pauses its own mobs already (scanner encounters, planets).
+	var/list/pause_bounds
+
 /datum/map_element/vault/initialize(list/objects)
 	..(objects)
 	existing_vaults.Add(src)
@@ -31,6 +35,35 @@ var/list/existing_vaults = list()
 				new_turf.ChangeTurf(zlevel_base_turf_type)
 
 		new_turf.turf_flags |= NO_MINIMAP //Makes the spawned turfs invisible on minimaps
+
+	if(!vz?.can_pause())
+		pause_bounds = get_footprint(objects)
+
+/**
+ * Returns the smallest box holding every spawned atom on the vault's z-level, as list(x1, y1, x2, y2, z), or null if there are none.
+ *
+ * Measured from where things landed, so rotated vaults are covered. Movables count as well as turfs: the map loader
+ * doesn't spawn the base turf (space), so catwalks, spawners and mobs out on space tiles are in no spawned turf's box.
+ */
+/datum/map_element/vault/proc/get_footprint(list/objects)
+	var/z = location.z
+	var/x1 = INFINITY
+	var/y1 = INFINITY
+	var/x2 = 0
+	var/y2 = 0
+	for(var/atom/A in objects)
+		if(isarea(A)) // An area has no single location
+			continue
+		var/turf/T = get_turf(A)
+		if(!T || T.z != z)
+			continue
+		x1 = min(x1, T.x)
+		y1 = min(y1, T.y)
+		x2 = max(x2, T.x)
+		y2 = max(y2, T.y)
+	if(!x2)
+		return null
+	return list(x1, y1, x2, y2, z)
 
 //How to create a new vault:
 //1) create a map in maps/randomVaults/

@@ -370,6 +370,9 @@ var/global/list/ready_order = list()
 		to_chat(src, alert("[rank] is not available. Please try another."))
 		return 0
 	var/datum/job/job = job_master.GetJob(rank)
+	// The species checks, the job's alt title and the body all read the loaded character, so this comes before them
+	if(client.prefs.get_pref(/datum/preference_setting/toggle/randomslot))
+		client.prefs.random_character_sqlite(src, ckey, job)
 	if(job.species_whitelist.len)
 		if(!job.species_whitelist.Find(client.prefs.get_pref(/datum/preference_setting/string/species)))
 			to_chat(src, alert("[rank] is not available for [client.prefs.get_pref(/datum/preference_setting/string/species)]."))
@@ -390,8 +393,6 @@ var/global/list/ready_order = list()
 		return LateSpawnSilicon(job, client.prefs)
 
 	var/mob/living/carbon/human/character = create_human(client.prefs)	//creates the human and transfers vars and mind
-	if(character.client.prefs.get_pref(/datum/preference_setting/toggle/randomslot))
-		character.client.prefs.random_character_sqlite(character, character.ckey)
 
 	var/atom/movable/what_to_move = character.locked_to || character
 
@@ -501,6 +502,7 @@ var/global/list/ready_order = list()
 	S.store_position()
 	job_master.CheckPriorityFulfilled(job.title)
 	log_admin("([S.key]) latejoined as \a [job.title].")
+	message_admins("[key_name_admin(S)] joined late as [job.title].")
 	AnnounceSiliconArrival(job)
 	return 1
 
@@ -793,7 +795,7 @@ var/global/list/ready_order = list()
 	new_character.name = name_pref.setting
 	new_character.dna.ready_dna(new_character)
 
-	if(new_character.mind)
+	if(new_character.mind && !(new_character.species.anatomy_flags & NO_BLOOD))
 		new_character.mind.store_memory("<b>Your blood type is:</b> [new_character.dna.b_type]<br>", category=MIND_MEMORY_GENERAL, forced=TRUE)
 
 	var/disabilities = prefs.get_pref(/datum/preference_setting/binary_flag/disabilities)
@@ -870,8 +872,8 @@ var/global/list/ready_order = list()
 			break //Only autoconvert them once, and only if they aren't leading their own faith.
 
 	if(late_join)
-		message_admins("latejoin, key transfer.")
 		new_character.key = key
+		message_admins("[key_name_admin(new_character)] joined late as [new_character.mind.assigned_role].")
 
 	return new_character
 

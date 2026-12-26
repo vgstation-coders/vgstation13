@@ -281,8 +281,8 @@
 	var/datum/speech/lastmsg
 	var/pickup_sound = 'sound/items/telephone_pickup.ogg'
 	var/ringtone = 'sound/items/telephone_ring.ogg'
-	var/end_call_sound = 'sound/items/telephone_end_call_440hz.mp3'
-	var/dial_sound = 'sound/items/telephone_dial_440hz.mp3'
+	var/end_call_sound = 'sound/items/telephone_end_call_440hz.ogg'
+	var/dial_sound = 'sound/items/telephone_dial_440hz.ogg'
 	var/clowned = FALSE
 	var/broken = FALSE
 

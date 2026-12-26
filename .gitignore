@@ -27,6 +27,9 @@ info.json
 /config/*
 !/config/*/*
 
+# The BYOND link world's secret
+/tools/byond_link_world/config/
+
 # OpenBYOND-generated crap
 /dmis
 /interface-indented

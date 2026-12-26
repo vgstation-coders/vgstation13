@@ -97,6 +97,20 @@
 		T.lighting_clear_overlay()
 	..()
 
+// The space we land on isn't rebuilt, so it looks like space next to it
+/obj/structure/shuttle/diag_wall/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	if(!istype(loc, /turf/space))
+		return
+	var/turf/T = loc
+	for(var/direction in cardinal)
+		var/turf/space/next = get_step(T, direction)
+		if(istype(next))
+			T.icon = next.icon
+			T.icon_state = next.icon_state
+			return
+	T.icon = initial(T.icon)
+	T.icon_state = initial(T.icon_state)
+
 /obj/structure/shuttle/diag_wall/forceMove(atom/destination, step_x = 0, step_y = 0, no_tp = FALSE, harderforce = FALSE, glide_size_override = 0)
 	var/turf/T = get_turf(src)
 	if(istype(T,/turf/space))
@@ -619,7 +633,7 @@
 			return
 		S.playtoolsound(loc, 100)
 		to_chat(user, "<span class='notice'>You remove the bullet marks with \the [W].</span>")
-		bullet_marks = 0
+		remove_bullet_marks()
 		icon = initial(icon)
 	return
 

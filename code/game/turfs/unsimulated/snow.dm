@@ -30,7 +30,7 @@
 		C.unregister_weather_turf(src)
 	ClearSnowprints()
 	vis_contents.Cut()
-	..()
+	return ..()
 
 /turf/unsimulated/floor/snow/New()
 	..()

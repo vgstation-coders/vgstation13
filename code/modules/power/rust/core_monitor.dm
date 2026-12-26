@@ -19,20 +19,19 @@
 	if(.)
 		user.unset_machine()
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/computer/rust_core_monitor/process()
-/*	buildui()
-	for(var/client/C in interface.clients)
-		if(C.mob && get_dist(C.mob.loc,src.loc)<=1)
-			interface.show( interface._getClient(interface.clients[C]) ) //Shamefully stolen from the fission reactor UI
-		else
-			interface.hide(interface._getClient(interface.clients[C]))
-*/
-/obj/machinery/computer/rust_core_monitor/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
+/obj/machinery/computer/rust_core_monitor/tgui_interact(mob/user, datum/tgui/ui)
 	if(!user)
 		return
 
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "RustCoreMonitor", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/computer/rust_core_monitor/ui_data(mob/user)
 	var/list/data = list("linked_core" = !!linked_core)
 	if(linked_core)
 		var/avail_power = linked_core.last_power_received
@@ -83,17 +82,7 @@
 				)
 				data["list_of_reagents"] += list(reactant_data)
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "r-ust_core_monitor.tmpl", name, 650, 500)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		ui.set_auto_update(1)
+	return data
 
 /*
 /obj/machinery/computer/rust_core_monitor/proc/buildui(var/mob/user)

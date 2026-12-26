@@ -133,6 +133,12 @@ List of hard deletions:"}
 	if(!isnull(queue[refID])) //This makes sure the new entry is at the end in the event D is using a recycled ref already in the queue.
 		removeTrash(refID)
 	queue[refID] = world.timeofday
+#if UNIT_TESTS_ENABLED
+	// The create_and_destroy unit test charges each object to whatever queued it.
+	var/datum/unit_test/create_and_destroy/test = global.current_test
+	if(istype(test))
+		test.queued(refID)
+#endif
 
 /datum/subsystem/garbage/proc/removeTrash(id)
 	if(queue.Remove(id))

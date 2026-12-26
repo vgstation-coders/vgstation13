@@ -172,10 +172,6 @@
 	wear_mask_icons = 'icons/mob/species/vox/masks.dmi'
 //	back_icons      = 'icons/mob/back.dmi'
 	accessory_icons = 'icons/mob/species/vox/clothing_accessories.dmi'
-	has_organ = list(
-		"brain" =    /datum/organ/internal/brain,
-		"eyes" =     /datum/organ/internal/eyes/vox
-	)
 
 /datum/species/skellington/skelevox/makeName(var/gender,var/mob/living/carbon/human/H=null)
 	var/sounds = rand(3,8)

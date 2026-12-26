@@ -24705,6 +24705,10 @@
 	dir = 4
 	},
 /obj/machinery/vending/cigarette,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)
 "aTN" = (
@@ -26169,6 +26173,9 @@
 "aWH" = (
 /obj/machinery/light{
 	dir = 1
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
 	},
 /turf/simulated/floor{
 	dir = 1;
@@ -32845,6 +32852,9 @@
 /area/bridge)
 "bky" = (
 /obj/structure/bed/chair/comfy/couch/right/teal,
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "darkblue";
@@ -33115,6 +33125,10 @@
 	dir = 8
 	},
 /obj/machinery/vending/groans,
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "escape"
@@ -38929,7 +38943,6 @@
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
 	dir = 4
 	},
-/obj/machinery/light,
 /obj/machinery/station_map{
 	dir = 2
 	},
@@ -39007,6 +39020,7 @@
 	dir = 1;
 	pixel_y = -22
 	},
+/obj/machinery/light,
 /turf/simulated/floor,
 /area/hallway/primary/starboard)
 "bwE" = (
@@ -58602,10 +58616,6 @@
 	pixel_x = -7;
 	pixel_y = -24
 	},
-/obj/machinery/firealarm{
-	dir = 4;
-	pixel_x = 24
-	},
 /obj/item/weapon/reagent_containers/spray/cleaner{
 	desc = "Someone has crossed out the Space from Space Cleaner and written in Surgery. 'Do not remove under punishment of death!!!' is scrawled on the back.";
 	name = "Surgery Cleaner"
@@ -59505,7 +59515,7 @@
 /obj/machinery/meter,
 /obj/machinery/camera{
 	dir = 8;
-	name = "Science Borer Room"
+	name = "Research Division Borer Room"
 	},
 /obj/machinery/light{
 	dir = 4
@@ -69805,6 +69815,10 @@
 	pixel_y = -22
 	},
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "yellowcorner"
 	},
@@ -74797,7 +74811,7 @@
 	name = "Containment Release Switch";
 	pixel_x = 24;
 	pixel_y = 4;
-	req_access = "55"
+	req_access_txt = "55"
 	},
 /obj/effect/decal/warning_stripes{
 	dir = 5;
@@ -80641,7 +80655,7 @@
 /obj/item/weapon/stock_parts/subspace/crystal,
 /obj/machinery/camera{
 	dir = 4;
-	name = "Telecomms Storage"
+	name = "Engineering Secure Storage South"
 	},
 /obj/item/weapon/stock_parts/subspace/transmitter,
 /obj/item/weapon/stock_parts/subspace/transmitter,
@@ -114974,6 +114988,10 @@
 /area/shuttle/exploration)
 "iFG" = (
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "iGm" = (
@@ -115624,6 +115642,15 @@
 	oxygen = 0.01
 	},
 /area/research_outpost/atmos)
+"pXH" = (
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "red"
+	},
+/area/hallway/primary/fore)
 "qar" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced{
@@ -116075,6 +116102,18 @@
 	icon_state = "red"
 	},
 /area/hallway/primary/fore)
+"tXd" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "neutral"
+	},
+/area/hallway/secondary/entry)
 "tYb" = (
 /obj/machinery/sleeper,
 /turf/simulated/floor/shuttle,
@@ -201911,7 +201950,7 @@ aCF
 aCF
 aCF
 aCF
-bgp
+tXd
 big
 bjL
 blp
@@ -226985,7 +227024,7 @@ arw
 ase
 asU
 aoS
-awU
+pXH
 aBX
 azn
 aAw

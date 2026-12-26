@@ -100,7 +100,7 @@
 		return cached_books["[id]"]
 
 	var/sqlid = text2num(id)
-	if(!sqlid)
+	if(!sqlid || !config.sql_enabled)
 		return
 	var/datum/DBQuery/query = SSdbcore.NewQuery("SELECT id, author, title, content, category, description, ckey FROM `[library_table]` WHERE id=:id", list("id" = sqlid))
 	if(!query.Execute())
@@ -345,12 +345,15 @@ var/global/datum/library_catalog/library_catalog = new()
 	else if(href_list["bind"])
 		if(!sheets.len)
 			to_chat(usr,"<span class='warning'>[src] refuses to start, no sheets of paper are loaded.</span>")
+			return
 		visible_message("[src] begins to hum as it warms up its printing drums.")
 		playsound(loc, 'sound/machines/electric_loom.ogg', 50, 1)
 		spawn((bind_time/2) SECONDS)
 			playsound(loc, 'sound/machines/electric_loom.ogg', 50, 1)
 		anim(target = src, a_icon = 'icons/obj/library.dmi', flick_anim = "binder_ani", sleeptime = 6 SECONDS)
 		sleep(bind_time SECONDS)
+		if(!length(sheets)) //Taken out or already bound while we waited
+			return
 		visible_message("[src] whirs as it prints and binds a new book.")
 		var/obj/item/weapon/book/b = new(loc)
 		b.dat = ""

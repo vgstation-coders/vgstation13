@@ -44,14 +44,20 @@ var/const/PLAYER_HTML= @{"<video id="player" width="640" height="480" controls><
 function noErrorMessages () { return true; }
 window.onerror = noErrorMessages;
 
+function SetVolume(volume) {
+    var videoPlayer = document.getElementById('player');
+
+    videoPlayer.muted = (volume == 0);
+    videoPlayer.volume = volume / 100; // HTML5 volume is 0.0 to 1.0
+}
+
 function SetMusic(url, time, volume) {
     var videoPlayer = document.getElementById('player');
 
     // Set the source
     videoPlayer.src = url;
 
-    videoPlayer.muted = (volume == 0);
-    videoPlayer.volume = volume / 100; // HTML5 volume is 0.0 to 1.0
+    SetVolume(volume);
 
     // Play the video
     videoPlayer.play().then(() => {
@@ -95,9 +101,14 @@ function SetMusic(url, time, volume) {
 	</script>"}
 */
 var/const/PLAYER_OLD_HTML=PLAYER_HTML
-/proc/stop_all_media()
+
+var/global/media_off_until_reboot = FALSE // Or whoever changes areas or ghosts would hear music over the credits
+
+/proc/stop_all_media(var/until_reboot = FALSE)
 	log_startup_progress("Stopping all playing media...")
 	log_debug("Stopping all playing media...")
+	if(until_reboot)
+		media_off_until_reboot = TRUE
 	for(var/mob/M in mob_list)
 		if(M && M.client)
 			M.stop_all_music()
@@ -110,6 +121,7 @@ var/const/PLAYER_OLD_HTML=PLAYER_HTML
 	if (client)
 		src << sound(null, repeat = 0, wait = 0, volume = 0, channel = CHANNEL_ADMINMUSIC)
 		if(client.media)
+			client.media.stop_music() // push_music() only reaches the player that isn't playing
 			client.media.push_music("",0,1)
 
 /mob/verb/stop_admin_music()
@@ -255,7 +267,7 @@ var/const/PLAYER_OLD_HTML=PLAYER_HTML
 	var/targetStartTime = 0
 	var/targetVolume = 0
 
-	if (forced || !owner)
+	if (forced || media_off_until_reboot || !owner)
 		return
 
 	var/area/A = get_area(mob)
@@ -302,7 +314,10 @@ var/const/PLAYER_OLD_HTML=PLAYER_HTML
 
 /datum/media_manager/proc/update_volume(var/value)
 	volume = value
-	send_update()
+	// Not send_update(), which goes to the other player and needs the song's URL
+	var/_params = list2params(list(volume*source_volume))
+	owner << output(_params, "[window_odd]:SetVolume")
+	owner << output(_params, "[window_even]:SetVolume")
 
 /client/verb/change_volume()
 	set name = "Set Volume"

@@ -440,10 +440,13 @@ var/list/salts_particle_emitters = list(
 	spawn()
 		particleCheck()
 
-	spawn(act_delay)
-		act_delay = 0//stops the recursion of particleCheck()
-		for (var/atom/movable/AM in loc)
-			AM.salt_act()
+	// A timer, not a spawn(): Destroy() cancels it, where a spawn() would hold the salt for 5 minutes
+	addtimer(new /callback(src, nameof(src::salt_contents())), act_delay)
+
+/obj/effect/decal/cleanable/salt/proc/salt_contents()
+	act_delay = 0//stops the recursion of particleCheck()
+	for (var/atom/movable/AM in loc)
+		AM.salt_act()
 
 
 /obj/effect/decal/cleanable/salt/proc/particleCheck()

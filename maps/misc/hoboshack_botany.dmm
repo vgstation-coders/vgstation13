@@ -606,13 +606,6 @@
 	name = "fireproof wooden floor"
 	},
 /area/shack)
-"SO" = (
-/obj/structure/mirror{
-	pixel_y = 30;
-	pixel_x = 29
-	},
-/turf/simulated/wall/mineral/wood/log,
-/area/shack)
 "Td" = (
 /obj/structure/window/reinforced{
 	dir = 1
@@ -640,6 +633,9 @@
 /obj/machinery/atmospherics/unary/vent_pump{
 	dir = 8;
 	on = 1
+	},
+/obj/structure/mirror{
+	pixel_x = 28
 	},
 /turf/simulated/floor{
 	icon_state = "showroomfloor"
@@ -869,7 +865,7 @@ ik
 IS
 LG
 Ts
-SO
+jQ
 GW
 Oi
 bJ

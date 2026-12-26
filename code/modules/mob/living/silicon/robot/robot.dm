@@ -1108,6 +1108,7 @@
 	var/datum/visioneffect/V = new hud_type
 	sensor_huds += V
 	apply_hud(V)
+	update_perception() //Light up the dark now rather than on the next Life() tick.
 
 /mob/living/silicon/robot/proc/unequip_sight()
 	if(sensor_huds.len)
@@ -1117,6 +1118,7 @@
 		//Drop the sight flags now rather than on the next Life() tick, then give back those of any effect still active.
 		handle_sensor_modes()
 		handle_vision_effect_updates()
+		update_perception()
 	if(client)
 		client.color = initial(client.color)
 	sensor_mode = 0
@@ -1132,6 +1134,15 @@
 /mob/living/silicon/robot/proc/radio_menu()
 	radio.interact(src)//Just use the radio's Topic() instead of bullshit special-snowflake code
 
+
+// A shuttle is moving us: our camera leaves the camera chunks it sees now, and joins those where we land
+/mob/living/silicon/robot/before_shuttle_move(datum/shuttle_move/move)
+	if(camera)
+		cameranet.removeCamera(camera)
+
+/mob/living/silicon/robot/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	if(camera)
+		cameranet.addCamera(camera)
 
 /mob/living/silicon/robot/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
 

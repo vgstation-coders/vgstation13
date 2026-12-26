@@ -335,7 +335,7 @@
 	for(var/datum/weakref/ref in linked_extractors)
 		var/obj/machinery/gas_extractor/E = ref.get()
 		if(E)
-			dat += "<li>[E.name] at ([E.x], [E.y], [E.z]) <a href='?src=\ref[src];unlink=[idx]'>\[X\]</a></li>"
+			dat += "<li>[E.name] at ([E.display_coords_text()]) <a href='?src=\ref[src];unlink=[idx]'>\[X\]</a></li>"
 		idx++
 	dat += "</ul>"
 	return dat

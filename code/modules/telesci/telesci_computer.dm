@@ -112,7 +112,7 @@
 	var/used = cell.give(100)
 	if (used)
 		use_power(used * 2) // This used to use CELLRATE, but CELLRATE is fucking awful. feel free to fix this properly!
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 
 /obj/machinery/computer/telescience/attackby(obj/item/weapon/W, mob/user)
 	if(..())
@@ -128,15 +128,24 @@
 	if(user.drop_item(W, src, failmsg = TRUE))
 		cell = W
 		user.visible_message("[user] inserts a cell into \the [src].", "You insert a cell into \the [src].")
-		nanomanager.update_uis(src)
+		SStgui.update_uis(src)
 
-/obj/machinery/computer/telescience/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = NANOUI_FOCUS)
+/obj/machinery/computer/telescience/tgui_interact(mob/user, datum/tgui/ui)
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
 	if(!isAdminGhost(user) && (user.stat || user.restrained()))
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if (!ui)
+		ui = new(user, src, "TelescienceConsole", name)
+		ui.open()
+	// Like the NanoUI window: no periodic refresh. process() pushes an update when the cell charges,
+	// and every act or attackby updates it.
+	ui.set_autoupdate(FALSE)
 
-	var/requires_recalibration=null
+/obj/machinery/computer/telescience/ui_data(mob/user)
+	var/list/data = list()
+	var/requires_recalibration = null
 	if(telepad)
 		if(!telepad.teles_left && !telepad.infinite_teles)
 			requires_recalibration = "REQUIRED"
@@ -147,37 +156,129 @@
 	else
 		requires_recalibration = "ERROR - TELEPAD NOT FOUND"
 
-	var/list/cell_data=null
+	var/list/cell_data = null
 	if(cell)
 		cell_data = list(
 			"charge" = cell.charge,
 			"maxcharge" = cell.maxcharge
 		)
-	var/list/data=list(
-		"pOffsetX" = x_player_off,
-		"pOffsetY" = y_player_off,
-		"coordx" = x_co,
-		"coordy" = y_co,
-		"coordz" = z_co,
-		"cell" = cell_data,
-		"recalibration_status" = requires_recalibration
-	)
+	data["pOffsetX"] = x_player_off
+	data["pOffsetY"] = y_player_off
+	data["coordx"] = x_co
+	data["coordy"] = y_co
+	data["coordz"] = z_co
+	data["cell"] = cell_data
+	data["recalibration_status"] = requires_recalibration
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
+/obj/machinery/computer/telescience/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
-	if (!ui)
-		ui = new(user, src, ui_key, "telescience_console.tmpl", name, 380, 210)
-		ui.set_initial_data(data)
-		ui.open()
-		// Disable auto updating.
-		// This UI doesn't change often except when the cell gets extra charge.
-		ui.set_auto_update(FALSE)
+	if(action == "setPOffsetX")
+		var/new_x = tgui_input_number(usr, "Please input desired X offset.", name, x_player_off, MAX_POFFSET, -MAX_POFFSET)
+		if(isnull(new_x))
+			return TRUE
+		if(new_x < -MAX_POFFSET || new_x > MAX_POFFSET)
+			to_chat(usr, "<span class='caution'>Error: Invalid X offset (-10 to 10)</span>")
+		else
+			x_player_off = new_x
+		return TRUE
+
+	if(action == "setPOffsetY")
+		var/new_y = tgui_input_number(usr, "Please input desired Y offset.", name, y_player_off, MAX_POFFSET, -MAX_POFFSET)
+		if(isnull(new_y))
+			return TRUE
+		if(new_y < -MAX_POFFSET || new_y > MAX_POFFSET)
+			to_chat(usr, "<span class='caution'>Error: Invalid Y offset (-10 to 10)</span>")
+		else
+			y_player_off = new_y
+		return TRUE
+
+	if(action == "setx")
+		var/new_x = tgui_input_number(usr, "Please input desired X coordinate.", name, x_co, MAX_X, MIN_X)
+		if(isnull(new_x))
+			return TRUE
+		var/x_validate = new_x + x_off
+		if(x_validate < MIN_X || x_validate > MAX_X)
+			to_chat(usr, "<span class='caution'>Error: Invalid X coordinate.</span>")
+		else
+			x_co = new_x
+		return TRUE
+
+	if(action == "sety")
+		var/new_y = tgui_input_number(usr, "Please input desired Y coordinate.", name, y_co, MAX_Y, MIN_Y)
+		if(isnull(new_y))
+			return TRUE
+		var/y_validate = new_y + y_off
+		if(y_validate < MIN_Y || y_validate > MAX_Y)
+			to_chat(usr, "<span class='caution'>Error: Invalid Y coordinate.</span>")
+		else
+			y_co = new_y
+		return TRUE
+
+	if(action == "setz")
+		var/highest_z = 1
+		for(var/datum/virtual_z/vz in map.vLevels)
+			highest_z = max(highest_z, vz.id)
+		var/new_z = tgui_input_number(usr, "Please input desired Z coordinate.", name, z_co, highest_z, 1)
+		if(isnull(new_z))
+			return TRUE
+		if(!can_target_vlevel(new_z))
+			to_chat(usr, "<span class='caution'>Error: Invalid Z coordinate.</span>")
+		else
+			z_co = new_z
+		return TRUE
+
+	if(action == "send")
+		if(cell && cell.charge>=teleport_cell_usage)
+			teleport(usr, DIRECTION_SEND)
+		return TRUE
+
+	if(action == "receive")
+		if(cell && cell.charge>=teleport_cell_usage)
+			teleport(usr, DIRECTION_RECEIVE)
+		return TRUE
+
+	if(action == "eject_cell")
+		if(cell)
+			if (usr.put_in_hands(cell))
+				usr.visible_message("<span class='notice'>[usr] removes the cell from \the [src].</span>", "<span class='notice'>You remove the cell from \the [src].</span>")
+			else
+				visible_message("<span class='notice'>\The [src] beeps as its cell is removed.</span>")
+				cell.forceMove(get_turf(src))
+			cell.add_fingerprint(usr)
+			cell.updateicon()
+			src.cell = null
+			update_icon()
+		return TRUE
+
+	if(action == "recal")
+		if(!telepad)
+			to_chat(usr, "<span class='warning'>Error: No telepad linked.</span>")
+			return TRUE
+		telepad.RefreshParts()
+		x_off = rand(-10,10)
+		y_off = rand(-10,10)
+		spark(telepad)
+		to_chat(usr, "<span class='caution'>Calibration successful.</span>")
+		return TRUE
+
+	return FALSE
+
+/// Whether the telepad may be aimed at the vLevel with this id: any but the system ones, the likes of CentCom, and those that forbid teleporting, such as hyperspace
+/obj/machinery/computer/telescience/proc/can_target_vlevel(vlevel_id)
+	for(var/datum/virtual_z/vz in map.vLevels)
+		if(vz.id == vlevel_id)
+			return vz.level_type != VZ_PROTECTED && (ignores_jamming || vz.teleJammed != VZ_TELEPORTATION_FORBIDDEN)
+	return FALSE
 
 /obj/machinery/computer/telescience/attack_paw(mob/user)
 	to_chat(user, "You are too primitive to use this computer.")
 
 /obj/machinery/computer/telescience/attack_hand(mob/user)
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/computer/telescience/proc/fizzle()
 	if (!telepad)
@@ -287,18 +388,15 @@ var/list/telesci_warnings = list(
 /obj/machinery/computer/telescience/proc/doteleport(mob/user, var/direction)
 	if (!telepad)
 		return
+	if(!map.getVLevel(z_co)) // Deleted since it was entered
+		visible_message("<span class='warning'>[bicon(src)] \The [src] buzzes: there is nothing at that Z coordinate.</span>")
+		return
 
-	var/trueX = x_co + x_off - x_player_off + get_world_x_offset(z_co)
-	var/trueY = y_co + y_off - y_player_off + get_world_y_offset(z_co)
 	var/datum/virtual_z/vz = map.getVLevel(z_co)
-	trueX = clamp(vz.x(trueX), vz.x_min, vz.x_max)
-	trueY = clamp(vz.y(trueY), vz.y_min, vz.y_max)
-
-	var/turf/target = locate(trueX, trueY, vz.z())
+	var/turf/target = vz.turf_at_display_coords(x_co + x_off - x_player_off, y_co + y_off - y_player_off)
 	var/area/A=target.loc
-	if(A && A.jammed)
+	if(ignores_jamming ? A.jammed : teleport_jam_level(target))
 		if(!telepad.amplifier || A.jammed==SUPER_JAMMED || vz.teleJammed==VZ_TELEPORTATION_FORBIDDEN)
-			message_admins("A.jammed = [A.jammed], telepad.amplifier = [telepad.amplifier], vz.teleJammed = [vz.teleJammed]")
 			src.visible_message("<span class='warning'>[bicon(src)] \The [src] turns on and the lights dim. You can see a faint shape, but it loses focus and the telepad shuts off with a buzz.  Perhaps you need more signal strength?", "<span class='warning'>You hear something buzz.</span></span>")
 			return
 
@@ -388,94 +486,15 @@ var/list/telesci_warnings = list(
 
 	x_co = rand(MIN_X, MAX_X)
 	y_co = rand(MIN_Y, MAX_Y)
-	var/datum/virtual_z/new_v = rand(1, map.vLevels.len)
-	if(new_v.id != map.zCentcomm)
-		z_co = new_v.id
+	var/datum/virtual_z/new_vz = pick(map.vLevels)
+	if(new_vz && can_target_vlevel(new_vz.id))
+		z_co = new_vz.id
 
 	if (cell && cell.charge < teleport_cell_usage)
 		var/direction = pick(DIRECTION_RECEIVE, DIRECTION_SEND)
 		teleport(L, direction)
 
-	nanomanager.update_uis(src)
-
-/obj/machinery/computer/telescience/Topic(href, href_list)
-	if(..())
-		return TRUE
-
-	if(href_list["setPOffsetX"])
-		var/new_x = input("Please input desired X offset.", name, x_player_off) as num
-		if(new_x < -MAX_POFFSET || new_x > MAX_POFFSET)
-			to_chat(usr, "<span class='caution'>Error: Invalid X offset (-10 to 10)</span>")
-		else
-			x_player_off = new_x
-		return TRUE
-
-	if(href_list["setPOffsetY"])
-		var/new_y = input("Please input desired Y offset.", name, y_player_off) as num
-		if(new_y < -MAX_POFFSET || new_y > MAX_POFFSET)
-			to_chat(usr, "<span class='caution'>Error: Invalid Y offset (-10 to 10)</span>")
-		else
-			y_player_off = new_y
-		return TRUE
-
-
-	if(href_list["setx"])
-		var/new_x = input("Please input desired X coordinate.", name, x_co) as num
-		var/x_validate=new_x+x_off
-		if(x_validate < MIN_X || x_validate > MAX_X)
-			to_chat(usr, "<span class='caution'>Error: Invalid X coordinate.</span>")
-		else
-			x_co = new_x
-		return TRUE
-
-	if(href_list["sety"])
-		var/new_y = input("Please input desired Y coordinate.", name, y_co) as num
-		var/y_validate=new_y+y_off
-		if(y_validate < MIN_Y || y_validate > MAX_Y)
-			to_chat(usr, "<span class='caution'>Error: Invalid Y coordinate.</span>")
-		else
-			y_co = new_y
-		return TRUE
-
-	if(href_list["setz"])
-		var/new_z = input("Please input desired Z coordinate.", name, z_co) as num
-		if(new_z == map.zCentcomm || new_z < 1 || new_z > map.zLevels.len)
-			to_chat(usr, "<span class='caution'>Error: Invalid Z coordinate.</span>")
-		else
-			z_co = new_z
-		return TRUE
-
-	if(href_list["send"])
-		if(cell && cell.charge>=teleport_cell_usage)
-			teleport(usr, DIRECTION_SEND)
-		return TRUE
-
-	if(href_list["receive"])
-		if(cell && cell.charge>=teleport_cell_usage)
-			teleport(usr, DIRECTION_RECEIVE)
-		return TRUE
-
-	if(href_list["eject_cell"])
-		if(cell)
-			if (usr.put_in_hands(cell))
-				usr.visible_message("<span class='notice'>[usr] removes the cell from \the [src].</span>", "<span class='notice'>You remove the cell from \the [src].</span>")
-			else
-				visible_message("<span class='notice'>\The [src] beeps as its cell is removed.</span>")
-				cell.forceMove(get_turf(src))
-			cell.add_fingerprint(usr)
-			cell.updateicon()
-			src.cell = null
-			update_icon()
-		return TRUE
-
-	if(href_list["recal"])
-		telepad.RefreshParts() //It relies on the telepad's components to determine the amount of teleportations left
-		x_off = rand(-10,10)
-		y_off = rand(-10,10)
-		spark(telepad)
-		to_chat(usr, "<span class='caution'>Calibration successful.</span>")
-		return TRUE
-	return FALSE
+	SStgui.update_uis(src)
 
 /obj/machinery/computer/telescience/centcomm
 	ignores_jamming = TRUE

@@ -201,6 +201,9 @@
 	var/checked_turfs = 0
 	var/list/turf/turfs = virtual_z.get_turfs()
 	while(vent_count > 0)
+		checked_turfs++
+		if(checked_turfs > 100) //arbitrary limit to prevent infinite loops
+			break
 		var/turf/unsimulated/T = pick(turfs)
 		if(!istype(T))
 			continue
@@ -211,9 +214,6 @@
 			var/datum/vent/newvent = new /datum/vent(T)
 			vent_count -= 1
 			virtual_z.planet.vents += newvent
-		checked_turfs++
-		if(checked_turfs > 100) //arbitrary limit to prevent infinite loops
-			break
 	return
 
 /// Gets the biome for a turf via pre-computed grid lookup. O(1) per call.

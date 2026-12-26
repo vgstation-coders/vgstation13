@@ -51,6 +51,7 @@
 */
 
 /obj/machinery/computer/powermonitor
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "power monitor"
 	desc = "It monitors power levels across the station."
 	icon = 'icons/obj/computer.dmi'

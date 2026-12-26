@@ -594,13 +594,13 @@
 		var/obj/structure/container = new possible_container(loc)
 		QDEL_LIST(container.contents) //no spawning with pre-existing contents
 		for(var/item_type in loot)
-			container.contents += new item_type()
+			new item_type(container) // Not made in nullspace and moved in: some replace themselves in New()
 		container = null
 	else if(ispath(possible_container, /obj/item/weapon/storage))
 		var/obj/item/weapon/storage/container = new possible_container(loc)
 		QDEL_LIST(container.contents)
 		for(var/item_type in loot)
-			container.contents += new item_type()
+			new item_type(container) // Not made in nullspace and moved in: some replace themselves in New()
 		container = null
 
 /obj/abstract/loot_spawner/Destroy()

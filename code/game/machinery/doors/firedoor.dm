@@ -486,6 +486,8 @@ var/global/list/alert_overlays_global = list()
 	if(!loc || blocked)
 		return
 	..()
+	if(!loc) // Destroyed while it opened
+		return
 	latetoggle()
 	plane = open_plane
 	layer = open_layer

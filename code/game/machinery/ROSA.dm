@@ -76,15 +76,20 @@ var/list/obj/machinery/power/rosa/rosa_machines = list()
 		return
 	if(!deployed || !panels.len)
 		return
-	var/datum/virtual_z/vz = get_virtual_z()
-	var/vz_type = vz.level_type
-	var/genrate = (vz_type == VZ_PLANET) ? ROSA_PANEL_GENRATE : ROSA_PANEL_GENRATE_SPACE
+	var/genrate = get_panel_output()
 	var/total_power = 0
 	for(var/obj/structure/rosa_panel/panel in panels)
 		if(!QDELETED(panel))
 			total_power += genrate
 	if(total_power > 0)
 		terminal.add_avail(total_power)
+
+//Power from each deployed panel
+/obj/machinery/power/rosa/proc/get_panel_output()
+	var/datum/virtual_z/vz = get_virtual_z()
+	. = (vz?.level_type == VZ_PLANET) ? ROSA_PANEL_GENRATE : ROSA_PANEL_GENRATE_SPACE
+	if(sector_modifier)
+		. *= sector_modifier.solar_output_multiplier
 
 /obj/machinery/power/rosa/attackby(obj/item/W, mob/user)
 	if(istype(W, /obj/item/stack/cable_coil) && !terminal)

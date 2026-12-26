@@ -532,7 +532,21 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 /obj/machinery/telecomms/relay/proc/can_receive(datum/signal/signal)
 	if(!can(signal))
 		return 0
-	return receiving
+	if(!receiving)
+		return 0
+	return in_virtual_z(signal)
+
+/// Whether this relay picks up signals from the vLevel this one was sent from. Like in add_coverage(), a relay listening to its
+/// own z-level serves only its own vLevel, and one locked to another z-level serves every vLevel there.
+/obj/machinery/telecomms/relay/proc/in_virtual_z(datum/signal/signal)
+	var/turf/position = get_turf(src)
+	if(position?.z != listening_level)
+		return TRUE // The receiver checks the z-level
+	var/datum/virtual_z/signal_vz = signal.data["source_virtual_z"]
+	if(!signal_vz)
+		var/atom/source = signal.data["mob"]
+		signal_vz = source?.get_virtual_z()
+	return !signal_vz || signal_vz == get_virtual_z()
 
 /obj/machinery/telecomms/relay/planetary
 	name = "planetary telecommunications relay"
@@ -583,15 +597,8 @@ var/global/list/obj/machinery/telecomms/telecomms_list = list()
 		return 0
 	return TRUE
 
-/obj/machinery/telecomms/relay/planetary/can_receive(datum/signal/signal)
-	if(!can(signal))
-		return 0
-	if(!receiving)
-		return 0
-	return in_virtual_z(signal)
-
 /// Checks if the signal originated from the same virtual z as this relay
-/obj/machinery/telecomms/relay/planetary/proc/in_virtual_z(datum/signal/signal)
+/obj/machinery/telecomms/relay/planetary/in_virtual_z(datum/signal/signal)
 	var/datum/virtual_z/vz = get_virtual_z()
 	if(!vz)
 		return FALSE

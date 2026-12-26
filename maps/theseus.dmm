@@ -5,6 +5,15 @@
 	},
 /turf/simulated/wall,
 /area/shuttle/trade/start)
+"ab" = (
+/obj/machinery/airlock_sensor{
+	id_tag = "vox_eva_ext_airlock_sensor";
+	master_tag = "vox_eva_airlock_control";
+	pixel_y = -24;
+	req_access_txt = "140"
+	},
+/turf/unsimulated/floor/planetary/grass/jungle,
+/area/surface/nt_outpost)
 "ac" = (
 /turf/simulated/wall/invulnerable/r_wall,
 /area/derelict/bar)
@@ -1673,6 +1682,11 @@
 /obj/machinery/status_display/odyssey{
 	pixel_y = 30
 	},
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
 /turf/simulated/floor{
 	icon_state = "dark"
 	},
@@ -2248,6 +2262,10 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
+/obj/structure/cable{
+	d2 = 2;
+	icon_state = "0-2"
+	},
 /turf/simulated/floor/plating,
 /area/shuttle/odyssey/hallway/starboard)
 "gx" = (
@@ -2264,6 +2282,26 @@
 	},
 /turf/unsimulated/floor/planetary/concrete,
 /area/shuttle/odyssey/maintenance/vacant_office)
+"gz" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden/layered{
+	dir = 3;
+	tag = ""
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden/layered,
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/structure/cable{
+	d1 = 2;
+	d2 = 4;
+	icon_state = "2-4"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/odyssey/bridge_lobby)
 "gB" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced{
@@ -2657,6 +2695,10 @@
 	pixel_x = 30;
 	name = "Command Dorms APC";
 	dir = 4
+	},
+/obj/structure/cable{
+	d2 = 8;
+	icon_state = "0-8"
 	},
 /obj/structure/bed/chair,
 /obj/effect/landmark/start{
@@ -11581,6 +11623,16 @@
 	icon_state = "dark"
 	},
 /area/shuttle/odyssey/bridge_lobby)
+"JS" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/shuttle/odyssey/bridge_lobby)
 "JT" = (
 /obj/structure/cable{
 	d1 = 4;
@@ -14991,7 +15043,7 @@
 	},
 /obj/machinery/airlock_sensor{
 	frequency = 1331;
-	id_tag = "port_airlock_control";
+	id_tag = "port_airlock_sensor";
 	master_tag = "port_airlock_control";
 	pixel_x = -24;
 	pixel_y = -5
@@ -16540,7 +16592,7 @@
 	},
 /obj/machinery/airlock_sensor{
 	frequency = 1331;
-	id_tag = "starboard_airlock_control";
+	id_tag = "starboard_airlock_sensor";
 	master_tag = "starboard_airlock_control";
 	pixel_x = -24;
 	pixel_y = -5
@@ -31023,7 +31075,7 @@ Bo
 iP
 Hb
 fG
-gv
+gz
 zX
 gv
 bu
@@ -31627,7 +31679,7 @@ ZX
 Tj
 al
 Oa
-JR
+JS
 lr
 JR
 BA
@@ -38828,7 +38880,7 @@ Bj
 Bj
 Mf
 Bc
-Bc
+ab
 Jq
 Mt
 LL

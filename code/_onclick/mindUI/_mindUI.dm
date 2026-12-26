@@ -14,9 +14,9 @@
 	  activeUIs list, and they're shown and hidden with mob.DisplayUI(ID) and mob.HideUI(ID). They live as long as the mind.
 
 	* Windows (/datum/mind_ui/window) are interfaces for one specific datum, their host (a machine, an item, a z-level...).
-	  Open one with mob.OpenWindow(type, host), which refuses mobs that aren't their mind's current mob, like ghosts that can
-	  re-enter their body (see /mob/proc/CanUseMindWindows()), or with mind.OpenWindow(type, host).
-	  A mind has at most one window of each type per host, stored in activeWindows.
+	  Open one with mob.OpenWindow(type, host), which shows it to that mob, or with mind.OpenWindow(type, host), which shows it
+	  to the mind's current mob. Ghosts that can re-enter their body are refused unless they're admins, see /mob/proc/CanUseMindWindows().
+	  A mob has at most one window of each type per host. They're stored in its mind's activeWindows.
 	  - Who may use a window is decided by a TGUI state, by default the host's own (see /datum/mind_ui/window/proc/GetState()),
 	    so range, incapacitation, silicon and admin ghost rules match the host's TGUI interface. The state is checked again
 	    whenever the user or the host moves, and before every click.
@@ -111,20 +111,22 @@ var/list/mind_ui_ID2type = list()
 			ui.UpdateUIScreenLoc()
 
 // Returns this mind's window of that exact type open on that host, if there is one.
-// If schema_id is given, the window must also be built from that schema.
-/datum/mind/proc/GetWindow(var/window_type, var/datum/host, var/schema_id = null)
+// If schema_id is given, the window must also be built from that schema. If viewer is given, it must be shown to that mob.
+/datum/mind/proc/GetWindow(var/window_type, var/datum/host, var/schema_id = null, var/mob/viewer = null)
 	for (var/datum/mind_ui/window/W in activeWindows)
-		if (W.type == window_type && W.host == host && (!schema_id || W.schema_id == schema_id))
+		if (W.type == window_type && W.host == host && (!schema_id || W.schema_id == schema_id) && (!viewer || W.GetUser() == viewer))
 			return W
 	return null
 
 // Opens the window of that type on that host, or displays the one already open, and returns it.
 // schema_id builds the window from that schema, on top of what its type spawns. See _mindUI_schema.dm
+// viewer is the mob that sees and uses it, our current mob by default. Admin ghosts aren't their mind's current mob.
 // Returns null if the user isn't allowed to use it.
-/datum/mind/proc/OpenWindow(var/window_type, var/datum/host, var/schema_id = null)
+/datum/mind/proc/OpenWindow(var/window_type, var/datum/host, var/schema_id = null, var/mob/viewer = null)
 	if (!ispath(window_type, /datum/mind_ui/window))
 		CRASH("OpenWindow() was called with [window_type], which isn't a /datum/mind_ui/window.")
-	var/datum/mind_ui/window/W = GetWindow(window_type, host, schema_id)
+	viewer ||= current
+	var/datum/mind_ui/window/W = GetWindow(window_type, host, schema_id, viewer)
 	if (!W)
 		var/datum/mind_ui/window/prototype = window_type
 		var/single = initial(prototype.single_instance)
@@ -133,9 +135,9 @@ var/list/mind_ui_ID2type = list()
 			single = schema_root["single_instance"]
 		if (single)
 			for (var/datum/mind_ui/window/other in activeWindows.Copy())
-				if (other.type == window_type && other.schema_id == (schema_id || initial(prototype.schema_id)))
+				if (other.type == window_type && other.schema_id == (schema_id || initial(prototype.schema_id)) && other.GetUser() == viewer)
 					other.Close()
-		W = new window_type(src, null, host, schema_id)
+		W = new window_type(src, null, host, schema_id, viewer)
 	if (QDELETED(W))
 		return null
 	W.Display()
@@ -169,20 +171,19 @@ var/list/mind_ui_ID2type = list()
 	if (mind)
 		mind.UpdateUIScreenLoc()
 
-// Whether this mob can be shown windows: they're drawn on mind.current's screen, and only mind.current may click them.
-// Ghosts that can re-enter their body, aghosted admins among them, keep a reference to its mind while mind.current stays the
-// body, so a window opened for them would go to the body: nobody would see it, and their clicks would be refused.
+// Whether this mob can be shown windows. Ghosts that can re-enter their body keep a reference to its mind, while mind.current
+// stays the body. Only admins among them can use machines, so the others are refused and keep the HTML windows, which show them more.
 /mob/proc/CanUseMindWindows()
-	return mind && mind.current == src
+	return mind && (mind.current == src || isAdminGhost(src))
 
 // Return null without opening anything if this mob can't be shown windows, see CanUseMindWindows()
 /mob/proc/OpenWindow(var/window_type, var/datum/host, var/schema_id = null)
 	if (CanUseMindWindows())
-		return mind.OpenWindow(window_type, host, schema_id)
+		return mind.OpenWindow(window_type, host, schema_id, src)
 
 /mob/proc/OpenSchemaWindow(var/schema_id, var/datum/host)
 	if (CanUseMindWindows())
-		return mind.OpenSchemaWindow(schema_id, host)
+		return mind.OpenSchemaWindow(schema_id, host, src)
 
 /mob/proc/UpdateUIElementIcon(var/element_type)
 	if (client)
@@ -315,8 +316,8 @@ var/list/mind_ui_windows_by_host = list()
 
 // Send every element to the client, called on Login() and when the UI is first added to a mind
 /datum/mind_ui/proc/SendToClient()
-	if (mind.current)
-		var/mob/M = mind.current
+	var/mob/M = GetUser()
+	if (M)
 		if (!M.client)
 			return
 
@@ -324,16 +325,16 @@ var/list/mind_ui_windows_by_host = list()
 			Hide(TRUE)
 
 		for (var/obj/abstract/mind_ui_element/element in elements)
-			mind.current.client.screen |= element
+			M.client.screen |= element
 
 // Removes every element from the client, called on Logout()
 /datum/mind_ui/proc/RemoveFromClient()
-	if (mind.current)
-		var/mob/M = mind.current
+	var/mob/M = GetUser()
+	if (M)
 		if (!M.client)
 			return
 
-		mind.current.client.screen -= elements
+		M.client.screen -= elements
 
 // Makes every element visible
 /datum/mind_ui/proc/Display()
@@ -342,7 +343,7 @@ var/list/mind_ui_windows_by_host = list()
 		return
 	active = TRUE
 
-	var/mob/M = mind.current
+	var/mob/M = GetUser()
 	if (failsafe && M?.client && !(failsafe in M.client.screen))
 		SendToClient() // The elements disappeared from the client screen due to some fuckery, send them back!
 
@@ -401,8 +402,12 @@ var/list/mind_ui_windows_by_host = list()
 	else
 		return src
 
+// The mob this UI is shown to: the mind's current mob, or the one its window was opened for
 /datum/mind_ui/proc/GetUser()
-	return mind?.current
+	return parent ? parent.GetUser() : mind?.current
+
+/datum/mind_ui/window/GetUser()
+	return watched_user || ..()
 
 //////////////////// TREE AND HOST ////////////////////
 
@@ -457,7 +462,8 @@ var/list/mind_ui_windows_by_host = list()
 	if (E.parent != src)
 		CRASH("AddElement() was given [E] ([E.type]), whose parent is [E.parent] instead of [src] ([type]).")
 	elements |= E
-	var/client/C = mind?.current?.client
+	var/mob/M = GetUser()
+	var/client/C = M?.client
 	if (C)
 		C.screen |= E
 	if (active)
@@ -494,7 +500,7 @@ var/list/mind_ui_windows_by_host = list()
 
 // Whether user may interact with this UI right now. Windows check their status, persistent UIs leave it to their elements.
 /datum/mind_ui/proc/CanInteract(var/mob/user)
-	if (!user || user != mind?.current)
+	if (!user || user != GetUser())
 		return FALSE
 	var/datum/mind_ui/window/W = GetAncestor()
 	if (!istype(W))
@@ -505,7 +511,7 @@ var/list/mind_ui_windows_by_host = list()
 
 // Asks the host of the window to perform action, see /datum/proc/mind_ui_act(). Returns what the host returned.
 /datum/mind_ui/proc/Act(var/action, var/list/params)
-	var/mob/user = mind?.current
+	var/mob/user = GetUser()
 	if (!CanInteract(user))
 		return FALSE
 	var/datum/mind_ui/window/W = GetAncestor()
@@ -556,13 +562,15 @@ var/list/mind_ui_windows_by_host = list()
 	var/datum/host = null		// The datum this window is an interface for. Can be null for windows that aren't about anything in particular.
 	var/status = UI_INTERACTIVE	// The UI_* status computed by the last UpdateStatus()
 	var/single_instance = FALSE	// If TRUE, opening this window closes the other windows of the same type that the mind has open, whatever their host.
-	var/mob/watched_user = null	// The mob whose movement and deletion we're listening to
+	var/mob/watched_user = null	// The mob that sees and uses this window, whose movement and deletion we're listening to. See GetUser()
 
-/datum/mind_ui/window/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema)
+/datum/mind_ui/window/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema, var/mob/viewer)
 	uniqueID = null // windows are found through mind.activeWindows, never through activeUIs
 	host = host_datum
 	if (schema)
 		schema_id = schema
+	if (istype(M))
+		watched_user = viewer || M.current // before ..(), which sends the elements to their client
 	..(M, parent_ui)
 	if (gcDestroyed || !mind)
 		return
@@ -575,7 +583,6 @@ var/list/mind_ui_windows_by_host = list()
 		if (istype(host, /atom/movable))
 			host.register_event(/event/moved, src, nameof(src::OnTrackedMoved()))
 			host.register_event(/event/destroyed, src, nameof(src::OnTrackedDestroyed()))
-	watched_user = mind.current
 	if (watched_user)
 		watched_user.register_event(/event/moved, src, nameof(src::OnTrackedMoved()))
 		watched_user.register_event(/event/destroyed, src, nameof(src::OnTrackedDestroyed()))
@@ -597,8 +604,8 @@ var/list/mind_ui_windows_by_host = list()
 	if (watched_user)
 		watched_user.unregister_event(/event/moved, src, nameof(src::OnTrackedMoved()))
 		watched_user.unregister_event(/event/destroyed, src, nameof(src::OnTrackedDestroyed()))
-		watched_user = null
-	..()
+	..() // also removes the elements from watched_user's screen
+	watched_user = null
 
 // The TGUI state deciding whether user can use this window. Defaults to the host's own TGUI state, override it to use another one.
 /datum/mind_ui/window/proc/GetState(var/mob/user)
@@ -625,7 +632,7 @@ var/list/mind_ui_windows_by_host = list()
 /datum/mind_ui/window/proc/UpdateStatus()
 	if (gcDestroyed)
 		return FALSE
-	status = ComputeStatus(mind?.current)
+	status = ComputeStatus(GetUser())
 	if (status <= UI_CLOSE)
 		Close()
 		return FALSE
@@ -699,7 +706,7 @@ var/list/mind_ui_windows_by_host = list()
 		root.schema_element_count = max(0, root.schema_element_count - 1)
 	schema_def = null
 	if (parent)
-		var/mob/M = parent.mind?.current
+		var/mob/M = GetUser()
 		if (M?.client)
 			M.client.screen -= src
 		parent.elements -= src
@@ -775,9 +782,7 @@ var/list/mind_ui_windows_by_host = list()
 	invisibility = 101
 
 /obj/abstract/mind_ui_element/proc/GetUser()
-	if (!parent?.mind?.current)
-		return null
-	return parent.mind.current
+	return parent?.GetUser()
 
 /obj/abstract/mind_ui_element/proc/UpdateUIScreenLoc()
 	screen_loc = "[parent.x]:[offset_x + parent.offset_x],[parent.y]:[offset_y+parent.offset_y]"

@@ -17,7 +17,8 @@
 	..()
 	radio_controller.remove_object(src, air_frequency)
 	air_connection = radio_controller.add_object(src, air_frequency, RADIO_TO_AIRALARM)
-	open()
+	spawn() // open() sleeps, which would hold up the initialization of everything after this
+		open()
 
 
 /obj/machinery/door/airlock/alarmlock/receive_signal(datum/signal/signal)

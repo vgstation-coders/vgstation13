@@ -85,7 +85,8 @@ The "dust" will damage the hull of the station causin minor hull breaches.
 	src.y = starty
 	src.z = map.zMainStation
 	spawn(0)
-		walk_towards(src, goal, 1)
+		if(!gcDestroyed) // A walk started after Destroy() would hold it
+			walk_towards(src, goal, 1)
 	return
 
 

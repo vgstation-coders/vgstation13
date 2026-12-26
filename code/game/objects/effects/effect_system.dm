@@ -599,6 +599,11 @@ steam.start() -- spawns the effect
 	attach(atom)
 	oldposition = get_turf(atom)
 
+/datum/effect/system/trail/Destroy()
+	stop()
+	oldposition = null
+	..()
+
 /datum/effect/system/trail/start()
 	if(!src.on)
 		src.on = 1
@@ -606,6 +611,8 @@ steam.start() -- spawns the effect
 	if(src.processing)
 		src.processing = 0
 		spawn(0)
+			if(!holder)
+				return
 			var/turf/T = get_turf(src.holder)
 			if(T != src.oldposition)
 				if(istype(T, /turf/space) || istype(T, /turf/simulated/open))
@@ -1000,7 +1007,7 @@ steam.start() -- spawns the effect
 	if ((M_HULK in user.mutations) || (prob(50)))
 		user.do_attack_animation(src, user)
 		user.visible_message("<span class='warning'>[user] smashes through \the [src].</span>","<span class='notice'>You smash through \the [src].</span>")
-		src.ChangeTurf(get_base_turf(src.z))
+		src.ChangeTurf(get_underlying_turf())
 	else
 		to_chat(user, "<span class='notice'>You hit \the [src] but bounce off it.</span>")
 
@@ -1017,12 +1024,12 @@ steam.start() -- spawns the effect
 		G.affecting.forceMove(src.loc)
 		visible_message("<span class='warning'>[G.assailant] smashes [G.affecting] through \the [src].</span>")
 		qdel(C)
-		src.ChangeTurf(get_base_turf(src.z))
+		src.ChangeTurf(get_underlying_turf())
 		return
 
 	if(prob(C.force*20 - 25))
 		user.visible_message("<span class='warning'>[user] smashes through \the [src].</span>","<span class='notice'>You smash through \the [src] with \the [C].</span>")
-		src.ChangeTurf(get_base_turf(src.z))
+		src.ChangeTurf(get_underlying_turf())
 	else
 		to_chat(user, "<span class='notice'>You hit \the [src] to no effect.</span>")
 

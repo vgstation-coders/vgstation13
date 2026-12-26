@@ -27,7 +27,6 @@ var/datum/subsystem/more_init/SSmore_init
 	create_global_parallax_icons()
 	log_debug("  Finished caching space parallax simulation in [stop_watch(watch)]s.", FALSE)
 
-	init_sensed_explosions_list()
 	if (!config.skip_holominimap_generation)
 		watch=start_watch()
 		generateHoloMinimaps()
@@ -57,10 +56,6 @@ var/datum/subsystem/more_init/SSmore_init
 	init_smes_overlays()
 	log_debug("Finished doing the other misc. initializations in [stop_watch(watch)]s.", FALSE)
 
-/proc/init_sensed_explosions_list()
-	for (var/z = 1 to world.maxz)
-		sensed_explosions["z[z]"] = list()
-
 /proc/cache_machinery_components_rating()
 	var/list/cache = list()
 	for(var/obj/machinery/machine in all_machines)
@@ -74,7 +69,7 @@ var/datum/subsystem/more_init/SSmore_init
 /proc/init_wizard_apprentice_setups()
 	for (var/setup_type in subtypesof(/datum/wizard_apprentice_setup))
 		var/datum/wizard_apprentice_setup/setup_datum = new setup_type
-		wizard_apprentice_setups_nanoui += list(list("name" = setup_datum.name, "desc" = setup_datum.generate_description()))
+		wizard_apprentice_setups += list(list("name" = setup_datum.name, "desc" = setup_datum.generate_description()))
 		wizard_apprentice_setups_by_name[setup_datum.name] = setup_datum
 
 

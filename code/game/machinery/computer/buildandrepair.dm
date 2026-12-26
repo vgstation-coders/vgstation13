@@ -38,6 +38,8 @@
 	var/list/records = null
 	var/contain_parts = 1
 	var/blank_type = /obj/item/weapon/circuitboard/blank
+	/// A machine frame with this board can be finished on a shuttle's floor, like a ship's engines
+	var/builds_on_shuttles = FALSE
 	toolsounds = list('sound/items/Screwdriver.ogg')
 
 /obj/item/weapon/circuitboard/small

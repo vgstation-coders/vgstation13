@@ -109,8 +109,8 @@
 	if(V.open_mind_ui(H))
 		TEST_FAIL("open_mind_ui() opened the diegetic interface for a mob without a client.")
 
-	// A ghost that can re-enter its body, like an aghosted admin, keeps a reference to the body's mind while mind.current stays
-	// the body. A window opened for it would be drawn on the body's screen, where nobody sees it, so it gets the HTML window.
+	// A ghost that can re-enter its body keeps a reference to the body's mind while mind.current stays the body. It gets the HTML
+	// window, unless it's an admin's. This one has no client, so it isn't.
 	var/mob/dead/observer/ghost = allocate(/mob/dead/observer, H)
 	TEST_ASSERT_EQUAL(ghost.mind, M, "A ghost that can re-enter its body doesn't have the body's mind, so this test proves nothing.")
 	if(ghost.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema))
@@ -118,8 +118,31 @@
 	if(M.activeWindows.len)
 		TEST_FAIL("A window opened for a ghost was added to its body's mind.")
 		M.CloseAllWindows()
+
+	// An admin's ghost sees and uses its own window, apart from the one its body has open
+	var/datum/mind_ui/window/vending/unit_test/body_window = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema)
+	var/datum/mind_ui/window/vending/unit_test/ghost_window = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema, ghost)
+	TEST_ASSERT_NOTNULL(body_window, "The body's window didn't open")
+	TEST_ASSERT_NOTNULL(ghost_window, "The ghost's window didn't open")
+	if(ghost_window == body_window || body_window.gcDestroyed)
+		TEST_FAIL("The ghost's window replaced its body's.")
+	TEST_ASSERT_EQUAL(body_window.GetUser(), H, "The body's window isn't shown to the body.")
+	var/datum/mind_ui/ghost_wires = ghost_window.GetSubUI(/datum/mind_ui/vending_controls/wire_panel)
+	TEST_ASSERT_EQUAL(ghost_wires.failsafe.GetUser(), ghost, "The elements of the ghost's window aren't shown to the ghost.")
+	if(!ghost_window.CanInteract(ghost) || ghost_window.CanInteract(H))
+		TEST_FAIL("The ghost's window can't be used by the ghost, or can be by its body.")
+	// It can't pick up what's in the product bin, and trying to is no runtime error
+	var/obj/item/weapon/bikehorn/binned = allocate(/obj/item/weapon/bikehorn, beside)
+	TEST_ASSERT_EQUAL(V.mind_ui_bin_item(), binned, "The bin doesn't show the item on the machine's tile, so this test proves nothing.")
+	ghost_window.Act("take")
+	TEST_ASSERT_EQUAL(binned.loc, beside, "A ghost took an item out of the product bin.")
+	qdel(binned)
+	TEST_ASSERT_EQUAL(M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema, ghost), ghost_window, "Opening the ghost's window again didn't return the open one.")
 	ghost.mind = null
 	qdel(ghost)
+	if(!ghost_window.gcDestroyed || body_window.gcDestroyed)
+		TEST_FAIL("Deleting the ghost didn't close its window, or closed its body's.")
+	body_window.Close()
 
 	var/datum/mind_ui/window/vending/unit_test/W = M.OpenWindow(/datum/mind_ui/window/vending/unit_test, V, V.mind_ui_schema)
 	TEST_ASSERT_NOTNULL(W, "The cigarette machine's window didn't open")

@@ -145,10 +145,7 @@
 		return
 	if(build<2)
 		return 1
-	src.ui_interact(user)
-
-/obj/machinery/embedded_controller/ui_interact()
-	return
+	src.tgui_interact(user)
 
 /obj/machinery/embedded_controller/radio
 	icon = 'icons/obj/airlock_machines.dmi'
@@ -207,7 +204,7 @@
 /obj/machinery/embedded_controller/radio/post_signal(datum/signal/signal)
 	signal.transmission_method = TRANSMISSION_RADIO
 	if(radio_connection)
-		return radio_connection.post_signal(src, signal)
+		return radio_connection.post_signal(src, signal, range = AIRLOCK_CONTROL_RANGE)
 	else
 		QDEL_NULL(signal)
 

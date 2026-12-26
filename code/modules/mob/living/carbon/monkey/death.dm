@@ -37,6 +37,7 @@
 		healths.icon_state = "health5"
 	if(!gibbed)
 		emote("deathgasp", message = TRUE)
+	release_control_on_death()
 	stat = DEAD
 
 	update_canmove()

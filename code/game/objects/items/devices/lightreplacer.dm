@@ -65,7 +65,7 @@ var/static/list/light_types = list(
 	icon_state = "lightreplacer[emagged]"
 
 /obj/item/device/lightreplacer/attack_self(mob/user)
-	ui_interact(user)
+	tgui_interact(user)
 
 /*
 preattack() handles two things here (aside from its normal function of allowing an attack to go through on 0, blocking it on 1):
@@ -171,7 +171,14 @@ This used to be handled by attackby() on the light fixtures and bulbs themselves
 				to_chat(user, "<span class='warning'>\The [src] cannot accept any of the lights in \the [lsource]!</span>")
 			return
 
-/obj/item/device/lightreplacer/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open = 1)
+/obj/item/device/lightreplacer/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "LightReplacer", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/item/device/lightreplacer/ui_data(mob/user)
 	var/list/data = list()
 
 	data["supply"] = list(
@@ -208,107 +215,105 @@ This used to be handled by attackby() on the light fixtures and bulbs themselves
 		"frequency" = current_frequency
 	)
 
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if(!ui)
-		ui = new(user, src, ui_key, "lightreplacer.tmpl", name, 430, 280)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update(1)
+/obj/item/device/lightreplacer/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
-/obj/item/device/lightreplacer/Topic(href, href_list)
-	if(..())
-		return 1
-
-	if(href_list["eject"])
-		switch(href_list["eject"])
-			if("supply")
-				if(usr)
-					usr.put_in_hands(supply)
-					usr.visible_message("[usr] removes \the [supply] from \the [src].", "You remove \the [src]'s supply container, \the [supply].")
-				else
-					supply.forceMove(get_turf(src))
-				supply = null
-				return 1
-
-			if("waste")
-				if(usr)
-					usr.put_in_hands(waste)
-					usr.visible_message("[usr] removes \the [waste] from \the [src].", "You remove \the [src]'s waste container, \the [waste].")
-				else
-					waste.forceMove(get_turf(src))
-				waste = null
-				return 1
-
-	if(href_list["build"])
-		switch(href_list["build"])
-			if("single")
-				build_light()
-				return 1
-			if("multi")
-				return 1
-
-	if(href_list["fold"])
-		if(cardboard <= 0)
-			if(usr)
-				to_chat(usr, "<span class='warning'>\The [src] is out of cardboard!</span>")
-			return 1
-		switch(href_list["fold"])
-			if("supply")
-				if(!supply) //Topic is technically asynchronous, I believe, so this sanity is a good idea
-					supply = new /obj/item/weapon/storage/box/lights/empty(src)
-					cardboard--
+	switch(action)
+		if("eject")
+			switch(params["eject"])
+				if("supply")
 					if(usr)
-						to_chat(usr, "<span class='notice'>\The [src] constructs a new supply container.</span>")
-						attack_self(usr)
-					return 1
-			if("waste")
-				if(!waste) //Topic is technically asynchronous, I believe, so this sanity is a good idea
-					waste = new /obj/item/weapon/storage/box/lights/empty(src)
-					cardboard--
+						usr.put_in_hands(supply)
+						usr.visible_message("[usr] removes \the [supply] from \the [src].", "You remove \the [src]'s supply container, \the [supply].")
+					else
+						supply.forceMove(get_turf(src))
+					supply = null
+					return TRUE
+				if("waste")
 					if(usr)
-						to_chat(usr, "<span class='notice'>\The [src] constructs a new waste container.</span>")
-						attack_self(usr)
-					return 1
+						usr.put_in_hands(waste)
+						usr.visible_message("[usr] removes \the [waste] from \the [src].", "You remove \the [src]'s waste container, \the [waste].")
+					else
+						waste.forceMove(get_turf(src))
+					waste = null
+					return TRUE
 
-	if(href_list["recycle"])
-		recycle_waste(href_list["recycle"])
-		return 1
+		if("build")
+			switch(params["build"])
+				if("single")
+					build_light()
+					return TRUE
+				if("multi")
+					return TRUE
 
-	if(href_list["settings"])
-		switch(href_list["settings"])
-			if("shape")
-				select_shape()
-				return 1
-			if("type")
-				select_type()
-				return 1
-			if("color")
-				current_color = input(usr, "Select a new light color", "Light color") as color
-				return 1
-			if("brightness")
-				current_brightness = input(usr, "Select brightness level from 1 to 10.", "Brightness") as num
-				current_brightness = clamp(current_brightness, 1, 10)
-				return 1
-			if("frequency")
-				current_frequency = input(usr, "Enter a frequency from 3000 to 4000.", "Frequency") as num
-				current_frequency = clamp(current_frequency, 3000, 4000)
-				return 1
+		if("fold")
+			if(cardboard <= 0)
+				if(usr)
+					to_chat(usr, "<span class='warning'>\The [src] is out of cardboard!</span>")
+				return TRUE
+			switch(params["fold"])
+				if("supply")
+					if(!supply) //Topic is technically asynchronous, I believe, so this sanity is a good idea
+						supply = new /obj/item/weapon/storage/box/lights/empty(src)
+						cardboard--
+						if(usr)
+							to_chat(usr, "<span class='notice'>\The [src] constructs a new supply container.</span>")
+							attack_self(usr)
+						return TRUE
+				if("waste")
+					if(!waste) //Topic is technically asynchronous, I believe, so this sanity is a good idea
+						waste = new /obj/item/weapon/storage/box/lights/empty(src)
+						cardboard--
+						if(usr)
+							to_chat(usr, "<span class='notice'>\The [src] constructs a new waste container.</span>")
+							attack_self(usr)
+						return TRUE
 
-	if(href_list["recharge"])
-		if(!istype(src, /obj/item/device/lightreplacer/borg))
-			return 1
-		recharge(usr)
-		return 1
+		if("recycle")
+			recycle_waste(params["recycle"])
+			return TRUE
 
-	if(href_list["dump"])
-		if(!istype(src, /obj/item/device/lightreplacer/borg))
-			return 1
-		dump_supply(usr)
-		return 1
+		if("settings")
+			switch(params["settings"])
+				if("shape")
+					select_shape()
+					return TRUE
+				if("type")
+					select_type()
+					return TRUE
+				if("color")
+					current_color = input(usr, "Select a new light color", "Light color") as color
+					return TRUE
+				if("brightness")
+					var/new_brightness = tgui_input_number(usr, "Select brightness level from 1 to 10.", "Brightness", current_brightness, 10, 1)
+					if(isnull(new_brightness))
+						return TRUE
+					current_brightness = clamp(new_brightness, 1, 10)
+					return TRUE
+				if("frequency")
+					var/new_frequency = tgui_input_number(usr, "Enter a frequency from 3000 to 4000.", "Frequency", current_frequency, 4000, 3000)
+					if(isnull(new_frequency))
+						return TRUE
+					current_frequency = clamp(new_frequency, 3000, 4000)
+					return TRUE
 
-	updateUsrDialog()
-	return
+		if("recharge")
+			if(!istype(src, /obj/item/device/lightreplacer/borg))
+				return TRUE
+			recharge(usr)
+			return TRUE
+
+		if("dump")
+			if(!istype(src, /obj/item/device/lightreplacer/borg))
+				return TRUE
+			dump_supply(usr)
+			return TRUE
+
+	return FALSE
 
 //Adds amt glass to the glass storage if possible.
 //If force_fill is 0, fails if there is not enough room for all of amt.

@@ -2,7 +2,7 @@
 #define UTF_LIMIT (1 << 20) + (1 << 16) - 1
 #define string2charlist(string) (splittext(string, regex("(.)")) - splittext(string, ""))
 
-#define PREVENT_CHARACTER_TRIM_LOSS(length) (length + 1)
+#define PREVENT_CHARACTER_TRIM_LOSS(length) ((length) ? (length) + 1 : 0) // 0 is no limit
 
 /**
  * Escape text for a single-quoted HTML attribute, deterministically.

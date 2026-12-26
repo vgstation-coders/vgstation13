@@ -34,11 +34,11 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 /datum/proc/mind_ui_data(var/mob/user, var/datum/mind_ui/window/ui)
 	return list()
 
-/datum/mind/proc/OpenSchemaWindow(var/schema_id, var/datum/host)
+/datum/mind/proc/OpenSchemaWindow(var/schema_id, var/datum/host, var/mob/viewer = null)
 	if (!get_mind_ui_schema(schema_id))
 		warning("OpenSchemaWindow() was called with \"[schema_id]\", which isn't a mind UI schema.")
 		return null
-	return OpenWindow(/datum/mind_ui/window/schema, host, schema_id)
+	return OpenWindow(/datum/mind_ui/window/schema, host, schema_id, viewer)
 
 ////////////////////////////////////////////////////////////////////
 //																  //
@@ -299,7 +299,8 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 		W.Close() // its schema is gone, and it was all the window had
 		return
 	UpdateUIScreenLoc()
-	var/client/C = mind.current?.client
+	var/mob/M = GetUser()
+	var/client/C = M?.client
 	if (C)
 		for (var/datum/mind_ui/ui in GetTree())
 			C.screen |= ui.elements
@@ -581,7 +582,7 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 
 /datum/mind_ui/window/schema
 
-/datum/mind_ui/window/schema/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema)
+/datum/mind_ui/window/schema/New(var/datum/mind/M, var/datum/mind_ui/parent_ui, var/datum/host_datum, var/schema, var/mob/viewer)
 	if (!schema)
 		warning("A schema window was opened without a schema, use mind.OpenSchemaWindow().")
 		qdel(src)

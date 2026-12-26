@@ -243,8 +243,6 @@
 
 	if(istype(I,/obj/item/weapon/soap)) // We can clean them all at once for convenience
 		if (plates.len > 0)
-			for (var/obj/item/trash/plate/plate in plates)
-				plate.clean_act(CLEANLINESS_SPACECLEANER)
 			visible_message("<span class='notice'>[user] cleans the stack of plates with \the [I]. </span>","<span class='notice'>You clean the stack of plates with \the [I]. </span>")
 		else
 			visible_message("<span class='notice'>[user] cleans the plate with \the [I]. </span>","<span class='notice'>You clean the plate with \the [I]. </span>")
@@ -268,6 +266,8 @@
 	..()
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
 		clean = TRUE
+		for(var/obj/item/trash/plate/plate in plates) // the whole stack gets cleaned, not just the top plate
+			plate.clean_act(cleanliness)
 		update_icon()
 
 /obj/item/trash/plate/proc/try_to_put_on_plate(var/mob/user, var/obj/item/weapon/reagent_containers/food/snacks/snack, params)

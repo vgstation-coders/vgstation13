@@ -6,7 +6,7 @@
 	desc = "Produces a large range of common items using metal and glass."
 	icon_state = "autolathe"
 	icon_state_open = "autolathe_t"
-	nano_file = "autolathe.tmpl"
+	ui_variant = "autolathe"
 	density = 1
 
 	design_types = list()
