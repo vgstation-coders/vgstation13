@@ -1,5 +1,3 @@
-// Mecha subsystem: operation and internals access checks (split out of mecha.dm).
-
 /////////////////////////
 ////// Access stuff /////
 /////////////////////////

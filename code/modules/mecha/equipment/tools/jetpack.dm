@@ -1,5 +1,3 @@
-// Mecha equipment: exosuit jetpack (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/jetpack
 	name = "\improper Exosuit-Mounted Jetpack"
 	desc = "Using directed ion bursts and cunning solar wind reflection technique, this device enables controlled space flight."
@@ -74,7 +72,6 @@
 		return 1
 	return TRUE
 
-/// Clears the movement debounce once the jetpack cooldown has elapsed.
 /obj/item/mecha_parts/mecha_equipment/jetpack/proc/jetpack_thrust_finished()
 	wait = 0
 

@@ -19,7 +19,7 @@
 
 /obj/machinery/wirejack_dummy/wirejack_step(var/mob/living/silicon/pai/P)
 	if(step_pct <= 0)
-		return ..() // The /atom default, rand(WIREJACK_STEP_MIN, WIREJACK_STEP_MAX).
+		return ..()
 	return step_pct
 
 /obj/machinery/wirejack_dummy/wirejack_act(var/mob/living/silicon/pai/P)
@@ -58,9 +58,7 @@
 	switches++
 	return TRUE
 
-// Tests run after round start, so a new APC's initialize() finds the test area's own APC and deletes itself as the second one.
-// This one stays out of its area's power instead: it never becomes the area's APC, never sets the area's power channels,
-// never draws power and builds no terminal, so the area's real APC and its power are left exactly as they were.
+/// This APC stays out of its area's power, so the area's real APC and its power are left as they were.
 /obj/machinery/power/apc/wirejack_test
 	name = "wirejack test APC"
 
@@ -76,7 +74,6 @@
 /obj/machinery/power/apc/wirejack_test/finalise_terminal()
 	return
 
-// The vending window of vending_mind_ui.dm, counting how often it is refreshed.
 /datum/mind_ui/window/vending/unit_test/wirejack_test
 	var/refreshes = 0
 
@@ -84,11 +81,9 @@
 	refreshes++
 	..()
 
-// A bare host: the card's turf is the host's turf, as in a drone, a mech or a mulebot.
 /obj/machinery/wirejack_host
 	name = "wirejack test host"
 
-// The subtypes are the actual cases; this one only carries the helpers.
 /datum/unit_test/pai_wirejack
 	abstract_type = /datum/unit_test/pai_wirejack
 	var/turf/near_loc
@@ -99,7 +94,6 @@
 
 /datum/unit_test/pai_wirejack/New()
 	..()
-	// All in a row along the bottom of the test area.
 	near_loc = run_loc_bottom_left
 	next_loc = get_test_turf(1, 0) // Within WIREJACK_RANGE of near_loc
 	walk_loc = get_test_turf(3, 0) // Out of WIREJACK_RANGE of near_loc and next_loc
@@ -122,7 +116,6 @@
 		TEST_FAIL("The card did not go into the holder's hand.")
 	return user
 
-// How many messages with this text the pAI sent to this target.
 /datum/unit_test/pai_wirejack/proc/message_count(var/mob/living/silicon/pai/wirejack_test/pai, var/mob/target, var/needle)
 	var/count = 0
 	for(var/entry in pai.wirejack_messages)
@@ -135,7 +128,6 @@
 	D.step_pct = step_pct
 	return D
 
-// The ticks the job still needs after the one start_wirejack() already ran.
 /datum/unit_test/pai_wirejack/proc/ticks_to_complete(var/mob/living/silicon/pai/pai, var/limit = 20)
 	var/ticks = 0
 	while(pai.hacktarget && ticks < limit)
@@ -181,15 +173,12 @@
 /datum/unit_test/pai_wirejack/gates/start()
 	var/mob/living/silicon/pai/pai = make_pai(near_loc)
 
-	// The flag is the machinery's gate.
 	var/obj/machinery/door/airlock/airlock = allocate(/obj/machinery/door/airlock, near_loc)
 	TEST_ASSERT_EQUAL(airlock.can_wirejack(pai), TRUE, "A pAI cannot wirejack an airlock.")
 
-	// Clockwork airlocks opt out of the flag.
 	var/obj/machinery/door/airlock/clockwork/clockwork = allocate(/obj/machinery/door/airlock/clockwork, near_loc)
 	TEST_ASSERT_EQUAL(clockwork.can_wirejack(pai), FALSE, "A pAI can wirejack a clockwork airlock.")
 
-	// Table doors need electronics and must not be emagged.
 	var/obj/machinery/door/table/table = allocate(/obj/machinery/door/table, near_loc)
 	TEST_ASSERT_EQUAL(table.can_wirejack(pai), FALSE, "A pAI can wirejack a table door with no electronics.")
 	table.electronics = new /obj/item/weapon/circuitboard/airlock(table)
@@ -214,7 +203,6 @@
 	TEST_ASSERT_EQUAL(pai.wirejack_timer_id, null, "A finished wirejack kept its timer id.")
 	TEST_ASSERT_EQUAL(timeleft(timer), null, "A finished wirejack's timer is still running.")
 
-	// Nothing keeps ticking afterwards.
 	pai.wirejack_tick()
 	TEST_ASSERT_EQUAL(D.activations, 1, "A tick after the wirejack finished applied its effect again.")
 
@@ -266,13 +254,11 @@
 	TEST_ASSERT_EQUAL(pai.card.loc, user, "The card is not in the holder's hand.")
 	TEST_ASSERT_EQUAL(get_turf(user), near_loc, "The holder is not where the test put them.")
 
-	// The card is in a hand next to the target, so the hack runs.
 	TEST_ASSERT_EQUAL(pai.start_wirejack(D, null), TRUE, "A card held next to the target could not start a wirejack.")
 	pai.wirejack_tick()
 	TEST_ASSERT_EQUAL(pai.hacktarget, D, "A wirejack from a card held next to the target stopped.")
 	TEST_ASSERT_EQUAL(D.activations, 0, "A wirejack applied its effect before it finished.")
 
-	// The holder walks two tiles away: the range is measured from the holder's turf.
 	user.loc = walk_loc
 	TEST_ASSERT_EQUAL(pai.wirejack_tick(), FALSE, "A wirejack carried on after the holder walked out of range.")
 	TEST_ASSERT_EQUAL(pai.hacktarget, null, "A wirejack aborted by the holder walking off kept its target.")
@@ -283,12 +269,10 @@
 	var/mob/living/silicon/pai/pai = make_pai(near_loc)
 	var/obj/machinery/wirejack_dummy/D = make_dummy(near_loc, 10)
 
-	// The Wirejack screen is the pAI's consent, so nothing starts without it.
 	pai.screen = "main"
 	TEST_ASSERT_EQUAL(pai.start_wirejack(D, null), FALSE, "A wirejack started without the pAI's Wirejack screen open.")
 	TEST_ASSERT_EQUAL(pai.hacktarget, null, "A refused wirejack set a target.")
 
-	// Closing the screen mid-hack aborts silently, with no temp message.
 	pai.screen = SOFT_WJ
 	TEST_ASSERT_EQUAL(pai.start_wirejack(D, null), TRUE, "A wirejack could not start with the Wirejack screen open.")
 	var/timer = pai.wirejack_timer_id
@@ -300,7 +284,6 @@
 	TEST_ASSERT_EQUAL(D.activations, 0, "A wirejack aborted by closing the screen applied its effect.")
 	TEST_ASSERT_EQUAL(timeleft(timer), null, "A wirejack aborted by closing the screen left its timer running.")
 
-	// Uninstalled software refuses even with the screen open.
 	pai.screen = SOFT_WJ
 	pai.software -= SOFT_WJ
 	TEST_ASSERT_EQUAL(pai.start_wirejack(D, null), FALSE, "A wirejack started without the Wirejack software installed.")
@@ -323,7 +306,6 @@
 	TEST_ASSERT_EQUAL(timeleft(timer), null, "A cancelled wirejack left its timer running.")
 	TEST_ASSERT_EQUAL(D.activations, 0, "A cancelled wirejack applied its effect.")
 
-	// Nothing wakes up after the cancel.
 	pai.wirejack_tick()
 	TEST_ASSERT_EQUAL(D.activations, 0, "A tick after the cancel applied the wirejack's effect.")
 
@@ -334,7 +316,6 @@
 	var/timer = pai.wirejack_timer_id
 	TEST_ASSERT_EQUAL(istext(timer), TRUE, "Starting a wirejack did not start its timer.")
 
-	// The card's Destroy kills the pAI, which has to let go of its timer.
 	qdel(pai.card)
 	TEST_ASSERT_EQUAL(timeleft(timer), null, "A pAI whose card was destroyed mid-hack left its wirejack timer running.")
 	TEST_ASSERT_EQUAL(D.activations, 0, "A pAI whose card was destroyed mid-hack applied the wirejack's effect.")
@@ -348,7 +329,6 @@
 	var/progress = pai.hackprogress
 	TEST_ASSERT_EQUAL(pai.hacktarget, first, "The first wirejack is not on its target.")
 
-	// A second start is refused instead of sharing hackprogress and doubling the speed.
 	TEST_ASSERT_EQUAL(pai.start_wirejack(second, null), FALSE, "A pAI already wirejacking started a second wirejack.")
 	TEST_ASSERT_EQUAL(pai.hacktarget, first, "A refused second wirejack took over the target.")
 	TEST_ASSERT_EQUAL(pai.hackprogress, progress, "A refused second wirejack changed the progress.")
@@ -368,7 +348,6 @@
 	TEST_ASSERT_EQUAL(pai.start_wirejack(first, user), TRUE, "The holder could not start a wirejack.")
 	pai.wirejack_messages.Cut()
 
-	// Both the holder who tried and the pAI itself are told why nothing happened.
 	TEST_ASSERT_EQUAL(pai.start_wirejack(second, user), FALSE, "A pAI already wirejacking started a second wirejack.")
 	TEST_ASSERT_EQUAL(message_count(pai, user, "already wirejacking"), 1, "The holder was not told once that the pAI is already wirejacking.")
 	TEST_ASSERT_EQUAL(message_count(pai, pai, "already wirejacking"), 1, "The pAI was not told once that it is already wirejacking.")
@@ -379,7 +358,6 @@
 	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
 	var/obj/machinery/door/airlock/wirejack_test/airlock = allocate(/obj/machinery/door/airlock/wirejack_test, next_loc)
 
-	// The real holder path: machinery/attackby sees the card and hands it to the pAI.
 	airlock.attackby(pai.card, user)
 	TEST_ASSERT_EQUAL(pai.hacktarget, airlock, "Using the card on an airlock did not start a wirejack on it.")
 	TEST_ASSERT_EQUAL(istext(pai.wirejack_timer_id), TRUE, "Using the card on an airlock did not start the wirejack's timer.")
@@ -388,7 +366,6 @@
 	TEST_ASSERT_EQUAL(ticks >= 5 && ticks <= 10, TRUE, "The airlock hack took [ticks] ticks, outside the 5-10 tick window.")
 	TEST_ASSERT_EQUAL(airlock.opens, 1, "The wirejacked airlock did not open.")
 	TEST_ASSERT_EQUAL(pai.hacktarget, null, "A finished wirejack kept its target.")
-	// The holder, not the pAI, hears that it worked.
 	TEST_ASSERT_EQUAL(message_count(pai, user, "Wirejack engaged"), 1, "The holder was not told once that the wirejack worked.")
 	TEST_ASSERT_EQUAL(message_count(pai, pai, "Wirejack engaged"), 0, "The pAI was told the wirejack worked, though the holder started it.")
 
@@ -412,14 +389,12 @@
 	var/extended_before = vendor.extended_inventory
 	var/scan_before = vendor.scan_id
 
-	// The holder has the machine's on-screen window open, which has to show the hacked inventory.
 	window_mind = new("pai_wirejack_vending_unit_test")
 	window_mind.current = user
 	user.mind = window_mind
 	var/datum/mind_ui/window/vending/unit_test/wirejack_test/W = user.OpenWindow(/datum/mind_ui/window/vending/unit_test/wirejack_test, vendor, vendor.mind_ui_schema)
 	TEST_ASSERT_NOTNULL(W, "The vending machine's window did not open.")
 
-	// The real holder path: vending/attackby() passes the card on to machinery/attackby(), which hands it to the pAI.
 	vendor.attackby(pai.card, user)
 	TEST_ASSERT_EQUAL(pai.hacktarget, vendor, "Using the card on a vending machine did not start a wirejack on it.")
 	TEST_ASSERT_EQUAL(istext(pai.wirejack_timer_id), TRUE, "Using the card on a vending machine did not start the wirejack's timer.")
@@ -455,7 +430,6 @@
 	table.electronics = new /obj/item/weapon/circuitboard/airlock(table)
 	TEST_ASSERT_EQUAL(table.can_wirejack(pai), TRUE, "A pAI cannot wirejack a table door with electronics.")
 
-	// The table door's effect returns FALSE, so the holder is never told it was engaged (PR 2).
 	TEST_ASSERT_EQUAL(table.wirejack_act(pai), FALSE, "A wirejacked table door reported that it was engaged.")
 	TEST_ASSERT_EQUAL(table.switches, 1, "A wirejacked table door did not switch state.")
 
@@ -470,7 +444,6 @@
 	var/mob/living/carbon/human/user = make_card_user(near_loc, pai)
 	var/obj/machinery/door/window/wirejack_test/windoor = allocate(/obj/machinery/door/window/wirejack_test, next_loc)
 
-	// A windoor that is already opening or closing ignores the click, so no hack starts.
 	windoor.operating = 1
 	windoor.attackby(pai.card, user)
 	TEST_ASSERT_EQUAL(pai.hacktarget, null, "Using the card on an operating windoor started a wirejack.")
@@ -490,12 +463,10 @@
 
 	var/obj/machinery/wirejack_dummy/D = make_dummy(next_loc, 20)
 
-	// The card sits in a host next to the target, so the hack runs.
 	TEST_ASSERT_EQUAL(pai.start_wirejack(D, null), TRUE, "A pAI in a host next to the target could not start a wirejack.")
 	pai.wirejack_tick()
 	TEST_ASSERT_EQUAL(pai.hacktarget, D, "A wirejack from a host next to the target stopped.")
 
-	// The host walks three tiles away: the range is measured from the host's turf.
 	host.forceMove(walk_loc)
 	TEST_ASSERT_EQUAL(pai.wirejack_tick(), FALSE, "A wirejack carried on after the host moved out of range.")
 	TEST_ASSERT_EQUAL(pai.hacktarget, null, "A wirejack aborted by the host moving off kept its target.")
@@ -506,7 +477,6 @@
 	var/mob/living/silicon/pai/wirejack_test/pai = make_pai(near_loc)
 	var/obj/machinery/camera/camera = allocate(/obj/machinery/camera, near_loc)
 
-	// The camera's WIREJACK flag is back on, so a pAI can wirejack it.
 	TEST_ASSERT_EQUAL(camera.can_wirejack(pai), TRUE, "A pAI cannot wirejack a camera.")
 	camera.attack_pai(pai)
 	TEST_ASSERT_EQUAL(pai.hacktarget, camera, "A pAI using a camera did not start a wirejack on it.")
@@ -515,7 +485,6 @@
 	if(ticks < 4 || ticks > 9)
 		TEST_FAIL("The camera hack took [ticks] further ticks, outside the 4-9 tick window.")
 	TEST_ASSERT_EQUAL(pai.current, camera, "A wirejacked camera did not feed the pAI.")
-	// The pAI itself started this one, so it is the one told.
 	TEST_ASSERT_EQUAL(message_count(pai, pai, "Wirejack engaged"), 1, "The pAI was not told once that its camera wirejack worked.")
 
 /datum/unit_test/pai_wirejack/camera_card_hit/start()
@@ -528,7 +497,6 @@
 
 	camera.attackby(pai.card, user)
 
-	// A card wirejacks a camera; it never hits it.
 	TEST_ASSERT_EQUAL(camera.health, health_before, "Using a pAI card on a camera damaged it.")
 	TEST_ASSERT_EQUAL(pai.hacktarget, camera, "Using a pAI card on a camera did not start a wirejack on it.")
 
@@ -539,13 +507,11 @@
 	ticks_to_complete(pai)
 	TEST_ASSERT_EQUAL(pai.current, camera, "A wirejacked camera did not feed the pAI.")
 
-	// The Wirejack screen offers the way out.
 	usr = pai
 	pai.Topic("", list("software" = SOFT_WJ, "camera" = "1", "sub" = "0"))
 	usr = null
 	TEST_ASSERT_EQUAL(pai.current, null, "The Wirejack screen did not take the pAI off the camera.")
 
-	// And so does the verb, for a pAI that is already looking.
 	camera.attack_pai(pai)
 	ticks_to_complete(pai)
 	TEST_ASSERT_EQUAL(pai.current, camera, "A camera wirejacked again did not feed the pAI.")
@@ -556,7 +522,6 @@
 	var/original_maxz
 
 /datum/unit_test/pai_wirejack/camera_view_z/Destroy()
-	// The camera is allocate()d: delete it before the z-level it may be on goes away.
 	delete_allocated()
 	if(original_maxz)
 		world.maxz = original_maxz
@@ -575,7 +540,7 @@
 	original_maxz = world.maxz
 	if(world.maxz < 2)
 		world.maxz = 2
-	var/turf/other_z = locate(1, 1, 2) // Any turf on z-level 2 will do
+	var/turf/other_z = locate(1, 1, 2)
 	TEST_ASSERT_EQUAL(!!other_z, TRUE, "There is no turf on the second z-level.")
 
 	camera.forceMove(other_z)
@@ -584,7 +549,6 @@
 	TEST_ASSERT_EQUAL(pai.current, null, "A camera on another z-level still feeds the pAI.")
 	TEST_ASSERT_EQUAL(message_count(pai, pai, "out of range"), 1, "The pAI was not told once that it is out of range of the camera.")
 
-	// Put the camera back before dropping the borrowed z-level.
 	camera.forceMove(near_loc)
 	world.maxz = original_maxz
 
@@ -596,12 +560,10 @@
 	ticks_to_complete(pai)
 	TEST_ASSERT_EQUAL(pai.current, camera, "A wirejacked camera did not feed the pAI.")
 
-	// The holder is still inside the camera's field of view.
 	user.loc = far_loc
 	pai.check_camera_view()
 	TEST_ASSERT_EQUAL(pai.current, camera, "The camera feed ended while the holder was still in the camera's field of view.")
 
-	// Walking past it ends the feed.
 	user.loc = distant_loc
 	pai.check_camera_view()
 	TEST_ASSERT_EQUAL(pai.current, null, "The camera still feeds the pAI after the holder walked out of its field of view.")
@@ -614,13 +576,11 @@
 	ticks_to_complete(pai)
 	TEST_ASSERT_EQUAL(pai.current, camera, "A wirejacked camera did not feed the pAI.")
 
-	// A deactivated camera stops feeding.
 	camera.status = 0
 	pai.check_camera_view()
 	TEST_ASSERT_EQUAL(pai.current, null, "A deactivated camera still feeds the pAI.")
 	TEST_ASSERT_EQUAL(message_count(pai, pai, "feed goes dark"), 1, "The pAI was not told once that the deactivated camera's feed went dark.")
 
-	// And a destroyed one does too.
 	camera.status = 1
 	camera.attack_pai(pai)
 	ticks_to_complete(pai)

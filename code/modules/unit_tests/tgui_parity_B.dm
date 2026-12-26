@@ -30,9 +30,6 @@
 /datum/unit_test/tgui_parity_b
 	abstract_type = /datum/unit_test/tgui_parity_b
 
-// ---------------------------------------------------------------------------
-// Fabricators (genfab, flatpacker, autolathe, ammolathe, medal printer)
-// ---------------------------------------------------------------------------
 
 /// Drives every action the fabricator family shares, with one design parked in
 /// [set_name] and the design list open on [screen_value].
@@ -138,9 +135,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "screen", list("screen" = 14), ui), TRUE, "podfab material storage screen")
 	TEST_ASSERT_EQUAL(machine.screen, 14, "podfab material storage screen stored")
 
-// ---------------------------------------------------------------------------
-// Reverse engine
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/reverse_engine/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -175,9 +169,6 @@
 	// The old ui_interact refused a non-adjacent user outright.
 	TEST_ASSERT_EQUAL(machine.ui_state(user).can_use_topic(machine, user) < UI_INTERACTIVE, TRUE, "reverse engine out of range: distance refused")
 
-// ---------------------------------------------------------------------------
-// Telescience console
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/telescience/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -216,16 +207,12 @@
 	TEST_ASSERT_EQUAL(machine.x_off != 42 && machine.x_off >= -10 && machine.x_off <= 10, TRUE, "telescience recal: x offset recalibrated")
 	TEST_ASSERT_EQUAL(machine.y_off != 42 && machine.y_off >= -10 && machine.y_off <= 10, TRUE, "telescience recal: y offset recalibrated")
 
-// ---------------------------------------------------------------------------
-// Xenoarch analyser
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/xenoarch/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
 	var/obj/machinery/anomaly/machine = allocate(/obj/machinery/anomaly)
 	var/datum/tgui/ui = parity_ui(user, machine, "XenoarchAnalysis")
 
-	// A begin without a container falls through to the refusal branch.
 	parity_act(machine, "begin", list(), ui)
 	TEST_ASSERT_EQUAL(machine.scan_process, 0, "xenoarch begin: refused without a container")
 
@@ -247,9 +234,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "change_y", list(), ui), TRUE, "xenoarch change_y: handled")
 	TEST_ASSERT_EQUAL(machine.y_offset, 5, "xenoarch change_y: unchanged when the prompt is dismissed")
 
-// ---------------------------------------------------------------------------
-// Mind machine
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/mind_machine/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -293,9 +277,6 @@
 	TEST_ASSERT_EQUAL(machine.currentlySwapping, TRUE, "mind machine delay_swap: refused while already swapping")
 	machine.currentlySwapping = FALSE
 
-// ---------------------------------------------------------------------------
-// Cryo cell
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/cryo/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -322,14 +303,8 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "ejectOccupant", list(), ui), TRUE, "cryo ejectOccupant: handled")
 	TEST_ASSERT_EQUAL(machine.occupant, null, "cryo ejectOccupant: still empty")
 
-// ---------------------------------------------------------------------------
-// DNA modifier
-// ---------------------------------------------------------------------------
 
-/// Test stand-in that answers the two block-label prompts, so the label editor
-/// can be driven without a client. Production uses the BYOND colour picker in
-/// prompt_block_label_color(); if that prompt is bypassed the colour assertion
-/// below fails.
+/// Test stand-in answering the two block-label prompts so the label editor runs without a client; the colour assertion fails if the colour prompt is bypassed.
 /obj/machinery/computer/scan_consolenew/parity_test
 
 /obj/machinery/computer/scan_consolenew/parity_test/prompt_block_label_name(mob/user, current)
@@ -488,9 +463,6 @@
 	sleep(3)
 	parity_expect(scanner.locked, FALSE, "dna console destroyed: scanner unlocked after")
 
-// ---------------------------------------------------------------------------
-// Chemical and condiment dispensers
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/proc/parity_dispenser(var/obj/machinery/chem_dispenser/machine, var/datum/tgui/ui)
 	var/obj/item/weapon/reagent_containers/glass/beaker/beaker = allocate(/obj/item/weapon/reagent_containers/glass/beaker, machine)
@@ -530,9 +502,6 @@
 	TEST_ASSERT_EQUAL(machine.ui_variant, "condiment", "condiment dispenser keeps its variant")
 	parity_dispenser(machine, ui)
 
-// ---------------------------------------------------------------------------
-// Isolation centrifuge
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/isolation_centrifuge/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -562,7 +531,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "isolate", list("isolate" = 1), ui), TRUE, "centrifuge isolate on an empty slot: handled")
 	TEST_ASSERT_EQUAL(parity_act(machine, "synthvaccine", list("synthvaccine" = 1), ui), TRUE, "centrifuge synthvaccine on an empty slot: handled")
 
-	// A seated vial with a task can be interrupted.
 	vial = allocate(/obj/item/weapon/reagent_containers/glass/beaker/vial, where)
 	user.put_in_hands(vial)
 	parity_act(machine, "insertvial", list("insertvial" = 1), ui)
@@ -571,9 +539,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "interrupt", list("interrupt" = 1), ui), TRUE, "centrifuge interrupt: handled")
 	TEST_ASSERT_EQUAL(machine.vial_data[1].current_task, null, "centrifuge interrupt: task dropped")
 
-// ---------------------------------------------------------------------------
-// Disease splicer
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/disease_splicer/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -612,9 +577,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "eject_dish", list(), ui), TRUE, "splicer eject_dish: handled")
 	TEST_ASSERT_EQUAL(machine.dish, null, "splicer eject_dish: dish released")
 
-// ---------------------------------------------------------------------------
-// Pathogenic incubator
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/dish_incubator/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -647,9 +609,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "ejectdish", list("ejectdish" = 1), ui), TRUE, "incubator ejectdish: handled")
 	TEST_ASSERT_EQUAL(machine.dish_data[1], null, "incubator ejectdish: slot cleared")
 
-// ---------------------------------------------------------------------------
-// Botany editor and lysis-isolation centrifuge
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/botany_editor/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -665,7 +624,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "change_splice_amount", list(), ui), TRUE, "botany editor change_splice_amount: handled")
 	TEST_ASSERT_EQUAL(machine.times_to_splice, 2, "botany editor change_splice_amount: unchanged when the prompt is dismissed")
 
-	// Nothing loaded: apply_gene is refused.
 	TEST_ASSERT_EQUAL(parity_act(machine, "apply_gene", list(), ui), TRUE, "botany editor apply_gene: handled with nothing loaded")
 	TEST_ASSERT_EQUAL(machine.active, 0, "botany editor apply_gene: refused with nothing loaded")
 
@@ -697,7 +655,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "get_gene", list("get_gene" = "mutation"), ui), TRUE, "botany isolator get_gene: handled without a scanned genome")
 	TEST_ASSERT_EQUAL(disk.genes.len, 0, "botany isolator get_gene: nothing written without a genome")
 
-	// With a scanned genome in the buffer, get_gene deposits a gene on the disk.
 	machine.genetics = new /datum/seed
 	machine.genetics.name = "parity crop"
 	var/genes_before = disk.genes.len
@@ -711,9 +668,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "eject_disk", list(), ui), TRUE, "botany isolator eject_disk: handled")
 	TEST_ASSERT_EQUAL(machine.loaded_disk, null, "botany isolator eject_disk: disk released")
 
-// ---------------------------------------------------------------------------
-// Disposal bin and compactor
-// ---------------------------------------------------------------------------
 
 // New() waits before it looks for a trunk. A runtime fails the test.
 /datum/unit_test/tgui_parity_b/disposal_deleted_early/start()
@@ -780,21 +734,16 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "compact", list("compact" = 1), ui), TRUE, "compactor compact: handled")
 	TEST_ASSERT_EQUAL(machine.flush, 1, "compactor compact: cycle started")
 
-	// Unanchored: inert.
 	machine.flush = 0
 	machine.anchored = 0
 	TEST_ASSERT_EQUAL(parity_act(machine, "compact", list("compact" = 1), ui), TRUE, "compactor unanchored: handled")
 	TEST_ASSERT_EQUAL(machine.flush, 0, "compactor unanchored: refused")
 	machine.anchored = 1
 
-	// The inherited disposal actions still work through the compactor override.
 	machine.mode = 0
 	TEST_ASSERT_EQUAL(parity_act(machine, "pump", list("pump" = 1), ui), TRUE, "compactor pump: handled")
 	TEST_ASSERT_EQUAL(machine.mode, 1, "compactor pump: mode 1")
 
-// ---------------------------------------------------------------------------
-// Accounting computer
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/accounting/start()
 	var/turf/spot = get_test_turf(0, 0)
@@ -820,9 +769,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "reg", list("reg" = "nonsense"), ui), TRUE, "accounting reg non-numeric: handled")
 	TEST_ASSERT_EQUAL(machine.oldentry, 60, "accounting reg non-numeric: ignored")
 
-// ---------------------------------------------------------------------------
-// Palette
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/palette/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -850,9 +796,6 @@
 
 	TEST_ASSERT_EQUAL(parity_act(machine, "wash_pencil", list(), ui), TRUE, "palette wash_pencil: handled")
 
-// ---------------------------------------------------------------------------
-// Space piano and handheld instruments
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/instrument/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -988,9 +931,6 @@
 	piano.tgui_interact(user)
 	TEST_ASSERT_EQUAL(user.machine, piano, "piano anchored: window claims the machine")
 
-// ---------------------------------------------------------------------------
-// Synthesizer 3.0
-// ---------------------------------------------------------------------------
 
 /datum/unit_test/tgui_parity_b/synthesizer/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
@@ -1040,9 +980,6 @@
 	TEST_ASSERT_EQUAL(parity_act(machine, "newsong", list(), ui), TRUE, "synth unanchored: handled")
 	TEST_ASSERT_EQUAL(parity_act(machine, "volume", list("value" = 1), ui), TRUE, "synth unanchored volume: handled")
 
-// ---------------------------------------------------------------------------
-// Guards for fixtures that are missing (these dereferenced null before)
-// ---------------------------------------------------------------------------
 
 /// A console with no linked telepad refuses to recalibrate instead of runtiming on the pad's parts.
 /datum/unit_test/tgui_parity_b/telescience/no_telepad/start()

@@ -1,8 +1,6 @@
 #define TEST_STORM_BURST 20
 
-// Every dosimeter must read the storm exactly once per burst: an unworn one from
-// the ambient pulse, a worn one from its wearer's dose, and one worn by somebody
-// the storm does not irradiate (a corpse) from the ambient pulse.
+/// Every dosimeter must read the storm exactly once per burst, worn or not, including one worn by a corpse.
 /datum/unit_test/radiation_storm_dosimeters/start()
 	var/turf/T = run_loc_bottom_left
 	TEST_ASSERT_EQUAL(T.z, map.zMainStation, "The test turf is not on the main station z-level.")
@@ -28,8 +26,6 @@
 	TEST_ASSERT_EQUAL(living_patch.rad_absorbed, TEST_STORM_BURST, "A dosimeter worn by a living mob did not read the burst exactly once.")
 	TEST_ASSERT_EQUAL(dead_patch.rad_absorbed, TEST_STORM_BURST, "A dosimeter worn by a corpse did not read the burst exactly once.")
 
-// Destroying a worn patch must drop its handler on the wearer, not rely on the
-// accessory being removed from its clothing first.
 /datum/unit_test/rad_patch_destroy_unregisters_wearer/start()
 	var/mob/living/carbon/human/wearer = EASY_ALLOCATE()
 	var/obj/item/clothing/accessory/rad_patch/patch = EASY_ALLOCATE()
@@ -39,9 +35,6 @@
 	qdel(patch)
 	TEST_ASSERT_EQUAL(wearer.registered_events?[/event/irradiate], null, "Destroying a worn dosimeter left its irradiate handler on the wearer.")
 
-// A dosimeter must be registered only while the clothing it is clipped to is
-// worn: equipping the jumpsuit registers it on the wearer, taking the jumpsuit
-// off drops the handler.
 /datum/unit_test/rad_patch_clothing_hooks/start()
 	var/mob/living/carbon/human/wearer = EASY_ALLOCATE()
 	var/obj/item/clothing/under/color/grey/jumpsuit = EASY_ALLOCATE()
@@ -59,8 +52,6 @@
 	TEST_ASSERT_EQUAL(patch.registered_on, null, "Taking the jumpsuit off left its dosimeter registered.")
 	TEST_ASSERT_EQUAL(wearer.registered_events?[/event/irradiate], null, "Taking the jumpsuit off left the dosimeter's irradiate handler on the wearer.")
 
-// Destroying a patch leaves it in its clothing's accessory list, so wearing that
-// clothing must not register the deleted patch on the wearer again.
 /datum/unit_test/rad_patch_deleted_patch_stays_unregistered/start()
 	var/mob/living/carbon/human/wearer = EASY_ALLOCATE()
 	var/obj/item/clothing/under/color/grey/jumpsuit = EASY_ALLOCATE()

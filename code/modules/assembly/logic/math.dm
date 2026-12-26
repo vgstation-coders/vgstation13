@@ -208,7 +208,7 @@ var/global/list/math_circuit_operations_list = list("ADD", "SUBTRACT", "MULTIPLY
 
 	if(value == VALUE_RESULT)
 		if(calculating)
-			return 0 //Indirect loops would otherwise recurse until BYOND kills the server.
+			return 0
 		calculating = TRUE
 		. = get_result()
 		calculating = FALSE

@@ -1,27 +1,15 @@
-// Full Body Prosthesis support.
-//
-// An FBP is a normal human inside a fully robotic external shell.  The species
-// stays Human, so clothing restrictions, job whitelists and isjusthuman()
-// checks keep working; the internals stay organic unless organ surgery swaps
-// them for printable cyber organs.
-//
-// The state is derived from the external organs rather than stored in a flag:
-// all existing external organs must be robotic, including the chest, groin and
-// head.  Missing limbs do not undo it.
+// Full Body Prosthesis support: a normal human inside a fully robotic external shell, derived from the external organs.
 
-// A strong EMP briefly knocks the platform out.  Paralysis is in Life ticks
-// (roughly two seconds each).
+/// A strong EMP briefly knocks the platform out; paralysis is in Life ticks (roughly two seconds each).
 #define FBP_EMP_PARALYSIS_TICKS 3
 
-// Only species with robotic body sprites can use the full conversion.
 /proc/species_supports_fbp(var/datum/species/S)
 	return S && (S.anatomy_flags & CAN_BE_FBP)
 
 /mob/living/carbon/human/proc/can_be_full_body_prosthetic_species()
 	return species_supports_fbp(species)
 
-// A non-gated species can still have robotic limbs, but not a robotic core.
-// Normalize stale preference data instead of leaving a robot-cored body.
+/// Strips a robotic core from a species that cannot have one, so stale preference data cannot leave a robot-cored body.
 /mob/living/carbon/human/proc/normalize_fbp_organs()
 	if(can_be_full_body_prosthetic_species())
 		return
@@ -51,10 +39,7 @@
 			return FALSE
 	return TRUE
 
-// Whether a robotic part's damage counts toward health. Only the robotic core (chest, groin,
-// head) counts, for every species; robotic limbs stay outside health as upstream, so a limb
-// behaves the same on a full body prosthesis and on anyone else. With no argument, this reports
-// whether the body has any robotic core part at all (used to key the no-husk rule).
+/// Whether a robotic part's damage counts toward health: only the robotic core does; with no argument, whether the body has any robotic core part.
 /mob/living/carbon/human/proc/counts_robotic_damage(var/datum/organ/external/O)
 	var/static/list/core_names = list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD)
 	if(O)
@@ -65,9 +50,7 @@
 			return TRUE
 	return FALSE
 
-// Called when a body crosses the "all external parts robotic" line.  The skin
-// product refuses, but meat from the organic internals is still available;
-// internals are still removed with organ surgery.
+/// Called when a body crosses the "all external parts robotic" line; skin products refuse but the organic internals still yield meat.
 /mob/living/carbon/human/proc/refresh_full_body_prosthesis()
 	if(!is_full_body_prosthetic())
 		return
@@ -75,22 +58,15 @@
 	updatehealth()
 	update_icons()
 
-// -- EMP ------------------------------------------------------------------
 
-// Keep the per-limb malfunction from human_defense, then add the whole-body
-// knockout.  There is no cell to drain; the internals are organic.
+/// Keeps the per-limb malfunction from human_defense and adds a whole-body knockout; there is no cell to drain.
 /mob/living/carbon/human/proc/full_body_prosthetic_emp(var/severity)
 	if(!is_full_body_prosthetic() || severity > 1)
 		return
 	Paralyse(FBP_EMP_PARALYSIS_TICKS)
 
-// -- Mutation gate ---------------------------------------------------------
 
-// Mutations that visibly change the organic body or limb shape.  The shell has
-// no organic exterior for them to change.  M_FAT and M_HUSK are deliberately
-// not stripped: fat can be a roundstart disability (re-adding it every tick
-// would spam), and husk is changeling absorb state.  The monkey gene is a
-// transformation (monkeyize), not a body mutation, so it is absent too.
+/// Mutations that visibly change the organic body or limb shape; M_FAT, M_HUSK and the monkey gene are deliberately left out.
 /mob/living/carbon/human/proc/is_body_mutation(var/mutation)
 	return mutation in list(M_HULK, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS, M_STONE_SKIN, M_MORPH)
 

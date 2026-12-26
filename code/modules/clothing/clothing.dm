@@ -232,9 +232,7 @@
 
 	..()
 
-//Monster hide plating. The hide carries the data (required and cleared flags,
-//armor gains, sprite suffix); the clothing decides whether it can take it and
-//how its sprite is named. Rigs override the sprite helpers below.
+/// Monster hide plating: the hide carries the data and the clothing decides whether it can take it.
 /obj/item/clothing/proc/reinforce_with_hide(var/obj/item/asteroid/hide, var/mob/user)
 	if(!hide || !hide.reinforce_flag)
 		return FALSE
@@ -266,13 +264,11 @@
 		user.regenerate_icons()
 	return TRUE
 
-//The _color a plated item uses. Base clothing follows the mining sprite family;
-//rigs override this with their own variant so a plated rig keeps its key.
+/// The _color a plated item uses; rigs override it with their own variant.
 /obj/item/clothing/proc/get_hide_reinforcement_color(var/hide_suffix)
 	return "[HIDE_REINFORCEMENT_COLOR_PREFIX][hide_suffix][hidecount]"
 
-//The icon_state a hide sprite is looked for under. Base clothing names it after
-//the item's initial item_state; rigs override this for their _color sprites.
+/// The icon_state a hide sprite is looked up under; rigs override it.
 /obj/item/clothing/proc/get_hide_reinforcement_state(var/hide_suffix, var/new_color)
 	return "[initial(item_state)]_[hide_suffix][hidecount]"
 
@@ -590,9 +586,7 @@
 
 	//return ..()
 
-//See /obj/item/proc/fits_species(). This is the species-dependent half of
-//mob_can_equip(): a body that is too fat or too bulky for the cut of the item,
-//and the species whitelist/blacklist. Nothing here messages or sleeps.
+/// The species-dependent half of mob_can_equip(); see /obj/item/proc/fits_species().
 /obj/item/clothing/fits_species(var/mob/living/carbon/human/H, var/slot)
 	if(!istype(H) || !H.species)
 		return TRUE
@@ -616,14 +610,11 @@
 
 	return !species_restriction_blocks(H, slot)
 
-//TRUE when the species whitelist/blacklist keeps this item off the mob. Boolean
-//form of species_restriction_conflict() for callers that only need a yes/no.
+/// TRUE when the species whitelist/blacklist keeps this item off the mob.
 /obj/item/clothing/proc/species_restriction_blocks(var/mob/living/carbon/human/H, var/slot)
 	return species_restriction_conflict(H, slot) != null
 
-//The species_restricted block of mob_can_equip(), without the messages. Returns
-//null when the species list fits, TRUE when the body's own species cannot wear
-//it, or the grafted organ whose species cannot wear it.
+/// The species_restricted block of mob_can_equip() without messages; null if it fits, else TRUE or the offending organ.
 /obj/item/clothing/proc/species_restriction_conflict(var/mob/living/carbon/human/H, var/slot)
 	if(!species_restricted || (slot == slot_l_store || slot == slot_r_store))
 		return null
@@ -648,7 +639,7 @@
 	//Check ALL organs covered by the slot. If any of the organ's species can't
 	//wear this, that organ is the reason.
 	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
-		if(!OE.species) //Organ has the body's species
+		if(!OE.species)
 			if(!base_species_can_wear)
 				return TRUE
 			continue

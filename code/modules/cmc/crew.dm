@@ -20,7 +20,7 @@ var/list/obj/abstract/screen/interface/tooltip/CrewIcon/cmc_holomap_cache = list
 Crew Monitor by Paul, based on the holomaps by Deity
 */
 /obj/machinery/computer/crew
-	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
+	ui_act_checks = FALSE
 	name = "Crew monitoring computer"
 	desc = "Used to monitor active health sensors built into most of the crew's uniforms."
 	icon_state = "crew"

@@ -266,7 +266,7 @@
 	..()
 	if (cleanliness >= CLEANLINESS_SPACECLEANER)
 		clean = TRUE
-		for(var/obj/item/trash/plate/plate in plates) // the whole stack gets cleaned, not just the top plate
+		for(var/obj/item/trash/plate/plate in plates)
 			plate.clean_act(cleanliness)
 		update_icon()
 

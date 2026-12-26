@@ -45,8 +45,6 @@
 /datum/unit_test/point_blank_damage
 	abstract_type = /datum/unit_test/point_blank_damage
 
-// A harm-intent click on an adjacent mob applies the point-blank damage bonus,
-// while a shot from several tiles away keeps the base damage.
 /datum/unit_test/point_blank_damage/adjacent_gets_multiplier/start()
 	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
 	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, get_test_turf(0, 1))
@@ -71,7 +69,6 @@
 
 	TEST_ASSERT_EQUAL(round(point_blank_damage), round(ranged_damage * UNIT_TEST_POINT_BLANK_MULTIPLIER), "Point-blank damage was [point_blank_damage], expected [ranged_damage * UNIT_TEST_POINT_BLANK_MULTIPLIER] (1.3x the ranged damage of [ranged_damage]).")
 
-// A point-blank attempt that does not fire must not leave the bonus on the chambered projectile.
 /datum/unit_test/point_blank_damage/aborted_shot_does_not_leak/start()
 	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
 	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, get_test_turf(0, 1))

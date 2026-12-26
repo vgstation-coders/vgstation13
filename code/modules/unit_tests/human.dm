@@ -31,9 +31,7 @@
 
 	TEST_ASSERT_EQUAL(can_handcuff, FALSE, "A human with one arm was handcuffed.")
 
-// Heads (and other limbs) must keep a snapshot of their donor species. The
-// donor's species datum is hard-deleted after its mob is gone, so a live
-// reference would silently turn a preserved vox head into a human head.
+/// Limbs must keep a snapshot of their donor species, since the donor's species datum is hard-deleted with its mob.
 /datum/unit_test/human/head_reattach_keeps_species/start()
 	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
 	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Human")
@@ -44,7 +42,6 @@
 	var/obj/item/organ/external/head/head_item = donor_head.droplimb(TRUE, TRUE, TRUE, FALSE)
 	TEST_ASSERT(istype(head_item), "the vox head did not come off")
 
-	// Hard-delete the donor's species datum now instead of waiting for the GC.
 	var/datum/species/donor_species = donor.species
 	donor.species = null
 	donor_species.myhuman = null
@@ -54,11 +51,8 @@
 	var/datum/organ/external/head/recipient_head = recipient.get_organ(LIMB_HEAD)
 	recipient_head.attach(head_item)
 
-	// The attached head must still render with the donor's species icon.
 	TEST_ASSERT_EQUAL(icon2base64(recipient_head.get_icon("m")), icon2base64(expected_icon), "A vox head attached to a human does not look like a vox head once the donor's species is gone.")
 
-// A limb reattached to its own body must keep using the body's live species
-// datum, so updatespeciescolor() still recolors it.
 /datum/unit_test/human/limb_reattach_same_body_uses_live_species/start()
 	var/mob/living/carbon/human/vox = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
 
@@ -73,8 +67,6 @@
 	var/icon/expected_arm_icon = icon('icons/mob/human_races/vox/r_voxplucked.dmi', "l_arm")
 	TEST_ASSERT_EQUAL(icon2base64(arm.get_icon()), icon2base64(expected_arm_icon), "An arm reattached to its own vox body was not recoloured with the body.")
 
-// Copy() must preserve runtime species changes so cross-species grafts keep
-// the donor's damage modifiers, flags and colors.
 /datum/unit_test/species_copy_runtime_state/start()
 	var/datum/species/test_species = allocate(/datum/species/human)
 	test_species.flags |= RAD_GLOW
@@ -112,8 +104,6 @@
 	TEST_ASSERT_EQUAL(test_copy.fireloss_mult, 1.5, "Copy() lost fireloss_mult.")
 	TEST_ASSERT_EQUAL(test_copy.default_language, LANGUAGE_VOX, "Copy() lost default_language.")
 
-// A splash only cleans the items in the hands it reaches. A feet-only splash
-// must not unglue a held item, but washing the hands or the whole body must.
 /datum/unit_test/human/clean_act_held_items_respect_zones/start()
 	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human)
 	var/obj/item/weapon/pen/test_pen = allocate(/obj/item/weapon/pen)
@@ -134,12 +124,7 @@
 	test_human.clean_act(CLEANLINESS_WATER, ALL_LIMBS)
 	TEST_ASSERT_EQUAL(test_pen.cant_drop, FALSE, "Splashing the whole body did not unglue the held pen.")
 
-// A splash must also clean the worn items it reaches when they cover nothing the
-// splash can match. Items that cover no body part at all (body_parts_covered == 0,
-// or only flags like HIDETAIL) are cleaned by the slot they are worn in: headwear
-// by a head splash, gloves by a hand splash, a suit or uniform by a torso splash.
-// Water splashed right at them used to leave them glued. A suit that covers some
-// other body part is still left alone by a splash that does not reach it.
+/// A splash must clean worn items that cover no body part (or only flags like HIDETAIL) by the slot they are worn in; a suit covering another part is left alone.
 /datum/unit_test/human/clean_act_uncovered_worn_items/start()
 	var/mob/living/carbon/human/test_human = allocate(/mob/living/carbon/human)
 	var/obj/item/clothing/head/kitty/test_ears = allocate(/obj/item/clothing/head/kitty)			//HIDETAIL, no HEAD/FACE bit
@@ -159,19 +144,16 @@
 	TEST_ASSERT_EQUAL(test_suspenders.body_parts_covered, 0, "The suspenders now cover a body part.")
 	TEST_ASSERT_EQUAL(test_swimsuit.body_parts_covered, 0, "The swimsuit now covers a body part.")
 
-	// Headwear that only covers hair, splashed at the head.
 	test_ears.glue_act(1 SECONDS, GLUE_STATE_TEMP)
 	TEST_ASSERT_EQUAL(test_ears.canremove, FALSE, "Glue did not stick the kitty ears on.")
 	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_HEAD))
 	TEST_ASSERT_EQUAL(test_ears.canremove, TRUE, "Splashing the head did not unglue headwear that covers no body part.")
 
-	// A suit with no coverage, splashed at the chest.
 	test_suspenders.glue_act(1 SECONDS, GLUE_STATE_TEMP)
 	TEST_ASSERT_EQUAL(test_suspenders.canremove, FALSE, "Glue did not stick the suspenders on.")
 	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_CHEST))
 	TEST_ASSERT_EQUAL(test_suspenders.canremove, TRUE, "Splashing the chest did not unglue a suit that covers no body part.")
 
-	// A uniform with no coverage, splashed at the groin.
 	test_swimsuit.glue_act(1 SECONDS, GLUE_STATE_TEMP)
 	TEST_ASSERT_EQUAL(test_swimsuit.canremove, FALSE, "Glue did not stick the swimsuit on.")
 	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_GROIN))
@@ -187,8 +169,6 @@
 	test_human.clean_act(CLEANLINESS_WATER, list(LIMB_CHEST))
 	TEST_ASSERT_EQUAL(test_sleeves.canremove, FALSE, "Splashing the chest unglued a suit that only covers the arms.")
 
-// A same-species graft must keep the donor's snapshot after being removed and
-// reattached: the recipient's DNA is not proof that the limb came from it.
 /datum/unit_test/human/limb_regraft_keeps_donor_species/start()
 	var/mob/living/carbon/human/donor = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
 	var/mob/living/carbon/human/recipient = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
@@ -214,8 +194,6 @@
 	var/datum/organ/external/l_arm/recipient_arm = recipient.get_organ(LIMB_LEFT_ARM)
 	recipient_arm.attach(arm_item)
 
-	// Remove it from the recipient and put it back. This regraft used to make
-	// the limb adopt the recipient's colours.
 	var/obj/item/organ/external/l_arm/regraft_item = recipient_arm.droplimb(TRUE, TRUE, TRUE, FALSE)
 	TEST_ASSERT(istype(regraft_item), "the grafted arm did not come off again")
 	recipient_arm.attach(regraft_item)

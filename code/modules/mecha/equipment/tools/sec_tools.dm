@@ -83,7 +83,6 @@
 	addtimer(new /callback(src, nameof(src::jail_load_finished()), target, C, T), equip_cooldown)
 	return
 
-/// Loads the prisoner into a cell after the cooldown, if the mech held still.
 /obj/item/mecha_parts/mecha_equipment/tool/jail/proc/jail_load_finished(mob/living/carbon/target, turf/chassis_loc, turf/target_loc)
 	set_ready_state(1)
 	if(!chassis || QDELETED(target) || chassis.loc != chassis_loc || target.loc != target_loc)

@@ -81,10 +81,7 @@
 // Some events will only be logged with this flag, i.e. opening a canister is only logged if it contains a logged gas.
 #define XGM_GAS_LOGGED      2
 
-// The most gases XGM will register, built-in and XGM panel ones together.
-// Any gas may be visible, and each visible gas needs its own bit in XGM.overlay_flags, which zones OR together into a bitmask.
-// BYOND's bitwise operators only handle 24 bits. Nothing else depends on this limit: past it, gases would work fine except that
-// they could never show a tile overlay. We don't need anywhere near this many gases, so we refuse them rather than handle that.
+/// The most gases XGM registers; more are refused, since each visible gas needs its own overlay_flags bit and BYOND bitwise operators only handle 24 bits.
 #define XGM_MAX_GASES 24
 
 

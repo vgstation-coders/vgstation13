@@ -86,9 +86,7 @@
 	allocated += result // Made by the transformation
 	TEST_ASSERT_EQUAL(count_spells(result, /spell/rejuvenate), 1, "Wrong number of /spell/rejuvenate spells on the new body.")
 
-// The way back from a monkey is the Monkey gene's own deactivate(), which builds a
-// brand new human and copies neither languages nor spells (west3436 review of #39718,
-// point 1; #27582 all over again).
+/// The way back from a monkey is the Monkey gene's own deactivate(), which builds a new human and copies neither languages nor spells.
 /datum/unit_test/transform_spells/languages_and_spells_survive_monkey_gene_deactivate/start()
 	var/mob/living/carbon/human/player = make_player()
 	player.add_language(LANGUAGE_GUTTER)
@@ -109,9 +107,7 @@
 	TEST_ASSERT(all_languages[LANGUAGE_TRADEBAND] in result.languages, "the player lost Tradeband on the way back from being a monkey")
 	TEST_ASSERT_EQUAL(count_spells(result, /spell/aoe_turf/conjure/forcewall/mime), 1, "Wrong number of /spell/aoe_turf/conjure/forcewall/mime spells on the new body.")
 
-// Spells from a grant_spell gene belong to the body's DNA, not to the player. Copying
-// them with transfer_player_spells() duplicates them once the cloned DNA activates the
-// gene on the new body (west3436 review of #39718, point 2).
+/// Spells from a grant_spell gene belong to the body's DNA, not the player; copying them duplicates them once the cloned DNA activates the gene.
 /datum/unit_test/transform_spells/gene_spell_is_not_copied_by_monkeyize/start()
 	var/mob/living/carbon/human/player = make_player()
 	player.dna.SetSEState(IMMOLATEBLOCK, TRUE)
@@ -153,8 +149,7 @@
 		if(count_spells(result, spell_type))
 			TEST_FAIL("The drone's innate [spell_type] followed the player into the new human body.")
 
-// The monkey body grants itself the Monkey language in New(); that one belongs to the
-// body and must not follow the player back out through the gene (west3436 final review).
+/// The monkey body grants itself the Monkey language in New(); it belongs to the body and must not follow the player out through the gene.
 /datum/unit_test/transform_spells/monkey_language_does_not_follow_back/start()
 	var/mob/living/carbon/human/player = make_player()
 	player.add_language(LANGUAGE_GUTTER)

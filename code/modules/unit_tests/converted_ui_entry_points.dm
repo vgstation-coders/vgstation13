@@ -1,6 +1,4 @@
-// The NanoUI conversion left a few entry points calling the old ui_interact()
-// instead of tgui_interact(), which is a silent no-op now that NanoUI's proc is
-// empty. These tests drive the real click/link paths and spy on tgui_interact.
+// Entry points that still called the old ui_interact() became silent no-ops, so these tests drive the real click/link paths and spy on tgui_interact.
 
 /obj/machinery/embedded_controller/radio/airlock_controller/unit_test_spy
 	var/opened = FALSE
@@ -13,7 +11,6 @@
 	var/obj/machinery/embedded_controller/radio/airlock_controller/unit_test_spy/console = allocate(/obj/machinery/embedded_controller/radio/airlock_controller/unit_test_spy)
 	console.build = 2
 	console.attack_hand(tester)
-	// Clicking an airlock console must reach tgui_interact.
 	TEST_ASSERT_EQUAL(console.opened, TRUE, "Clicking an airlock console did not open its window.")
 
 /obj/machinery/portable_atmospherics/scrubber/unit_test_spy
@@ -31,7 +28,6 @@
 	usr = driver
 	mech.Topic("", list("scrubber_interface" = 1))
 	usr = null
-	// The Clarke scrubber button must reach tgui_interact.
 	var/opened = scrubber.opened
 	// Deleting the mech lets its occupant out, and the driver is deleted before the mech is.
 	mech.occupant = null

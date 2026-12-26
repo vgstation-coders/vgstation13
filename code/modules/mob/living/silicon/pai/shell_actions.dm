@@ -1,5 +1,4 @@
-// Action buttons for a pAI driving a slotted shell. The pAI keeps its own UI,
-// so the shell controls sit on the client's action bar instead of in a verb tab.
+/// Action buttons for a pAI driving a slotted shell.
 /datum/action/pai_shell
 	name = "pAI shell action"
 	desc = "Control the shell your card is slotted into."

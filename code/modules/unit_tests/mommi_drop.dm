@@ -62,7 +62,6 @@
 	chassis.drop_item_v()
 	TEST_ASSERT_EQUAL(glued_wrench.loc, chassis.loc, "The drop key did not drop a wrench that is no longer glued.")
 
-// A deployed switchtool module is glued to the switchtool: clicking a table must not drop it out.
 /datum/unit_test/mommi_drop/switchtool_module_survives_table_click/start()
 	var/mob/living/silicon/robot/mommi/chassis = make_mommi()
 	var/obj/structure/table/table = EASY_ALLOCATE()
@@ -80,7 +79,6 @@
 	TEST_ASSERT_EQUAL(switchtool.deployed, deployed, "Clicking a table undeployed the screwdriver.")
 	TEST_ASSERT_EQUAL(chassis.tool_state, switchtool, "Clicking a table took the switchtool out of the MoMMI's claw.")
 
-// An item the MoMMI can't take because its claw holds a glued item must land on the floor, not stay inside it.
 /datum/unit_test/mommi_drop/glued_claw_refuses_item_to_floor/start()
 	var/mob/living/silicon/robot/mommi/chassis = make_mommi()
 	var/obj/item/tool/wrench/glued_wrench = EASY_ALLOCATE()
@@ -93,7 +91,6 @@
 	TEST_ASSERT_EQUAL(chassis.tool_state, glued_wrench, "The glued wrench left the MoMMI's claw.")
 	TEST_ASSERT_EQUAL(crowbar.loc, chassis.loc, "The refused crowbar did not land on the floor.")
 
-// Quick-equip must not move a glued item from the claw to the head.
 /datum/unit_test/mommi_drop/quick_equip_keeps_glued_hat_in_claw/start()
 	var/mob/living/silicon/robot/mommi/chassis = make_mommi()
 	var/obj/item/clothing/head/hardhat/hat = EASY_ALLOCATE()

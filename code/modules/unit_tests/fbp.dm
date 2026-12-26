@@ -25,9 +25,7 @@
 	H.mind = M
 	return M
 
-// take_damage() moves up to half of a limb hit into an internal organ on a 5% roll, which would
-// make the health arithmetic in these tests non-deterministic.  Park the core parts' internals
-// for the hit and restore them afterwards.
+/// take_damage() can move half a hit into an internal organ on a 5% roll, so park the core parts' internals to keep the health arithmetic deterministic.
 /datum/unit_test/fbp/proc/park_core_internals(var/mob/living/carbon/human/H)
 	var/list/parked = list()
 	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
@@ -44,7 +42,6 @@
 		if(O)
 			O.internal_organs = parked[name]
 
-// The shell is robotic; the internals are the normal organic set.
 /datum/unit_test/fbp/setup_organs/start()
 	var/mob/living/carbon/human/H = make_fbp()
 
@@ -68,8 +65,6 @@
 	TEST_ASSERT_NOTNULL(teeth, "the teeth butchering product was removed")
 	TEST_ASSERT(teeth.amount > 0, "the teeth butchering product has no teeth")
 
-// The body still breathes, bleeds, has a pulse, catches disease, can be
-// injected and can eat.
 /datum/unit_test/fbp/organic_biology/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	allocate(/mob/living/carbon/human)
@@ -93,7 +88,6 @@
 	snack.reagents.trans_to(H, min(snack.reagents.total_volume, snack.bitesize))
 	TEST_ASSERT(H.reagents.has_reagent(NUTRIMENT), "eating did not put nutriment in the shell")
 
-// With organic lungs the FBP suffocates in vacuum like any human.
 /datum/unit_test/fbp/vacuum_suffocation/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	H.forceMove(run_loc_bottom_left)
@@ -103,7 +97,6 @@
 	H.suffocate()
 	TEST_ASSERT(H.getOxyLoss() > oxy_before, "the shell did not take oxygen damage from suffocating")
 
-// A destroyed robotic limb leaves robot debris and oil, never human gore.
 /datum/unit_test/fbp/robot_limb_explode/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -117,8 +110,6 @@
 	for(var/obj/effect/decal/cleanable/blood/gibs/G in T)
 		TEST_ASSERT(istype(G, /obj/effect/decal/cleanable/blood/gibs/robot), "a robotic arm left non-robot gore: [G.type]")
 
-// A drug-path amputation (the hypozine no-heart branch calls droplimb(1,1))
-// leaves oil for a robotic limb.
 /datum/unit_test/fbp/drug_amputation_oil/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -140,7 +131,6 @@
 	TEST_ASSERT(arm.destspawn, "the robotic arm did not drop")
 	TEST_ASSERT(locate(/obj/effect/decal/cleanable/blood/oil) in T, "the dropped robotic arm left no oil")
 
-// A full FBP gibs into robot debris and oil; no human gore.
 /datum/unit_test/fbp/fbp_gib/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/turf/T = get_turf(H)
@@ -152,7 +142,6 @@
 	for(var/obj/effect/decal/cleanable/blood/gibs/G in T)
 		TEST_ASSERT(istype(G, /obj/effect/decal/cleanable/blood/gibs/robot), "gibbing the shell left non-robot gore: [G.type]")
 
-// A plain human still gibs into human gore.
 /datum/unit_test/fbp/plain_human_gib/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/turf/T = get_turf(H)
@@ -167,8 +156,6 @@
 	TEST_ASSERT(!locate(/obj/effect/decal/cleanable/blood/gibs/robot) in T, "gibbing a plain human left robot debris")
 	TEST_ASSERT(!locate(/obj/effect/decal/cleanable/blood/oil) in T, "gibbing a plain human left oil")
 
-// Robotic damage counts toward health for an FBP; partial prosthetics keep
-// the old accounting.
 /datum/unit_test/fbp/damage_counts/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/health_before = H.health
@@ -192,7 +179,6 @@
 	H.updatehealth()
 	TEST_ASSERT_EQUAL(H.health, health_before, "a robotic arm on an organic chest counted toward health")
 
-// Human-only gate; other species can still have single robotic limbs.
 /datum/unit_test/fbp/species_gate/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Human")
 	TEST_ASSERT(H.can_be_full_body_prosthetic_species(), "a Human cannot be a full body prosthesis")
@@ -212,7 +198,6 @@
 	step.end_step(surgeon, U, LIMB_RIGHT_ARM, allocate(/obj/item/robot_parts/r_arm))
 	TEST_ASSERT(arm.is_robotic(), "an Unathi arm could not be robotized")
 
-// Vox cannot become an FBP, through prefs or core robotize surgery.
 /datum/unit_test/fbp/vox_cannot_fbp/start()
 	var/mob/living/carbon/human/V = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Vox")
 	TEST_ASSERT_EQUAL(V.can_be_full_body_prosthetic_species(), FALSE, "a Vox can be a full body prosthesis")
@@ -230,7 +215,6 @@
 	chest.open = 1
 	TEST_ASSERT_EQUAL(step.can_use(surgeon, V, LIMB_CHEST, allocate(/obj/item/robot_parts/chest)), 0, "the robotize step accepted a Vox chest")
 
-// A cable coil must not match the robotize step (only robot parts do).
 /datum/unit_test/fbp/cable_coil_does_not_match_robotize/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/mob/living/carbon/human/surgeon = allocate(/mob/living/carbon/human)
@@ -249,7 +233,6 @@
 	TEST_ASSERT_NOTNULL(chosen, "a cable coil matched no surgery step")
 	TEST_ASSERT_EQUAL(chosen.type, /datum/surgery_step/generic/clamp_bleeders, "a cable coil matched [chosen.type] instead of clamping bleeders")
 
-// The robotize surgery replaces one limb in place.
 /datum/unit_test/fbp/robotize_surgery/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -262,7 +245,6 @@
 	TEST_ASSERT(arm.is_robotic(), "the arm was not robotized")
 	TEST_ASSERT(!arm.is_organic(), "the arm is still organic")
 
-// A severity-1 EMP briefly paralyses the shell.  There is no cell to drain.
 /datum/unit_test/fbp/emp_shutdown/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	TEST_ASSERT_NULL(H.get_cell(), "the shell has a cell")
@@ -271,7 +253,6 @@
 	TEST_ASSERT_EQUAL(H.paralysis, 3, "a severity-1 EMP did not paralyse the shell for 3 ticks")
 	TEST_ASSERT_NULL(H.get_cell(), "the EMP gave the shell a cell")
 
-// Defibrillation gates on a present brain and a heart; both are organic.
 /datum/unit_test/fbp/defib_gates/start()
 	var/mob/living/carbon/human/H = make_fbp()
 
@@ -279,7 +260,6 @@
 	TEST_ASSERT_EQUAL(H.has_attached_brain(), 1, "the shell's brain is not attached")
 	TEST_ASSERT_EQUAL(istype(H.get_heart(), /datum/organ/internal/heart), TRUE, "the shell has no organic heart")
 
-// Decapitation moves the mind into the dropped head with the brain.
 /datum/unit_test/fbp/decap_moves_mind/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/mind/M = give_identity(H)
@@ -292,7 +272,6 @@
 	TEST_ASSERT_EQUAL(head_item.brainmob.mind, M, "the mind did not move into the dropped head")
 	TEST_ASSERT_EQUAL(M.current, head_item.brainmob, "the mind's current mob is not the dropped brain")
 
-// An FBP clones like any other human; the clone is organic and not an FBP.
 /datum/unit_test/fbp/cloning/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/mind/M = give_identity(H)
@@ -312,7 +291,6 @@
 	TEST_ASSERT_EQUAL(clone.is_full_body_prosthetic(), FALSE, "the clone is a full body prosthesis")
 	TEST_ASSERT_EQUAL(istype(clone.get_heart(), /datum/organ/internal/heart/cell), FALSE, "the clone got a cell heart")
 
-// A staff-of-change style monkeyize() turns an FBP into a monkey.
 /datum/unit_test/fbp/monkeyize_works/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/obj/structure/closet/C = allocate(/obj/structure/closet)
@@ -321,8 +299,6 @@
 	TEST_ASSERT_NOTNULL(M, "monkeyize() did not make a monkey")
 	TEST_ASSERT(ismonkey(M), "monkeyize() made [M.type]")
 
-// The monkey gene (the mutation roll used by genetics) monkeyizes an FBP
-// without a runtime.
 /datum/unit_test/fbp/monkey_gene_works/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/obj/structure/closet/C = allocate(/obj/structure/closet)
@@ -332,7 +308,6 @@
 	var/mob/living/carbon/monkey/M = locate(/mob/living/carbon/monkey) in C
 	TEST_ASSERT_NOTNULL(M, "the monkey gene did not monkeyize the shell")
 
-// Humanize() into another species works; the old shell is discarded.
 /datum/unit_test/fbp/humanize_works/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/mob/living/carbon/human/U = H.Humanize("Unathi")
@@ -345,8 +320,6 @@
 	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD, LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND, LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT))
 		TEST_ASSERT(U.get_organ(name).is_robotic(), "the Humanized body lost the robotic [name]")
 
-// A single robotic arm on an otherwise organic human keeps its robotic status
-// across a species change with damage transfer, as upstream.
 /datum/unit_test/fbp/partial_robotic_arm_carries_over/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	H.get_organ(LIMB_RIGHT_ARM).robotize()
@@ -356,8 +329,6 @@
 	TEST_ASSERT(H.get_organ(LIMB_RIGHT_ARM).is_robotic(), "the robotic arm turned organic in the species change")
 	TEST_ASSERT(H.get_organ(LIMB_CHEST).is_organic(), "the organic chest turned robotic in the species change")
 
-// A Human -> Human rebuild with damage transfer keeps the robotic core; only
-// non-gated species get the core rebuilt organic.
 /datum/unit_test/fbp/same_species_rebuild_keeps_robotic_core/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/mob/living/carbon/human/N = allocate(/mob/living/carbon/human)
@@ -366,7 +337,6 @@
 	TEST_ASSERT(N.is_full_body_prosthetic(), "the rebuilt body is not a full body prosthesis")
 	TEST_ASSERT(N.get_organ(LIMB_CHEST).is_robotic(), "the rebuilt body lost its robotic chest")
 
-// Lesser Form works on an FBP changeling.
 /datum/unit_test/fbp/lesser_form_works/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/mind/M = give_identity(H)
@@ -383,8 +353,6 @@
 	TEST_ASSERT(ismonkey(M.current), "Lesser Form made [M.current.type]")
 	TEST_ASSERT(M.GetRole(CHANGELING), "the monkey is not a changeling")
 
-// Transform's post-input body works on an FBP changeling: the target species
-// rebuilds the body as upstream.
 /datum/unit_test/fbp/transform_works/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/dna/other = H.dna.Clone()
@@ -402,7 +370,6 @@
 	TEST_ASSERT_EQUAL(H.is_full_body_prosthetic(), FALSE, "the transformed body is still a full body prosthesis")
 	TEST_ASSERT(H.get_organ(LIMB_CHEST).is_organic(), "the transformed body kept a robotic chest")
 
-// Visual/limb mutations are stripped; fat and husk are not.
 /datum/unit_test/fbp/body_mutations_blocked/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	H.mutations.Add(M_HULK, M_FAT, M_SKELETON, M_BEAK, M_TALONS, M_CLAWS, M_HUSK)
@@ -413,16 +380,13 @@
 	TEST_ASSERT(M_FAT in H.mutations, "the shell lost M_FAT")
 	TEST_ASSERT(M_HUSK in H.mutations, "the shell lost M_HUSK")
 
-// Radiation-storm mutation rolls reach an FBP; non-body mutations stick and
-// body mutations are stripped by sanitize_fbp_mutations.  The storm path calls
-// randmutb/randmutg then domutcheck (events/radiation_storm.dm:109).
+/// Radiation-storm mutation rolls reach an FBP: non-body mutations stick and body mutations are stripped.
 /datum/unit_test/fbp/radiation_mutation_allowed/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	H.dna.SetSEState(XRAYBLOCK, TRUE)
 	domutcheck(H, null, MUTCHK_FORCED)
 	TEST_ASSERT(M_XRAY in H.mutations, "the shell could not get the X-ray mutation")
 
-// Stale FBP prefs on a non-gated species must not leave a robotic core.
 /datum/unit_test/fbp/non_gated_species_normalized/start()
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Unathi")
 	for(var/datum/organ/external/O in U.organs)
@@ -433,7 +397,6 @@
 		TEST_ASSERT(U.get_organ(name).is_organic(), "an Unathi kept a robotic [name] after normalize_fbp_organs()")
 	TEST_ASSERT_EQUAL(U.is_full_body_prosthetic(), FALSE, "an Unathi counted as a full body prosthesis")
 
-// A destroyed head does not undo the body plan.
 /datum/unit_test/fbp/destroyed_head_keeps_trait/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/organ/external/head/head = H.get_organ(LIMB_HEAD)
@@ -442,8 +405,6 @@
 
 	TEST_ASSERT(H.is_full_body_prosthetic(), "a destroyed head undid the full body prosthesis trait")
 
-// Grafting one organic limb turns the trait off, but the robotic torso's
-// damage must still count.
 /datum/unit_test/fbp/grafted_organic_limb_health/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -455,8 +416,6 @@
 	H.updatehealth()
 	TEST_ASSERT(H.health < health_before, "the robotic chest stopped counting toward health after an organic graft")
 
-// An organic head with a robotic chest/groin is a normal human with a large
-// prosthesis: organic internals, breathing, blood and no FBP rules.
 /datum/unit_test/fbp/mixed_core_not_fbp/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	H.get_organ(LIMB_CHEST).robotize(FALSE)
@@ -473,8 +432,6 @@
 	H.updatehealth()
 	TEST_ASSERT(H.health < health_before, "robotic chest damage stopped counting toward health")
 
-// The shortcut and the core rows round-trip through the external organ_data
-// keys; internals are never touched.
 /datum/unit_test/fbp/full_body_toggle_roundtrip/start()
 	var/datum/preferences/P = allocate(/datum/preferences)
 	P.set_fbp_organ_data(TRUE)
@@ -494,8 +451,6 @@
 	TEST_ASSERT_EQUAL(P.organ_data[LIMB_GROIN], null, "disabling left the groin robotic")
 	TEST_ASSERT_EQUAL(P.organ_data[LIMB_HEAD], null, "disabling left the head robotic")
 
-// Setting every external part through the pref keys produces an FBP with
-// organic internals.
 /datum/unit_test/fbp/pref_keys_make_fbp/start()
 	var/datum/preferences/P = allocate(/datum/preferences)
 	P.set_fbp_organ_data(TRUE)
@@ -505,8 +460,6 @@
 	TEST_ASSERT(H.is_full_body_prosthetic(), "the pref keys did not make a full body prosthesis")
 	TEST_ASSERT_EQUAL(istype(H.get_heart(), /datum/organ/internal/heart/cell), FALSE, "the pref keys made a cell heart")
 
-// Core parts only accept Normal/Prosthesis; disallowed values sanitize to
-// null instead of amputating a chest or peg-leg'ing a head.
 /datum/unit_test/fbp/core_values_sanitize/start()
 	var/datum/preferences/P = allocate(/datum/preferences)
 	var/datum/preference_setting/enum/organ_data/limb_chest/chest = allocate(/datum/preference_setting/enum/organ_data/limb_chest, P)
@@ -523,8 +476,6 @@
 	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
 		TEST_ASSERT(H.get_organ(name).is_organic(), "[name] is not organic by default")
 
-// A tampered saved value must be sanitized on the load path, not one save
-// later.
 /datum/unit_test/fbp/core_db_sanitize/start()
 	var/datum/preferences/P = allocate(/datum/preferences)
 	var/datum/preference_setting/enum/organ_data/limb_chest/chest = allocate(/datum/preference_setting/enum/organ_data/limb_chest, P)
@@ -542,8 +493,6 @@
 	TEST_ASSERT(H.get_organ(LIMB_CHEST).is_existing(), "the spawn loop amputated the chest")
 	TEST_ASSERT(H.get_organ(LIMB_CHEST).is_organic(), "the spawn loop robotized the chest")
 
-// A non-gated species cannot set the core through the shortcut or the rows,
-// and a core row rejects an invalid state for a Human.
 /datum/unit_test/fbp/non_gated_core_rows/start()
 	var/datum/preferences/P = prefs_for_species("Vox")
 	TEST_ASSERT(!P.set_full_body_prosthesis(TRUE), "the shortcut worked for a Vox")
@@ -561,7 +510,6 @@
 	TEST_ASSERT(!HL.handle_input(null, list("target_limb" = "Chest", "target_state" = "Amputated")), "the Chest row accepted Amputated for a Human")
 	TEST_ASSERT_EQUAL(H.organ_data[LIMB_CHEST], null, "the Human Chest row amputated the chest")
 
-// B1: a robotic groin over its cap must not detach or instantly kill.
 /datum/unit_test/fbp/core_groin_overcap/start()
 	var/old_limbs = config.limbs_can_break
 	config.limbs_can_break = 1
@@ -574,7 +522,6 @@
 	TEST_ASSERT(!groin.destspawn, "the over-damaged robotic groin was marked destroyed")
 	TEST_ASSERT(H.stat != DEAD, "the over-damaged robotic groin killed the shell")
 
-// B1: the EMP/sabotage explode path is a no-op on chest and groin.
 /datum/unit_test/fbp/core_explode_noop/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/turf/T = get_turf(H)
@@ -591,14 +538,12 @@
 	TEST_ASSERT(H.stat != DEAD, "exploding the robotic core killed the shell")
 	TEST_ASSERT(!locate(/obj/effect/decal/cleanable/blood/gibs/robot) in T, "the robotic core left robot debris")
 
-// B1: the robotic head still explodes as upstream.
 /datum/unit_test/fbp/head_explode_upstream/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/organ/external/head/head = H.get_organ(LIMB_HEAD)
 	head.explode()
 	TEST_ASSERT(head.destspawn, "the robotic head did not explode")
 
-// B2: the husk must survive update_body, or absorb's no-double check misses it.
 /datum/unit_test/fbp/absorb_twice_refused/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	give_identity(H)
@@ -618,8 +563,6 @@
 	var/spell/changeling/absorbdna/S = allocate(/spell/changeling/absorbdna)
 	TEST_ASSERT(!S.cast_check(TRUE, U, list(H)), "absorb accepted a body that is already a husk")
 
-// B3: M_FAT is allowed on an FBP, so the overeat path does not re-add and
-// message every tick.
 /datum/unit_test/fbp/fat_not_stripped/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	H.overeatduration = 600
@@ -628,7 +571,6 @@
 	H.handle_chemicals_in_body()
 	TEST_ASSERT(M_FAT in H.mutations, "the shell lost M_FAT on the next tick")
 
-// I1: teeth and biting survive; the skin entry cannot be harvested.
 /datum/unit_test/fbp/butchering_teeth_not_skin/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/butchering_product/skin/S = locate(/datum/butchering_product/skin) in H.butchering_drops
@@ -653,7 +595,6 @@
 	var/obj/item/stack/teeth/teeth_item = T.spawn_result(bt, H)
 	TEST_ASSERT_NOTNULL(teeth_item, "butchering the shell made no teeth")
 
-// I3: a chest-only beating can push past the chest cap and kill an FBP.
 /datum/unit_test/fbp/chest_overcap_kills/start()
 	var/old_limbs = config.limbs_can_break
 	config.limbs_can_break = 1
@@ -664,7 +605,6 @@
 	config.limbs_can_break = old_limbs
 	TEST_ASSERT_EQUAL(H.stat, DEAD, "the shell survived a beating that should push the chest past its cap")
 
-// D2: robotic core damage counts for every species.
 /datum/unit_test/fbp/robotic_core_counts_all_species/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Unathi")
 	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
@@ -675,7 +615,6 @@
 	H.updatehealth()
 	TEST_ASSERT(H.health < health_before, "an Unathi's robotic chest damage did not count toward health")
 
-// D2: an existing robotic head now counts too.
 /datum/unit_test/fbp/robotic_head_counts/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/head/head = H.get_organ(LIMB_HEAD)
@@ -686,7 +625,6 @@
 	H.updatehealth()
 	TEST_ASSERT(H.health < health_before, "robotic head damage did not count toward health")
 
-// I5: a partial robotize refreshes health/icons without free-healing.
 /datum/unit_test/fbp/partial_robotize_refreshes/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -700,8 +638,6 @@
 	TEST_ASSERT(arm.is_robotic(), "the arm was not robotized")
 	TEST_ASSERT(abs(arm.brute_dam - 30) <= 1, "the conversion changed the arm's damage from 30 to [arm.brute_dam]")
 
-// A fresh part must not free-heal existing real wounds; totals are recomputed
-// from the wounds, and a later hit adds the robotic-scaled damage.
 /datum/unit_test/fbp/robotize_preserves_real_wounds/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -721,7 +657,6 @@
 	arm.take_damage(5, 0)
 	TEST_ASSERT(abs(arm.brute_dam - (brute_after_conversion + 3.3)) <= 0.5, "a robotic arm took [arm.brute_dam - brute_after_conversion] from 5 brute instead of 3.3")
 
-// The part's damage goes only to the target, as real wounds.
 /datum/unit_test/fbp/robotize_part_damage_target_only/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -736,7 +671,6 @@
 	TEST_ASSERT(abs(arm.brute_dam - 30) <= 0.1, "the part's 30 brute became [arm.brute_dam] on the arm")
 	TEST_ASSERT(hand.brute_dam == 0, "the part's damage leaked to the hand ([hand.brute_dam])")
 
-// The part's sabotage goes only to the target, not the covered hand.
 /datum/unit_test/fbp/robotize_sabotage_target_only/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -749,7 +683,6 @@
 	TEST_ASSERT(arm.sabotaged, "the part's sabotage did not reach the arm")
 	TEST_ASSERT(!hand.sabotaged, "the part's sabotage leaked to the hand")
 
-// I6: robotize takes the part's sabotage and damage like attach().
 /datum/unit_test/fbp/robotize_attach_parity/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -765,7 +698,6 @@
 	TEST_ASSERT_EQUAL(arm.brute_dam, 10, "the part's brute damage did not reach the arm")
 	TEST_ASSERT_EQUAL(arm.burn_dam, 5, "the part's burn damage did not reach the arm")
 
-// I6: part contents (chest cell/head flashes) drop instead of being deleted.
 /datum/unit_test/fbp/robotize_drops_part_contents/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
@@ -778,7 +710,6 @@
 	TEST_ASSERT(!QDELETED(cell), "the part's cell was deleted with the part")
 	TEST_ASSERT_EQUAL(cell.loc, get_turf(H), "the part's cell did not drop on the floor")
 
-// D4: one chest part covers the chest and the groin.
 /datum/unit_test/fbp/chest_conversion_covers_groin/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/chest = H.get_organ(LIMB_CHEST)
@@ -794,7 +725,6 @@
 	TEST_ASSERT(!H.op_stage.current_organ, "the operation left current_organ set")
 	TEST_ASSERT(H.internal_organs_by_name["appendix"], "the chest conversion removed the appendix")
 
-// D4: one arm part covers the arm and the hand.
 /datum/unit_test/fbp/arm_conversion_covers_hand/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -806,7 +736,6 @@
 	TEST_ASSERT(arm.is_robotic(), "the arm was not robotized")
 	TEST_ASSERT(hand.is_robotic(), "the hand was not robotized with the arm")
 
-// D4: an amputated hand is not regenerated by the arm conversion.
 /datum/unit_test/fbp/amputated_hand_stays/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -822,7 +751,6 @@
 	TEST_ASSERT(!hand.is_robotic(), "the arm conversion robotized the amputated hand")
 	TEST_ASSERT(!hand.is_existing(), "the arm conversion regenerated the amputated hand")
 
-// D4: an already-robotic hand is skipped (its damage state is not reset).
 /datum/unit_test/fbp/robotic_hand_skipped/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -836,7 +764,6 @@
 	TEST_ASSERT(hand.is_robotic(), "the hand is not robotic")
 	TEST_ASSERT(hand.status & ORGAN_BROKEN, "the arm conversion reset the robotic hand's broken state")
 
-// D4: targeting a hand alone still converts just the hand.
 /datum/unit_test/fbp/hand_only_targeting/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -848,7 +775,6 @@
 	TEST_ASSERT(hand.is_robotic(), "the hand was not robotized")
 	TEST_ASSERT(arm.is_organic(), "the hand conversion robotized the arm too")
 
-// D4: six parts complete the whole body.
 /datum/unit_test/fbp/full_conversion_six_parts/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/list/zones = list(LIMB_CHEST, LIMB_HEAD, LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_LEG, LIMB_RIGHT_LEG)
@@ -866,8 +792,6 @@
 		TEST_ASSERT(O.is_robotic(), "six parts did not robotize [O.name]")
 	TEST_ASSERT(H.is_full_body_prosthetic(), "six parts did not make a full body prosthesis")
 
-// I8: a robot part on an open chest is picked by do_surgery as robotize, not
-// cavity/place_item.
 /datum/unit_test/fbp/do_surgery_picks_robotize/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/obj/machinery/optable/T = allocate(/obj/machinery/optable)
@@ -926,11 +850,7 @@
 	TEST_ASSERT(!chest2.is_robotic(), "the cavity insertion robotized the chest")
 	TEST_ASSERT(chest2.hidden == part2, "the part was not hidden in the cavity")
 
-// west3436 review of #39806, point 1.
-// butterfly_skin/on_touch() used to loop on pick(H.organs) until it found a part
-// that is neither robotic nor a peg.  A full body prosthesis has none, so the
-// loop never ended (BYOND reported "Infinite loop suspected" and the world
-// stopped).  It now stops once every part has been tried.
+/// butterfly_skin/on_touch() looped forever on a full body prosthesis, which has no part it could pick.
 /datum/unit_test/fbp/butterfly_skin_full_shell_no_hang/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/disease2/effect/butterfly_skin/effect = allocate(/datum/disease2/effect/butterfly_skin)
@@ -942,12 +862,9 @@
 	// This call used to spin forever on a full shell (stage_3.dm:447-452).
 	effect.on_touch(H, H, pen, BUMP)
 
-	// Every part is robotic, so there is no skin to shear and no damage either way.
 	TEST_ASSERT(H.getBruteLoss() == brute_before, "the touch damaged a shell with no organic part")
 
-// The "every part tried" exit must not discard an organic part that happened to
-// be the last one picked, or one touch in eleven would silently do nothing on a
-// body with a single organic limb left.
+/// The "every part tried" exit must not discard an organic part that happened to be the last one picked.
 /datum/unit_test/fbp/butterfly_skin_hits_last_organic_part/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -972,12 +889,7 @@
 
 	config.limbs_can_break = old_limbs
 
-// west3436 review of #39806, point 2.
-// robotize() (organ_external.dm:1093) clears BROKEN/BLEEDING/SPLINTED/CUT_AWAY/
-// ATTACHABLE/DESTROYED/PEG/MALFUNCTIONING and sets ORGAN_ROBOT, but never clears
-// ORGAN_DEAD or ORGAN_MUTATED.  is_usable() (organ_external.dm:1283) rejects
-// both, so a necrotic limb runs through the new in-place conversion and is left
-// attached, robotic and unusable, while amputate+attach gives a working limb.
+/// robotize() must not leave a necrotic or mutated limb robotic but unusable, since is_usable() rejects ORGAN_DEAD and ORGAN_MUTATED.
 /datum/unit_test/fbp/robotize_necrotic_limb_usable/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_LEFT_ARM)
@@ -1004,12 +916,7 @@
 	if(!hand.is_usable())
 		TEST_FAIL("organ_external.dm:1093: robotize() left the converted left hand with ORGAN_DEAD set (status [hand.status]), so is_usable() is false and the hand cannot hold anything. The ORGAN_DEAD bit should be cleared on conversion.")
 
-// west3436 review of #39806, point 3.
-// The species-change gate used to clear the FBP core only when
-// is_full_body_prosthesis_pref() was true, i.e. when all 11 parts were robotic.
-// With just the chest (or head) set to Prosthesis the robotic core survived a
-// switch to a species that cannot be an FBP: the Chest/Groin/Head rows were
-// hidden and the preview kept drawing the robotic part.
+/// Setting only the chest or head to Prosthesis must also be cleared on a switch to a species that cannot be an FBP.
 /datum/unit_test/fbp/partial_core_cleared_on_species_change/start()
 	// init_datums() so clear_fbp_core()'s update_preview_icon() has every
 	// preference it reads.
@@ -1024,7 +931,6 @@
 	TEST_ASSERT_EQUAL(P.organ_data[LIMB_CHEST], "cyborg", "the chest pref was not set")
 	TEST_ASSERT_EQUAL(P.is_full_body_prosthesis_pref(), FALSE, "a partial core counted as a full shell")
 
-	// Vox has no CAN_BE_FBP, so the partial core has to go and the limbs stay.
 	P.drop_unsupported_fbp_core("Vox")
 	TEST_ASSERT_EQUAL(P.organ_data[LIMB_CHEST], null, "a partial robotic chest survived the switch to Vox")
 	TEST_ASSERT_EQUAL(P.organ_data[LIMB_GROIN], null, "the groin was not cleared for Vox")
@@ -1032,7 +938,6 @@
 	TEST_ASSERT_EQUAL(P.organ_data[LIMB_LEFT_ARM], "cyborg", "the left arm pref was cleared for Vox")
 	TEST_ASSERT_EQUAL(P.organ_data[LIMB_RIGHT_LEG], "cyborg", "the right leg pref was cleared for Vox")
 
-	// A species that can be an FBP keeps the partial core as it is.
 	var/datum/preferences/H = allocate(/datum/preferences)
 	H.init_datums()
 	var/datum/preference_setting/enum/organ_data/limb_chest/chest2 = H.get_pref_datum(/datum/preference_setting/enum/organ_data/limb_chest)
@@ -1040,11 +945,7 @@
 	H.drop_unsupported_fbp_core("Human")
 	TEST_ASSERT_EQUAL(H.organ_data[LIMB_CHEST], "cyborg", "a Human lost its partial robotic core")
 
-// west3436 review of #39806, point 5 (the extra issue comment).
-// emp_act() is upstream again: 15 brute per robotic part on a severity-1 EMP,
-// 9.9 after the 0.66 robotic multiplier at organ_external.dm:190.  Only the
-// robotic core parts (chest, groin, head) count toward health, so one grenade
-// costs a full shell 3 x 9.9 = 29.7 health instead of 11 x 9.9 = 108.9.
+/// emp_act() keeps the upstream 15 brute per robotic part; only the three robotic core parts count toward health, so a grenade costs a full shell 29.7.
 /datum/unit_test/fbp/emp_damage_full_shell/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/health_before = H.health
@@ -1055,7 +956,6 @@
 	var/list/parked = park_core_internals(H)
 
 	H.emp_act(1)
-	// The knockout itself is intended and covered by emp_shutdown.
 	TEST_ASSERT_EQUAL(H.paralysis, 3, "the EMP did not paralyse the shell")
 	restore_core_internals(H, parked)
 
@@ -1064,8 +964,6 @@
 	TEST_ASSERT(H.stat != DEAD, "one EMP grenade killed the shell")
 	TEST_ASSERT(H.health >= 65 && H.health <= 75, "one EMP grenade took the shell to [H.health] health instead of about 70")
 
-// A robotic limb on an organic chest does not count toward health, so it keeps
-// the upstream EMP damage (15 brute, 9.9 after the robotic multiplier).
 /datum/unit_test/fbp/emp_damage_organic_chest_limb/start()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)
@@ -1081,8 +979,6 @@
 	H.updatehealth()
 	TEST_ASSERT(H.health == health_before, "the robotic arm's EMP damage counted toward health")
 
-// Limb damage is the same on a full shell as on anyone else: only the robotic
-// core counts toward health.
 /datum/unit_test/fbp/robotic_limb_damage_not_in_health/start()
 	var/mob/living/carbon/human/H = make_fbp()
 	var/datum/organ/external/arm = H.get_organ(LIMB_RIGHT_ARM)

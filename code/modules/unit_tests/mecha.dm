@@ -40,7 +40,6 @@
 	if(!G.active)
 		TEST_FAIL("The generator did not switch on before the critfail.")
 	var/datum/global_iterator/mecha_generator/iterator = G.pr_mech_generator
-	//Force the critfail shutdown rather than relying on the reliability roll.
 	iterator.critfail_shutdown(G)
 	if(G.active)
 		TEST_FAIL("The generator still reported active after critfailing, so the cockpit would keep offering Deactivate.")
@@ -169,8 +168,6 @@
 			TEST_FAIL("The non-analysable reagent was not reported at once: [M.shown_messages[2]].")
 	if(S.is_ready())
 		TEST_FAIL("The syringe gun reported ready before the first analysable reagent's cooldown.")
-	//Three analysable reagents (the known one plus the two new ones) cost three
-	//cooldowns; the non-analysable one cost none.
 	for(var/i in 1 to 3)
 		// The time it is ready at is compared, not the time left: world.time is rarely a whole number, so the time left is rarely exact
 		if(M.equipment_cooldowns["[S.type]"] != world.time + S.equip_cooldown)
@@ -209,11 +206,10 @@
 	B.reagents.add_reagent(BICARIDINE, 1)
 	B.reagents.add_reagent(KELOTANE, 1)
 	S.analyze_reagents(B)
-	S.analyze_reagent_step() //learns Bicaridine and starts the next cooldown
+	S.analyze_reagent_step()
 	if(!S.analysis_success)
 		TEST_FAIL("The first analysable reagent was not learned.")
 	qdel(B)
-	//The scheduled step has come due; the beaker is gone.
 	M.equipment_cooldowns["[S.type]"] = world.time - 1
 	S.analyze_reagent_step()
 	if(!S.equip_ready)
@@ -263,7 +259,6 @@
 		M.occupant = null
 		qdel(M) // Each exosuit goes before the next one is checked with the same pilot
 
-	//An ability that does belong to a module must still require that module to be fitted.
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
 	var/obj/item/mecha_parts/mecha_equipment/generator/G = allocate(/obj/item/mecha_parts/mecha_equipment/generator, M)
 	M.occupant = H
@@ -309,7 +304,6 @@
 	WR.add_salvagable_equipment(R, 100)
 	if(R.active)
 		TEST_FAIL("A relay salvaged from a wreck stayed switched on.")
-	//A relay that is off must not hand out its free charge to a mech with an empty cell.
 	var/area/A = get_area(M)
 	var/power_equip = A.power_equip
 	A.power_equip = 1
@@ -326,7 +320,6 @@
 	E.action(allocate(/obj/structure/reagent_dispensers/watertank, get_step(T, NORTH)))
 	if(!length(E.active_timers))
 		TEST_FAIL("The extinguisher did not schedule its callback, so there was nothing pending to check.")
-	//Salvage it as the exosuit's Destroy() does, without the salvage roll, then destroy the exosuit.
 	var/obj/effect/decal/mecha_wreckage/WR = allocate(/obj/effect/decal/mecha_wreckage, T)
 	WR.add_salvagable_equipment(E, 100)
 	qdel(M)
@@ -348,7 +341,6 @@
 		/obj/item/mecha_parts/mecha_equipment/repair_droid,
 		/obj/item/mecha_parts/mecha_equipment/passive/rack,
 	))
-		//Detached by hand. A runtime in the module's Destroy() fails the test.
 		var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
 		var/obj/item/mecha_parts/mecha_equipment/detached = allocate(equipment_type, M)
 		if(detached.chassis != M)
@@ -357,7 +349,6 @@
 		detached.detach(T)
 		qdel(detached)
 
-		//Salvaged from the exosuit's wreck
 		var/obj/item/mecha_parts/mecha_equipment/salvaged = allocate(equipment_type, M)
 		var/obj/effect/decal/mecha_wreckage/WR = allocate(/obj/effect/decal/mecha_wreckage, T)
 		WR.add_salvagable_equipment(salvaged, 100)
@@ -398,16 +389,13 @@
 		TEST_FAIL("A mech with an active relay used the cell's [M.cell.charge] instead of the relay's [relay_charge].")
 	A.power_equip = power_equip
 
-/// Captures the cockpit messages the mecha equipment sends.
 /obj/mecha/working/ripley/unit_test_message_sink
 	var/list/shown_messages = list()
 
 /obj/mecha/working/ripley/unit_test_message_sink/occupant_message(message, prevent_spam = FALSE)
 	shown_messages += message
 
-// The tests below start equipment actions whose callbacks are timers owned by the equipment. The equipment is
-// allocate()d, so it is deleted when the test ends, even one that stopped early, and its timers go with it
-// instead of firing during a later test. Deleting the exosuit alone wouldn't do: its wreckage keeps some of it.
+// The equipment is allocate()d so its timers go with it when the test ends instead of firing during a later test.
 
 /datum/unit_test/mecha_drill_timer/start()
 	var/turf/T = get_test_centre()
@@ -654,7 +642,6 @@
 	if(!S.is_ready())
 		TEST_FAIL("The sleeper is not ready after its target went away.")
 
-/// The waits of the timers an equipment datum currently owns.
 /proc/unit_test_mecha_timer_waits(datum/owner)
 	var/list/waits = list()
 	if(owner.active_timers)
@@ -662,7 +649,6 @@
 			waits += event.wait
 	return waits
 
-/// Deletes the timers an equipment datum currently owns.
 /proc/unit_test_mecha_drop_timers(datum/owner)
 	if(!owner.active_timers)
 		return
@@ -714,7 +700,6 @@
 	unit_test_mecha_drop_timers(D)
 	qdel(M) // Each exosuit goes before the next one takes the same turf
 
-	//The rest of the equipment: one cooldown, or the scaled sleep for the sleeper.
 	M = allocate(/obj/mecha/working/ripley, T)
 	var/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/C = allocate(/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp, M)
 	C.action(allocate(/obj/structure/closet/crate, get_step(T, NORTH)))
@@ -828,7 +813,6 @@
 	var/mob/living/simple_animal/cow/C = allocate(/mob/living/simple_animal/cow, T)
 	A.occupant = C
 	C.forceMove(A)
-	//The occupant is ejected before the scheduled callback runs.
 	A.occupant = null
 	var/health_before = C.health
 	P.probe_cattle_finished(C, A)
@@ -934,7 +918,6 @@
 	if(O2 in M2.cargo)
 		TEST_FAIL("The detached safety clamp moved the crate.")
 
-//The loading timer is deleted with the clamp, so the clamp has to let go by itself.
 /datum/unit_test/mecha_clamp_destroyed_mid_load/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
@@ -958,7 +941,6 @@
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
 	var/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/C = allocate(/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp, M)
-	//Someone climbs into the locker while it is being lifted.
 	var/obj/structure/closet/L = allocate(/obj/structure/closet, get_step(T, NORTH))
 	var/mob/living/carbon/monkey/K = allocate(/mob/living/carbon/monkey, get_step(T, NORTH))
 	C.action(L)
@@ -1002,7 +984,6 @@
 	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
 	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_step(T, EAST))
-	//The pilot who started drilling has climbed out by the time the drill finishes.
 	D.drill_target_finished(H, M.loc, H.loc, pilot)
 	if(!H.getBruteLoss())
 		TEST_FAIL("The drill did not finish on its target after the pilot left.")
@@ -1025,7 +1006,6 @@
 	A.abductor_finished(H, T, T)
 	if(A.occupant)
 		TEST_FAIL("A called-off abduction still took its target.")
-	//The abduction timer is deleted with the abductor.
 	A.attach(M)
 	M.equipment_cooldowns["[A.type]"] = world.time - 1
 	A.action(H)
@@ -1044,7 +1024,6 @@
 	var/datum/organ/external/affected = H.get_organ(LIMB_GROIN)
 	var/obj/item/weapon/paper/I = allocate(/obj/item/weapon/paper, P)
 	P.probe_item = I
-	//The human was ejected and someone else abducted before the probe finished.
 	var/mob/living/carbon/human/H2 = allocate(/mob/living/carbon/human, T)
 	H2.forceMove(A)
 	A.occupant = H2

@@ -1,5 +1,3 @@
-// Mecha subsystem: pilot verbs for lights, ports and internal air (split out of mecha.dm).
-
 /////////////////////////
 ////////  Verbs  ////////
 /////////////////////////

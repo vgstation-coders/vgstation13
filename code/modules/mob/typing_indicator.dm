@@ -42,7 +42,6 @@ var/list/typing_indicators = list() // Every shared indicator, keyed by icon_sta
 		vis_contents -= typing_indicator_active
 		typing_indicator_active = null
 
-// Shows the indicator, then hides it after duration unless it was shown again in the meantime.
 /mob/proc/show_typing_indicator_for(duration)
 	create_typing_indicator()
 	var/token = typing_indicator_token

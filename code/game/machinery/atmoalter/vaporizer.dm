@@ -12,7 +12,7 @@
 	flags = OPENCONTAINER | NOREACT
 	stat = NOPOWER
 	req_access = list(access_atmospherics)
-	ui_while_inoperable = TRUE //Screen displays unpowered state
+	ui_while_inoperable = TRUE
 
 	var/obj/item/weapon/reagent_containers/glass/beaker/noreact/large/mixing_chamber = null //We can't just use a holder because the machine is NOREACT,
 																					//we need an internal holder without that flag.
@@ -155,12 +155,12 @@
 			investigation_log(I_ATMOS, "had its valve [on ? "opened" : "closed"] by [key_name(usr)].")
 		if("set_mixrate")
 			var/new_rate = tgui_input_number(usr, "Units of vapor salts per tick:", "New mix rate", mixrate, 50, 0)
-			if(isnull(new_rate)) // cancelled
+			if(isnull(new_rate))
 				return TRUE
 			mixrate = round(clamp(new_rate, 0, 50))
 		if("set_mixratio")
 			var/new_ratio = tgui_input_number(usr, "Percentage of oxygen to synthesize:", "New mix ratio", mixratio, 100, 0)
-			if(isnull(new_ratio)) // cancelled
+			if(isnull(new_ratio))
 				return TRUE
 			mixratio = round(clamp(new_ratio, 0, 100))
 		if("prepare_dump")

@@ -1,5 +1,3 @@
-// Rigsuit power handling: the helmet light, the EMP shield and the speed module.
-
 /datum/unit_test/rig_power
 	abstract_type = /datum/unit_test/rig_power
 

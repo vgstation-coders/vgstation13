@@ -20,7 +20,7 @@
 
 // Used to extract gasses from planetary gas vents. Use with a surface gas miner on the station.
 /obj/machinery/gas_extractor
-	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
+	ui_act_checks = FALSE
 	name = "\improper Surface Gas Extractor"
 	desc = "A drilling rig designed to extract gasses from planetary vents. Sends gasses to a linked Surface Gas Receiver on the station using Bluespace technology."
 	icon = 'icons/obj/machines/drill.dmi'

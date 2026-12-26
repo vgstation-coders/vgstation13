@@ -1,8 +1,7 @@
 /datum/gas_reaction
 	var/name = "Empty Gas Reaction"
 
-// Returns true if this reaction can occur inside this mixture - i.e. the necessary reagents are inside the mixture, at the right temperature.
-// Called on every reaction tick to build the mixture's possible_reactions list.
+/// Whether this reaction can occur in the mixture: reagents present at the right temperature.
 /datum/gas_reaction/proc/reaction_is_possible(datum/gas_mixture/mixture)
 	return FALSE
 

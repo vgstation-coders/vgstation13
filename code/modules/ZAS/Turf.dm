@@ -7,7 +7,7 @@
 	var/datum/gas_mixture/air
 	var/tmp/list/connection/connections
 
-//Replaces this turf's gas overlays with one random variant for each gas whose XGM.overlay_flags bit is set in graphic. Call with no argument to clear them.
+/// Replaces this turf's gas overlays with one variant per gas set in graphic; no argument clears them.
 /turf/simulated/proc/update_graphic(graphic = 0)
 	//Look for the overlays themselves, so ones whose gas has since lost its overlay are removed too.
 	for(var/obj/effect/overlay/gas_overlay/old_overlay in vis_contents)

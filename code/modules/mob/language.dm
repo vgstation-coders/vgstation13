@@ -375,11 +375,7 @@
 /mob/proc/can_speak_lang(datum/language/speaking)
 	return (universal_speak || (speaking in src.languages))
 
-// Every language the mob can actually speak. Universal speak makes
-// can_speak_lang() true for languages that were never added to the languages
-// list, so the default language picker cannot just use that list. Restricted
-// languages only join the picker when the mob has them in languages, except
-// Galactic Common, which every universal-speak mob should be able to choose.
+/// Every language the mob can actually speak; universal speak makes can_speak_lang() true for languages missing from the languages list.
 /mob/proc/get_spoken_languages()
 	var/list/spoken = list()
 	for(var/language_name in all_languages)
@@ -390,9 +386,7 @@
 			spoken.Add(L)
 	return spoken
 
-// Every language the mob knows, including the ones universal speak/understand
-// grants without adding them to the languages list. Used by the Known Languages
-// pages so they agree with what the mob can actually use.
+/// Every language the mob knows, including those universal speak/understand grants without adding them to the languages list.
 /mob/proc/get_known_languages()
 	var/list/known = languages.Copy()
 	if(universal_speak || universal_understand)

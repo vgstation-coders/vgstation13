@@ -1,6 +1,4 @@
-// The Central Atmospherics Computer shows "Logged in as: <name>" in its UI
-// header whenever data["logged_in"] is true. The login name has to be in the
-// data for both an ID login and a full-access user without an ID.
+// The atmos console's login name must be in the data for both an ID login and a full-access user without an ID.
 
 /datum/unit_test/atmos_control_login
 	abstract_type = /datum/unit_test/atmos_control_login

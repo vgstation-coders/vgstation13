@@ -1,5 +1,3 @@
-// Mecha equipment: cable layer (split out of medical_tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/cable_layer
 	name = "\improper Cable Layer"
 	icon_state = "mecha_wire"
