@@ -1157,6 +1157,22 @@
 	TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), "Left bar: integrity 100%<br>Right bar: no power cell[hint]", "Wrong tooltip for a deleted cell.")
 	TEST_ASSERT_NULL(master.mech_readout_tooltip(bystander), "Someone who is not the pilot got the readout tooltip.")
 
+/datum/unit_test/display_percent/start()
+	var/list/cases = list("-5" = 0, "0" = 0, "0.2" = 1, "50.5" = 51, "60.7" = 61, "99.6" = 99, "100" = 100, "120" = 100)
+	for(var/input in cases)
+		TEST_ASSERT_EQUAL(display_percent(text2num(input)), cases[input], "display_percent([input]) is wrong.")
+
+/datum/unit_test/cell_exact_percent/start()
+	var/obj/item/weapon/cell/cell = allocate(/obj/item/weapon/cell)
+	cell.maxcharge = 30000
+	var/list/cases = list(list(0, 0), list(15001, 50.00333), list(30000, 100), list(45000, 100))
+	for(var/list/c in cases)
+		cell.charge = c[1]
+		if(abs(cell.exact_percent() - c[2]) > 0.001)
+			TEST_FAIL("A cell holding [c[1]] of 30000 read [cell.exact_percent()]% instead of [c[2]]%.")
+	cell.maxcharge = 0
+	TEST_ASSERT_EQUAL(cell.exact_percent(), 0, "A cell with no capacity did not read 0%.")
+
 /datum/unit_test/mecha_hud/readout_lifecycle/start()
 	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
 	var/icon/entry = master.mech_readout_icon
