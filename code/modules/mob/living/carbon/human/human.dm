@@ -669,6 +669,40 @@
 		if (!t1 || (usr.incapacitated() && !isAdminGhost(usr)) || !usr.hasHUD(HUD_MEDICAL))
 			return
 		med_record.add_comment(t1)
+	else if (href_list["payroll"])
+		if(!(href_list["payroll"] in list("dock", "bonus", "clear")))
+			return
+		var/datum/money_account/account = get_wage_hud_account(usr)
+		if(!can_adjust_payroll_of(usr, account))
+			to_chat(usr, "<span class='warning'>You can't adjust this person's payroll right now.</span>")
+			return
+		if(href_list["payroll"] == "clear")
+			account.clear_payroll_adjustment()
+			var/clear_log = "[key_name(usr)] cleared the pending payroll adjustment of [account.owner_name]."
+			log_game(clear_log)
+			log_admin(clear_log)
+			return
+		var/dock = href_list["payroll"] == "dock"
+		var/mode = input(usr, "How should the [dock ? "dock" : "bonus"] be given?", "Wage HUD") as null|anything in list("Flat credits", "Percent of base wage")
+		if(!mode || !can_adjust_payroll_of(usr, account))
+			return
+		var/is_percent = mode == "Percent of base wage"
+		var/amount = input(usr, "Enter the [is_percent ? "percentage of the base wage ($[account.wage_gain])" : "amount in credits"].", "Wage HUD") as null|num
+		if(!isnum(amount) || amount != amount || !can_adjust_payroll_of(usr, account))
+			return
+		if(is_percent)
+			amount = account.wage_gain * amount / 100
+		if(round(amount) <= 0)
+			to_chat(usr, "<span class='warning'>That amount is too small to change the payroll.</span>")
+			return
+		var/reason = sanitize(copytext(input(usr, "Enter a short reason.", "Wage HUD") as null|text, 1, 41))
+		if(!reason || !can_adjust_payroll_of(usr, account))
+			return
+		var/result = account.set_payroll_adjustment(dock ? -amount : amount, reason)
+		to_chat(usr, "<span class='notice'>Next payroll for [account.owner_name]: [account.get_payroll_adjustment_text()].</span>")
+		var/set_log = "[key_name(usr)] set the next payroll of [account.owner_name] to [result >= 0 ? "+" : ""][result] ([reason])."
+		log_game(set_log)
+		log_admin(set_log)
 	else if (href_list["purchaselog"])
 		if(mind)
 			mind.role_purchase_log()
@@ -2374,6 +2408,15 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 				return TRUE
 			return FALSE
 	return FALSE
+
+/mob/living/carbon/human/proc/get_wage_hud_account(mob/user)
+	for(var/datum/visioneffect/accountdb/wage/H in user.huds)
+		return H.get_account(src, user)
+
+/mob/living/carbon/human/proc/can_adjust_payroll_of(mob/user, datum/money_account/account)
+	if(user.incapacitated() || isjustobserver(user) || !(user in viewers(src)) || !account?.is_payroll_adjustable())
+		return FALSE
+	return can_access(user.GetAccess(), req_access = list(), req_one_access = list(access_hop, access_captain)) && get_wage_hud_account(user) == account
 
 /mob/living/carbon/human/on_syringe_injection(var/mob/user, var/obj/item/weapon/reagent_containers/syringe/tool)
 	ASSERT(species)

@@ -65,6 +65,7 @@
                 <b>Account holder:</b> [detailed_account_view.owner_name]<br>
                 <b>Account balance:</b> $[detailed_account_view.money] <a href='?src=\ref[src];econ_panel=edit_balance;account_num=[detailed_account_view.account_number]'>Edit</a><br>
                 <b>Assigned wage payout:</b> $[detailed_account_view.wage_gain] <a href='?src=\ref[src];econ_panel=edit_wage_payout;account_num=[detailed_account_view.account_number]'>Edit</a><br>
+                [detailed_account_view.payroll_adjustment ? "<b>Next payroll:</b> [detailed_account_view.get_payroll_adjustment_text()]<br>" : ""]
                 <table border=1 style='width:100%'>
                 <tr>
                 <td><b>Date</b></td>
