@@ -22,6 +22,16 @@
 		return
 	return ..()
 
+/obj/item/weapon/paper/ashify_item(mob/user)
+	if(!stuck_to)
+		return ..()
+	user.visible_message( \
+		"<span class='warning'>[user] sets fire to the [name], burning it down to a heap of ashes.</span>", \
+		"<span class='warning'>You set fire to the [name], burning it down to a heap of ashes.</span>")
+	var/ashtype = ashtype()
+	new ashtype(get_turf(stuck_to))
+	qdel(src)
+
 /obj/item/weapon/photo
 	unstick_destroys = FALSE
 	stick_art_halfsize = PAPERWORK_STICK_HALFSIZE

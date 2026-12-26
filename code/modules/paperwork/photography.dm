@@ -113,7 +113,7 @@
 
 /obj/item/weapon/photo/id/attackby(var/obj/item/weapon/W, var/mob/user)
 	if(iswirecutter(W))
-		var/turf/T = get_turf(src)
+		var/turf/T = get_turf(stuck_to || src)
 		for (var/direction in cardinal)
 			var/obj/item/weapon/photo/P = new/obj/item/weapon/photo(T)
 			var/icon/side = icon('icons/effects/32x32.dmi', background)

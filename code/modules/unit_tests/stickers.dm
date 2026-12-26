@@ -479,19 +479,6 @@
 	TEST_ASSERT(!user.can_read_paper(paper), "can_read_paper() unexpectedly succeeded against a stuck paper's own (nullspace) location.")
 	TEST_ASSERT(!far_user.can_read_paper(paper.stuck_to || paper), "A user several tiles away could read a stuck paper.")
 
-// ashify_item() used to spawn the ash at get_turf(src), which is null for a stuck (nullspace) item.
-/datum/unit_test/stickers/burning_stuck_paper_ashes_on_host_turf/start()
-	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
-	var/turf/target_turf = get_turf(target)
-	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
-	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
-
-	paper.stick_to(target, null)
-	paper.ashify_item(user)
-
-	TEST_ASSERT(QDELETED(paper), "Burning a stuck paper did not consume it.")
-	TEST_ASSERT(locate(/obj/effect/decal/cleanable/ash) in target_turf, "Burning a stuck paper did not leave its ashes on the host's turf.")
-
 /datum/unit_test/stickers/paper_transform_reset_after_unstick/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
 	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
@@ -512,3 +499,51 @@
 
 	TEST_ASSERT(!length(target.stuck_stickers), "Deleting a stuck paper left it in its host's stuck_stickers.")
 	TEST_ASSERT(!(paper in target.vis_contents), "Deleting a stuck paper left it in its host's vis_contents.")
+
+/datum/unit_test/stickers/burning_stuck_paper_ashes_on_host_turf/start()
+	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
+	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/ashtype = paper.ashtype()
+
+	paper.stick_to(target, null)
+	var/ash_before = 0
+	for(var/atom/A in get_turf(target))
+		if(istype(A, ashtype))
+			ash_before++
+	paper.ashify_item(user)
+
+	var/ash_after = 0
+	for(var/atom/A in get_turf(target))
+		if(istype(A, ashtype))
+			ash_after++
+	TEST_ASSERT(QDELETED(paper), "Burning a stuck paper did not destroy it.")
+	TEST_ASSERT_EQUAL(ash_after - ash_before, 1, "Burning a stuck paper did not leave ashes on its host's turf.")
+
+/datum/unit_test/stickers/cutting_stuck_id_photo_drops_photos_on_host_turf/start()
+	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
+	var/obj/item/weapon/photo/id/id_photo = allocate(/obj/item/weapon/photo/id)
+	var/obj/item/tool/wirecutters/cutters = allocate(/obj/item/tool/wirecutters)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+
+	id_photo.stick_to(target, null)
+	var/photos_before = 0
+	for(var/obj/item/weapon/photo/P in get_turf(target))
+		photos_before++
+	id_photo.attackby(cutters, user)
+
+	var/photos_after = 0
+	for(var/obj/item/weapon/photo/P in get_turf(target))
+		photos_after++
+	TEST_ASSERT_EQUAL(photos_after - photos_before, length(cardinal), "Cutting a stuck ID photo did not drop one photo per side on its host's turf.")
+
+/datum/unit_test/stickers/stuck_envelope_ignores_items/start()
+	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
+	var/obj/item/weapon/paper/envelope/envelope = allocate(/obj/item/weapon/paper/envelope)
+	var/obj/item/weapon/paper/letter = allocate(/obj/item/weapon/paper)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+
+	envelope.stick_to(target, null)
+	envelope.attackby(letter, user)
+
+	TEST_ASSERT_NULL(envelope.contained_item, "Clicking a stuck envelope with an item put the item inside it.")
