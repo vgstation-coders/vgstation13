@@ -19,7 +19,7 @@
 	if(IsGuestKey(key))
 		to_chat(src, "<span class='warning'>Log in to BYOND and rejoin to get a code. Guests have no key to link.</span>")
 		return
-	// Not kept in a variable or returned by a proc, where admins could see it: with it, anyone can link any key
+	// Read each time and not kept in a variable, so View Variables doesn't show it: with it, anyone can link any key
 	var/secret = fexists(BYOND_LINK_SECRET_FILE) ? file2text(BYOND_LINK_SECRET_FILE) : ""
 	secret = replacetext(replacetext(secret, "\n", ""), ascii2text(13), "")
 	if(length(secret) < 16)
