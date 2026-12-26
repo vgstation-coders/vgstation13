@@ -91,6 +91,8 @@
 	var/item3_type = pick( /obj/item/weapon/coin/silver, /obj/item/weapon/coin/silver, /obj/item/weapon/coin/gold, /obj/item/weapon/coin/iron, /obj/item/weapon/coin/iron, /obj/item/weapon/coin/iron )
 
 	spawn(2)
+		if(gcDestroyed) // Cash put into a destroyed wallet would keep it alive
+			return
 		if(item1_type)
 			new item1_type(src)
 		if(item2_type)

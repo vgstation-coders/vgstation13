@@ -23,7 +23,7 @@
 			owner << "<span class='warning'>Your skin itches.</span>"
 	if (germ_level > INFECTION_LEVEL_TWO)
 		if(prob(1))
-			spawn owner.vomit()
+			spawn owner?.vomit()
 
 	if(owner.life_tick % process_accuracy == 0)
 		if(src.damage < 0)

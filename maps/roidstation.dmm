@@ -5038,6 +5038,21 @@
 /obj/effect/decal/remains/human,
 /turf/unsimulated/floor/asteroid,
 /area/mine/unexplored)
+"aiX" = (
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 2;
+	icon_state = "1-2"
+	},
+/obj/machinery/door/airlock/external{
+	frequency = 1331;
+	id_tag = "MINE_airlock_exterior";
+	name = "Mining External Airlock";
+	req_access_txt = "";
+	req_one_access_txt = "47;54"
+	},
+/turf/simulated/floor/plating,
+/area/mine/lobby)
 "aiY" = (
 /obj/item/trash/chicken_bucket,
 /turf/unsimulated/floor/asteroid,
@@ -10760,6 +10775,10 @@
 	dir = 1;
 	icon_state = "pipe-c"
 	},
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor,
 /area/hallway/secondary/exit)
 "axZ" = (
@@ -12813,7 +12832,6 @@
 /area/chapel/main)
 "aBz" = (
 /obj/structure/mannequin/wood,
-/turf/simulated/floor/plating,
 /turf/simulated/floor/plating/damaged/broken,
 /area/maintenance/starboard)
 "aBA" = (
@@ -13256,7 +13274,6 @@
 /obj/structure/disposalpipe/segment,
 /obj/item/device/radio/intercom{
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -21033,6 +21050,8 @@
 	icon_state = "1-2"
 	},
 /obj/machinery/door/airlock/external{
+	frequency = 1331;
+	id_tag = "MINE_airlock_interior";
 	name = "Mining External Airlock";
 	req_access_txt = "";
 	req_one_access_txt = "47;54"
@@ -21322,9 +21341,7 @@
 /area/maintenance/ghettobar)
 "aQB" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -22109,6 +22126,15 @@
 "aRS" = (
 /turf/simulated/wall/r_wall,
 /area/research_outpost/xenobot)
+"aRT" = (
+/obj/structure/closet/crate,
+/obj/machinery/atmospherics/unary/vent_pump{
+	on = 1
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/supply/sorting)
 "aRV" = (
 /obj/structure/disposalpipe/segment{
 	dir = 1;
@@ -22987,6 +23013,7 @@
 /area/maintenance/maintcentral)
 "aTx" = (
 /obj/structure/closet/crate/freezer,
+/obj/machinery/atmospherics/unary/vent_scrubber/on,
 /turf/simulated/floor{
 	icon_state = "floorgrime"
 	},
@@ -50782,6 +50809,10 @@
 	name = "Firelock East"
 	},
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor{
 	icon_state = "blue"
 	},
@@ -52535,6 +52566,10 @@
 	dir = 2;
 	id_tag = "rndshuttersup";
 	name = "research and development lab shutters"
+	},
+/obj/machinery/door/firedoor/border_only{
+	dir = 1;
+	name = "Firelock North"
 	},
 /obj/machinery/pos{
 	department = "Research";
@@ -55790,6 +55825,10 @@
 /turf/simulated/floor/plating,
 /area/hallway/primary/central)
 "cbA" = (
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "darkred";
@@ -62081,7 +62120,6 @@
 "cmb" = (
 /obj/structure/table,
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	pixel_y = -25
 	},
 /obj/item/stack/sheet/glass/glass{
@@ -67123,6 +67161,10 @@
 	name = "Firelock North"
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "arrival"
@@ -92570,10 +92612,6 @@
 /obj/item/weapon/match,
 /turf/simulated/floor/asteroid,
 /area/mine/explored)
-"dtt" = (
-/turf/simulated/wall,
-/turf/simulated/floor/plating/damaged/broken,
-/area/maintenance/apmaint2)
 "dtu" = (
 /obj/structure/window/barricade/full/block,
 /obj/machinery/door/airlock/maintenance{
@@ -132006,6 +132044,10 @@
 /obj/machinery/light{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "tDT" = (
@@ -132273,6 +132315,10 @@
 "vjd" = (
 /obj/effect/decal/warning_stripes/siding/gold{
 	dir = 10
+	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
 	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)
@@ -212850,7 +212896,7 @@ drf
 drH
 dsm
 dsP
-dtt
+dub
 dua
 duP
 dvx
@@ -246910,7 +246956,7 @@ aaa
 aNZ
 gsc
 aRu
-aRs
+aRT
 aSl
 aTy
 aOa
@@ -267992,7 +268038,7 @@ amN
 amN
 aod
 aOi
-aPW
+aiX
 aRD
 aTU
 aPW

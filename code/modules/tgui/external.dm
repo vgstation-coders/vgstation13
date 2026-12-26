@@ -20,6 +20,15 @@
 /**
  * public
  *
+ * Base entry the /datum/tgui_input_* dialogs implement and their callers use.
+ * It is not the machine entry point: converted machines use tgui_interact.
+ */
+/datum/proc/ui_interact(mob/user, datum/tgui/ui)
+	return
+
+/**
+ * public
+ *
  * Data to be sent to the UI.
  * This must be implemented for a UI to work.
  *

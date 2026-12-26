@@ -217,6 +217,8 @@
 /obj/item/device/pda/captain/New()
 	starting_apps.Cut()
 	starting_apps = get_all_installable_apps()
+	if(map.ship_shuttle) // A ship's captain hears when another ship hails it
+		default_cartridge = /obj/item/weapon/cartridge/captain/hailing
 	..()
 
 /obj/item/device/pda/cargo

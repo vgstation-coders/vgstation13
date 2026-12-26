@@ -22,6 +22,8 @@
 	var/obj/docking_port/destination/parking_port
 	/// Where the ship sits while parked in deep space
 	var/datum/overmap_object/poi/deep_space/deep_space
+	/// The planet we orbit, drawn behind the stars in our parking vLevel. Kept by update_orbit_backdrop().
+	var/datum/overmap_object/poi/planet/backdrop_planet
 
 	/// Small craft only fly to points within range of their mothership
 	var/datum/overmap_object/ship/mothership
@@ -48,6 +50,13 @@
 	/// Got there, but the destination port is taken
 	var/holding = FALSE
 
+	// Cruising (chart-only sectors): the shuttle's own hyperspace trip, drawn from where it set out to target
+	var/cruise_from_x = 0
+	var/cruise_from_y = 0
+	var/cruise_start = 0
+	/// The shuttle's transit delay: the drawn trip lands when the shuttle does
+	var/cruise_duration = 0
+
 /datum/overmap_object/ship/New(datum/shuttle/S)
 	..()
 	shuttle = S
@@ -70,18 +79,28 @@
 	course_port = null
 	mothership = null
 	home_port = null
+	backdrop_planet = null
 	QDEL_NULL(deep_space)
+	QDEL_LIST_CUT(free_engine_list)
 	return ..()
 
 /datum/overmap_object/ship/get_x()
-	if(state != OVERMAP_SHIP_TRAVELING && anchor && anchor != src)
+	if(state == OVERMAP_SHIP_CRUISING)
+		x = cruise_from_x + (target_get_x() - cruise_from_x) * cruise_progress()
+	else if(state != OVERMAP_SHIP_TRAVELING && anchor && anchor != src)
 		x = anchor.get_x()
 	return x
 
 /datum/overmap_object/ship/get_y()
-	if(state != OVERMAP_SHIP_TRAVELING && anchor && anchor != src)
+	if(state == OVERMAP_SHIP_CRUISING)
+		y = cruise_from_y + (target_get_y() - cruise_from_y) * cruise_progress()
+	else if(state != OVERMAP_SHIP_TRAVELING && anchor && anchor != src)
 		y = anchor.get_y()
 	return y
+
+/// In hyperspace and drawn on its way: on an overmap course, or cruising on a chart-only sector
+/datum/overmap_object/ship/proc/in_flight()
+	return state == OVERMAP_SHIP_TRAVELING || state == OVERMAP_SHIP_CRUISING
 
 /datum/overmap_object/ship/is_visible_to(datum/overmap_object/ship/viewer)
 	if(viewer == src)
@@ -95,7 +114,7 @@
 
 /// Whether viewer may tell which ship this is. One that set out from a place viewer can't see stays unidentified until it stops.
 /datum/overmap_object/ship/proc/identity_visible_to(datum/overmap_object/ship/viewer)
-	if(viewer == src || state != OVERMAP_SHIP_TRAVELING || !origin || QDELETED(origin))
+	if(viewer == src || !in_flight() || !origin || QDELETED(origin))
 		return TRUE
 	return origin.location_visible_to(viewer)
 
@@ -136,6 +155,10 @@
 	if(state == OVERMAP_SHIP_TRAVELING || !shuttle)
 		return
 	var/obj/docking_port/destination/D = shuttle.current_port
+	if(state == OVERMAP_SHIP_CRUISING)
+		if(D && D == shuttle.transit_port && shuttle.destination_port)
+			return // Still on its way
+		end_cruise() // Landed, or holding in hyperspace where the trip ended without landing (an obstructed dock)
 	var/datum/overmap_object/O = overmap?.object_for_port(D)
 	var/datum/overmap_object/ship/other_ship = O
 	if(O == src || (istype(other_ship) && other_ship.anchor == src))
@@ -146,11 +169,15 @@
 		y = O.get_y()
 		state = OVERMAP_SHIP_IDLE
 	else if(D && D == shuttle.transit_port)
-		anchor = null // A local hop through hyperspace: stay where we were
-		state = OVERMAP_SHIP_IDLE
+		// A hop through hyperspace: stay where we were. A shuttle coming from off the chart (CentComm) stays off it
+		// until it lands, or it would show wherever it last was.
+		anchor = null
+		if(state != OVERMAP_SHIP_OFFMAP)
+			state = OVERMAP_SHIP_IDLE
 	else
 		anchor = null
 		state = OVERMAP_SHIP_OFFMAP
+	update_orbit_backdrop()
 
 //////////////////////////////
 // Planning
@@ -171,29 +198,42 @@
 
 /// Whether flying to D is an overmap trip rather than a local hop
 /datum/overmap_object/ship/proc/wants_transit(obj/docking_port/destination/D)
-	if(!shuttle || !D || D == shuttle.transit_port)
+	if(!overmap?.navigable || !shuttle || !D || D == shuttle.transit_port)
 		return FALSE
 	if(state == OVERMAP_SHIP_OFFMAP)
+		return FALSE
+	if(D == parking_port && spooling) // Spooled up from a stop: it flies free from where it is
+		return TRUE
+	// Docking alongside a ship: the approach only starts in range of it (see in_docking_range()), so it's a short hop
+	if(istype(D, /obj/docking_port/destination/dock_request))
 		return FALSE
 	var/list/pos = destination_position(D)
 	if(!pos)
 		return FALSE
 	return overmap_path_length(get_x(), get_y(), planned_waypoints, pos[1], pos[2]) > OVERMAP_LOCAL_DISTANCE
 
-/// Deciseconds to fly from where we are to (px, py), through waypoints if given
+/// Deciseconds to fly from where we are to (px, py), through waypoints if given. Null if the ship can't move.
 /datum/overmap_object/ship/proc/travel_time_to(px, py, list/waypoints = null)
 	var/dist = overmap_path_length(get_x(), get_y(), waypoints, px, py)
 	if(dist <= OVERMAP_LOCAL_DISTANCE)
 		return 0
+	if(speed <= 0) // An engine-driven ship with no thrust, or its throttle at 0%
+		return null
+	if(engine_driven) // Flown by hand: the trip takes as long as the flying
+		return dist / speed * 10
 	return max(dist / speed * 10, overmap.min_travel_time)
 
 /// Deciseconds a course to (px, py) through waypoints would take if plotted now. Matches get_eta() once underway.
 /datum/overmap_object/ship/proc/course_time(px, py, list/waypoints = null)
 	if(state == OVERMAP_SHIP_TRAVELING) // A reroute keeps the trip's clock running
+		if(speed <= 0)
+			return null
 		var/dist = overmap_path_length(x, y, waypoints, px, py)
+		if(engine_driven)
+			return dist / speed * 10
 		return max(dist / speed * 10, depart_time + overmap.min_travel_time - world.time, 0)
 	. = travel_time_to(px, py, waypoints)
-	if(!. && shuttle?.transit_port) // A local hop, like landing from orbit, goes through the shuttle's own transit
+	if(. == 0 && shuttle?.transit_port) // A local hop, like landing from orbit, goes through the shuttle's own transit
 		. = shuttle.get_transit_delay()
 
 /// Whether every waypoint is within a small craft's range of its mothership
@@ -214,6 +254,27 @@
 	if(state != OVERMAP_SHIP_IDLE || !deep_space || anchor != deep_space)
 		return null
 	return planet_at(deep_space.x, deep_space.y)
+
+/// Re-checks which planet we orbit. If it changed, redraws the space background of everyone looking out of our parking vLevel.
+/datum/overmap_object/ship/proc/update_orbit_backdrop()
+	var/datum/overmap_object/poi/planet/P = orbiting()
+	if(P == backdrop_planet)
+		return
+	backdrop_planet = P
+	var/datum/virtual_z/vz = parking_port?.get_virtual_z()
+	if(!vz)
+		return
+	for(var/client/C in clients)
+		var/turf/T = get_turf(C.eye)
+		if(T && C.mob?.hud_used && T.get_virtual_z() == vz)
+			C.mob.hud_used.update_planet_backdrop()
+
+/// The planet the ship parked here is orbiting, as an icon state in icons/turf/planet_backdrops.dmi
+/datum/virtual_z/proc/orbit_backdrop()
+	if(level_type != VZ_PARKING)
+		return null
+	var/datum/overmap_object/poi/planet/P = linked_shuttle?.overmap_ship?.backdrop_planet
+	return P?.backdrop_state()
 
 /// What a trip to D is called: D's area, or for our own parking port, the orbit or deep space it parks us in
 /datum/overmap_object/ship/proc/destination_name(obj/docking_port/destination/D)
@@ -255,8 +316,8 @@
 
 /// Checked by travel_to() and reroutes. Messages the user or console on failure.
 /datum/overmap_object/ship/proc/can_reach(obj/docking_port/destination/D, mob/user, obj/machinery/computer/shuttle_control/broadcast)
-	if(!D || !mothership || range <= 0)
-		return TRUE
+	if(!overmap?.navigable || !D || !mothership || range <= 0)
+		return TRUE // A chart-only sector doesn't limit where shuttles go
 	if(D == home_port || (mothership.shuttle && (D in mothership.shuttle.docking_ports_aboard)))
 		return TRUE // Going back to the mothership or home is always allowed, so a small craft is never stranded
 	var/list/pos = destination_position(D)
@@ -276,6 +337,8 @@
 /// Called by the shuttle right before it moves into hyperspace for an overmap trip to D
 /datum/overmap_object/ship/proc/begin_transit(obj/docking_port/destination/D)
 	var/list/pos = destination_position(D)
+	// Only a spool-up from a stop leaves with no course: it heads for its parking spot with no point picked
+	var/course = D != parking_port || !isnull(planned_point)
 	x = get_x()
 	y = get_y()
 	origin = anchor
@@ -289,6 +352,9 @@
 	last_tick = world.time
 	arrival_warned = FALSE
 	holding = FALSE
+	update_orbit_backdrop() // Anyone left behind in our parking vLevel loses the planet with us
+	if(engine_driven)
+		begin_hand_flight(course)
 	shuttle.on_overmap_departed(target_name())
 
 /// Called when the shuttle starts a hop that doesn't cross the overmap, like lifting off a planet into its orbit
@@ -331,9 +397,14 @@
 		return "orbit of [planet.name]"
 	return "deep space"
 
-/// Deciseconds until arrival, following the waypoints left
+/// Deciseconds until arrival, following the waypoints left. For a ship flown by hand, only while it points at the
+/// chevron, and null otherwise; see helm_eta().
 /datum/overmap_object/ship/proc/get_eta()
-	if(state != OVERMAP_SHIP_TRAVELING)
+	if(state == OVERMAP_SHIP_CRUISING)
+		return max(cruise_start + cruise_duration - world.time, 0)
+	if(engine_driven && state == OVERMAP_SHIP_TRAVELING)
+		return helm_eta()
+	if(state != OVERMAP_SHIP_TRAVELING || speed <= 0)
 		return 0
 	var/dist = overmap_path_length(x, y, route, target_get_x(), target_get_y())
 	return max(dist / speed * 10, depart_time + overmap.min_travel_time - world.time, 0)
@@ -350,7 +421,7 @@
 	var/obj/docking_port/destination/D = shuttle.destination_port
 	if(!D || !D.loc)
 		// The port was deleted on the way, which clears destination_port (a planet an admin deleted)
-		fail_travel("The destination is gone.")
+		course_failed("The destination is gone.")
 		return
 	if(D != course_port)
 		// Something else changed where the shuttle lands, like a docking approach turning back: head there instead
@@ -358,15 +429,22 @@
 		route.Cut()
 		arrival_warned = FALSE
 		holding = FALSE
+		if(engine_driven)
+			has_course = TRUE
+			set_hand_course()
 	if(istype(target, /datum/overmap_object/ship))
 		var/datum/overmap_object/ship/chased = target
 		if(chased.state == OVERMAP_SHIP_OFFMAP)
-			fail_travel("[chased.name] has left the sector.")
+			course_failed("[chased.name] has left the sector.")
 			return
 		var/reason = shuttle.overmap_stop_chasing(chased)
 		if(reason)
-			fail_travel(reason)
+			course_failed(reason)
 			return
+	// Ships on engines are flown by hand: see code/modules/overmap/engines/helm.dm
+	if(engine_driven)
+		fly_by_hand(dt)
+		return
 	// Fly through the waypoints in order, carrying any distance left over into the next leg
 	var/step = speed * dt
 	while(step > 0)
@@ -375,8 +453,10 @@
 		var/ty = W ? W[2] : target_get_y()
 		var/dist = overmap_distance(x, y, tx, ty)
 		if(dist > step)
-			x += (tx - x) * step / dist
-			y += (ty - y) * step / dist
+			// The short way round, off one edge and back on at the other
+			x += overmap_dx(x, tx) * step / dist
+			y += overmap_dy(y, ty) * step / dist
+			wrap_position()
 			break
 		x = tx
 		y = ty
@@ -397,12 +477,26 @@
 	if(!D || !D.loc)
 		fail_travel("The destination is gone.")
 		return
-	if(D.docked_with && D.docked_with != shuttle.linked_port)
+	// A ship under way on its engines can't be docked with, so hold off as if its port were taken
+	var/datum/overmap_object/ship/carrier = overmap?.object_for_port(D)
+	var/carrier_moving = istype(carrier) && carrier != src && carrier.moving_under_engines()
+	if((D.docked_with && D.docked_with != shuttle.linked_port) || carrier_moving)
+		if(engine_driven) // A stopped ship never loiters in hyperspace
+			drop_out(arrival_blocked())
+			return
 		if(!holding)
 			holding = TRUE
 			shuttle.on_overmap_holding(D)
 		return
 	holding = FALSE
+	// Its thrust fell on the way and can't hold up its weight: stop in the planet's orbit instead of landing
+	if(D.on_planet() && !can_land_or_lift_off())
+		var/msg = "Thrust-to-weight ratio is [round(thrust_to_weight(), 0.01)]. The [name] needs [SHIP_PLANET_MIN_TWR] to land."
+		if(engine_driven)
+			drop_out(msg)
+		else
+			fail_travel(msg)
+		return
 	if(D == parking_port && deep_space)
 		deep_space.x = x
 		deep_space.y = y
@@ -441,6 +535,13 @@
 		shuttle.docking_flight_aborted(D) // An approach to a dock ends here
 	log_game("[shuttle.name] ([shuttle.type]) was moved out of hyperspace mid-flight, ending its overmap trip.")
 
+/// The course can't be finished. A ship flown by hand flies on without one; any other gives up the trip.
+/datum/overmap_object/ship/proc/course_failed(reason)
+	if(engine_driven)
+		lose_course(reason)
+	else
+		fail_travel(reason)
+
 /// The trip can't finish. Stop in deep space if we can, otherwise go back where we came from.
 /datum/overmap_object/ship/proc/fail_travel(reason)
 	if(reason)
@@ -473,12 +574,16 @@
 	arrival_warned = FALSE
 	holding = FALSE
 
+/// Whether the helm can change course mid-flight: ships with can_reroute, and every ship flown by hand
+/datum/overmap_object/ship/proc/may_reroute()
+	return can_reroute || engine_driven
+
 /// Changes course mid-flight. pos is only needed for points in deep space; waypoints replace the ones left.
 /datum/overmap_object/ship/proc/reroute(obj/docking_port/destination/D, list/pos, mob/user, obj/machinery/computer/shuttle_control/broadcast, list/waypoints = null)
 	var/fail_msg
 	if(state != OVERMAP_SHIP_TRAVELING)
 		fail_msg = "The [name] is not underway."
-	else if(!can_reroute)
+	else if(!may_reroute())
 		fail_msg = "The [name] cannot change course in flight."
 	else if(!D || !D.loc)
 		fail_msg = "No approach vector to that destination."
@@ -496,8 +601,9 @@
 		else if(user)
 			to_chat(user, "<span class='warning'>[fail_msg]</span>")
 		return FALSE
-	// The checks travel_to() makes before a trip: lockdown, and whether this console may pick D at all
-	if(!shuttle.can_select_destination(D, broadcast, user))
+	// The checks travel_to() makes before a trip: lockdown, whether this console may pick D at all, and whether the
+	// engines can land there
+	if(!shuttle.can_select_destination(D, broadcast, user) || !engines_allow_travel(broadcast, user, D))
 		return FALSE
 	if(D == parking_port)
 		planned_point = pos
@@ -507,6 +613,9 @@
 	var/obj/docking_port/destination/old_port = shuttle.destination_port
 	retarget(D, D == parking_port ? (pos || list(x, y)) : null, waypoints)
 	planned_point = null
+	if(engine_driven)
+		has_course = TRUE
+		set_hand_course()
 	var/datum/shuttle_dock_request/R = shuttle.active_dock
 	if(R?.state == SDR_STATE_INBOUND && R.dest == old_port && D != old_port)
 		R.end("Docking approach called off: course changed.", "[shuttle.name]'s approach has been called off.")
@@ -514,8 +623,11 @@
 	shuttle.on_overmap_rerouted(target_name())
 	return TRUE
 
-/// Drops out of hyperspace where we are
+/// Drops out of hyperspace where we are. A ship flown by hand brakes to a stop instead, which drops it out.
 /datum/overmap_object/ship/proc/abort(mob/user, obj/machinery/computer/shuttle_control/broadcast)
+	if(engine_driven && state == OVERMAP_SHIP_TRAVELING)
+		helm_brake(user)
+		return TRUE
 	if(!parking_port)
 		var/msg = "The [name] cannot stop in deep space."
 		if(broadcast)
@@ -524,3 +636,64 @@
 			to_chat(user, "<span class='warning'>[msg]</span>")
 		return FALSE
 	return reroute(parking_port, list(x, y), user, broadcast)
+
+//////////////////////////////
+// Cruising (chart-only sectors)
+//////////////////////////////
+
+/// Called as the shuttle enters hyperspace on its own trip to D, which takes duration deciseconds. On a chart-only
+/// sector the ship is drawn flying there meanwhile. Trips from or to somewhere off the chart aren't drawn.
+/datum/overmap_object/ship/proc/begin_cruise(obj/docking_port/destination/D, duration)
+	if(!overmap || overmap.navigable || state != OVERMAP_SHIP_IDLE || duration <= 0)
+		return FALSE
+	return cruise_to(overmap.object_for_port(D), duration)
+
+/// Draws a trip from where we sit to O, lasting duration deciseconds. Returns TRUE if there is one to draw.
+/datum/overmap_object/ship/proc/cruise_to(datum/overmap_object/O, duration)
+	if(!O || O == src || anchor == src || anchor == O)
+		return FALSE
+	if(!anchor && !holding_in_hyperspace())
+		return FALSE // Nowhere on the chart to draw it from
+	var/datum/overmap_object/ship/other = O
+	if(istype(other) && other.anchor == src) // Docked to us: it goes where we go
+		return FALSE
+	x = get_x()
+	y = get_y()
+	cruise_from_x = x
+	cruise_from_y = y
+	cruise_start = world.time
+	cruise_duration = duration
+	origin = anchor
+	anchor = null
+	target = O
+	target_x = O.get_x()
+	target_y = O.get_y()
+	state = OVERMAP_SHIP_CRUISING
+	return TRUE
+
+/// How far along the drawn trip is, from 0 to 1
+/datum/overmap_object/ship/proc/cruise_progress()
+	if(cruise_duration <= 0)
+		return 1
+	return clamp((world.time - cruise_start) / cruise_duration, 0, 1)
+
+/// Whether the ship is drawn holding in hyperspace, where an earlier drawn trip ended without landing
+/datum/overmap_object/ship/proc/holding_in_hyperspace()
+	return state == OVERMAP_SHIP_IDLE && !anchor && cruise_duration > 0 && shuttle && shuttle.current_port == shuttle.transit_port
+
+/// Every SSovermap fire while cruising: once the shuttle lands, the ship sits where it landed. A trip that ends
+/// without landing leaves it holding in hyperspace where it's drawn, until the crew picks somewhere else.
+/datum/overmap_object/ship/proc/cruise_tick()
+	if(!shuttle)
+		end_cruise()
+	else if(shuttle.current_port != shuttle.transit_port || !shuttle.destination_port)
+		refresh_anchor()
+
+/datum/overmap_object/ship/proc/end_cruise()
+	if(state != OVERMAP_SHIP_CRUISING)
+		return
+	x = get_x()
+	y = get_y()
+	state = OVERMAP_SHIP_IDLE
+	target = null
+	origin = null

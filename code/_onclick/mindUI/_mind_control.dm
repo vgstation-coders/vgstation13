@@ -327,7 +327,7 @@ var/datum/ui_state/admin_state/mind_control_state = new(R_DEBUG)
 	var/problem = null
 	if (!M)
 		problem = "The live preview needs a mob with a mind."
-	else if (!M.OpenWindow(/datum/mind_ui/window/schema, src, current_id))
+	else if (!M.OpenWindow(/datum/mind_ui/window/schema, src, current_id, client.mob))
 		problem = "The preview window couldn't be opened."
 	if (problem)
 		Toast("warning", problem)

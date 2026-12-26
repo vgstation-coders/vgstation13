@@ -432,7 +432,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 /obj/item/weapon/reagent_containers/food/snacks/grown/peanut
 	name = "peanut"
 	desc = "Nuts!"
-	filling_color = "857e27"
+	filling_color = "#857e27"
 	potency = 25
 	plantname = "peanut"
 	harmfultocorgis = TRUE
@@ -991,14 +991,14 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 /obj/item/weapon/reagent_containers/food/snacks/grown/mushroom/chickenshroom
 	name = "chicken-of-the-stars"
 	desc = "A variant of the Earth-native Laetiporus sulphureus, adapted by Vox traders for space. Everything tastes like chicken."
-	filling_color = "F2E33A"
+	filling_color = "#F2E33A"
 	plantname = "chickenshroom"
 	hydroflags = HYDRO_VOX
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/garlic
 	name = "garlic"
 	desc = "Warning: Garlic may send vampires straight to the Dead Zone."
-	filling_color = "EDEDE1"
+	filling_color = "#EDEDE1"
 	plantname = "garlic"
 	hydroflags = HYDRO_VOX
 	harmfultocorgis = TRUE
@@ -1006,7 +1006,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 /obj/item/weapon/reagent_containers/food/snacks/grown/breadfruit
 	name = "breadfruit"
 	desc = "Starchy. Tastes about the same as biting into a sack of flour."
-	filling_color = "EDEDE1"
+	filling_color = "#EDEDE1"
 	plantname = "breadfruit"
 	hydroflags = HYDRO_VOX
 
@@ -1016,21 +1016,21 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	slice_path = /obj/item/stack/sheet/wood
 	slices_num = 1
 	storage_slots = 1 //seems less intended and more like an artifact of old code where if something was sliceable, it should also hold items inside, but keeping consistency
-	filling_color = "857663"
+	filling_color = "#857663"
 	plantname = "woodapple"
 	hydroflags = HYDRO_VOX
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/pitcher
 	name = "pitcher plant" //results in "slippery pitcher plant"
 	desc = "A fragile, but slippery exotic plant from tropical climates. Powerful digestive acid contained within dissolves prey."
-	filling_color = "7E8507"
+	filling_color = "#7E8507"
 	plantname = "pitcher"
 	hydroflags = HYDRO_VOX
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/aloe
 	name = "aloe vera"
 	desc = "A thorny, broad-leaf plant believed to be useful for first aid."
-	filling_color = "77BA9F"
+	filling_color = "#77BA9F"
 	plantname = "aloe"
 	hydroflags = HYDRO_VOX
 

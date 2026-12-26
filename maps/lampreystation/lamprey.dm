@@ -486,7 +486,7 @@
 	switching = 1
 	mouse_opacity = 2
 	spawn()
-		while(switching)
+		while(switching && !gcDestroyed)
 			current_path = available_objects[counter]
 			var/obj/S = current_path
 			icon = initial(S.icon)

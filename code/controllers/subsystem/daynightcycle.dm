@@ -47,14 +47,49 @@ On the map dm file, redefine the following:
 
 	var/weather_mod = 1 //weather light modifier
 
+#ifdef OPENDREAM_SKY_EXISTS
+// On OpenDream a planet's daylight is a sky over its whole vLevel, which lights the turfs of outdoor areas evenly and comes
+// in through doors and windows. Clients draw it, and get_lumcount() reads it. Changing the time of day is one change to the
+// sky, which clients fade in, instead of relighting thousands of turfs.
+
+// The areas the day/night cycle lights, as isopensurface() has them
+/area/surface
+	opendream_outdoors = TRUE
+
+/area/planet
+	opendream_outdoors = TRUE
+
+/area/planet/cave
+	opendream_outdoors = FALSE
+
+/area/exposed_ruin
+	opendream_outdoors = TRUE
+
+/datum/virtual_z
+	var/opendream_sky // The sky over us, see update_opendream_sky()
+
+#define SKY_FADE_TIME (1 MINUTES) // How long the sky takes to change to the next time of day
+#define SKY_WEATHER_FADE_TIME (10 SECONDS) // And when the weather changes, or the time of day is set
+
+// Each turf in the cycle gets as much light from the lights on every other turf as the corners of a turf
+// get from one of them, which is a power of light_power / 8
+#define SKY_POWER(light_power) ((light_power) / 8)
+
+// The sky takes our time of day, or the color and light power of a map's own cycle (see junglestation.dm)
+/datum/virtual_z/proc/update_opendream_sky(var/fade, var/color = current_timeOfDay, var/light_power = current_light_power)
+	var/z = parent_z.z
+	var/turf/low = locate(max(x_min, 1), max(y_min, 1), z)
+	var/turf/high = locate(min(x_max, world.maxx), min(y_max, world.maxy), z)
+	opendream_sky = opendream_sky(opendream_sky, low, high, color, SKY_POWER(light_power), fade)
+#endif
+
 /datum/subsystem/daynightcycle/New()
 	NEW_SS_GLOBAL(SSDayNight)
 
+// Keeps firing even with no levels in the cycle yet: planets join it when they are generated, and the MC
+// never picks up a subsystem that had SS_NO_FIRE when it started.
 /datum/subsystem/daynightcycle/Initialize()
-	if(!daynight_v_lvls.len)
-		flags = SS_NO_INIT | SS_NO_FIRE
-	else
-		get_turflist()
+	get_turflist()
 	..()
 
 /datum/subsystem/daynightcycle/fire(resumed = FALSE)
@@ -77,18 +112,18 @@ On the map dm file, redefine the following:
 		if(!istype(v))
 			continue
 
-		v.daynight_turfs = list() // Called by both our Initialize() and SSmapping's, so start over instead of listing every turf twice
+		v.daynight_turfs = alist() // Called by both our Initialize() and SSmapping's, so start over instead of listing every turf twice
 		for(var/turf/T in v.get_turfs())
 			if(IsEven(T.x) && IsEven(T.y))
 				var/area/A = get_area(T)
 				if(isopensurface(A))
-					v.daynight_turfs += T
+					v.daynight_turfs[T] = TRUE
 				else
 					for(var/cdir in cardinal)
 						var/turf/T1 = get_step(T, cdir)
 						var/area/A1 = get_area(T1)
 						if(istype(A1, /area/surface))
-							v.daynight_turfs += T
+							v.daynight_turfs[T] = TRUE
 							break
 
 // Puts open ground a shuttle has just left back on the day/night list and lights it. Like get_turflist() and planet
@@ -98,11 +133,22 @@ On the map dm file, redefine the following:
 	for(var/turf/T in turfs)
 		if(IsEven(T.x) && IsEven(T.y) && isopensurface(T.loc))
 			sampled += T
+			daynight_turfs[T] = TRUE
 	if(!sampled.len)
 		return
-	daynight_turfs |= sampled
 	if(src in daynight_v_lvls)
 		SSDayNight.update_turf_lighting(sampled, src)
+
+// A shuttle moved. The turfs it landed on are indoors now: left on the day/night list (from the level's own sampling,
+// or from a shuttle that parked here before), the next time of day would light up the interior. The ground it left
+// goes back on. The ground beside a diagonal wall stays on.
+/datum/subsystem/daynightcycle/proc/shuttle_moved(datum/shuttle_move/move)
+	if(move.to_vz)
+		for(var/turf/old_turf in move.turfs)
+			var/turf/T = move.turfs[old_turf]
+			if(!(locate(/obj/structure/shuttle/diag_wall) in T))
+				move.to_vz.daynight_turfs -= T
+	move.from_vz?.add_daylight_turfs(move.turfs)
 
 /datum/subsystem/daynightcycle/proc/play_globalsound() //override in map files
 	return
@@ -139,21 +185,31 @@ On the map dm file, redefine the following:
 	vz.next_firetime = world.time + duration
 
 
-// Updates lighting on each virtual_z
+// How bright a virtual_z's time of day is, before the weather
+/datum/subsystem/daynightcycle/proc/get_light_power(var/datum/virtual_z/vz)
+	return (vz.current_timeOfDay == TOD_NIGHTTIME) ? 3 : 10
+
+// Updates lighting on each virtual_z. Relighting a big level takes several ticks, the caller doesn't wait for it.
 /datum/subsystem/daynightcycle/proc/update_lighting(var/datum/virtual_z/vz, var/immediate = TRUE)
+	set waitfor = FALSE
 	if(!vz?.daynight_turfs)
 		return
 
-	// Use the same light power calculation as global cycle
-	vz.current_light_power = (vz.current_timeOfDay == TOD_NIGHTTIME) ? 3 : 10
+	vz.current_light_power = get_light_power(vz)
 	vz.current_light_power *= vz.weather_mod // Apply planet-specific weather modifier
-	var/light_power = vz.current_light_power
+#ifdef OPENDREAM_SKY_EXISTS
+	vz.update_opendream_sky(immediate ? SKY_WEATHER_FADE_TIME : SKY_FADE_TIME)
+#else
 	var/lowpriority = !immediate
 
-	for(var/turf/T in vz.daynight_turfs)
-		if(QDELETED(T))
+	// The level's turfs, time and light power can all change while this waits for the next tick, so go over a copy and
+	// use the current values
+	for(var/turf/T in vz.daynight_turfs.Copy())
+		if(QDELETED(T) || !vz.daynight_turfs[T])
 			continue
-		T.set_light(next_light_range, light_power, vz.current_timeOfDay, lowpriority)
+		T.set_light(next_light_range, vz.current_light_power, vz.current_timeOfDay, lowpriority)
+		CHECK_TICK
+#endif
 
 // Power multiplier for solar panels on VZ_PLANET vLevels, indexed by current_timeOfDay.
 /proc/solar_tod_power(tod)
@@ -189,6 +245,9 @@ On the map dm file, redefine the following:
 /datum/subsystem/daynightcycle/proc/update_turf_lighting(var/list/turf/turfs, var/datum/virtual_z/vz = null)
 	if(!turfs.len || !vz)
 		return
+#ifdef OPENDREAM_SKY_EXISTS
+	return // The sky lights the turfs of outdoor areas already
+#endif
 
 	var/timeOfDay = vz.current_timeOfDay
 	var/light_power = vz.current_light_power

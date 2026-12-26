@@ -8,6 +8,7 @@
 	power_priority = POWER_PRIORITY_SMES_RECHARGE
 
 	var/obj/machinery/power/battery/portable/connected = null
+	var/shown_empty = FALSE // Whether the battery was empty when the light was last updated
 
 	machine_flags = SCREWTOGGLE | CROWDESTROY
 
@@ -54,6 +55,7 @@
 
 /obj/machinery/power/battery_port/update_icon()
 	overlays.len = 0
+	shown_empty = connected ? connected.is_empty() : FALSE
 	if(stat & BROKEN)
 		return
 
@@ -61,10 +63,10 @@
 		overlays += image('icons/obj/power.dmi', "bp-c")
 	else
 		if(connected)
-			if(connected.charge > 0)
-				overlays += image('icons/obj/power.dmi', "bp-o")
-			else
+			if(shown_empty)
 				overlays += image('icons/obj/power.dmi', "bp-d")
+			else
+				overlays += image('icons/obj/power.dmi', "bp-o")
 
 /obj/machinery/power/battery_port/add_load(var/amount, var/priority = priority)
 	if(terminal && terminal.get_powernet())

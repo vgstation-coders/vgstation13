@@ -871,6 +871,12 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fsmaint2)
+"abK" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/turf/simulated/wall/r_wall,
+/area/science/storage)
 "abL" = (
 /turf/simulated/wall,
 /area/maintenance/fstarboardsolar)
@@ -885,6 +891,9 @@
 /obj/structure/table,
 /obj/machinery/light{
 	dir = 8
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
 	},
 /turf/simulated/floor{
 	dir = 9;
@@ -1604,6 +1613,12 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fsmaint2)
+"acX" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 9
+	},
+/turf/simulated/wall/r_wall,
+/area/science/mixing)
 "acY" = (
 /obj/item/trash/cigbutt,
 /turf/simulated/floor/plating,
@@ -2969,6 +2984,14 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fpmaint)
+"afj" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/science/mixing)
 "afk" = (
 /obj/structure/disposalpipe/segment,
 /turf/simulated/floor/wood{
@@ -7717,9 +7740,8 @@
 	icon_state = "plasma"
 	},
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
-	dir = 8;
-	icon_state = "off";
-	on = 0
+	default_scrubbed_gases = list("carbon_dioxide");
+	dir = 8
 	},
 /turf/simulated/floor/engine,
 /area/science/hallway)
@@ -9748,9 +9770,7 @@
 /area/science/hallway)
 "aqm" = (
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
-	dir = 8;
-	icon_state = "off";
-	on = 0
+	dir = 8
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -13796,10 +13816,6 @@
 	dir = 8;
 	icon_state = "brown"
 	},
-/area/supply/miningdock)
-"awQ" = (
-/obj/machinery/light_switch,
-/turf/simulated/wall,
 /area/supply/miningdock)
 "awR" = (
 /obj/structure/bed/chair/office/dark{
@@ -28912,6 +28928,10 @@
 /obj/machinery/light,
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /obj/machinery/media/jukebox/bar,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/carpet,
 /area/crew_quarters/bar)
 "aXA" = (
@@ -38468,9 +38488,6 @@
 	},
 /turf/simulated/floor/plating,
 /area/engineering/engine_storage)
-"bmZ" = (
-/turf/simulated/wall,
-/area/engine/locker)
 "bna" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /obj/machinery/door/airlock/glass_engineering{
@@ -57356,6 +57373,9 @@
 /area/vox_trading_post/dorms)
 "cnw" = (
 /obj/machinery/light,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 10
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -67860,6 +67880,7 @@
 	dir = 8
 	},
 /obj/structure/window/full/reinforced/plasma,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/simulated/floor/plating,
 /area/science/mixing)
 "cPe" = (
@@ -68355,6 +68376,9 @@
 	icon_state = "1-2"
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -68367,9 +68391,7 @@
 /obj/machinery/power/apc{
 	pixel_y = -24
 	},
-/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
-	dir = 9
-	},
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden,
 /obj/machinery/camera/autoname{
 	dir = 1
 	},
@@ -68488,6 +68510,9 @@
 	pixel_x = -5;
 	pixel_y = -25
 	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -68502,6 +68527,9 @@
 	tag_chamber_sensor = "tox_airlock_sensor";
 	tag_exterior_door = "tox_airlock_exterior";
 	tag_interior_door = "tox_airlock_interior"
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -68568,6 +68596,7 @@
 /area/science/mixing)
 "cQp" = (
 /obj/structure/sign/fire,
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /turf/simulated/wall/r_wall,
 /area/science/mixing)
 "cQq" = (
@@ -68646,7 +68675,9 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
-/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden{
+	dir = 8
+	},
 /turf/simulated/floor,
 /area/science/storage)
 "cQv" = (
@@ -68692,6 +68723,9 @@
 /obj/machinery/camera{
 	name = "Toxins Burn Chamber"
 	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -68711,11 +68745,19 @@
 	master_tag = "tox_airlock_control";
 	pixel_x = -22
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
 /area/science/mixing)
 "cQA" = (
+/obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
+	dir = 4;
+	frequency = 1449;
+	id_tag = "tox_airlock_pump"
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -69396,7 +69438,7 @@
 	name = "Containment Release Switch";
 	pixel_x = 12;
 	pixel_y = -26;
-	req_access = "55"
+	req_access_txt = "55"
 	},
 /obj/machinery/atmospherics/unary/portables_connector{
 	dir = 1
@@ -69429,7 +69471,7 @@
 "cRB" = (
 /obj/machinery/door/poddoor{
 	desc = "By gods, release the hounds!";
-	id_tag = "xenobioout6";
+	id_tag = "xenobioout5";
 	name = "Containment Release"
 	},
 /turf/simulated/floor/engine,
@@ -71066,6 +71108,10 @@
 /area/science/lab)
 "mbT" = (
 /obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "mcw" = (
@@ -72448,6 +72494,21 @@
 	icon_state = "asteroidplating"
 	},
 /area/vox_trading_post/docking)
+"wML" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/structure/disposalpipe/segment{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 4;
+	icon_state = "neutralcorner"
+	},
+/area/hallway/secondary/exit)
 "wWE" = (
 /obj/machinery/atmospherics/pipe/simple/cyan/visible{
 	dir = 4
@@ -173796,7 +173857,7 @@ aHw
 aEV
 aJq
 aEV
-aLr
+wML
 aMN
 aNS
 aPq
@@ -175287,7 +175348,7 @@ bzX
 atf
 atf
 atf
-awQ
+atf
 axG
 atf
 azS
@@ -180353,7 +180414,7 @@ bkP
 ifh
 ifh
 lGW
-bmZ
+blR
 bnB
 bnB
 bnB
@@ -1208532,7 +1208593,7 @@ cPr
 cPK
 cPV
 cQj
-cQj
+abK
 cQj
 cQj
 cQj
@@ -1209534,7 +1209595,7 @@ cOO
 cPk
 cPB
 cPS
-cPz
+afj
 cQq
 cQA
 cQH
@@ -1210540,7 +1210601,7 @@ cPz
 cPz
 cnw
 cQp
-cPg
+acX
 cPg
 cPg
 cPg

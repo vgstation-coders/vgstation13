@@ -44,6 +44,7 @@
 	update_icon()
 
 /datum/map_element/resident_camp
+	own_areas = TRUE // Like ruins
 	name = "resident camp"
 	type_abbreviation = "RC"
 	file_path = null

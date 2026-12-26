@@ -448,5 +448,8 @@ var/list/holomap_cache = list()
 
 /obj/item/clothing/accessory/holomap_chip/destroyed/New()
 	..()
-	spawn(600)
-		qdel(src)
+	// A timer, not a spawn(): Destroy() cancels it, where a spawn() would hold the chip for a minute
+	addtimer(new /callback(src, nameof(src::expire())), 600)
+
+/obj/item/clothing/accessory/holomap_chip/destroyed/proc/expire()
+	qdel(src)

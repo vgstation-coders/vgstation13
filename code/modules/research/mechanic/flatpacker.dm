@@ -6,7 +6,7 @@
 	icon = 'icons/obj/machines/mechanic.dmi'
 	icon_state = "flatpacker"
 
-	nano_file = "flatpacker.tmpl"
+	ui_variant = "flatpacker"
 
 	build_time = FLA_FAB_BASETIME
 

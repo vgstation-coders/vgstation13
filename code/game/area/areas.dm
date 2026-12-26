@@ -453,42 +453,15 @@ var/area/space_area
 	for(var/mob/mob_in_obj in Obj.contents)
 		if(istype(mob_in_obj))
 			INVOKE_EVENT(mob_in_obj, /event/mob_area_changed, "mob" = mob_in_obj, "newarea" = src, "oldarea" = oldArea)
-			if(oldArea?.v && src.v && (oldArea.v != src.v))
-				var/datum/virtual_z/old_v = oldArea.v
-				var/datum/virtual_z/new_v = src.v
-				if(istype(mob_in_obj, /mob/living))
-					var/mob/living/L = mob_in_obj
-					new_v.mob_entered(L)
-					INVOKE_EVENT(L, /event/v_transition, "user" = L, "from_v" = old_v, "to_v" = new_v)
 
 	INVOKE_EVENT(src, /event/area_entered, "enterer" = Obj)
 	var/mob/M = Obj
 	if(istype(M))
 		INVOKE_EVENT(M, /event/mob_area_changed, "mob" = M, "newarea" = src, "oldarea" = oldArea)
-		if(oldArea?.v && src.v && (oldArea.v != src.v))
-			var/datum/virtual_z/old_v = oldArea.v
-			var/datum/virtual_z/new_v = src.v
-			if(istype(M, /mob/living))
-				var/mob/living/L = M
-				new_v.mob_entered(L)
-				INVOKE_EVENT(L, /event/v_transition, "user" = L, "from_v" = old_v, "to_v" = new_v)
 		if(narrator)
 			narrator.Crossed(M)
 
 /area/Exited(atom/movable/Obj)
-	var/turf/T = get_turf(Obj)
-	var/datum/virtual_z/new_v = T?.v
-	if(v && v != new_v)
-		if(istype(Obj, /mob/living))
-			var/mob/living/L = Obj
-			v.mob_exited(L)
-			INVOKE_EVENT(L, /event/v_transition, "user" = L, "from_v" = v, "to_v" = new_v)
-		for(var/atom/movable/thing in get_contents_in_object(Obj))
-			if(istype(thing, /mob/living))
-				var/mob/living/L = thing
-				v.mob_exited(L)
-				INVOKE_EVENT(L, /event/v_transition, "user" = L, "from_v" = v, "to_v" = new_v)
-
 	INVOKE_EVENT(src, /event/area_exited, "exiter" = Obj)
 	..()
 
@@ -570,7 +543,15 @@ var/area/space_area
 			AM.change_area(old_area,src)
 
 var/list/ignored_keys = list("loc", "locs", "parent_type", "vars", "verbs", "type", "x", "y", "z", "group", "contents", "air", "zone", "light", "underlays", "lighting_overlay", "corners", "affecting_lights", "has_opaque_atom", "lighting_corners_initialised", "light_sources")
-var/list/moved_landmarks = list(latejoin, wizardstart) //Landmarks that are moved by move_area_to and move_contents_to
+var/list/moved_landmarks = list(latejoin, wizardstart) //Landmarks that are moved by shuttle moves and move_contents_to
+
+// A shuttle moved: the landmarks on its turfs go with them, like the arrivals shuttle's latejoin spawns
+/proc/shuttle_moved_landmarks(datum/shuttle_move/move)
+	for(var/list/L in moved_landmarks)
+		for(var/i in 1 to L.len)
+			var/turf/T = L[i]
+			if(isturf(T) && move.turfs[T])
+				L[i] = move.turfs[T]
 
 /area/proc/move_contents_to(var/area/A, var/turftoleave=null, var/direction = null)
 	//Takes: Area. Optional: turf type to leave behind.

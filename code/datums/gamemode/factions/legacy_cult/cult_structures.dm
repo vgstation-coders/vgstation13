@@ -73,12 +73,15 @@
 /obj/effect/gateway/active/New()
 	flick("hole-appear", src)
 	set_light(3)
-	spawn(rand(30,60) SECONDS)
-		var/t = pick(spawnable)
-		new t(src.loc)
-		flick("hole-die",src)
-		spawn(6)
-			qdel(src)
+	// A timer, not a spawn(): Destroy() cancels it, where a spawn() would hold the gateway for up to a minute
+	addtimer(new /callback(src, nameof(src::release_creature())), rand(30,60) SECONDS)
+
+/obj/effect/gateway/active/proc/release_creature()
+	var/t = pick(spawnable)
+	new t(src.loc)
+	flick("hole-die",src)
+	spawn(6)
+		qdel(src)
 
 /*
 /obj/effect/gateway/active/Crossed(var/atom/A)

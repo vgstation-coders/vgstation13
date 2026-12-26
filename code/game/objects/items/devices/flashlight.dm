@@ -261,6 +261,7 @@ var/list/obj/item/device/flashlight/lamp/lamps = list()
 
 /obj/item/device/flashlight/lamp/Destroy()
 	lamps -= src
+	QDEL_NULL(pwrconn)
 	..()
 
 /obj/item/device/flashlight/lamp/update_brightness(var/mob/user = null, var/playsound = TRUE)

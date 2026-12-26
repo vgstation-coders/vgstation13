@@ -1,0 +1,4 @@
+# Problems odyssey is known to have on OpenDream. tools/ci/opendream_map_test.py explains this file.
+# vgstation-coders/OpenDream#34 fixes what fails shuttle_round_trip (an area as loc, and a turf's area showing in
+# its overlays).
+UNIT TEST FAIL: /datum/unit_test/shuttle_round_trip

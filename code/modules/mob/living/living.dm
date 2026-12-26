@@ -34,7 +34,6 @@
 	if (istype(dyn_mode))
 		dyn_mode.living_players -= src
 
-	unregister_event(/event/v_transition, src, nameof(src::OnMobVChanged()))
 
 	. = ..()
 
@@ -174,7 +173,8 @@
 
 /mob/living/proc/succumb_proc(var/gibbed = 0, var/from_deathgasp = FALSE)
 	if (src.health < 0 && stat != DEAD)
-		src.attack_log += "[src] has succumbed to death with [health] points of health!"
+		src.attack_log += "\[[time_stamp()]\] [src] has succumbed to death with [health] points of health!"
+		log_attack("[key_name(src)] has succumbed to death with [health] points of health! ([formatLocation(src)])")
 		src.apply_damage(maxHealth + src.health, OXY)
 		if (!from_deathgasp)
 			emote("deathgasp", message = TRUE)
@@ -592,8 +592,7 @@ Thanks.
 	if(istype(src, /mob/living/carbon/human))
 		var/mob/living/carbon/human/H = src
 		H.timeofdeath = 0
-		H.vessel.reagent_list = list()
-		H.vessel.add_reagent(BLOOD,560)
+		H.reset_blood()
 		H.pain_shock_stage = 0
 		for(var/organ_name in H.organs_by_name)
 			var/datum/organ/external/O = H.organs_by_name[organ_name]
@@ -796,6 +795,15 @@ Thanks.
 				hook.override_starting_X--
 				hook.override_target_X--
 
+//The wrapping can be moved while they struggle, so they come out wherever it is now
+/mob/living/proc/break_out_of_wrapping(var/atom/movable/wrapping)
+	if(loc != wrapping)
+		return
+	visible_message("<span class='danger'>[src] successfully breaks out of [wrapping]!</span>",\
+					"<span class='notice'>You successfully break out!</span>")
+	forceMove(get_turf(wrapping))
+	qdel(wrapping)
+
 /mob/living/verb/resist()
 	set name = "Resist"
 	set category = "IC"
@@ -839,30 +847,21 @@ Thanks.
 		var/obj/structure/strange_present/present = src.loc
 		to_chat(L, "<span class='warning'>You attempt to unwrap yourself, these wraps are tight and will take some time.</span>")
 		if(do_after(src, src, 2 MINUTES))
-			L.visible_message("<span class='danger'>[L] successfully breaks out of [present]!</span>",\
-							  "<span class='notice'>You successfully break out!</span>")
-			forceMove(T)
-			qdel(present)
+			break_out_of_wrapping(present)
 			playsound(src.loc, 'sound/items/poster_ripped.ogg', 100, 1)
 		return
 	else if(istype(src.loc, /obj/item/delivery/large)) //Syndie item
 		var/obj/item/delivery/large/package = src.loc
 		to_chat(L, "<span class='warning'>You attempt to unwrap yourself, this package is tight and will take some time.</span>")
 		if(do_after(src, src, 2 MINUTES))
-			L.visible_message("<span class='danger'>[L] successfully breaks out of [package]!</span>",\
-							  "<span class='notice'>You successfully break out!</span>")
-			forceMove(T)
-			qdel(package)
+			break_out_of_wrapping(package)
 			playsound(src.loc, 'sound/items/poster_ripped.ogg', 100, 1)
 		return
 	else if(istype(src.loc, /obj/effect/spider/cocoon))
 		var/obj/effect/spider/cocoon/cocoon = src.loc
 		to_chat(L, "<span class='warning'>You attempt to untangle yourself, the webs are tight and will take some time.</span>")
 		if(do_after(src, src, 2 MINUTES))
-			L.visible_message("<span class='danger'>[L] successfully breaks out of [cocoon]!</span>",\
-							  "<span class='notice'>You successfully break out!</span>")
-			forceMove(T)
-			qdel(cocoon)
+			break_out_of_wrapping(cocoon)
 
 	//Detaching yourself from a tether
 	if(L.tether)
@@ -1823,6 +1822,14 @@ Thanks.
 	verbs -= /mob/living/proc/release_control
 	verbs -= /mob/living/proc/punish_host
 
+//If we have brain worms, dump 'em.
+/mob/living/proc/release_control_on_death()
+	var/mob/living/simple_animal/borer/B = has_brain_worms()
+	if(B && B.controlling)
+		to_chat(src, "<span class='danger'>Your host has died.  You reluctantly release control.</span>")
+		to_chat(B.host_brain, "<span class='danger'>Just before your body passes, you feel a brief return of sensation.  You are now in control...  And dead.</span>")
+		do_release_control(0)
+
 //Brain slug proc for tormenting the host.
 /mob/living/proc/punish_host()
 	set category = "Alien"
@@ -1845,10 +1852,6 @@ Thanks.
 			for(var/role in mind.antag_roles)
 				var/datum/role/R = mind.antag_roles[role]
 				stat(R.StatPanel())
-
-/// Event handler for v_transition events used to activate or pause v-levels.
-/mob/living/proc/OnMobVChanged(mob/living/user, datum/virtual_z/to_v, datum/virtual_z/from_v)
-	SSmapping?.v_pause_check(src, to_v, from_v)
 
 /mob/living/t_scanner_expose(ray_range)
 	if(alpha < OPAQUE || (invisibility > 0 && invisibility < INVISIBILITY_OBSERVER))

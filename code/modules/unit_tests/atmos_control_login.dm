@@ -1,23 +1,16 @@
-// The Central Atmospherics Computer shows "Logged in as: <name>" in its NanoUI
+// The Central Atmospherics Computer shows "Logged in as: <name>" in its UI
 // header whenever data["logged_in"] is true. The login name has to be in the
 // data for both an ID login and a full-access user without an ID.
-
-/datum/nanoui/atmos_control_login_test
-	var/list/captured_data
-
-/datum/nanoui/atmos_control_login_test/push_data(data, force_push = 0)
-	captured_data = data
 
 /datum/unit_test/atmos_control_login
 	abstract_type = /datum/unit_test/atmos_control_login
 
 /datum/unit_test/atmos_control_login/proc/get_ui_data(obj/machinery/computer/atmoscontrol/computer, mob/user)
-	var/datum/nanoui/atmos_control_login_test/ui = allocate(/datum/nanoui/atmos_control_login_test, user, computer, "main", "atmos_control.tmpl")
-	computer.ui_interact(user, "main", ui, 0)
-	return ui.captured_data
+	return computer.ui_data(user)
 
 /datum/unit_test/atmos_control_login/id_card/start()
 	var/obj/machinery/computer/atmoscontrol/computer = allocate(/obj/machinery/computer/atmoscontrol)
+	computer.stat = 0
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/item/weapon/card/id/id = allocate(/obj/item/weapon/card/id)
 	id.registered_name = "Test Engineer"
@@ -26,9 +19,7 @@
 	TEST_ASSERT(user.put_in_active_hand(id), "The test human could not hold the ID card.")
 	TEST_ASSERT_EQUAL(user.get_active_hand(), id, "The ID card is not in the test human's active hand.")
 
-	usr = user
-	computer.Topic("", list("login" = "1"))
-	usr = null
+	parity_click(computer, "login", list(), user)
 
 	TEST_ASSERT_EQUAL(computer.log_in_id, id, "Logging in with an ID card did not store the card.")
 	var/list/ui_data = get_ui_data(computer, user)

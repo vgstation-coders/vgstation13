@@ -434,6 +434,8 @@
 /obj/item/weapon/farmbot_arm_assembly/New()
 	..()
 	spawn(4) // If an admin spawned it, it won't have a watertank it, so lets make one for em!
+		if(gcDestroyed)
+			return
 		var tank = locate(/obj/structure/reagent_dispensers/watertank) in contents
 		if( !tank )
 			new /obj/structure/reagent_dispensers/watertank(src)

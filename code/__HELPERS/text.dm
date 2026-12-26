@@ -2,7 +2,7 @@
 #define UTF_LIMIT (1 << 20) + (1 << 16) - 1
 #define string2charlist(string) (splittext(string, regex("(.)")) - splittext(string, ""))
 
-#define PREVENT_CHARACTER_TRIM_LOSS(length) (length + 1)
+#define PREVENT_CHARACTER_TRIM_LOSS(length) ((length) ? (length) + 1 : 0) // 0 is no limit
 
 /**
  * Escape text for a single-quoted HTML attribute, deterministically.
@@ -15,17 +15,6 @@
  * @param input_text any value; null becomes an empty string
  * @return escaped text safe inside a '...' attribute
  */
-/proc/nano_escape_attr(input_text)
-	if (isnull(input_text))
-		return ""
-	var/text = "[input_text]"
-	// '&' must go first or the entities produced below would be escaped again.
-	text = replacetext(text, "&", "&amp;")
-	text = replacetext(text, "<", "&lt;")
-	text = replacetext(text, ">", "&gt;")
-	text = replacetext(text, "\"", "&quot;")
-	text = replacetext(text, "'", "&#39;")
-	return text
 
 /*
  * Holds procs designed to help with filtering text

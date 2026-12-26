@@ -20,6 +20,7 @@
 
 // Used to extract gasses from planetary gas vents. Use with a surface gas miner on the station.
 /obj/machinery/gas_extractor
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "\improper Surface Gas Extractor"
 	desc = "A drilling rig designed to extract gasses from planetary vents. Sends gasses to a linked Surface Gas Receiver on the station using Bluespace technology."
 	icon = 'icons/obj/machines/drill.dmi'
@@ -342,7 +343,7 @@
 	var/dat = "<b>Linked Surface Gas Receivers:</b><br><ul>"
 	if(linked_miner_ref?.get())
 		var/obj/machinery/atmospherics/miner/surface/M = linked_miner_ref.get()
-		dat += "[M.name] at ([M.x], [M.y], [M.z]) <a href='?src=\ref[src];unlink=1'>\[X\]</a><br>"
+		dat += "[M.name] at ([M.display_coords_text()]) <a href='?src=\ref[src];unlink=1'>\[X\]</a><br>"
 	return dat
 
 /obj/machinery/gas_extractor/Topic(href, href_list)

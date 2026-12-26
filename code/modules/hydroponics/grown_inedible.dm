@@ -302,16 +302,17 @@
 
 /obj/item/weapon/carnivorous_pumpkin/New()
 	..()
-	spawn(rand(40 SECONDS, 90 SECONDS))
-		if(gcDestroyed)
-			return
-		var/mob/living/carbon/human/H = loc
-		if(istype(H))
-			var/datum/organ/external/head/head_organ = H.get_organ(LIMB_HEAD)
-			if(head_organ)
-				head_organ.explode()
-		visible_message("<span class = 'warning'>\The [src] laughs, before disappearing from view.</span>")
-		qdel(src)
+	// A timer, not a spawn(): Destroy() cancels it, where a spawn() would hold the pumpkin
+	addtimer(new /callback(src, nameof(src::detonate())), rand(40 SECONDS, 90 SECONDS))
+
+/obj/item/weapon/carnivorous_pumpkin/proc/detonate()
+	var/mob/living/carbon/human/H = loc
+	if(istype(H))
+		var/datum/organ/external/head/head_organ = H.get_organ(LIMB_HEAD)
+		if(head_organ)
+			head_organ.explode()
+	visible_message("<span class = 'warning'>\The [src] laughs, before disappearing from view.</span>")
+	qdel(src)
 
 /obj/item/weapon/carnivorous_pumpkin/attack(mob/living/carbon/M, mob/living/carbon/user)
 	if(ishuman(M) && M != user)

@@ -369,6 +369,28 @@ var/global/list/visible_spaces = list(/turf/simulated/open, /turf/simulated/floo
 
 	return global.space_area
 
+//Returns the area of exactly this type, making it if there is none. locate() also finds subtypes: locate(/area) can return any area at all
+/proc/get_area_of_type(area_type)
+	if(!ispath(area_type, /area))
+		return null
+	if(area_type == /area)
+		return get_space_area()
+	var/static/list/found = list()
+	var/area/A = found[area_type]
+	if(A && !A.gcDestroyed)
+		return A
+	A = locate(area_type)
+	if(A?.type != area_type)
+		A = null
+		for(var/area/other in world)
+			if(other.type == area_type)
+				A = other
+				break
+		if(!A)
+			A = new area_type
+	found[area_type] = A
+	return A
+
 /**
 	checks if the given atom is on a shuttle (non-specific)
 	args: atom

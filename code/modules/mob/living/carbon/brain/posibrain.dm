@@ -186,7 +186,7 @@
 	var/datum/speech/speech = create_speech(message = "Dormant personality construct awaiting manual activation in [A ? A.name : "an unknown location"].", frequency = SCI_FREQ, transmitter = src)
 	speech.name = "[src]"
 	speech.job = "Positronic Brain"
-	Broadcast_Message(speech, data = 0, compression = 0, level = list(T.z))
+	Broadcast_Message(speech, data = 0, compression = 0, level = list(T.z), virtual_z = list(T.get_virtual_z()))
 	qdel(speech)
 
 /obj/item/device/mmi/posibrain/OnMobDeath(var/mob/living/carbon/brain/B)

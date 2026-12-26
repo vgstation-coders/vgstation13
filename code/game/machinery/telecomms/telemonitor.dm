@@ -185,6 +185,7 @@
 		"name" = "Telecommunications Network",
 		"job" = "Machine",
 		"level" = z,
+		"source_virtual_z" = get_virtual_z(),
 		"trace" = src,
 		"message" = "ping",
 		"compression" = rand(45, 50),

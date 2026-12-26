@@ -22,11 +22,7 @@
 
 
 /obj/structure/synthesized_instrument/interact(mob/user) // CONDITIONS ..(user) that shit in subclasses
-	ui_interact(user)
-
-
-/obj/structure/synthesized_instrument/ui_interact(mob/user)
-	return 0
+	tgui_interact(user)
 
 
 /obj/structure/synthesized_instrument/proc/shouldStopPlaying(mob/user)
@@ -35,6 +31,8 @@
 
 /obj/structure/synthesized_instrument/Topic(href, href_list)
 	if (..())
+		return 1
+	if(usr.incapacitated() || !in_range(src, usr))
 		return 1
 
 	var/target = href_list["target"]
@@ -117,10 +115,7 @@
 
 
 /obj/item/device/synthesized_instrument/interact(mob/user) // CONDITIONS ..(user) that shit in subclasses
-	ui_interact(user)
-
-/obj/item/device/synthesized_instrument/ui_interact(mob/user)
-	return 0
+	tgui_interact(user)
 
 
 /obj/item/device/synthesized_instrument/proc/shouldStopPlaying(mob/user)

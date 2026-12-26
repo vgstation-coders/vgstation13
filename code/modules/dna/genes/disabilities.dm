@@ -164,6 +164,8 @@
 	block = LISPBLOCK
 
 /datum/dna/gene/disability/lisp/OnSay(var/mob/M, var/datum/speech/speech)
+	if(speech.language?.flags & NONORAL) //Not spoken with the tongue
+		return
 	speech.message = replacetext(speech.message,"ss","thh")
 	speech.message = replacetext(speech.message,"s","th")
 

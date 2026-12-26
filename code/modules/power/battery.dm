@@ -273,15 +273,23 @@ var/global/list/battery_online =	list(
 	return list("\ref[src]" = template)
 /obj/machinery/power/battery/attack_hand(mob/user)
 	add_fingerprint(user)
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/power/battery/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/power/battery/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user)
+		return
 
 	if(stat & BROKEN)
 		return
 
-	// this is the data which will be sent to the ui
-	var/data[0]
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Smes", "The SMES Unit" + (name_tag ? " ([name_tag])" : ""))
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/power/battery/ui_data(mob/user)
+	var/list/data = list()
 	data["nameTag"] = name_tag
 	data["storedCapacity"] = round(100.0*charge/capacity, 0.1)
 	data["charge"] = charge ? charge/SMESRATE/1000 : 0 //Compensates for the input/output rate, and converts the value into kilo (1000)
@@ -295,85 +303,83 @@ var/global/list/battery_online =	list(
 	data["outputLevel"] = outputlevel
 	data["outputMax"] = max_output
 	data["outputLoad"] = round(loaddemand)
-	data["hasInput"] = get_terminal() ? 1 : 0;
-	data["hasOutput"] = powernet ? 1 : 0;
+	data["hasInput"] = get_terminal() ? 1 : 0
+	data["hasOutput"] = powernet ? 1 : 0
+	return data
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "smes.tmpl", "The SMES Unit" + (name_tag ? " ([name_tag])" : ""), 540, 380)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		ui.set_auto_update(1)
-
-/obj/machinery/power/battery/Topic(href, href_list)
-	if(..())
-		return 1
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
-	if (!isAdminGhost(usr) && (usr.stat || usr.restrained()))
+/obj/machinery/power/battery/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
 		return
-	if (!(istype(usr, /mob/living/carbon/human) || ticker) && ticker.mode.name != "monkey")
+
+	if(!isAdminGhost(usr) && (usr.stat || usr.restrained()))
+		return TRUE
+
+	if(!(istype(usr, /mob/living/carbon/human) || ticker) && ticker.mode.name != "monkey")
 		if(!istype(usr, /mob/living/silicon/ai) && !isAdminGhost(usr))
 			to_chat(usr, "<span class='warning'>You don't have the dexterity to do this!</span>")
-			return
+			return TRUE
 
-//to_chat(world, "[href] ; [href_list[href]]")
+	if(!isturf(src.loc) && !istype(usr, /mob/living/silicon/) && !isAdminGhost(usr))
+		return TRUE // Do not update ui
 
-	if (!isturf(src.loc) && !istype(usr, /mob/living/silicon/) && !isAdminGhost(usr))
-		return 0 // Do not update ui
-
-	if( href_list["cmode"] )
-		switch( href_list["cmode"])
-			if("auto")
-				chargemode = BATTERY_AUTO_CHARGE
-			if("manual")
-				chargemode = BATTERY_MANUAL_CHARGE
-			if("off")
-				chargemode = BATTERY_NO_CHARGE
-				charging = 0
-		update_icon()
-
-	else if( href_list["online"] )
-		online = !online
-		update_icon()
-		if (sound_emitter)
-			sound_emitter.play("smes_switch")
-		//update_sound()
-	else if( href_list["input"] )
-		switch( href_list["input"] )
-			if("min")
-				chargelevel = 0
-			if("max")
-				chargelevel = max_input		//30000
-			if("set")
-				chargelevel = input(usr, "Enter new input level (0-[max_input])", "SMES Input Power Control", chargelevel) as num
-		chargelevel = max(0, min(max_input, chargelevel))	// clamp to range
-
-	else if( href_list["output"] )
-		switch( href_list["output"] )
-			if("min")
-				outputlevel = 0
-			if("max")
-				outputlevel = max_output		//30000
-			if("set")
-				outputlevel = input(usr, "Enter new output level (0-[max_output])", "SMES Output Power Control", outputlevel) as num
-		outputlevel = max(0, min(max_output, outputlevel))	// clamp to range
-
-	else if ( href_list["rename"] )
-		var/name = input(usr, "Choose a nametag for this SMES Unit", "SMES nametag", null)
-		name_tag = strip_html_simple(name)
+	switch(action)
+		if("cmode")
+			switch(params["mode"])
+				if("auto")
+					chargemode = BATTERY_AUTO_CHARGE
+				if("manual")
+					chargemode = BATTERY_MANUAL_CHARGE
+				if("off")
+					chargemode = BATTERY_NO_CHARGE
+					charging = FALSE
+				else
+					return FALSE
+			update_icon()
+		if("online")
+			online = !online
+			update_icon()
+			if(sound_emitter)
+				sound_emitter.play("smes_switch")
+		if("input")
+			switch(params["mode"])
+				if("min")
+					chargelevel = 0
+				if("max")
+					chargelevel = max_input
+				if("set")
+					var/new_level = tgui_input_number(usr, "Enter new input level (0-[max_input])", "SMES Input Power Control", chargelevel, max_input, 0)
+					if(isnull(new_level)) // cancelled
+						return TRUE
+					chargelevel = new_level
+				else
+					return FALSE
+			chargelevel = max(0, min(max_input, chargelevel)) // clamp to range
+		if("output")
+			switch(params["mode"])
+				if("min")
+					outputlevel = 0
+				if("max")
+					outputlevel = max_output
+				if("set")
+					var/new_level = tgui_input_number(usr, "Enter new output level (0-[max_output])", "SMES Output Power Control", outputlevel, max_output, 0)
+					if(isnull(new_level)) // cancelled
+						return TRUE
+					outputlevel = new_level
+				else
+					return FALSE
+			outputlevel = max(0, min(max_output, outputlevel)) // clamp to range
+		if("rename")
+			// The old nametag prompt was blank, not pre-filled with the current tag.
+			var/new_name = tgui_input_text(usr, "Choose a nametag for this SMES Unit", "SMES nametag", null)
+			if(!isnull(new_name))
+				name_tag = strip_html_simple(new_name)
+		else
+			return FALSE
 
 	investigation_log(I_SINGULO,"input/output; [chargelevel>outputlevel?"<font color='green'>":"<font color='red'>"][chargelevel]/[outputlevel]</font> | Output-mode: [online?"<font color='green'>on</font>":"<font color='red'>off</font>"] | Input-mode: [chargemode?"<font color='green'>auto</font>":"<font color='red'>off</font>"] by [usr.key]")
 
-	return 1
+	return TRUE
 
 /obj/machinery/power/battery/proc/ion_act()
 	if(src.z == map.zMainStation)

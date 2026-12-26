@@ -77,6 +77,10 @@
 	ion_trail = new /datum/effect/system/trail()
 	ion_trail.set_up(src)
 
+/obj/item/weapon/tank/jetpack/Destroy()
+	QDEL_NULL(ion_trail)
+	return ..()
+
 /obj/item/weapon/tank/jetpack/void
 	name = "Void Jetpack (Oxygen)"
 	desc = "It works well in a void."

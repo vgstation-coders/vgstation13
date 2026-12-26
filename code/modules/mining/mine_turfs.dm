@@ -735,7 +735,10 @@ var/list/icon_state_to_appearance = list()
 
 /turf/unsimulated/mineral/random/New()
 	edge_overlays = list()
-	if (prob(mineralChance) && !mineral && mineralPool)
+	var/chance = mineralChance
+	if(sector_modifier)
+		chance *= sector_modifier.ore_chance_multiplier
+	if (prob(chance) && !mineral && mineralPool)
 		if(!name_to_mineral)
 			SetupMinerals()
 

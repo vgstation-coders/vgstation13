@@ -184,9 +184,13 @@ var/list/forbidden_varedit_object_types = list(
 
 			if(V_FILE)
 				new_value = input("Pick file:", window_title) as file
+				if(isnull(new_value)) //Cancelled
+					return
 
 			if(V_ICON)
 				new_value = input("Pick icon:", window_title) as icon
+				if(isnull(new_value)) //Cancelled
+					return
 
 			if(V_CLIENT)
 				var/list/keys = list()
@@ -346,6 +350,10 @@ var/list/forbidden_varedit_object_types = list(
 
 	if(tocheck == "bounds")
 		to_chat(usr, "Editing this variable is forbidden. Edit bound_width or bound_height instead.")
+		return FALSE
+
+	if(ispath(type_to_check, /client) && (tocheck == "key" || tocheck == "ckey")) // Bans, ranks and link codes go by the key a player logged in with
+		to_chat(usr, "Editing this variable is forbidden.")
 		return FALSE
 
 	if(tocheck == "library_table") // prevent SQL injections

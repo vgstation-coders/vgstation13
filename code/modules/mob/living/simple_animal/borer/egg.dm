@@ -25,8 +25,8 @@
 	..()
 	last_ping_time = world.time
 	reagents.add_reagent(NUTRIMENT, 4)
-	spawn(rand(1200,1500))//the egg takes a while to "ripen"
-		Grow()
+	//the egg takes a while to "ripen". A timer, not a spawn(): Destroy() cancels it
+	addtimer(new /callback(src, nameof(src::Grow())), rand(1200,1500))
 
 /obj/item/weapon/reagent_containers/food/snacks/borer_egg/proc/Grow()
 	grown = 1

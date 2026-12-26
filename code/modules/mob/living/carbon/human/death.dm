@@ -35,7 +35,8 @@
 		robogibs(loc, virus2)
 		new /obj/effect/decal/cleanable/blood/oil(loc)
 	else
-		hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
+		if(!isskellington(src) && !islich(src)) //Only bones, which their species' gib() leaves behind
+			hgibs(loc, virus2, dna, species?.flesh_color, species?.blood_color, gib_radius)
 		if(any_robotic)
 			//Mixed body: metal parts leave robot debris and oil alongside the
 			//organic gore.
@@ -113,12 +114,7 @@
 	dizziness = 0
 	remove_jitter()
 
-	//If we have brain worms, dump 'em.
-	var/mob/living/simple_animal/borer/B=has_brain_worms()
-	if(B && B.controlling)
-		to_chat(src, "<span class='danger'>Your host has died.  You reluctantly release control.</span>")
-		to_chat(B.host_brain, "<span class='danger'>Just before your body passes, you feel a brief return of sensation.  You are now in control...  And dead.</span>")
-		do_release_control(0)
+	release_control_on_death()
 
 	if(lastassailant)
 		var/mob/living/carbon/human/A=lastassailant.get()

@@ -59,6 +59,16 @@
 /turf/simulated/wall/r_wall/proc/update_d_state_icon()
 	icon_state = "r_wall-[d_state]"  //You can thank me later
 
+// How far we've been taken apart goes with us. relativewall() leaves a wall that's being taken apart as it is.
+/turf/simulated/wall/r_wall/transfer_to(turf/new_turf)
+	..()
+	var/turf/simulated/wall/r_wall/W = new_turf
+	if(!istype(W))
+		return
+	W.d_state = d_state
+	if(d_state)
+		W.update_d_state_icon()
+
 /turf/simulated/wall/r_wall/attackby(obj/item/W as obj, mob/user as mob)
 	user.delayNextAttack(5)
 	if (!user.dexterity_check())

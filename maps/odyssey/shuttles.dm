@@ -19,6 +19,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	transit_buffer = 15 // Room for the vox skipjack, which sticks out 15 turfs past the hull at either breach, to ride along
 	use_transit = TRANSIT_ALWAYS
 	stable = 0
+	console_glitch_flights = FALSE // An EMP or a kick, say from a bomb going off aboard, mustn't fly the whole station away (#39588)
 	var/bluespace_jump_state = JUMP_NONE
 	var/obj/docking_port/destination/dock_centcom
 	var/obj/docking_port/destination/outpost_dock
@@ -29,6 +30,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	var/engines_jammed = FALSE // Whether the crew was last told the Vox raiders are jamming our engines, see update_engine_jam()
 
 	req_access = list(access_captain)
+	fuel_sensor_tags = list("gas_1_sensor", "gas_2_sensor") // Its two filtered gas tanks
 
 /datum/shuttle/odyssey/initialize()
 	// Shared with Theseus: the ship's name comes from the map rather than being hardcoded in strings
@@ -146,7 +148,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		// Only every other tile gets a light, like the rest of the level. The lights stay on the
 		// ground when the ship leaves, so lighting every tile leaves a bright patch behind.
 		if(vz && IsEven(T.x) && IsEven(T.y))
-			vz.daynight_turfs |= T
+			vz.daynight_turfs[T] = TRUE
 			daylit_turfs += T
 		if(dest_climate)
 			dest_climate.register_weather_turf(T, TRUE)
@@ -195,10 +197,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	if(transit_port)
 		transit_port.areaname = "Hyperspace"
 	if(current_port != transit_port)
-		captain_announce("The [map.get_ship_name()] will be departing to [transit_destination_name] in 30 seconds.")
+		captain_announce("The [map.get_ship_name()] will be departing to [transit_destination_name] in [round(get_pre_flight_delay() / 10)] seconds.")
 		if(istype(odyssey_transfer_shuttle?.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
 			for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in odyssey_transfer_shuttle.control_consoles)
-				C.announce("The [map.get_ship_name()] will be departing in 30 seconds. This shuttle will undock and return to the NT Outpost.")
+				C.announce("The [map.get_ship_name()] will be departing in [round(get_pre_flight_delay() / 10)] seconds. This shuttle will undock and return to the NT Outpost.")
 		liftoff_time = world.time + get_pre_flight_delay()
 		// Seal the outer port/starboard airlocks before takeoff so nobody gets vented.
 		for(var/obj/machinery/door/airlock/A in shuttle_contents())
@@ -258,14 +260,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return 0
 	return ..()
 
-/// While the Recall Jump charges the ship may only head for the outpost (or drop out to deep space)
+/// Tells whoever asked if the Recall Jump keeps the ship from heading for D (see jump_refusal()). Returns TRUE if it does.
 /datum/shuttle/odyssey/proc/jump_blocks_travel(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
-	var/msg
-	if(bluespace_jump_state == JUMP_COMMITTED)
-		msg = "The Recall Jump is committed. The ship cannot be redirected."
-	else if(bluespace_jump_state == JUMP_COUNTDOWN)
-		if(!istype(D, /obj/docking_port/destination/odyssey/outpost) && !(overmap_ship && D == overmap_ship.parking_port))
-			msg = "The Recall Jump is charging. Only the NT Outpost is available as a destination."
+	var/msg = jump_refusal(D)
 	if(!msg)
 		return FALSE
 	if(broadcast)
@@ -298,6 +295,32 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	. = ..()
 	if(. && leaving_home)
 		map.lock_ship_name()
+
+// travel_to() checks the Recall Jump when a flight is asked for, but the jump can start during the departure countdown,
+// e.g. when a bomb destroys the bridge communications console. Leaving then would override the jump.
+/datum/shuttle/odyssey/flight_refusal(obj/docking_port/D)
+	return jump_refusal(D)
+
+/// Why the Recall Jump keeps the ship from heading for D, or null if it doesn't. While the jump charges the ship may only
+/// head for the outpost, or stay put: under way it can still drop out to deep space, but stopped or docked it can't set
+/// out into it, so a ship flown by hand can't spool up from a stop into free flight.
+/datum/shuttle/odyssey/proc/jump_refusal(obj/docking_port/D)
+	if(bluespace_jump_state == JUMP_COMMITTED)
+		return "The Recall Jump is committed. The ship cannot be redirected."
+	if(bluespace_jump_state != JUMP_COUNTDOWN || istype(D, /obj/docking_port/destination/odyssey/outpost))
+		return null
+	if(overmap_ship && D == overmap_ship.parking_port && overmap_ship.state == OVERMAP_SHIP_TRAVELING)
+		return null
+	return "The Recall Jump is charging. Only the NT Outpost is available as a destination."
+
+/// While the Recall Jump charges or is committed, a ship flown by hand that stops near anywhere but the outpost drops out
+/// to deep space instead of arriving there
+/datum/shuttle/odyssey/overmap_arrival_refusal(obj/docking_port/destination/D)
+	if(bluespace_jump_state == JUMP_NONE || istype(D, /obj/docking_port/destination/odyssey/outpost))
+		return null
+	if(overmap_ship && D == overmap_ship.parking_port)
+		return null
+	return "The Recall Jump is [bluespace_jump_state == JUMP_COMMITTED ? "committed" : "charging"]. The ship can only head for the NT Outpost."
 
 /// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
 /datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
@@ -614,7 +637,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		log_game("[key_name(usr)] has cancelled the Recall Jump.")
 		message_admins("[key_name_admin(usr)] has cancelled the Recall Jump.", 1)
 		if(!isobserver(usr))
-			shuttle_log += "\[[worldtime2text()]] Cancelled from [get_area(usr)] ([usr.x-get_world_x_offset(usr.vz())], [usr.y-get_world_y_offset(usr.vz())], [usr.vz()])."
+			shuttle_log += "\[[worldtime2text()]] Cancelled from [get_area(usr)] ([usr.display_coords_text()])."
 		setMenuState(usr, COMM_SCREEN_MAIN)
 		return
 	return ..()
@@ -644,6 +667,38 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /datum/emergency_shuttle/odyssey
 	var/obj/effect/overlay/bluespacify/bs_overlay // Single shared overlay instance
+	var/comms_down_since = 0 // world.time since nobody aboard could call the Recall Jump, 0 while someone can. See check_comms_outage().
+	var/comms_outage_delay = 5 MINUTES // Longer than a grid check, which cuts the power for up to 4 minutes
+
+// Nobody aboard can call the Recall Jump when no communications console works and no AI is awake. Destroying or
+// breaking the bridge console starts the jump at once (trigger_bluespace_jump()), but a console that loses its power,
+// say to the explosion that wrecked the engine, can't call it either. If that lasts comms_outage_delay, the jump
+// starts by itself, so the round can still end. Bring a console back and it can cancel the jump as usual.
+// It's called like any crew call, so whatever would refuse one holds it too (the start-of-round grace period, no link
+// to Central Command, a faction's lockdown). It's tried again every tick until it goes through or a console is back.
+/datum/emergency_shuttle/odyssey/proc/check_comms_outage()
+	if(online || departed || shutdown || location != SHUTTLE_ON_STANDBY || !world.has_round_started() || jump_caller_available())
+		comms_down_since = 0
+		return
+	if(!comms_down_since)
+		comms_down_since = world.time
+		return
+	if(world.time - comms_down_since < comms_outage_delay)
+		return
+	call_shuttle_proc(null, "Contact with the [map.get_ship_name()]'s bridge has been lost for [round(comms_outage_delay / (1 MINUTES))] minutes. Automated emergency protocol engaged.")
+
+// Whether a communications console or an AI aboard could call the Recall Jump right now.
+// Only the ship's own areas count: the NT Outpost's console and Central Command's share the ship's z-level.
+/datum/emergency_shuttle/odyssey/proc/jump_caller_available()
+	if(!odyssey_shuttle)
+		return TRUE
+	for(var/obj/machinery/computer/communications/C in communications_consoles)
+		if(isturf(C.loc) && odyssey_shuttle.has_area(get_area(C)) && !(C.stat & (BROKEN|NOPOWER|FORCEDISABLE)))
+			return TRUE
+	for(var/mob/living/silicon/ai/A in player_list)
+		if(!A.stat && A.client && isturf(A.loc) && odyssey_shuttle.has_area(get_area(A)))
+			return TRUE
+	return FALSE
 
 /datum/emergency_shuttle/odyssey/get_linked_port()
 	return odyssey_shuttle ? odyssey_shuttle.linked_port : null
@@ -685,6 +740,9 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return "<b>Unknown</b>"
 
 /datum/emergency_shuttle/odyssey/process()
+#if !UNIT_TESTS_AUTORUN // Tests unpower consoles and move the ship; a jump starting partway through would upset them
+	check_comms_outage()
+#endif
 	if(!online || shutdown)
 		return
 
@@ -716,7 +774,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					return 1
 
 				// Engine exhaust during transit
-				for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.shuttle_contents())
+				for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.firing_nozzles())
 					spawn()
 						P.shoot_exhaust(backward = 3)
 				return 0
@@ -814,17 +872,22 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					D.locked = 1
 
 			// Fire engines
-			for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.shuttle_contents())
+			for(var/obj/structure/shuttle/engine/propulsion/P in odyssey_shuttle.firing_nozzles())
 				spawn()
 					P.shoot_exhaust(backward = 3)
 
-			// The jump takes over from any overmap course
+			// The jump takes over from any overmap course, and calls off a departure that hasn't left: one counting
+			// down, or warm and waiting for the helm to throttle up
 			if(odyssey_shuttle.overmap_ship?.state == OVERMAP_SHIP_TRAVELING)
 				odyssey_shuttle.overmap_ship.cancel_travel() // Stops the engines too, see on_overmap_flight_abandoned()
+			else
+				odyssey_shuttle.overmap_ship?.cancel_departure()
 
 			// Move to transit
 			if(odyssey_shuttle.current_port != odyssey_shuttle.transit_port && !odyssey_shuttle.move_to_dock(odyssey_shuttle.transit_port, 0, turn(odyssey_shuttle.dir, 180)))
 				message_admins("WARNING: THE ODYSSEY COULDN'T MOVE TO TRANSIT! PANIC PANIC PANIC")
+			else
+				odyssey_shuttle.jolt_on_engines(SHIP_JOLT_THROW) // Yanked into hyperspace
 
 			hyperspace_sounds("progression")
 
@@ -934,10 +997,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 					var/turf/T = locate(tx, ty, dest.z())
 					if(istype(T, /turf/space) && !istype(T, /turf/space/transit) && !istype(T, /turf/unsimulated/border))
 						to_chat(A, "<span class='warning'>You are violently thrown out of hyperspace!</span>")
-						var/mob/living/L = A
-						transit_v.mob_exited(L)
 						A.forceMove(T)
-						dest.mob_entered(L)
 						return
 	..()
 
@@ -947,6 +1007,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	desc = "A swirling void where the ship's hull used to be. Looking at it makes your eyes ache."
 	plane = TURF_PLANE
 	var/pushdirection = EAST
+	/// Flickers with the hyperspace around the ship (see /turf/space/transit)
+	var/speed_band = HYPERSPACE_FAST
+
+/turf/space/breach/set_speed_band(band)
+	if(speed_band == band)
+		return
+	speed_band = band
+	update_icon()
 
 /turf/space/breach/New()
 	..()
@@ -981,7 +1049,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		else
 			icon_state = "black"
 			return
-	icon_state = "speedspace_[dira]_[i]"
+	icon_state = speedspace_state(dira, i, speed_band)
 
 /datum/map_element/dungeon/vox_shuttle
 	name = "Vox Shuttle"

@@ -1186,6 +1186,7 @@ var/default_colour_matrix = list(1,0,0,0,\
 #define AUTOIGNITION_BIOLOGICAL 633.15 //animal fat
 #define AUTOIGNITION_WELDERFUEL 561.15 //butane
 #define AUTOIGNITION_TRIGGER 500.00 //temperature at which an area begins checking for autoignition
+#define SMOULDER_TEMPERATURE_RATIO 0.75 //an item starts to smoke at this part of its autoignition temperature
 
 // flame sizes (% of cell volume occupied by a flame)
 #define SMALL_FLAME 25 //a match, a candle, or a lighter (1% chance to ignite)
@@ -1431,11 +1432,14 @@ var/proccalls = 1
 #define ORE_PROCESSING_GENERAL 1
 #define ORE_PROCESSING_ALLOY 2
 
-//SOUND CHANNELS
+//SOUND CHANNELS (1 to 1024, OpenDream plays nothing on higher ones)
 #define CHANNEL_RESERVABLE_MIN		1
 #define CHANNEL_RESERVABLE_MAX		512
 #define CHANNEL_MUS_RESERVABLE_MIN  513
-#define CHANNEL_MUS_RESERVABLE_MAX  1017	// todo check if it even needs nearly this many
+#define CHANNEL_MUS_RESERVABLE_MAX  1014	// todo check if it even needs nearly this many
+#define CHANNEL_STARMAN				1015
+#define CHANNEL_CRITSOUNDS			1016
+#define CHANNEL_TELEPHONES			1017
 #define CHANNEL_WEATHER				1018
 #define CHANNEL_MEDBOTS				1019
 #define CHANNEL_BALLOON				1020
@@ -1443,9 +1447,6 @@ var/proccalls = 1
 #define CHANNEL_LOBBY				1022
 #define CHANNEL_AMBIENCE			1023
 #define CHANNEL_ADMINMUSIC			1024
-#define CHANNEL_STARMAN				1025
-#define CHANNEL_CRITSOUNDS			1026
-#define CHANNEL_TELEPHONES			1027
 
 //incorporeal_move values
 #define INCORPOREAL_DEACTIVATE	0

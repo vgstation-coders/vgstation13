@@ -3,6 +3,7 @@
 #define DEFAULT_SEQUENCE_TIME	120 SECONDS
 
 /obj/machinery/computer/robotics
+	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
 	name = "robotics control"
 	desc = "Used to remotely lockdown or detonate linked Cyborgs."
 	icon = 'icons/obj/computer.dmi'
@@ -74,10 +75,7 @@
 		var/borg_location = get_area_name(R)
 		var/turf/A = get_turf(R)
 		if(!isnull(A))
-			var/borg_x = A.x - get_world_x_offset(A.vz())
-			var/borg_y = A.y - get_world_y_offset(A.vz())
-			var/borg_z = A.z
-			borg_location += "([borg_x], [borg_y], [borg_z])"
+			borg_location += "([A.display_coords_text()])"
 		var/list/cyborg_data = list(
 			"name" = R.name,
 			"locked_down" = R.lockdown,

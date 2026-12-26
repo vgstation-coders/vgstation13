@@ -50,12 +50,6 @@
 	second.equip_to_slot(cuffs, slot_handcuffed)
 	first.equip_to_slot(cuffs, slot_handcuffed)
 
-	first.register_event(/event/v_transition, first, /mob/living/carbon/proc/v_transition_bringalong)
-	second.register_event(/event/v_transition, second, /mob/living/carbon/proc/v_transition_bringalong)
-
-	first.register_event(/event/post_v_transition, first, /mob/living/carbon/proc/post_v_transition_bringalong)
-	second.register_event(/event/post_v_transition, second, /mob/living/carbon/proc/post_v_transition_bringalong)
-
 	second.register_event(/event/moved, first, /mob/living/carbon/proc/on_mutual_cuffed_move)
 	first.register_event(/event/moved, second, /mob/living/carbon/proc/on_mutual_cuffed_move)
 
@@ -75,14 +69,8 @@
 		mutual_handcuffed_mobs.Remove(handcuffed_to)
 
 		//remove from the event
-		C.unregister_event(/event/moved, C, /mob/living/carbon/proc/on_mutual_cuffed_move)
-		handcuffed_to.unregister_event(/event/moved, handcuffed_to, /mob/living/carbon/proc/on_mutual_cuffed_move)
-
-		C.unregister_event(/event/v_transition, C, /mob/living/carbon/proc/v_transition_bringalong)
-		handcuffed_to.unregister_event(/event/v_transition, handcuffed_to, /mob/living/carbon/proc/v_transition_bringalong)
-
-		C.unregister_event(/event/post_v_transition, C, /mob/living/carbon/proc/post_v_transition_bringalong)
-		handcuffed_to.unregister_event(/event/post_v_transition, handcuffed_to, /mob/living/carbon/proc/post_v_transition_bringalong)
+		C.unregister_event(/event/moved, handcuffed_to, /mob/living/carbon/proc/on_mutual_cuffed_move)
+		handcuffed_to.unregister_event(/event/moved, C, /mob/living/carbon/proc/on_mutual_cuffed_move)
 
 		//reset the mob's vars
 		handcuffed_to.mutual_handcuffed_to = null
@@ -93,6 +81,8 @@
 		handcuffed_to.u_equip(src)
 
 /mob/living/carbon/proc/on_mutual_cuffed_move(atom/movable/mover)
+	if (mutual_cuffs_drifting)
+		return
 	if (!isturf(loc) || (mutual_handcuffed_to && get_dist(mutual_handcuffed_to, src) > 3) || locked_to) // We moved to a mech, a sleeper, or a locker, was teleported, or tried pulling someone who was locked in place
 		var/obj/item/weapon/handcuffs/H = mutual_handcuffs
 		if (!istype(H))
@@ -106,18 +96,3 @@
 		src.forceMove(get_turf(mutual_handcuffed_to))
 		//last_call as not to get too many nested calls
 		mutual_handcuff_forcemove_time = world.time
-
-/mob/living/carbon/proc/v_transition_bringalong(var/mob/user, var/datum/virtual_z/from_z, var/datum/virtual_z/to_z)
-	if (mutual_handcuffed_to)
-		// Remove the ability to bring his buddy, since his buddy already brought him here
-		mutual_handcuffed_to.unregister_event(/event/v_transition, mutual_handcuffed_to, /mob/living/carbon/proc/v_transition_bringalong)
-		mutual_handcuffed_to.unregister_event(/event/post_v_transition, mutual_handcuffed_to, /mob/living/carbon/proc/post_v_transition_bringalong)
-		mutual_handcuffed_to.unregister_event(/event/moved, mutual_handcuffed_to, /mob/living/carbon/proc/on_mutual_cuffed_move)
-
-/mob/living/carbon/proc/post_v_transition_bringalong(var/mob/user, var/datum/virtual_z/from_z, var/datum/virtual_z/to_z)
-	if (mutual_handcuffed_to)
-		// Re-adds the events on the fly once the transition is done.
-		mutual_handcuffed_to.forceMove(get_turf(src))
-		mutual_handcuffed_to.register_event(/event/v_transition, mutual_handcuffed_to, /mob/living/carbon/proc/v_transition_bringalong)
-		mutual_handcuffed_to.register_event(/event/post_v_transition, mutual_handcuffed_to, /mob/living/carbon/proc/post_v_transition_bringalong)
-		mutual_handcuffed_to.register_event(/event/moved, mutual_handcuffed_to, /mob/living/carbon/proc/on_mutual_cuffed_move)

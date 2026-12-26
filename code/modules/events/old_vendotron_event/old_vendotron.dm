@@ -9,6 +9,7 @@
 	mind_ui_schema = "vending_old_vendotron"
 	mind_ui_make_products = FALSE // its odd stock isn't all fit to be made and deleted just to see how it looks
 	var/mob/living/simple_animal/hostile/old_vendotron/mob_vendotron // This is where the old vendortron will be recorded
+	var/transforming = FALSE // mid-flick in neoUltraCapitalismMode(), so overlapping rolls don't announce it twice
 	var/list/commonStock = list(
 		/obj/item/pizzabox/meat = 50,
 		/obj/item/toy/crayon/rainbow = 15,
@@ -228,6 +229,13 @@
 	else
 		addRareStock()
 
+/obj/machinery/vending/old_vendotron/Destroy()
+	if(mob_vendotron)
+		if(mob_vendotron.ourVendor == src)
+			mob_vendotron.ourVendor = null
+		mob_vendotron = null
+	..()
+
 /obj/machinery/vending/old_vendotron/proc/addRareStock()
 	var/theStock = 0
 	theStock = rand(1, rareStock.len)
@@ -377,11 +385,13 @@
 	animate(gNightmare, transform = matrix()*3, time = 5 SECONDS)
 
 /obj/machinery/vending/old_vendotron/proc/neoUltraCapitalismMode(mob/user)
-	if(!isturf(loc)) // already walking around inside its mob: EMPs reach it there
+	if(transforming || !isturf(loc)) // already transforming, or walking around inside its mob: EMPs reach it there
 		return
+	transforming = TRUE
 	visible_message("<span class='big danger'>\The [src] engages neo-ultra-capitalism mode!</span>")
 	do_flick(src, "Old_Vendotron-transform", 25)
-	if(gcDestroyed || !isturf(loc)) // another roll transformed us during the flick
+	transforming = FALSE
+	if(gcDestroyed || !isturf(loc)) // moved or deleted during the flick
 		return
 	var/mob/living/simple_animal/hostile/old_vendotron/madVendor = new /mob/living/simple_animal/hostile/old_vendotron(loc)
 	madVendor.ourVendor = src
@@ -440,6 +450,7 @@
 			return TRUE
 		if(prob(5))
 			ourVendor.ghettoNightmare(3)
+			return TRUE
 		if(prob(10))
 			ourVendor.youHaveToEatAllTheEggs(3)
 			return TRUE

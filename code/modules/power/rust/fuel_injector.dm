@@ -69,7 +69,6 @@
 	to_chat(user, jointext(out, ""))
 
 /obj/machinery/power/rust_fuel_injector/process()
-
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE) || state != 2 || (!powernet && active_power_usage))
 		deactivate()
 		return
@@ -116,7 +115,7 @@
 			cur_assembly = AM
 			AM.forceMove(src)
 			emergency_insert_ready = FALSE
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 			return TRUE
 		return FALSE
 	return FALSE
@@ -132,7 +131,7 @@
 		if(allowed(user))
 			locked = !locked
 			to_chat(user, "The controls are now [locked ? "locked." : "unlocked."]")
-			nanomanager.update_uis(src)
+			SStgui.update_uis(src)
 		else
 			to_chat(user, "<span class='warning'>Access denied.</span>")
 		return
@@ -142,7 +141,7 @@
 			if(user.drop_item(W, src))
 				cur_assembly = W
 				emergency_insert_ready = FALSE
-				nanomanager.update_uis(src)
+				SStgui.update_uis(src)
 
 /obj/machinery/power/rust_fuel_injector/attack_hand(var/mob/user)
 	. = ..()
@@ -151,10 +150,24 @@
 	if(stat & (FORCEDISABLE|NOPOWER) || state != 2)
 		to_chat(user, "<span class='warning'>It's completely unresponsive.</span>")
 		return
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/power/rust_fuel_injector/ui_interact(var/mob/user, var/ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	var/data[0]
+/obj/machinery/power/rust_fuel_injector/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user)
+		return
+
+	if(stat & (FORCEDISABLE|NOPOWER) || state != 2)
+		to_chat(user, "<span class='warning'>It's completely unresponsive.</span>")
+		return
+
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "RustFuelInjector", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/power/rust_fuel_injector/ui_data(mob/user)
+	var/list/data = list()
 	data["locked"] = locked && !issilicon(user) && !isAdminGhost(user)
 	data["id_tag"] = id_tag
 	data["injecting"] = (attempt_activate || injecting)
@@ -167,70 +180,54 @@
 	data["active_power_usage"] = attempt_activate ? active_power_usage : idle_power_usage
 	data["power_received"] = round(last_power_request * get_satisfaction())
 	data["remote_access_enabled"] = remote_access_enabled
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "r-ust_fuel_injector.tmpl", name, 500, 360)
-		ui.set_initial_data(data)
-		ui.open()
-		ui.set_auto_update(1)
+/obj/machinery/power/rust_fuel_injector/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
-/obj/machinery/power/rust_fuel_injector/Topic(href, href_list)
-	if(..())
-		return 1
+	if (stat & (FORCEDISABLE|NOPOWER) || locked || src.state != 2)
+		return TRUE
 
-	if (stat & (FORCEDISABLE|NOPOWER) || locked || state != 2)
-		return 1
-
-	if(href_list["modify_tag"])
-		var/new_id = reject_bad_text(input("Enter new ID tag:", name) as text|null, MAX_NAME_LEN)
-		if(!new_id)
-			return
-		id_tag = new_id
-		return 1
-
-	if(href_list["fuel_assembly"])
-		attempt_fuel_swap()
-		return 1
-
-	if(href_list["emergency_fuel_assembly"])
-		if(cur_assembly)
-			cur_assembly.forceMove(src.loc)
-			cur_assembly = null
+	switch(action)
+		if("modify_tag")
+			// The old prompt was pre-filled with the machine name, not the current tag.
+			var/new_id = tgui_input_text(usr, "Enter new ID tag:", name)
+			if(isnull(new_id))
+				return FALSE
+			new_id = reject_bad_text(new_id, MAX_NAME_LEN)
+			if(!new_id)
+				return FALSE
+			id_tag = new_id
+		if("fuel_assembly")
+			attempt_fuel_swap()
+		if("emergency_fuel_assembly")
+			if(cur_assembly)
+				cur_assembly.forceMove(src.loc)
+				cur_assembly = null
+			else
+				emergency_insert_ready = !emergency_insert_ready
+		if("toggle_injecting")
+			if(attempt_activate)
+				deactivate()
+			else
+				activate()
+		if("toggle_remote")
+			remote_access_enabled = !remote_access_enabled
+		if("fuel_usage")
+			var/new_usage = tgui_input_number(usr, "Enter new fuel usage (0.01% - 100%):", name, fuel_usage * 100, 100, 0.01, round_value = FALSE)
+			if(isnull(new_usage) || !new_usage)
+				to_chat(usr, "<span class='warning'>That's not a valid number.</span>")
+				return FALSE
+			new_usage = max(new_usage, 0.01)
+			new_usage = min(new_usage, 100)
+			fuel_usage = new_usage / 100
+			active_power_usage = 500 + 1000 * fuel_usage
 		else
-			emergency_insert_ready = !emergency_insert_ready
-		return 1
+			return FALSE
 
-	if(href_list["toggle_injecting"])
-		if(attempt_activate)
-			deactivate()
-		else
-			activate()
-		return 1
-
-	if(href_list["toggle_remote"])
-		remote_access_enabled = !remote_access_enabled
-		return 1
-
-	if(href_list["fuel_usage"])
-		var/new_usage = text2num(input("Enter new fuel usage (0.01% - 100%):", name, fuel_usage * 100))
-		if(!new_usage)
-			to_chat(usr, "<span class='warning'>That's not a valid number.</span>")
-			return
-		new_usage = max(new_usage, 0.01)
-		new_usage = min(new_usage, 100)
-		fuel_usage = new_usage / 100
-		active_power_usage = 500 + 1000 * fuel_usage
-		return 1
-
-	if(href_list["update_extern"])
-		var/obj/machinery/computer/rust_fuel_control/C = locate(href_list["update_extern"])
-		if(C)
-			C.updateDialog()
-		return 1
-
-	if(href_list["close"])
-		usr.unset_machine()
+	return TRUE
 
 /obj/machinery/power/rust_fuel_injector/update_icon()
 	icon_state = injecting ? "injector1" : "injector0"
@@ -326,3 +323,4 @@
 		updateDialog()
 	else
 		visible_message("<span class='warning'>[bicon(src)] A red light flashes on \the [src].</span>")
+

@@ -45,7 +45,7 @@
 /obj/machinery/atmospherics/unary/portables_connector/Uncrossed(var/atom/movable/AM)
 	if(!connected_device)
 		return
-	if(AM == connected_device)
+	if(AM == connected_device && !connected_device.moving_with_port)
 		connected_device.disconnect()
 
 /obj/machinery/atmospherics/unary/portables_connector/return_network(obj/machinery/atmospherics/reference)

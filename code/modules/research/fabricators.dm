@@ -520,24 +520,31 @@
 /obj/machinery/r_n_d/fabricator/proc/get_construction_time_w_coeff(var/datum/design/part as obj, var/roundto=1)
 	return round(/*TechTotal(part)*/(part.MatTotal()/FAB_MAT_BASEMOD)*build_time*time_coeff, roundto)
 
-/obj/machinery/r_n_d/fabricator/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/r_n_d/fabricator/tgui_interact(mob/user, datum/tgui/ui)
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
 	if(!isAdminGhost(user) && (user.stat || user.restrained()))
 		return
 	if(!allowed(user) && !emagged)
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Fabricator", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
-	var/data[0]
-	var/queue_list[0]
+/obj/machinery/r_n_d/fabricator/ui_data(mob/user)
+	var/list/data = list()
+	var/list/queue_list = list()
 
 	for(var/i=1;i<=queue.len;i++)
 		var/datum/design/part = queue[i]
-		queue_list.Add(list(list("name" = part.name, "commands" = list("remove_from_queue" = i))))
+		queue_list.Add(list(list("name" = part.name, "cost" = output_part_cost(part), "commands" = list("remove_from_queue" = i))))
 
 	data["queue"] = queue_list
-	data["screen"]=screen
-	var/materials_list[0]
+	data["screen"] = screen
+	data["ui_variant"] = ui_variant
+	var/list/materials_list = list()
 		//Get the material names
 	for(var/matID in materials.storage)
 		var/datum/material/material = materials.getMaterial(matID) // get the ID of the materials
@@ -545,7 +552,7 @@
 			materials_list.Add(list(list("name" = material.processed_name, "storage" = materials.storage[matID], "commands" = list("eject" = matID)))) // get the amount of the materials
 	data["materials"] = materials_list
 
-	var/parts_list[0] // setup a list to get all the information for parts
+	var/list/parts_list = list() // setup a list to get all the information for parts
 
 	for(var/set_name in part_sets)
 		//message_admins("Assiging parts to [set_name]")
@@ -558,12 +565,74 @@
 			set_name_list.Add(list(list("name" = part.name, "cost" = output_part_cost(part), "time" = get_construction_time_w_coeff(part)/10, "command1" = list("add_to_queue" = "[i][set_name]"), "command2" = list("build" = "[i][set_name]"))))
 		parts_list[set_name] = set_name_list
 	data["parts"] = parts_list // assigning the parts data to the data sent to UI
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, nano_file, name, FAB_SCREEN_WIDTH, FAB_SCREEN_HEIGHT)
-		ui.set_initial_data(data)
-		ui.open()
+/obj/machinery/r_n_d/fabricator/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
+
+	if(action == "remove_from_queue")
+		remove_from_queue(text2num(params["remove_from_queue"]))
+		return TRUE
+
+	if(action == "eject")
+		var/num = tgui_input_number(usr, "Enter amount to eject", "Amount", 5, 50, 0, round_value = FALSE)
+		if(!isnull(num) && can_act(usr))
+			amount = clamp(round(num, 1), 0, 50)
+			remove_material(params["eject"], amount)
+		return TRUE
+
+	if(action == "build")
+		var/datum/design/part = getTopicDesign(params["build"])
+		if(!processing_queue && part)
+			build_part(part)
+		return TRUE
+
+	if(action == "add_to_queue")
+		var/datum/design/part = getTopicDesign(params["add_to_queue"])
+		if(!part)
+			return TRUE
+		if(queue.len > FAB_MAX_QUEUE)
+			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
+			return TRUE
+		add_to_queue(part)
+		return TRUE
+
+	if(action == "queue_part_set")
+		var/set_name = params["queue_part_set"]
+		if(queue.len > FAB_MAX_QUEUE)
+			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
+			return TRUE
+		add_part_set_to_queue(set_name)
+		return TRUE
+
+	if(action == "clear_queue")
+		stop_processing_queue()
+		queue = list()
+		return TRUE
+
+	if(action == "sync")
+		queue = list()
+		spawn(30)
+			sync()
+		return TRUE
+
+	if(action == "process_queue")
+		if(!stopped)
+			return FALSE
+		start_processing_queue()
+		return TRUE
+
+	if(action == "screen")
+		// Mirror the old handler: an unchanged screen did not force a refresh.
+		var/prevscreen = screen
+		screen = text2num(params["screen"])
+		if(prevscreen == screen)
+			return FALSE
+		return TRUE
+
+	return FALSE
 
 /obj/machinery/r_n_d/fabricator/proc/getTopicDesign(var/stringinput = "")
 	var/final_digit = 0
@@ -578,77 +647,6 @@
 	if(!istype(part_list) || part_list.len < index)
 		return 0
 	return part_list[index]
-
-/obj/machinery/r_n_d/fabricator/Topic(href, href_list)
-
-	if(..()) // critical exploit prevention, do not remove unless you replace it -walter0o
-		return
-	if(href_list["close"])
-		if(usr.machine == src)
-			usr.unset_machine()
-		return 1
-	var/datum/topic_input/topic_filter = new /datum/topic_input(href,href_list)
-
-	if(href_list["remove_from_queue"])
-		remove_from_queue(topic_filter.getNum("remove_from_queue"))
-		return 1
-
-	if(href_list["eject"])
-		var/num = input("Enter amount to eject", "Amount", "5") as num
-		if(num)
-			amount = clamp(round(text2num(num), 1), 0, 50)
-		remove_material(href_list["eject"], amount)
-		return 1
-
-	if(href_list["build"])
-		var/datum/design/part = getTopicDesign(href_list["build"])
-		if(!processing_queue && part)
-			build_part(part)
-		return 1
-
-	if(href_list["add_to_queue"])
-		var/datum/design/part = getTopicDesign(href_list["add_to_queue"])
-		if(queue.len > FAB_MAX_QUEUE)
-			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
-			return
-
-		add_to_queue(part)
-		return 1
-
-	if(href_list["queue_part_set"])
-		var/set_name = href_list["queue_part_set"]
-		if(queue.len > FAB_MAX_QUEUE)
-			visible_message("[bicon(src)] <b>[src]</b> beeps, \"Queue is full, please clear or finish.\".")
-			return
-		add_part_set_to_queue(set_name)
-		return 1
-
-	if(href_list["clear_queue"])
-		stop_processing_queue()
-		queue = list()
-		return 1
-
-	if(href_list["sync"])
-		queue = list()
-		updateUsrDialog()
-		spawn(30)
-			sync()
-		return 1
-
-	if(href_list["process_queue"])
-		if(!stopped)
-			return 0
-		start_processing_queue()
-		return 1
-
-
-	if(href_list["screen"])
-		var/prevscreen=screen
-		screen = text2num(href_list["screen"])
-		if(prevscreen==screen)
-			return 0
-		ui_interact(usr)
-		return 1
 
 /obj/machinery/r_n_d/fabricator/npc_tamper_act(mob/living/L)
 	if(!part_sets || !part_sets.len)

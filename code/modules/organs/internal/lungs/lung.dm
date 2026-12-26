@@ -130,12 +130,12 @@
 	if(is_bruised())
 		var/chance = min(50, (damage-min_bruised_damage)/min_broken_damage*50)
 		if(prob(chance))
-			spawn owner.emote("me", 1, "gasps for air!")
+			spawn owner?.emote("me", 1, "gasps for air!")
 			if (owner.losebreath <= 30)
 				owner.losebreath += 5
 		else if(prob(chance))
 			if(owner.drip(10))
-				spawn owner.emote("me", 1, "coughs up blood!")
+				spawn owner?.emote("me", 1, "coughs up blood!")
 
 
 /datum/organ/internal/lungs/vox
