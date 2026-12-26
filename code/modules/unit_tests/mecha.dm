@@ -1058,3 +1058,205 @@
 	if(P.probing)
 		TEST_FAIL("The failed probe left its probing flag set.")
 	A.go_out()
+
+/datum/unit_test/mecha_hud
+	abstract_type = /datum/unit_test/mecha_hud
+	var/obj/mecha/working/ripley/mk2/mech
+	var/mob/living/carbon/human/pilot
+	var/obj/abstract/screen/movable/spell_master/mech/master
+
+/// Returns count modules of module_type on a mech with a seated pilot.
+/datum/unit_test/mecha_hud/proc/seat_pilot(module_type = /obj/item/mecha_parts/mecha_equipment, count = 1)
+	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
+	pilot = allocate(/mob/living/carbon/human, get_test_centre())
+	mech.occupant = pilot
+	. = list()
+	for(var/i in 1 to count)
+		. += allocate(module_type, mech)
+	master = locate(/obj/abstract/screen/movable/spell_master/mech) in pilot.spell_masters
+
+/datum/unit_test/mecha_hud/delete_allocated()
+	if(pilot && mech?.occupant == pilot)
+		mech.Exited(pilot)
+	..()
+
+/datum/unit_test/mecha_hud/proc/set_remaining(obj/item/mecha_parts/mecha_equipment/module, remaining)
+	mech.equipment_cooldowns["[module.type]"] = world.time + remaining
+
+/// Checks one module's button after a redraw, and its total only if given.
+/datum/unit_test/mecha_hud/proc/check_button(obj/item/mecha_parts/mecha_equipment/module, state, counter, total, message)
+	var/spell/mech/S = module.linked_spell
+	master.update_spells(TRUE)
+	if(S.connected_button.icon_state != state || abs(S.charge_counter - counter) > 0.05 || (!isnull(total) && abs(S.charge_cooldown_max - total) > 0.05))
+		TEST_FAIL("[message]: the button shows [S.connected_button.icon_state] with [S.charge_counter] of [S.charge_cooldown_max], not [state] with [counter] of [total].")
+
+/proc/unit_test_mecha_hex(icon/probe, px, py)
+	var/pixel = probe.GetPixel(px, py)
+	return pixel ? lowertext(copytext(pixel, 1, 8)) : null
+
+/// Counts the pixels of colour in the line at px, or -1 if they have a hole.
+/proc/unit_test_mecha_bar_fill(icon/probe, px, colour)
+	var/count = 0
+	var/gap = FALSE
+	for(var/py in 5 to 27)
+		if(unit_test_mecha_hex(probe, px, py) != colour)
+			gap = TRUE
+		else if(gap)
+			return -1
+		else
+			count++
+	return count
+
+/datum/unit_test/mecha_hud/gauges/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	mech.cell.maxcharge = 30000
+	var/list/cases = list(
+		list(health = 100, charge = 100, health_rows = 23, health_colour = "#339900", charge_rows = 23, charge_colour = "#10679e"),
+		list(health = 51, charge = 60, health_rows = 11, health_colour = "#339900", charge_rows = 13, charge_colour = "#10679e"),
+		list(health = 50, charge = 50.01, health_rows = 11, health_colour = "#cc6600", charge_rows = 11, charge_colour = "#10679e"),
+		list(health = 26, charge = 50, health_rows = 5, health_colour = "#cc6600", charge_rows = 11, charge_colour = "#cc6600"),
+		list(health = 25, charge = 15.01, health_rows = 5, health_colour = "#9f0000", charge_rows = 3, charge_colour = "#cc6600"),
+		list(health = 1, charge = 15, health_rows = 1, health_colour = "#9f0000", charge_rows = 3, charge_colour = "#9f0000"),
+		list(health = 0, charge = 0.5, health_rows = 23, health_colour = "#575757", charge_rows = 1, charge_colour = "#9f0000"),
+		list(health = 40, charge = 0, health_rows = 9, health_colour = "#cc6600", charge_rows = 23, charge_colour = "#575757"))
+	for(var/list/c in cases)
+		mech.health = initial(mech.health) * c["health"] / 100
+		mech.cell.charge = mech.cell.maxcharge * c["charge"] / 100
+		master.update_mech_readout()
+		if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, c["health_colour"]) != c["health_rows"] || unit_test_mecha_bar_fill(master.mech_readout_icon, 29, c["charge_colour"]) != c["charge_rows"])
+			TEST_FAIL("Health [c["health"]]% and charge [c["charge"]]% should draw [c["health_rows"]] rows of [c["health_colour"]] and [c["charge_rows"]] rows of [c["charge_colour"]].")
+	var/obj/item/weapon/cell/saved_cell = mech.cell
+	mech.cell = null
+	master.update_mech_readout()
+	if(unit_test_mecha_hex(master.mech_readout_icon, 29, 5) != "#9f0000" || unit_test_mecha_hex(master.mech_readout_icon, 29, 6) != "#2e2e2e")
+		TEST_FAIL("A mech without a cell does not draw a dashed red battery line.")
+	mech.cell = saved_cell
+
+/datum/unit_test/mecha_hud/tooltip/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/cell/cell = mech.cell
+	cell.maxcharge = 30000
+	var/hint = "<br>Click and drag while closed to move this around the screen"
+	var/list/cases = list(
+		list(health = 100, charge = 100, text = "Left bar: integrity 100%<br>Right bar: power 100%"),
+		list(health = 60, charge = 60, text = "Left bar: integrity 60%<br>Right bar: power 60%"),
+		list(health = 99.6, charge = 0.5, text = "Left bar: integrity 99%<br>Right bar: power 1%"),
+		list(health = 0.5, charge = 99.6, text = "Left bar: integrity 1%<br>Right bar: power 99%"),
+		list(health = 60.7, charge = 59.4, text = "Left bar: integrity 61%<br>Right bar: power 59%"),
+		list(health = 0, charge = 0, text = "Left bar: integrity 0%<br>Right bar: power 0%"),
+		list(health = 100, charge = null, text = "Left bar: integrity 100%<br>Right bar: no power cell"))
+	for(var/list/c in cases)
+		mech.health = initial(mech.health) * c["health"] / 100
+		mech.cell = isnull(c["charge"]) ? null : cell
+		cell.charge = cell.maxcharge * (c["charge"] || 0) / 100
+		TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), c["text"] + hint, "Wrong tooltip for health [c["health"]]% and charge [c["charge"]]%.")
+	var/obj/item/weapon/cell/gone = allocate(/obj/item/weapon/cell)
+	mech.cell = gone
+	qdel(gone)
+	TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), "Left bar: integrity 100%<br>Right bar: no power cell[hint]", "Wrong tooltip for a deleted cell.")
+	TEST_ASSERT_NULL(master.mech_readout_tooltip(bystander), "Someone who is not the pilot got the readout tooltip.")
+
+/datum/unit_test/mecha_hud/readout_lifecycle/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	var/icon/entry = master.mech_readout_icon
+	TEST_ASSERT_NOTNULL(entry, "The gauges were not drawn when the pilot got in.")
+	// Login closes the master twice, so repeated and forced states are included.
+	for(var/state in list(1, 1, 2, 2, 1, 2, 1, 1, 0, 0))
+		master.toggle_open(state)
+		TEST_ASSERT_EQUAL(master.overlays.len, 2, "toggle_open([state]) left the master with [master.overlays.len] overlays instead of the button icon and the readout.")
+	mech.health = initial(mech.health) * 0.25
+	master.update_spells(0, pilot)
+	var/icon/damaged = master.mech_readout_icon
+	TEST_ASSERT_NOTEQUAL(damaged, entry, "The Life tick did not draw the damage on the closed master.")
+	master.update_spells(0, pilot)
+	TEST_ASSERT_EQUAL(master.mech_readout_icon, damaged, "A Life tick with nothing changed redrew the readout.")
+	pilot.forceMove(mech) // Exited only fires for a pilot who is really inside
+	mech.go_out(get_step(get_test_centre(), SOUTH))
+	TEST_ASSERT_NULL(master.mech_readout_icon, "Leaving the mech left the gauges behind.")
+
+/datum/unit_test/mecha_hud/deleted_chassis_timer/start()
+	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
+	var/obj/item/mecha_parts/mecha_equipment/module = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	var/datum/timedevent/cooldown_timer = locate(/datum/timedevent) in mech.active_timers
+	TEST_ASSERT_NOTNULL(cooldown_timer, "A running cooldown has no timer on the chassis.")
+	qdel(mech)
+	TEST_ASSERT(QDELETED(cooldown_timer), "A deleted chassis left its cooldown timer alive.")
+
+/datum/unit_test/mecha_hud/cooldown_button/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	var/spell/mech/S = module.linked_spell
+	module.equip_cooldown = 40
+	check_button(module, "mech_spell_ready", 0, 0, "A module that has not fired")
+	module.start_cooldown()
+	check_button(module, "mech_spell_base", 0, 40, "A module that just fired")
+	set_remaining(module, 30)
+	check_button(module, "mech_spell_base", 10, 40, "A quarter through the cooldown")
+	S.take_charge(pilot, 0)
+	TEST_ASSERT(abs(S.charge_counter - 10) < 0.05, "Casting a cooling button reset its fill.")
+	set_remaining(module, 0)
+	check_button(module, "mech_spell_ready", 0, 0, "After the cooldown")
+	module.start_cooldown()
+	module.start_cooldown(2)
+	check_button(module, "mech_spell_base", 0, 80, "A longer second shot")
+	module.set_ready_state(1)
+	check_button(module, "mech_spell_ready", 0, 0, "A module made ready early")
+	module.equip_cooldown = 0
+	module.start_cooldown()
+	check_button(module, "mech_spell_ready", 0, 0, "A module with no cooldown time")
+
+/datum/unit_test/mecha_hud/busy_button/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	var/spell/mech/S = module.linked_spell
+	module.equip_cooldown = 40
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 0, null, "A busy module")
+	TEST_ASSERT(findtext(S.generate_tooltip(), "Busy") && !findtext(S.generate_tooltip(), "Cooldown"), "A busy module's tooltip is [S.generate_tooltip()].")
+	module.start_cooldown()
+	set_remaining(module, 30)
+	check_button(module, "mech_spell_base", 10, 40, "A timed cooldown after busy")
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 10, 40, "Busy during a timed cooldown")
+	set_remaining(module, 0)
+	module.set_ready_state(1)
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 0, null, "Busy right after a cooldown")
+
+/datum/unit_test/mecha_hud/same_type_cooldown/start()
+	var/list/pair = seat_pilot(/obj/item/mecha_parts/mecha_equipment, 2)
+	var/obj/item/mecha_parts/mecha_equipment/first = pair[1]
+	var/obj/item/mecha_parts/mecha_equipment/second = pair[2]
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/other = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, mech)
+	first.equip_cooldown = 40
+	first.start_cooldown()
+	set_remaining(first, 30)
+	check_button(first, "mech_spell_base", 10, 40, "The module that fired")
+	check_button(second, "mech_spell_base", 10, 40, "A module of the same type")
+	check_button(other, "mech_spell_ready", 0, 0, "A module of another type")
+	var/obj/item/mecha_parts/mecha_equipment/third = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
+	check_button(third, "mech_spell_base", 10, 40, "A module attached mid-cooldown")
+	// The chassis ends the cooldown of the type and refreshes its modules with no other redraw.
+	set_remaining(first, 0)
+	mech.finish_equipment_cooldown(first.type)
+	for(var/obj/item/mecha_parts/mecha_equipment/module in list(first, second, third))
+		TEST_ASSERT_EQUAL(module.linked_spell.connected_button.icon_state, "mech_spell_ready", "A module of the firing type was not ready when the chassis ended the cooldown.")
+	// A plain Life tick refresh skips a button whose fill is unchanged.
+	second.start_cooldown()
+	second.detach()
+	set_remaining(first, 0)
+	first.linked_spell.connected_button.handle_icon_updates = TRUE
+	master.update_spells(FALSE)
+	TEST_ASSERT_EQUAL(first.linked_spell.connected_button.icon_state, "mech_spell_ready", "A same-type module stayed cooling after the one that fired was removed.")
+
+/datum/unit_test/mecha_hud/reentry_keeps_fill/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	set_remaining(module, 30)
+	mech.Exited(pilot)
+	mech.occupant = pilot
+	mech.refresh_spells()
+	master = locate(/obj/abstract/screen/movable/spell_master/mech) in pilot.spell_masters
+	check_button(module, "mech_spell_base", 10, 40, "A button rebuilt on getting back in")

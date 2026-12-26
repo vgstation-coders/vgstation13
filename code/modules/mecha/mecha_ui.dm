@@ -179,6 +179,13 @@
 			return ME
 	return null
 
+/// Returns every attached module of exactly this type, not subtypes.
+/obj/mecha/proc/get_equipment_of_exact_type(equip_type)
+	. = list()
+	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
+		if(E.type == equip_type)
+			. += E
+
 /obj/mecha/proc/get_log_html()
 	var/output = "<html><head><title>[src.name] Log</title></head><body style='font: 13px 'Courier', monospace;'>"
 	for(var/list/entry in log)

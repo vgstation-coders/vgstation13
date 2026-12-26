@@ -91,6 +91,8 @@
 
 	var/list/equipment = new
 	var/list/equipment_cooldowns = list() //assoc list of equipment type -> world.time its cooldown ends
+	var/list/equipment_cooldown_lengths = list()
+	var/list/equipment_cooldown_timers = list()
 	var/obj/item/mecha_parts/mecha_equipment/selected
 	var/max_equip = 3 //The maximum amount of equipment this mecha an hold at one time.
 
@@ -301,8 +303,34 @@
 		return 0
 	return max(0, ready_at - world.time)
 
+/obj/mecha/proc/get_equipment_cooldown_length(equip_type)
+	return equipment_cooldown_lengths["[equip_type]"] || 0
+
 /obj/mecha/proc/start_equipment_cooldown(equip_type, duration)
-	equipment_cooldowns["[equip_type]"] = world.time + duration
+	var/key = "[equip_type]"
+	equipment_cooldowns[key] = world.time + duration
+	if(equipment_cooldown_timers[key])
+		deltimer(equipment_cooldown_timers[key])
+		equipment_cooldown_timers -= key
+	if(duration <= 0)
+		equipment_cooldown_lengths -= key
+		return
+	equipment_cooldown_lengths[key] = duration
+	equipment_cooldown_timers[key] = addtimer(new /callback(src, nameof(src::finish_equipment_cooldown()), equip_type), duration + MECHA_COOLDOWN_REFRESH_GRACE, TIMER_STOPPABLE)
+
+/// Refreshes the modules even when the one that fired is no longer attached.
+/obj/mecha/proc/finish_equipment_cooldown(equip_type)
+	if(QDELETED(src))
+		return
+	var/key = "[equip_type]"
+	equipment_cooldown_timers -= key
+	var/remaining = get_equipment_cooldown(equip_type)
+	if(remaining > 0)
+		equipment_cooldown_timers[key] = addtimer(new /callback(src, nameof(src::finish_equipment_cooldown()), equip_type), remaining + MECHA_COOLDOWN_REFRESH_GRACE, TIMER_STOPPABLE)
+		return
+	equipment_cooldown_lengths -= key
+	for(var/obj/item/mecha_parts/mecha_equipment/E in get_equipment_of_exact_type(equip_type))
+		E.refresh_ready_state()
 
 /obj/mecha/proc/get_equipment_by_category()
 	var/list/categories = list(

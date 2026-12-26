@@ -270,6 +270,9 @@
 			F.update_hud_icons()
 	..()
 
+/obj/mecha/proc/is_pilot(mob/M)
+	return M && M == occupant
+
 /obj/mecha/proc/go_out(var/exit = loc, var/exploding = FALSE)
 	if(!occupant)
 		return

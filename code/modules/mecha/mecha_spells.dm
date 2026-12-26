@@ -17,6 +17,9 @@
 	override_base = "mech"
 	var/obj/mecha/linked_mech
 	var/obj/item/mecha_parts/mecha_equipment/linked_equipment
+	/// Not ready, with no timed cooldown running.
+	var/equipment_busy = FALSE
+	var/cooldown_cut_short = FALSE
 
 /spell/mech/New(var/obj/mecha/M, var/obj/item/mecha_parts/mecha_equipment/ME)
 	src.linked_mech = M
@@ -49,10 +52,59 @@
 		return FALSE
 	if(linked_equipment && !(linked_equipment in linked_mech.equipment))
 		return FALSE
-	if((user!=linked_mech.occupant) || (linked_mech.get_charge() <= 0))
+	if(!linked_mech.is_pilot(user) || (linked_mech.get_charge() <= 0))
 		return FALSE
 	else
-		return ..()
+		// The module checks its own cooldown (action_checks), so its button never blocks a click.
+		return ..(linked_equipment ? TRUE : skipcharge, user)
+
+/// A module's button only shows its cooldown, so casting it never changes the fill.
+/spell/mech/take_charge(mob/user, skipcharge)
+	if(linked_equipment)
+		return
+	..()
+
+/// Syncs the button fill to the chassis cooldown deadline.
+/spell/mech/proc/sync_equipment_cooldown()
+	if(!linked_equipment || QDELETED(linked_equipment) || !linked_equipment.chassis)
+		return
+	var/remaining = linked_equipment.get_cooldown_remaining()
+	var/busy = !linked_equipment.equip_ready && !linked_equipment.cooldown_active
+	if(remaining <= 0)
+		cooldown_cut_short = FALSE
+		equipment_busy = busy
+		charge_counter = 0
+		charge_cooldown_max = busy ? MECHA_BUTTON_BUSY_COOLDOWN : 0
+		return
+	if(cooldown_cut_short)
+		equipment_busy = !linked_equipment.equip_ready
+		charge_counter = 0
+		charge_cooldown_max = equipment_busy ? MECHA_BUTTON_BUSY_COOLDOWN : 0
+		return
+	equipment_busy = FALSE
+	var/total = max(linked_equipment.chassis.get_equipment_cooldown_length(linked_equipment.type), remaining)
+	charge_cooldown_max = total
+	// world.time is a float, so the difference can come out a hair above 0 at the very start of a
+	// cooldown. Keeping it to 0.01 of a decisecond stops that from drawing a fill.
+	charge_counter = round(max(total - remaining, 0), 0.01)
+
+/spell/mech/proc/refresh_equipment_cooldown(dismiss = FALSE)
+	if(dismiss && linked_equipment?.get_cooldown_remaining() > 0)
+		cooldown_cut_short = TRUE
+	sync_equipment_cooldown()
+	connected_button?.update_charge(TRUE)
+
+/spell/mech/proc/start_equipment_cooldown()
+	cooldown_cut_short = FALSE
+	refresh_equipment_cooldown()
+
+/spell/mech/show_cooldown_in_tooltip()
+	return !equipment_busy
+
+/spell/mech/generate_tooltip(var/previous_data = "")
+	. = ..()
+	if(equipment_busy)
+		. += "<br>Busy"
 
 /spell/mech/choose_targets(mob/user = usr)
 	return list(user)

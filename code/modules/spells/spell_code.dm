@@ -776,10 +776,13 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 				return "The spell can't be made any more powerful than this!"
 			return "Increase this spell's power."
 
+/spell/proc/show_cooldown_in_tooltip()
+	return TRUE
+
 /// Atomizes what data the spell shows, that way different spells such as pulse demon and vampire spells can have their own descriptions.
 /spell/proc/generate_tooltip(var/previous_data = "")
 	var/dat = previous_data //In case you want to put some text at the top instead of bottom
-	if(charge_type & SP_RECHARGE)
+	if((charge_type & SP_RECHARGE) && show_cooldown_in_tooltip())
 		dat += "<br>Cooldown: [charge_cooldown_max/10] second\s"
 	if(charge_type & SP_CHARGES)
 		dat += "<br>Has [charge_counter] charge\s left"

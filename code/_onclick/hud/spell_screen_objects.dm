@@ -1,3 +1,26 @@
+#define MECH_READOUT_HEALTH_CRITICAL 25
+#define MECH_READOUT_HEALTH_WARNING 50
+#define MECH_READOUT_CELL_LOW 15
+#define MECH_READOUT_PLATE_WIDTH 4
+#define MECH_READOUT_HEALTH_PLATE_X 2
+#define MECH_READOUT_CELL_PLATE_X 28
+#define MECH_READOUT_PLATE_BOTTOM 4
+#define MECH_READOUT_PLATE_TOP 28
+#define MECH_READOUT_LINE_WIDTH 2
+#define MECH_READOUT_LINE_BOTTOM (MECH_READOUT_PLATE_BOTTOM + 1)
+#define MECH_READOUT_LINE_TOP (MECH_READOUT_PLATE_TOP - 1)
+#define MECH_READOUT_LINE_HEIGHT (MECH_READOUT_LINE_TOP - MECH_READOUT_LINE_BOTTOM + 1)
+#define MECH_READOUT_CANVAS_ICON 'icons/effects/32x32.dmi'
+#define MECH_READOUT_CANVAS_STATE "blank"
+#define MECH_READOUT_PLATE "#2e2e2e"
+#define MECH_READOUT_TRACK "#575757"
+#define MECH_READOUT_CRITICAL "#9f0000"
+#define MECH_READOUT_WARNING "#cc6600"
+#define MECH_READOUT_HEALTH "#339900"
+#define MECH_READOUT_CELL "#10679e"
+
+#define SPELL_MASTER_DRAG_TOOLTIP "Click and drag while closed to move this around the screen"
+
 /obj/abstract/screen/movable/spell_master
 	name = "Spells"
 	icon = 'icons/mob/screen_spells.dmi'
@@ -33,7 +56,7 @@
 
 /obj/abstract/screen/movable/spell_master/MouseEntered(location,control,params)
 	//openToolTip(usr,src,params,title = name,content = "Click and drag while closed to move this around the screen")
-	usr.client?.tooltips.show(src, mouse=params, title=name, content="Click and drag while closed to move this around the screen")
+	usr.client?.tooltips.show(src, mouse=params, title=name, content=SPELL_MASTER_DRAG_TOOLTIP)
 
 /obj/abstract/screen/movable/spell_master/MouseExited()
 	usr.client?.tooltips.hide()
@@ -122,6 +145,9 @@
 	toggle_open(2) //forces the icons to refresh on screen
 
 /obj/abstract/screen/movable/spell_master/mech/add_spell(var/spell/mech/MS)
+	// Sync first so the new button is drawn with the right cooldown.
+	MS.sync_equipment_cooldown()
+	linked_mech = MS.linked_mech
 	..()
 	var/mechaIcon = MS.linked_mech.initial_icon
 	open_state = "[mechaIcon]-open"
@@ -229,10 +255,147 @@
 	name = "Mech Modules"
 	icon_state = "mech_spell_ready"
 	icon = 'icons/mecha/mecha_equipment.dmi'
+	var/obj/mecha/linked_mech
+	var/icon/mech_readout_icon
+	var/mech_readout_state
+	var/mech_readout_shown = FALSE
 
 	//open and close states are defined later
 	override_icon = 'icons/mecha/mecha.dmi'
 	screen_loc = ui_alien_master
+
+/obj/abstract/screen/movable/spell_master/mech/proc/get_linked_mech()
+	if(QDELETED(linked_mech))
+		return null
+	return linked_mech
+
+/obj/abstract/screen/movable/spell_master/mech/proc/clear_mech_readout()
+	if(mech_readout_icon)
+		overlays -= mech_readout_icon
+		mech_readout_icon = null
+	mech_readout_state = null
+	mech_readout_shown = FALSE
+
+/// Any value above 0 shows at least one row, so a nearly empty gauge does not look empty.
+/obj/abstract/screen/movable/spell_master/mech/proc/readout_fill_rows(percent)
+	var/rows = clamp(round(MECH_READOUT_LINE_HEIGHT * percent / 100), 0, MECH_READOUT_LINE_HEIGHT)
+	if(percent > 0 && !rows)
+		rows = 1
+	return rows
+
+/obj/abstract/screen/movable/spell_master/mech/proc/draw_readout_gauge(icon/readout, plate_x, filled, fill_color)
+	readout.DrawBox(MECH_READOUT_PLATE, plate_x, MECH_READOUT_PLATE_BOTTOM, plate_x + MECH_READOUT_PLATE_WIDTH - 1, MECH_READOUT_PLATE_TOP)
+	readout.DrawBox(MECH_READOUT_TRACK, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_TOP)
+	if(filled)
+		readout.DrawBox(fill_color, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_BOTTOM + filled - 1)
+
+/obj/abstract/screen/movable/spell_master/mech/proc/update_mech_readout()
+	var/obj/mecha/mech = get_linked_mech()
+	if(!mech?.is_pilot(spell_holder))
+		clear_mech_readout()
+		return
+
+	// Colours use the exact percentage, not the rounded-down row count.
+	var/integrity = readout_integrity_percent(mech)
+	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
+	var/health_filled = readout_fill_rows(integrity)
+
+	var/cell_percent = readout_cell_percent(mech)
+	var/cell_filled = 0
+	var/cell_color = MECH_READOUT_CELL
+	if(!isnull(cell_percent))
+		cell_filled = readout_fill_rows(cell_percent)
+		cell_color = cell_percent <= MECH_READOUT_CELL_LOW ? MECH_READOUT_CRITICAL : cell_percent <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_CELL
+
+	var/state = "[health_filled]|[integrity_color]|[cell_filled]|[cell_color]|[isnull(cell_percent)]"
+	if(mech_readout_icon && state == mech_readout_state)
+		restore_mech_readout()
+		return
+
+	var/icon/readout = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
+	draw_readout_gauge(readout, MECH_READOUT_HEALTH_PLATE_X, health_filled, integrity_color)
+	draw_readout_gauge(readout, MECH_READOUT_CELL_PLATE_X, cell_filled, cell_color)
+	if(isnull(cell_percent))
+		for(var/row in 1 to MECH_READOUT_LINE_HEIGHT)
+			var/row_y = MECH_READOUT_LINE_BOTTOM + row - 1
+			readout.DrawBox((row % 2) ? MECH_READOUT_CRITICAL : MECH_READOUT_PLATE, MECH_READOUT_CELL_PLATE_X + 1, row_y, MECH_READOUT_CELL_PLATE_X + MECH_READOUT_LINE_WIDTH, row_y)
+
+	if(mech_readout_icon)
+		overlays -= mech_readout_icon
+	mech_readout_icon = readout
+	mech_readout_state = state
+	mech_readout_shown = FALSE
+	restore_mech_readout()
+
+/obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
+	return clamp(mech.get_health(), 0, 100)
+
+/// Returns the exact charge percent of the installed cell (cell.percent() rounds down), or null without one.
+/obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
+	var/obj/item/weapon/cell/cell = mech?.get_cell()
+	if(!cell || QDELETED(cell))
+		return null
+	if(cell.maxcharge <= 0)
+		return 0
+	return clamp(100 * cell.charge / cell.maxcharge, 0, 100)
+
+/// Never 0% while the gauge draws a row, and never 100% unless the value is really full.
+/obj/abstract/screen/movable/spell_master/mech/proc/readout_whole_percent(percent)
+	if(percent <= 0)
+		return 0
+	if(percent >= 100)
+		return 100
+	return clamp(round(percent, 1), 1, 99)
+
+/obj/abstract/screen/movable/spell_master/mech/proc/mech_readout_tooltip(mob/user)
+	var/obj/mecha/mech = get_linked_mech()
+	if(!mech?.is_pilot(user))
+		return null
+	var/cell_percent = readout_cell_percent(mech)
+	var/dat = "Left bar: integrity [readout_whole_percent(readout_integrity_percent(mech))]%"
+	if(isnull(cell_percent))
+		dat += "<br>Right bar: no power cell"
+	else
+		dat += "<br>Right bar: power [readout_whole_percent(cell_percent)]%"
+	dat += "<br>[SPELL_MASTER_DRAG_TOOLTIP]"
+	return dat
+
+/// Built when the mouse enters, so it does not refresh while the mouse stays over the button.
+/obj/abstract/screen/movable/spell_master/mech/MouseEntered(location,control,params)
+	var/tooltip = mech_readout_tooltip(usr)
+	if(isnull(tooltip))
+		return ..()
+	usr.client?.tooltips.show(src, mouse=params, title=name, content=tooltip)
+
+/obj/abstract/screen/movable/spell_master/mech/proc/restore_mech_readout()
+	if(!mech_readout_icon || mech_readout_shown)
+		return
+	overlays -= mech_readout_icon
+	overlays += mech_readout_icon
+	mech_readout_shown = TRUE
+
+/// Redraws a button whose cooldown length changed even if its fill did not.
+/obj/abstract/screen/movable/spell_master/mech/update_spells(forced = 0, mob/user)
+	for(var/obj/abstract/screen/spell/spell_button in spell_objects)
+		var/spell/mech/mech_spell = spell_button.spell
+		if(istype(mech_spell))
+			mech_spell.sync_equipment_cooldown()
+			if(spell_button.last_charge_max != mech_spell.charge_cooldown_max)
+				spell_button.update_charge(TRUE)
+	..()
+	update_mech_readout()
+
+/// Redraws the readout after the base toggle clears the overlays and adds the button icon again.
+/obj/abstract/screen/movable/spell_master/mech/toggle_open(var/forced_state = 0)
+	overlays.len = 0
+	..()
+	mech_readout_shown = FALSE
+	update_mech_readout()
+
+/obj/abstract/screen/movable/spell_master/mech/Destroy()
+	clear_mech_readout()
+	linked_mech = null
+	..()
 
 /obj/abstract/screen/movable/spell_master/changeling
 	name = "Changeling Abilities"
@@ -260,6 +423,7 @@
 	icon_state = "wiz_spell_base"
 	var/spell_base = "wiz"
 	var/last_charge = 0 //not a time, but the last remembered charge value
+	var/last_charge_max = 0
 	globalscreen = 1
 	var/spell/spell = null
 	var/handle_icon_updates = 0
@@ -328,6 +492,7 @@
 	overlays += spell_icon
 
 	last_charge = spell.charge_counter
+	last_charge_max = spell.charge_cooldown_max
 
 	overlays -= image(icon = icon, icon_state = "silence")
 	if(spell.silenced)
