@@ -64,10 +64,6 @@
 		return
 	..()
 
-/// A gauge on the button: list(fill from 0 to 1, colour), or null for none.
-/spell/mech/proc/get_button_gauge()
-	return null
-
 /// Syncs the button fill to the chassis cooldown deadline.
 /spell/mech/proc/sync_equipment_cooldown()
 	if(!linked_equipment || QDELETED(linked_equipment) || !linked_equipment.chassis)

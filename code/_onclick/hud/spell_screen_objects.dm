@@ -489,10 +489,8 @@
 		overlays += image(icon = icon, icon_state = "silence")
 
 /obj/abstract/screen/spell/proc/update_gauge()
-	var/spell/mech/mech_spell = spell
-	var/obj/abstract/screen/movable/spell_master/mech/master = spellmaster
-	var/list/gauge = istype(mech_spell) && istype(master) ? mech_spell.get_button_gauge() : null
-	var/rows = gauge ? master.readout_fill_rows(100 * gauge[1]) : null
+	var/list/gauge = spell.get_button_gauge()
+	var/rows = gauge ? readout_fill_rows(100 * gauge[1]) : null
 	var/state = gauge ? "[rows]|[gauge[2]]" : null
 	if(gauge_icon && state == gauge_state)
 		return
@@ -503,7 +501,7 @@
 	if(!gauge)
 		return
 	gauge_icon = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
-	master.draw_readout_gauge(gauge_icon, MECH_READOUT_CELL_PLATE_X, rows, gauge[2])
+	draw_readout_gauge(gauge_icon, MECH_READOUT_CELL_PLATE_X, rows, gauge[2])
 	overlays += gauge_icon
 
 /obj/abstract/screen/spell/Click(location, control, params)
