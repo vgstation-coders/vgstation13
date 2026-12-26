@@ -303,27 +303,22 @@
 /obj/mecha/proc/default_attackby(obj/item/weapon/W as obj, mob/living/user as mob)
 	user.delayNextAttack(8)
 	user.do_attack_animation(src, W)
-	take_melee_hit(W.force, W.damtype, user, W)
-
-/obj/mecha/proc/take_melee_hit(damage, damage_type, mob/attacker, atom/source)
-	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
-		if(E.on_mech_melee_hit(damage, damage_type, attacker, source))
-			return
-	log_message("Attacked by [source]. Attacker - [attacker]")
-	log_attacked_by(attacker, "attacked", source)
-	if(prob(deflect_chance))
-		to_chat(attacker, "<span class='attack'>\The [source] bounces off [name] armor.</span>")
-		log_append_to_last("Armor saved.")
+	src.log_message("Attacked by [W]. Attacker - [user]")
+	log_attacked_by(user, "attacked", W)
+	if(prob(src.deflect_chance))
+		to_chat(user, "<span class='attack'>\The [W] bounces off [src.name] armor.</span>")
+		src.log_append_to_last("Armor saved.")
 /*
 		for (var/mob/V in viewers(src))
 			if(V.client && !(V.blinded))
 				V.show_message("The [W] bounces off [src.name] armor.", 1)
 */
 	else
-		occupant_message("<span class='red'><b>[attacker] hits [src] with [source].</b></span>")
-		attacker.visible_message("<span class='red'><b>[attacker] hits [src] with [source].</b></span>", "<span class='red'><b>You hit [src] with [source].</b></span>")
-		take_damage(damage, damage_type = damage_type)
-		check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL,MECHA_INT_TANK_BREACH,MECHA_INT_CONTROL_LOST))
+		src.occupant_message("<span class='red'><b>[user] hits [src] with [W].</b></span>")
+		user.visible_message("<span class='red'><b>[user] hits [src] with [W].</b></span>", "<span class='red'><b>You hit [src] with [W].</b></span>")
+		src.take_damage(W.force, damage_type = W.damtype)
+		src.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL,MECHA_INT_TANK_BREACH,MECHA_INT_CONTROL_LOST))
+	return
 
 /obj/mecha/proc/get_remaining_equipment_slots()
 	if(equipment.len >= max_equip)

@@ -25,20 +25,17 @@
 	return "<span style=\"color:[is_ready()?"#0f0":"#f00"];\">*</span>&nbsp;[src.name]"
 
 /obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster/on_mech_attackby(obj/item/weapon/W as obj, mob/user as mob)
-	return on_mech_melee_hit(W.force, W.damtype, user, W)
-
-/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster/on_mech_melee_hit(damage, damage_type, mob/attacker, atom/source)
-	if(!action_checks(attacker))
+	if(!action_checks(user))
 		return FALSE
-	chassis.log_message("Attacked by [source]. Attacker - [attacker]")
-	chassis.log_attacked_by(attacker, "attacked", source)
+	chassis.log_message("Attacked by [W]. Attacker - [user]")
+	chassis.log_attacked_by(user, "attacked", W)
 	if(prob(chassis.deflect_chance*deflect_coeff))
-		to_chat(attacker, "<span class='warning'>\The [source] bounces off [chassis] armor.</span>")
+		to_chat(user, "<span class='warning'>\The [W] bounces off [chassis] armor.</span>")
 		chassis.log_append_to_last("Armor saved.")
 	else
-		chassis.occupant_message("<span class='red'><b>[attacker] hits [chassis] with [source].</b></span>")
-		attacker.visible_message("<span class='red'><b>[attacker] hits [chassis] with [source].</b></span>", "<span class='red'><b>You hit [chassis] with [source].</b></span>")
-		chassis.take_damage(round(damage*damage_coeff), damage_type)
+		chassis.occupant_message("<span class='red'><b>[user] hits [chassis] with [W].</b></span>")
+		user.visible_message("<span class='red'><b>[user] hits [chassis] with [W].</b></span>", "<span class='red'><b>You hit [chassis] with [W].</b></span>")
+		chassis.take_damage(round(W.force*damage_coeff),W.damtype)
 		chassis.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL,MECHA_INT_TANK_BREACH,MECHA_INT_CONTROL_LOST))
 	set_ready_state(0)
 	chassis.use_power(energy_drain)

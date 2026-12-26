@@ -2,7 +2,7 @@
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker
 	name = "\improper PB-4 \"Hammerfall\" Pile Bunker"
-	desc = "A hydraulic breech that drives an armoured stake into whatever the exosuit is facing, walls and bulkheads included. The pilot arms it, the next blow lands instantly, and it must be armed again after every strike. An Assault Boost that has only just ended lends the stake its momentum. Holds four stakes, refilled from the exosuit's cell."
+	desc = "A hydraulic breech that drives an armour-piercing stake into whatever the exosuit is facing, walls and bulkheads included. The pilot arms it, the next blow lands instantly, and it must be armed again after every strike. An Assault Boost that has only just ended lends the stake its momentum. Holds four stakes, refilled from the exosuit's cell."
 	icon_state = "mecha_pile_bunker"
 	range = MELEE
 	equip_cooldown = MECHA_PILE_BUNKER_COOLDOWN
@@ -218,10 +218,10 @@
 	spark(T)
 	anim(location = T, a_icon = 'icons/mecha/mecha_equipment.dmi', a_icon_state = "mecha_pile_strike", sleeptime = MECHA_PILE_BUNKER_STRIKE_TIME, direction = strike_dir)
 	shake_camera(pilot, 3, 1)
-	//An exosuit target reports and logs the hit itself, in take_melee_hit.
+	chassis.visible_message("<span class='danger'>\The [chassis] drives a stake into \the [target]!</span>", "You hear a heavy thud.")
+	occupant_message("<span class='danger'>The stake slams home in \the [target]!</span>")
+	//An exosuit target is logged in strike_mech.
 	if(!istype(target, /obj/mecha))
-		chassis.visible_message("<span class='danger'>\The [chassis] drives a stake into \the [target]!</span>", "You hear a heavy thud.")
-		occupant_message("<span class='danger'>The stake slams home in \the [target]!</span>")
 		add_attacklogs(pilot, target, "staked", src, "from [chassis]", isliving(target))
 	if(combo)
 		occupant_message("<span class='danger'>The boost's momentum drives the stake in harder.</span>")
@@ -238,9 +238,7 @@
 	update_equip_info()
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_mob(mob/living/L, mob/living/pilot, strike_dir, damage)
-	var/def_zone = LIMB_CHEST
-	var/armor = L.run_armor_check(def_zone, "melee", "<span class='borange'>Your armour stops the stake cold!</span>", "<span class='borange'>Your armour blunts the stake.</span>", armor_penetration = MECHA_PILE_BUNKER_ARMOR_PENETRATION)
-	L.apply_damage(damage, BRUTE, def_zone, armor, used_weapon = src)
+	L.apply_damage(damage, BRUTE, LIMB_CHEST, 0, sharp = 1, used_weapon = src)
 	shake_camera(L, 5, 1)
 	if(!L.anchored)
 		var/distance = rand(MECHA_PILE_BUNKER_THROW_MIN, MECHA_PILE_BUNKER_THROW_MAX)
@@ -249,7 +247,10 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_mech(obj/mecha/M, mob/living/pilot, damage)
 	if(M.occupant)
 		shake_camera(M.occupant, 5, 1)
-	M.take_melee_hit(damage, "brute", pilot, src)
+	M.log_message("Staked by [src]. Attacker - [pilot]")
+	M.log_attacked_by(pilot, "staked", src)
+	M.take_flat_damage(damage)
+	M.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL, MECHA_INT_TANK_BREACH, MECHA_INT_CONTROL_LOST))
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_obj(obj/O, mob/living/pilot, damage)
 	if(istype(O, /obj/structure/window))

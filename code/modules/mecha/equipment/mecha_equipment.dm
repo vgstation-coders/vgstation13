@@ -252,10 +252,6 @@
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_attackby(obj/item/W, mob/user)
 	return FALSE
 
-/// A melee-class hit that isn't an item attack. Returning TRUE means this module took it.
-/obj/item/mecha_parts/mecha_equipment/proc/on_mech_melee_hit(damage, damage_type, mob/attacker, atom/source)
-	return FALSE
-
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_hitby(atom/movable/A)
 	return FALSE
 
