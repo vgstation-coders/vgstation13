@@ -251,6 +251,19 @@
 	open_state = "spider_open"
 	closed_state = "spider_closed"
 
+/// Any value above 0 shows at least one row, so a nearly empty gauge does not look empty.
+/proc/readout_fill_rows(percent)
+	var/rows = clamp(round(MECH_READOUT_LINE_HEIGHT * percent / 100), 0, MECH_READOUT_LINE_HEIGHT)
+	if(percent > 0 && !rows)
+		rows = 1
+	return rows
+
+/proc/draw_readout_gauge(icon/readout, plate_x, filled, fill_color)
+	readout.DrawBox(MECH_READOUT_PLATE, plate_x, MECH_READOUT_PLATE_BOTTOM, plate_x + MECH_READOUT_PLATE_WIDTH - 1, MECH_READOUT_PLATE_TOP)
+	readout.DrawBox(MECH_READOUT_TRACK, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_TOP)
+	if(filled)
+		readout.DrawBox(fill_color, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_BOTTOM + filled - 1)
+
 /obj/abstract/screen/movable/spell_master/mech
 	name = "Mech Modules"
 	icon_state = "mech_spell_ready"
@@ -275,19 +288,6 @@
 		mech_readout_icon = null
 	mech_readout_state = null
 	mech_readout_shown = FALSE
-
-/// Any value above 0 shows at least one row, so a nearly empty gauge does not look empty.
-/obj/abstract/screen/movable/spell_master/mech/proc/readout_fill_rows(percent)
-	var/rows = clamp(round(MECH_READOUT_LINE_HEIGHT * percent / 100), 0, MECH_READOUT_LINE_HEIGHT)
-	if(percent > 0 && !rows)
-		rows = 1
-	return rows
-
-/obj/abstract/screen/movable/spell_master/mech/proc/draw_readout_gauge(icon/readout, plate_x, filled, fill_color)
-	readout.DrawBox(MECH_READOUT_PLATE, plate_x, MECH_READOUT_PLATE_BOTTOM, plate_x + MECH_READOUT_PLATE_WIDTH - 1, MECH_READOUT_PLATE_TOP)
-	readout.DrawBox(MECH_READOUT_TRACK, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_TOP)
-	if(filled)
-		readout.DrawBox(fill_color, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_BOTTOM + filled - 1)
 
 /obj/abstract/screen/movable/spell_master/mech/proc/update_mech_readout()
 	var/obj/mecha/mech = get_linked_mech()
