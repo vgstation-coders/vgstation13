@@ -65,7 +65,7 @@
  * literal is built first and the attribute escaping is applied on top of it.
  */
 /proc/player_panel_js_arg(value)
-	return nano_escape_attr(json_encode("[value]"))
+	return html_encode(json_encode("[value]"))
 
 /datum/admins/proc/player_panel_new()//The new one
 	if (!usr.client.holder)
