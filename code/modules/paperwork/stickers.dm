@@ -47,19 +47,15 @@ var/global/stuck_sticker_count = 0
 	stuck_to = null
 	host.sticker_vis_remove(src)
 	LAZYREMOVE(host.stuck_stickers, src)
-	if(!stuck_is_clickable())
-		host.sticker_mask_release()
 	host.unregister_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
 	stuck_sticker_count--
 	pixel_x = initial(pixel_x)
 	pixel_y = initial(pixel_y)
-	blend_mode = initial(blend_mode)
 	layer = initial(layer)
 	vis_flags = initial(vis_flags)
 	mouse_opacity = initial(mouse_opacity)
 	invisibility = initial(invisibility)
 	transform = null
-	filters = null
 	on_unstuck(host)
 
 /obj/item/weapon/proc/on_host_destroyed(atom/thing)
@@ -97,21 +93,6 @@ var/global/stuck_sticker_count = 0
 		return TRUE
 	stick_to(target, user, click_parameters)
 	return TRUE
-
-// Stickers are clipped by an alpha mask of the host's own render. KEEP_TOGETHER with an inset blend
-// would also clip, but it pulls overlays on other planes (glowing eyes, lights) onto the host's plane.
-/atom/proc/sticker_mask_source()
-	if(!render_target)
-		render_target = "sticker_\ref[src]"
-	return render_target
-
-/atom/proc/sticker_mask_release()
-	if(render_target != "sticker_\ref[src]")
-		return
-	for(var/obj/item/weapon/S in stuck_stickers)
-		if(!S.stuck_is_clickable())
-			return
-	render_target = null
 
 /atom/proc/sticker_vis_add(obj/item/S)
 	if(ismovable(src))
@@ -216,12 +197,7 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/proc/attach_visual(px, py)
 	pixel_x = px
 	pixel_y = py
-	var/clickable = stuck_is_clickable()
-	if(clickable)
-		mouse_opacity = initial(mouse_opacity)
-	else
-		mouse_opacity = 0
-		filters = filter(type = "alpha", render_source = stuck_to.sticker_mask_source(), x = -px, y = -py)
+	mouse_opacity = stuck_is_clickable() ? initial(mouse_opacity) : 0
 	if(stuck_scale != 1)
 		transform = matrix(stuck_scale, 0, 0, 0, stuck_scale, 0)
 	vis_flags |= VIS_INHERIT_PLANE

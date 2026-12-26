@@ -13,26 +13,21 @@
 	TEST_ASSERT(sticker in target.vis_contents, "Sticking a decorative sticker onto an obj did not add it to the obj's vis_contents.")
 	TEST_ASSERT_EQUAL(sticker.mouse_opacity, 0, "A stuck decorative sticker could still be clicked directly instead of passing clicks through to its host.")
 
-/datum/unit_test/stickers/non_clickable_sticker_masked_by_host/start()
+// KEEP_TOGETHER on the host would pull its other-plane overlays (glowing eyes, lights) onto its plane.
+/datum/unit_test/stickers/sticker_leaves_host_appearance_alone/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
 	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
 
 	sticker.stick_to(target, null)
 
-	TEST_ASSERT(target.render_target, "Sticking a decorative sticker did not give its host a render target to mask with.")
-	TEST_ASSERT_EQUAL(length(sticker.filters), 1, "A stuck decorative sticker was not clipped by an alpha mask of its host.")
-	TEST_ASSERT(!(target.appearance_flags & KEEP_TOGETHER), "Sticking a decorative sticker set KEEP_TOGETHER, which pulls the host's other-plane overlays onto its plane.")
-	TEST_ASSERT_EQUAL(sticker.mouse_opacity, 0, "A stuck decorative sticker was clickable.")
+	TEST_ASSERT(!(target.appearance_flags & KEEP_TOGETHER), "Sticking a decorative sticker set KEEP_TOGETHER on its host.")
 
-// A clickable note has to show and catch clicks past its host's outline, so it stays unmasked.
-/datum/unit_test/stickers/clickable_note_is_not_masked/start()
+/datum/unit_test/stickers/stuck_note_stays_clickable/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
 	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
 
 	note.stick_to(target, null)
 
-	TEST_ASSERT(!length(note.filters), "A stuck sticky note was masked to its host.")
-	TEST_ASSERT_NULL(target.render_target, "A host with only a clickable note stuck to it got a mask render target.")
 	TEST_ASSERT_EQUAL(note.mouse_opacity, 1, "A stuck sticky note was not clickable.")
 
 /datum/unit_test/stickers/survives_host_update_icon/start()
@@ -285,33 +280,6 @@
 	TEST_ASSERT(refusal, "A host already at the 8-sticker cap did not refuse a 9th sticker.")
 	TEST_ASSERT_EQUAL(length(target.stuck_stickers), 8, "A host's sticker count changed while probing the cap with a refused sticker.")
 
-/datum/unit_test/stickers/mask_render_target_cleared_when_empty/start()
-	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
-	var/obj/item/weapon/sticker/decorative/heart/first = allocate(/obj/item/weapon/sticker/decorative/heart)
-	var/obj/item/weapon/sticker/decorative/heart/second = allocate(/obj/item/weapon/sticker/decorative/heart)
-
-	first.stick_to(target, null)
-	second.stick_to(target, null)
-	TEST_ASSERT(target.render_target, "Sticking stickers onto an obj did not set a mask render target.")
-
-	first.destroy_while_stuck()
-	TEST_ASSERT(target.render_target, "Removing one of two stuck stickers cleared the mask render target while one sticker was still stuck.")
-
-	second.destroy_while_stuck()
-	TEST_ASSERT_NULL(target.render_target, "Removing the last stuck sticker did not clear the mask render target.")
-	TEST_ASSERT(!length(second.filters), "A removed sticker kept its mask filter.")
-
-/datum/unit_test/stickers/foreign_render_target_kept/start()
-	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
-	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
-	target.render_target = "test_target"
-
-	sticker.stick_to(target, null)
-	TEST_ASSERT_EQUAL(target.render_target, "test_target", "Sticking a sticker replaced a render target the host already had.")
-
-	sticker.destroy_while_stuck()
-	TEST_ASSERT_EQUAL(target.render_target, "test_target", "Removing a sticker cleared a render target it didn't set.")
-
 /datum/unit_test/stickers/host_qdel_deletes_stickers/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
 	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
@@ -353,8 +321,7 @@
 	TEST_ASSERT_NULL(paper.stuck_to, "ChangeTurf on a turf with a stuck paper left the paper still recorded as stuck.")
 	TEST_ASSERT_EQUAL(get_turf(paper), target, "ChangeTurf on a turf with a stuck paper did not leave the paper on the turf.")
 
-// Can't assert pixels from a unit test; this checks the layer/plane/flag setup that live client testing
-// confirmed renders on a turf (critically, no KEEP_TOGETHER on the turf itself, which drops the sticker entirely).
+// KEEP_TOGETHER on a turf makes BYOND stop drawing its vis_contents.
 /datum/unit_test/stickers/turf_host_renders_without_keep_together/start()
 	var/turf/target = get_test_centre()
 	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
@@ -363,7 +330,6 @@
 
 	TEST_ASSERT_EQUAL(sticker.layer, FLOAT_LAYER, "A sticker stuck to a turf did not float above the turf's own layer.")
 	TEST_ASSERT(sticker.vis_flags & VIS_INHERIT_PLANE, "A sticker stuck to a turf did not inherit the turf's plane.")
-	TEST_ASSERT_EQUAL(length(sticker.filters), 1, "A sticker stuck to a turf was not clipped by an alpha mask of the turf.")
 	TEST_ASSERT(!(target.appearance_flags & KEEP_TOGETHER), "Sticking a sticker onto a turf set KEEP_TOGETHER on it, which makes BYOND drop the sticker from rendering.")
 	TEST_ASSERT(sticker in target.vis_contents, "Sticking a sticker onto a turf did not add it to the turf's vis_contents.")
 
