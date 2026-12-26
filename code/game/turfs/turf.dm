@@ -178,6 +178,9 @@
 /turf/ex_act(severity)
 	return 0
 
+/turf/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return MECHDRILL_BASE_DELAY
+
 /turf/bullet_act(var/obj/item/projectile/Proj)
 	if(istype(Proj ,/obj/item/projectile/bullet/gyro))
 		explosion(src, -1, 0, 2)

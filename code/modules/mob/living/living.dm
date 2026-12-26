@@ -163,6 +163,17 @@
 	// Update check time.
 	last_beamchecks["\ref[B]"]=world.time
 
+/mob/living/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return MECHDRILL_BASE_DELAY
+
+/mob/living/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
+	if(drill && user)
+		attack_log += "\[[time_stamp()]\]<font color='orange'> Mech Drilled by [user.name] ([user.ckey]) with [drill.name]</font>"
+		user.attack_log += "\[[time_stamp()]\]<font color='red'> Mech Drilled [name] ([ckey]) with [drill.name]</font>"
+		log_attack("<font color='red'>[user.name] ([user.ckey]) mech drilled [name] ([ckey]) with [drill.name]</font>")
+		assaulted_by(user)
+	return ..()
+
 //Return multiplier for damage
 /mob/living/proc/beam_defense(var/obj/effect/beam/B)
 	return 1

@@ -164,8 +164,7 @@
 	if(target.flags & INVULNERABLE)
 		return FALSE
 	if(istype(target, /turf/simulated/wall))
-		var/turf/simulated/wall/W = target
-		return W.can_dismantle()
+		return target.can_mech_drill()
 	if(isliving(target) || istype(target, /obj/mecha))
 		return TRUE
 	if(isobj(target))
@@ -272,7 +271,7 @@
 		D.health = 0
 		D.try_break()
 	else if(istype(O, /obj/structure/closet/crate/secure/loot))
-		O.mech_drill_act(2)
+		O.mech_drill_act(MECHDRILL_SEVERITY)
 	else if(istype(O, /obj/structure/closet/statue))
 		var/obj/structure/closet/statue/S = O
 		S.health -= damage
@@ -286,7 +285,7 @@
 	else if(O.breakable_flags & BREAKABLE_WEAPON)
 		O.take_damage(damage)
 	else
-		O.mech_drill_act(2)
+		O.mech_drill_act(MECHDRILL_SEVERITY)
 
 /datum/global_iterator/mecha_pile_bunker
 
