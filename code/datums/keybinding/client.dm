@@ -3,7 +3,7 @@
 	weight = WEIGHT_HIGHEST
 
 /datum/keybinding/client/admin_help
-	hotkey_keys = list("F1")
+	default_keys = list("F1")
 	name = "admin_help"
 	full_name = "Admin Help"
 	description = "Ask an admin for help."
@@ -14,7 +14,7 @@
 
 // F2 and Shift+F2 stay as macros in interface/skin.dmf: .screenshot only works when the client runs it from a macro.
 /datum/keybinding/client/screenshot
-	hotkey_keys = list("F2")
+	default_keys = list("F2")
 	name = "quick_screenshot"
 	full_name = "Quick Screenshot"
 	description = "Take a screenshot, which will be stored in BYOND's screenshots folder."
@@ -24,7 +24,7 @@
 	return TRUE
 
 /datum/keybinding/client/screenshot_as
-	hotkey_keys = list("ShiftF2")
+	default_keys = list("ShiftF2")
 	name = "screenshot_as"
 	full_name = "Save Screenshot As"
 	description = "Take a screenshot and choose where to save it."
@@ -34,7 +34,7 @@
 	return TRUE
 
 /datum/keybinding/client/toggle_hud
-	hotkey_keys = list("F12")
+	default_keys = list("F12")
 	name = "toggle_hud"
 	full_name = "Toggle HUD"
 	description = "Hide or show most of the HUD."
@@ -46,7 +46,7 @@
 // Escape stays a macro in interface/skin.dmf, as on /tg/station. The client only runs it when Escape is really
 // pressed alone, so a modifier the server wrongly thinks is held, the very thing it fixes, can't block it.
 /datum/keybinding/client/reset_held_keys
-	hotkey_keys = list("Escape")
+	default_keys = list("Escape")
 	name = "reset_held_keys"
 	full_name = "Reset Held Keys"
 	description = "Release every key the server thinks you are holding, in case one got stuck."

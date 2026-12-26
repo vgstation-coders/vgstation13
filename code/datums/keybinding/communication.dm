@@ -2,7 +2,7 @@
 	category = CATEGORY_COMMUNICATION
 
 /datum/keybinding/client/communication/say
-	hotkey_keys = list("T", "F3")
+	default_keys = list("T", "F3")
 	name = "say"
 	full_name = "IC Say"
 
@@ -12,7 +12,7 @@
 	return TRUE
 
 /datum/keybinding/client/communication/me
-	hotkey_keys = list("M", "F4")
+	default_keys = list("M", "F4")
 	name = "me"
 	full_name = "Custom Emote (/Me)"
 
@@ -22,7 +22,6 @@
 	return TRUE
 
 /datum/keybinding/client/communication/ooc
-	hotkey_keys = list(UNBOUND_KEY)
 	name = "ooc"
 	full_name = "Out Of Character Say (OOC)"
 
@@ -31,7 +30,6 @@
 	return TRUE
 
 /datum/keybinding/client/communication/looc
-	hotkey_keys = list(UNBOUND_KEY)
 	name = "looc"
 	full_name = "Local Out Of Character Say (LOOC)"
 
@@ -40,7 +38,6 @@
 	return TRUE
 
 /datum/keybinding/client/communication/pray
-	hotkey_keys = list(UNBOUND_KEY)
 	name = "pray"
 	full_name = "Pray"
 	description = "Send a message to your deity (the admins), in character."

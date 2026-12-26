@@ -138,7 +138,6 @@ CREATE TABLE client (
 	last_warned_message TEXT DEFAULT '',
 	warning_admin TEXT DEFAULT '',
 	fps INTEGER DEFAULT 0,
-	hotkeys INTEGER DEFAULT 1,
 	key_bindings TEXT DEFAULT ''
 );
 

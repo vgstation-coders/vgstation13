@@ -1,23 +1,22 @@
 /datum/unit_test/keybindings
 	abstract_type = /datum/unit_test/keybindings
 
-// Two default binds on one key would both fire when it is pressed, so each mode's defaults must use a key once.
+// Two default binds on one key would both fire when it is pressed, so the defaults must use each key once.
 /datum/unit_test/keybindings/no_default_conflicts/start()
 	var/list/all = get_keybindings_by_name()
 	TEST_ASSERT(length(all), "No keybindings were registered")
 	for(var/datum/keybinding/kb as anything in subtypesof(/datum/keybinding))
 		if(initial(kb.name) && !all[initial(kb.name)])
 			TEST_FAIL("[kb] is not registered under its name [initial(kb.name)]")
-	for(var/hotkey_mode in list(TRUE, FALSE))
-		var/list/by_key = key_bindings_by_key(default_key_bindings(hotkey_mode))
-		for(var/key in by_key)
-			if(length(by_key[key]) > 1)
-				TEST_FAIL("[hotkey_mode ? "Hotkey" : "Classic"] mode binds [key] to [jointext(by_key[key], ", ")]")
+	var/list/by_key = key_bindings_by_key(default_key_bindings())
+	for(var/key in by_key)
+		if(length(by_key[key]) > 1)
+			TEST_FAIL("[key] is bound by default to [jointext(by_key[key], ", ")]")
 	for(var/name in all)
 		var/datum/keybinding/kb = all[name]
 		if(!kb.full_name)
 			TEST_FAIL("[kb.type] has no full_name")
-		if(length(kb.default_keys(TRUE)) > MAX_KEYS_PER_KEYBIND || length(kb.default_keys(FALSE)) > MAX_KEYS_PER_KEYBIND)
+		if(length(kb.default_keys) > MAX_KEYS_PER_KEYBIND)
 			TEST_FAIL("[kb.type] has more default keys than MAX_KEYS_PER_KEYBIND")
 
 // A save from before a keybinding existed gets that bind's default keys, unless the player already took them.
@@ -46,7 +45,7 @@
 	var/datum/preferences/prefs = allocate(/datum/preferences)
 	prefs.init_datums()
 	var/datum/preference_setting/keybindings/kb_pref = prefs.get_keybindings()
-	var/list/defaults = default_key_bindings(kb_pref.hotkey_mode())
+	var/list/defaults = default_key_bindings()
 
 	for(var/saved in list("not json", "\[1, \"drop_item\", \[\"Q\"]]", "\"drop_item\"", "42", "{\"drop_item\": 5}", "{\"drop_item\": \[1, null, \"\"]}"))
 		kb_pref.setting = kb_pref.sanitize_setting(kb_pref.load_sql(saved))
@@ -64,7 +63,7 @@
 	var/datum/preferences/prefs = allocate(/datum/preferences)
 	prefs.init_datums()
 	var/datum/preference_setting/keybindings/kb_pref = prefs.get_keybindings()
-	var/list/defaults = default_key_bindings(kb_pref.hotkey_mode())
+	var/list/defaults = default_key_bindings()
 
 	// The save has every bind but Ghost and Toggle Throw Mode. Ghost's only key, F5, went to Say;
 	// Toggle Throw Mode loses R to Swap Hands but keeps its other keys.

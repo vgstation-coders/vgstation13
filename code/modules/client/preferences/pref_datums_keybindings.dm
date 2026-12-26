@@ -1,16 +1,3 @@
-/// Whether the client starts in hotkey mode, and which default keys it gets.
-/datum/preference_setting/toggle/hotkeys
-	name = "Hotkey mode"
-	sql_name = "hotkeys"
-	sql_table = "client"
-	enabled = TRUE
-
-	default_setting = TRUE
-
-/datum/preference_setting/toggle/hotkeys/choose_setting(var/mob/user)
-	setting = !setting
-	parent.client?.set_hotkey_mode(setting)
-
 /*
  * Keybindings: list(keybinding name = list(keys)).
  *
@@ -72,16 +59,12 @@
 		if(length(.) >= MAX_KEYS_PER_KEYBIND)
 			break
 
-/datum/preference_setting/keybindings/proc/hotkey_mode()
-	var/datum/preference_setting/hotkeys = parent.preference_settings_client[/datum/preference_setting/toggle/hotkeys]
-	return hotkeys?.setting
-
 /// list(keybinding name = list(keys)), with every keybinding present.
 /datum/preference_setting/keybindings/proc/get_bindings()
 	if(bindings)
 		return bindings
 	var/list/all = get_keybindings_by_name()
-	var/list/defaults = default_key_bindings(hotkey_mode())
+	var/list/defaults = default_key_bindings()
 	var/had_save = length(setting)
 	var/list/saved = had_save ? json_decode(setting) : list() // Already sanitized
 	var/list/missing = list()
@@ -127,7 +110,7 @@
 
 /datum/preference_setting/keybindings/proc/reset_to_defaults()
 	conflicts.Cut()
-	set_bindings(default_key_bindings(hotkey_mode()))
+	set_bindings(default_key_bindings())
 
 /datum/preferences/proc/get_keybindings() as /datum/preference_setting/keybindings
 	return preference_settings_client[/datum/preference_setting/keybindings]
@@ -151,7 +134,7 @@
 			user << browse(null, "window=keybind_capture")
 			return TRUE
 		if("reset")
-			if(alert(user, "Reset every keybinding to the [hotkey_mode() ? "hotkey" : "classic"] mode defaults?", "Reset keybindings", "Yes", "No") == "Yes")
+			if(alert(user, "Reset every keybinding to its default keys?", "Reset keybindings", "Yes", "No") == "Yes")
 				reset_to_defaults()
 			parent.ShowChoices(user)
 			return TRUE
@@ -254,15 +237,23 @@
 	var/list/bindings = kb_pref.get_bindings()
 	var/list/binds_by_key = kb_pref.get_binds_by_key()
 	var/list/all = get_keybindings_by_name()
-	var/hotkey_mode = get_pref(/datum/preference_setting/toggle/hotkeys)
 
 	dat += {"
+	<style>
+		.keybinds { width: 100%; border-collapse: collapse; }
+		.keybinds tr:nth-child(odd) { background: #1f1f1f; }
+		.keybinds td { padding: 3px 4px; }
+		.keybinds td.name { width: 195px; }
+		.keybinds .key { display: inline-block; box-sizing: border-box; width: 84px; margin: 0 3px 0 0; padding: 1px 2px; font-size: 11px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+		.keybinds a.key.conflict { color: #ff6060; }
+		.keybinds a.key.add { background: transparent; border: 1px dashed #40628a; }
+		.keybinds a.key.add:hover { background: #ffffff; }
+		.keybinds span.key { border: 1px solid #161616; color: #999999; }
+	</style>
 	<h1>Keybindings</h1>
-		<b>Start in:</b>
-		<a href='?_src_=prefs;preference=hotkeys;task=input'><b>[hotkey_mode ? "Hotkey mode" : "Classic mode"]</b></a>
-		- <a href='?_src_=prefs;preference=[kb_pref.sql_name];task=reset'>Reset to [hotkey_mode ? "hotkey" : "classic"] defaults</a><br>
-		<i>Tab switches between hotkey mode, where keys go to the game, and classic mode, where letters and numbers go to the chat bar.
-		Click a key to change it, or + to add one. Keys marked <span style='color: #e04040;'>red</span> are bound to more than one action.</i>
+		<i>Click a key to change it, or + to add one. Keys marked <span style='color: #ff6060;'>red</span> are bound to more than one action.<br>
+		Tab switches between hotkey mode, where keys go to the game, and classic mode, where letters and numbers go to the chat bar.</i><br>
+		<a href='?_src_=prefs;preference=[kb_pref.sql_name];task=reset'>Reset to defaults</a>
 	"}
 
 	var/list/categories = list(
@@ -286,16 +277,17 @@
 			var/list/keys = bindings[kb_name]
 			var/links = ""
 			for(var/key in keys)
-				var/style = length(binds_by_key[key]) > 1 ? " style='color: #e04040;'" : ""
+				var/key_text = html_encode(key)
 				if(kb.can_edit)
-					links += "<a href='?_src_=prefs;preference=[kb_pref.sql_name];task=capture;keybinding=[url_encode(kb_name)];old_key=[url_encode(key)]'[style]>[html_encode(key)]</a> "
+					var/conflict = length(binds_by_key[key]) > 1 ? " conflict" : ""
+					links += "<a class='key[conflict]' title='[key_text]' href='?_src_=prefs;preference=[kb_pref.sql_name];task=capture;keybinding=[url_encode(kb_name)];old_key=[url_encode(key)]'>[key_text]</a>"
 				else
-					links += "<b>[html_encode(key)]</b> "
+					links += "<span class='key' title='This key can not be changed.'>[key_text]</span>"
 			if(kb.can_edit && length(keys) < MAX_KEYS_PER_KEYBIND)
-				links += "<a href='?_src_=prefs;preference=[kb_pref.sql_name];task=capture;keybinding=[url_encode(kb_name)]'>+</a>"
+				links += "<a class='key add' href='?_src_=prefs;preference=[kb_pref.sql_name];task=capture;keybinding=[url_encode(kb_name)]'>+</a>"
 			var/desc = kb.description ? " title='[html_encode(kb.description)]'" : ""
-			rows += "<tr><td[desc]>[kb.full_name]</td><td>[links]</td></tr>"
+			rows += "<tr><td class='name'[desc]>[kb.full_name]</td><td>[links]</td></tr>"
 		if(rows)
-			dat += "<h2>[categories[category]]</h2><table style='width: 100%;'>[rows]</table>"
+			dat += "<h2>[categories[category]]</h2><table class='keybinds'>[rows]</table>"
 
 	return dat

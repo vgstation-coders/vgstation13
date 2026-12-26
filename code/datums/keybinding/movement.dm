@@ -6,25 +6,25 @@
 	var/move_dir
 
 /datum/keybinding/movement/north
-	hotkey_keys = list("W", "North")
+	default_keys = list("W", "North")
 	name = "North"
 	full_name = "Move North"
 	move_dir = NORTH
 
 /datum/keybinding/movement/south
-	hotkey_keys = list("S", "South")
+	default_keys = list("S", "South")
 	name = "South"
 	full_name = "Move South"
 	move_dir = SOUTH
 
 /datum/keybinding/movement/west
-	hotkey_keys = list("A", "West")
+	default_keys = list("A", "West")
 	name = "West"
 	full_name = "Move West"
 	move_dir = WEST
 
 /datum/keybinding/movement/east
-	hotkey_keys = list("D", "East")
+	default_keys = list("D", "East")
 	name = "East"
 	full_name = "Move East"
 	move_dir = EAST

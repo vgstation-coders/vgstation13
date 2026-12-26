@@ -156,13 +156,13 @@
 		for(var/key in bindings[kb_name])
 			movement_keys[key] = kb.move_dir
 
-/// Called at login: resets input state and picks the starting mode.
+/// Called at login: resets input state and starts in hotkey mode.
 /// The macro set in interface/skin.dmf sends every key to keyDown and keyUp through its "Any" macros.
 /client/proc/set_macros()
 	set waitfor = FALSE
 	reset_held_keys()
 	update_movement_keys()
-	set_hotkey_mode(prefs?.get_pref(/datum/preference_setting/toggle/hotkeys))
+	set_hotkey_mode(TRUE)
 
 /// Switches between hotkey and classic mode, and gives focus to the map or the chat bar to match.
 /client/proc/set_hotkey_mode(enabled)

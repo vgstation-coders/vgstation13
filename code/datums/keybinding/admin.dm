@@ -12,19 +12,19 @@
 	return TRUE
 
 /datum/keybinding/admin/player_panel_new
-	hotkey_keys = list("F6")
+	default_keys = list("F6")
 	name = "player_panel_new"
 	full_name = "Player Panel New"
 	command = "Player-Panel-New"
 
 /datum/keybinding/admin/admin_pm
-	hotkey_keys = list("F7")
+	default_keys = list("F7")
 	name = "admin_pm"
 	full_name = "Admin PM"
 	command = "Admin-PM"
 
 /datum/keybinding/admin/invisimin
-	hotkey_keys = list("F8")
+	default_keys = list("F8")
 	name = "invisimin"
 	full_name = "Admin Invisibility"
 	command = "Invisimin"

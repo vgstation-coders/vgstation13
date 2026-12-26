@@ -18,9 +18,6 @@
 #define WEIGHT_LIVING 50
 #define WEIGHT_LOWEST 999
 
-/// A key in a keybinding's default list that means "nothing bound by default".
-#define UNBOUND_KEY "Unbound"
-
 /// Most keys a client can hold at once before the oldest one is released.
 #define HELD_KEY_BUFFER_LENGTH 15
 /// Most keybindings one keypress may fire.
