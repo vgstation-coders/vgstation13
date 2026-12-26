@@ -44,11 +44,15 @@
 	if(starting_books?.len)
 		for(var/type in starting_books)
 			new type(src)
-
+	update_icon()
 	if(mapload)
-		for(var/obj/item/I in loc)
-			if(is_type_in_list(I, valid_types))
-				I.forceMove(src)
+		return INITIALIZE_HINT_LATELOAD
+
+// A bookcase on the map holds the books mapped on its tile, those the spawners there made included
+/obj/structure/bookcase/LateInitialize()
+	for(var/obj/item/I in loc)
+		if(is_type_in_list(I, valid_types))
+			I.forceMove(src)
 	update_icon()
 
 /obj/structure/bookcase/ignite()

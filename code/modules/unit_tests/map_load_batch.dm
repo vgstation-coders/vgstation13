@@ -142,6 +142,22 @@
 	if(!(maker.made in initialized_atoms))
 		fail("Atom made by a batch atom's initialize(): expected it in what map_loader_stop() returned, it isn't")
 
+/// Makes one item where it is mapped
+/obj/abstract/map/spawner/unit_test_closet
+	to_spawn = list(/obj/item/unit_test_closet_filler)
+
+/obj/item/unit_test_closet_filler
+
+// A closed closet holds what the spawners mapped on its tile make, whichever of them the map lists first
+/datum/unit_test/map_load_batch/closet_spawner/start()
+	var/batch = "unit test batch [type]"
+	SSatoms.map_loader_begin(batch)
+	var/obj/structure/closet/closet = allocate(/obj/structure/closet, get_test_turf(1, 1))
+	allocate(/obj/abstract/map/spawner/unit_test_closet, get_test_turf(1, 1))
+	SSatoms.map_loader_stop(batch)
+	if(!(locate(/obj/item/unit_test_closet_filler) in closet))
+		fail("Closet listed before a spawner: expected the spawned item in it, found [(locate(/obj/item/unit_test_closet_filler) in get_test_turf(1, 1)) ? "it on the floor" : "none"]")
+
 // Map loads don't nest: one can't start while another places its atoms, or from an atom's setup during a load.
 // They may take turns while one yields.
 /datum/unit_test/map_load_batch/no_nesting/start()

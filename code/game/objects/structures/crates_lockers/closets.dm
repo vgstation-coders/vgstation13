@@ -38,15 +38,19 @@
 /obj/structure/closet/initialize(mapload)
 	. = ..()
 	spawn_contents()
-	if(!opened)
-		if(mapload) // A closed closet on the map holds whatever was mapped on its tile
-			take_contents()
-	else
+	if(opened)
 		setDensity(FALSE)
+	else if(mapload)
+		. = INITIALIZE_HINT_LATELOAD
 	if (has_lock_type)
 		desc += " It has a slot for locking circuitry."
 	else if (has_lockless_type)
 		desc += " The locking circuitry could be unmounted if unlocked."
+
+// A closed closet on the map holds whatever was mapped on its tile, what the spawners there made included
+/obj/structure/closet/LateInitialize()
+	if(!opened)
+		take_contents()
 
 // Returns null or a list of items to spawn
 /obj/structure/closet/proc/atoms_to_spawn()
