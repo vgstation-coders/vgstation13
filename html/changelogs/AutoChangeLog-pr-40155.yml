@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: The OpenDream Help window now has a button that opens the Theme window.
