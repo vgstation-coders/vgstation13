@@ -132,8 +132,8 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/sticker
 	name = "sticker"
 	desc = "A small adhesive sticker."
-	icon = 'icons/obj/stickers.dmi'
-	icon_state = "silver_star"
+	icon = 'goon/icons/obj/stickers.dmi'
+	icon_state = "gold_star"
 	w_class = W_CLASS_TINY
 	throwforce = 0
 	throw_speed = 3
@@ -337,34 +337,57 @@ var/global/stuck_sticker_count = 0
 		to_chat(user, "<span class='notice'>\The [S] falls out of \the [src] since your hands are full.</span>")
 
 /obj/item/weapon/sticker/decorative
-	name = "silver star sticker"
-	desc = "A shiny silver star. Nice work!"
-	icon_state = "silver_star"
+	name = "gold star sticker"
+	desc = "A shiny gold star. Nice work!"
+	icon_state = "gold_star"
 
 /obj/item/weapon/sticker/decorative/heart
 	name = "heart sticker"
 	desc = "A little red heart sticker."
-	icon_state = "heart"
+	icon_state = "rheart"
 
-/obj/item/weapon/sticker/decorative/heart_blue
-	name = "blue heart sticker"
-	desc = "A little blue heart sticker."
-	icon_state = "heart_blue"
+/obj/item/weapon/sticker/decorative/heart_pink
+	name = "pink heart sticker"
+	desc = "A little pink heart sticker."
+	icon_state = "heart"
 
 /obj/item/weapon/sticker/decorative/heart_purple
 	name = "purple heart sticker"
 	desc = "A little purple heart sticker."
-	icon_state = "heart_purple"
+	icon_state = "pheart"
+
+/obj/item/weapon/sticker/decorative/heart_black
+	name = "black heart sticker"
+	desc = "A little black heart sticker."
+	icon_state = "bheart"
+
+/obj/item/weapon/sticker/decorative/heart_white
+	name = "white heart sticker"
+	desc = "A little white heart sticker."
+	icon_state = "wheart"
 
 /obj/item/weapon/sticker/decorative/smile
 	name = "smiley sticker"
 	desc = "A cheerful smiling face."
 	icon_state = "smile"
 
+/obj/item/weapon/sticker/decorative/smile/grin
+	desc = "A face with a big toothy grin."
+	icon_state = "smile2"
+
 /obj/item/weapon/sticker/decorative/frown
 	name = "frowny sticker"
 	desc = "A disappointed little face."
 	icon_state = "frown"
+
+/obj/item/weapon/sticker/decorative/frown/grimace
+	desc = "A face gritting its teeth."
+	icon_state = "frown2"
+
+/obj/item/weapon/sticker/decorative/cool
+	name = "cool sticker"
+	desc = "A smiley face in sunglasses."
+	icon_state = "cool"
 
 /obj/item/weapon/sticker/decorative/skull
 	name = "skull sticker"
@@ -373,22 +396,22 @@ var/global/stuck_sticker_count = 0
 
 /obj/item/weapon/sticker/decorative/no
 	name = "no sticker"
-	desc = "A big red circle-slash. Means no."
+	desc = "A red circle with a slash through it. Means no."
 	icon_state = "no"
 
 /obj/item/weapon/sticker/decorative/arrow_left
 	name = "left arrow sticker"
-	desc = "An arrow, pointing left."
-	icon_state = "arrow_left"
+	desc = "A green arrow, pointing left."
+	icon_state = "Larrow"
 
 /obj/item/weapon/sticker/decorative/arrow_right
 	name = "right arrow sticker"
-	desc = "An arrow, pointing right."
-	icon_state = "arrow_right"
+	desc = "A green arrow, pointing right."
+	icon_state = "Rarrow"
 
 /obj/item/weapon/sticker/decorative/moon
 	name = "moon sticker"
-	desc = "A pale crescent moon."
+	desc = "A pale blue crescent moon."
 	icon_state = "moon"
 
 /obj/item/weapon/sticker/decorative/sun
@@ -411,15 +434,45 @@ var/global/stuck_sticker_count = 0
 	desc = "A cheerful little rainbow."
 	icon_state = "rainbow"
 
+/obj/item/weapon/sticker/decorative/snowflake
+	name = "snowflake sticker"
+	desc = "No two are alike."
+	icon_state = "snowflake"
+
+/obj/item/weapon/sticker/decorative/umbrella
+	name = "umbrella sticker"
+	desc = "A red and white umbrella."
+	icon_state = "umbrella"
+
+/obj/item/weapon/sticker/decorative/balloon
+	name = "balloon sticker"
+	desc = "A red balloon on a string."
+	icon_state = "balloon"
+
 /obj/item/weapon/sticker/decorative/banana
 	name = "banana sticker"
 	desc = "A curved yellow banana."
 	icon_state = "banana"
 
+/obj/item/weapon/sticker/decorative/strawberry
+	name = "strawberry sticker"
+	desc = "A ripe red strawberry."
+	icon_state = "strawberry"
+
+/obj/item/weapon/sticker/decorative/melon
+	name = "melon sticker"
+	desc = "A juicy slice of watermelon."
+	icon_state = "melon"
+
 /obj/item/weapon/sticker/decorative/clover
 	name = "clover sticker"
 	desc = "A four-leaf clover, for luck."
 	icon_state = "clover"
+
+/obj/item/weapon/sticker/decorative/horseshoe
+	name = "horseshoe sticker"
+	desc = "A lucky horseshoe."
+	icon_state = "horseshoe"
 
 /obj/item/weapon/sticker/decorative/bee
 	name = "bee sticker"
@@ -428,7 +481,7 @@ var/global/stuck_sticker_count = 0
 
 /obj/item/weapon/sticker/decorative/butterfly
 	name = "butterfly sticker"
-	desc = "A butterfly with colourful wings."
+	desc = "A butterfly with pale blue wings."
 	icon_state = "butterfly"
 
 /obj/item/weapon/sticker/decorative/fish
@@ -438,7 +491,7 @@ var/global/stuck_sticker_count = 0
 
 /obj/item/weapon/sticker/decorative/flower
 	name = "flower sticker"
-	desc = "A five-petaled flower."
+	desc = "A small white flower."
 	icon_state = "flower"
 
 /obj/item/weapon/sticker/decorative/flame
@@ -456,6 +509,21 @@ var/global/stuck_sticker_count = 0
 	desc = "A single musical note."
 	icon_state = "music"
 
+/obj/item/weapon/sticker/decorative/peace
+	name = "peace sticker"
+	desc = "A rainbow peace sign."
+	icon_state = "peace"
+
+/obj/item/weapon/sticker/decorative/bow
+	name = "bow sticker"
+	desc = "A little pink bow."
+	icon_state = "bow"
+
+/obj/item/weapon/sticker/decorative/gem
+	name = "gem sticker"
+	desc = "A sparkling blue gem. Sadly, just a sticker."
+	icon_state = "gem"
+
 /obj/item/weapon/sticker/decorative/nt
 	name = "NT logo sticker"
 	desc = "A small Nanotrasen logo sticker."
@@ -464,17 +532,17 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/sticker/decorative/googly
 	name = "googly eye sticker"
 	desc = "A single googly eye. Put it on everything."
-	icon_state = "googly"
+	icon_state = "googly1"
 
 /obj/item/weapon/sticker/decorative/googly_angry
 	name = "angry googly eye sticker"
-	desc = "A googly eye with an angry red tint."
-	icon_state = "googly_angry"
+	desc = "A googly eye under a furious eyebrow."
+	icon_state = "googly_angerL"
 
 /obj/item/weapon/sticker/decorative/sparkle
 	name = "sparkle sticker"
 	desc = "A small glittering sparkle."
-	icon_state = "sparkle"
+	icon_state = "shine1"
 
 #undef STICKER_ART_HALFSIZE
 #undef STICKER_MAX_PER_HOST

@@ -3,7 +3,7 @@
 /obj/item/weapon/sticker/ribbon
 	name = "ribbon"
 	desc = "A small award ribbon with a pin backing."
-	icon_state = "ribbon"
+	icon_state = "awardmisc"
 	var/ribbon_label = "Decorated"
 
 /obj/item/weapon/sticker/ribbon/get_stick_refusal(atom/target, mob/user)
@@ -43,25 +43,25 @@
 /obj/item/weapon/sticker/ribbon/first_place
 	name = "1st place ribbon"
 	desc = "A blue ribbon for first place."
-	icon_state = "ribbon_1st"
+	icon_state = "1st_place"
 	ribbon_label = "1st Place"
 
 /obj/item/weapon/sticker/ribbon/second_place
 	name = "2nd place ribbon"
 	desc = "A red ribbon for second place."
-	icon_state = "ribbon_2nd"
+	icon_state = "2nd_place"
 	ribbon_label = "2nd Place"
 
 /obj/item/weapon/sticker/ribbon/third_place
 	name = "3rd place ribbon"
-	desc = "A white ribbon for third place."
-	icon_state = "ribbon_3rd"
+	desc = "A green ribbon for third place."
+	icon_state = "3rd_place"
 	ribbon_label = "3rd Place"
 
 /obj/item/weapon/sticker/ribbon/participant
 	name = "participation ribbon"
-	desc = "A plain ribbon handed out to everyone who entered."
-	icon_state = "ribbon_participant"
+	desc = "A white ribbon handed out to everyone who entered."
+	icon_state = "no_place"
 	ribbon_label = "Participant"
 
 /obj/item/weapon/storage/fancy/sticker_dispenser/ribbon_box

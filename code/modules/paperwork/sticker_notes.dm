@@ -1,6 +1,7 @@
 /obj/item/weapon/sticker/note
 	name = "sticky note"
 	desc = "A small yellow sticky note."
+	icon = 'icons/obj/stickers.dmi'
 	icon_state = "postit"
 	var/info
 	var/stamped_with
