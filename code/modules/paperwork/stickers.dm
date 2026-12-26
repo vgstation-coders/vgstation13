@@ -46,9 +46,9 @@ var/global/stuck_sticker_count = 0
 	var/atom/host = stuck_to
 	stuck_to = null
 	host.sticker_vis_remove(src)
-	if(!stuck_is_clickable())
-		host.sticker_loses_keep_together(src)
 	LAZYREMOVE(host.stuck_stickers, src)
+	if(!stuck_is_clickable())
+		host.sticker_mask_release()
 	host.unregister_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
 	stuck_sticker_count--
 	pixel_x = initial(pixel_x)
@@ -59,6 +59,7 @@ var/global/stuck_sticker_count = 0
 	mouse_opacity = initial(mouse_opacity)
 	invisibility = initial(invisibility)
 	transform = null
+	filters = null
 	on_unstuck(host)
 
 /obj/item/weapon/proc/on_host_destroyed(atom/thing)
@@ -97,21 +98,20 @@ var/global/stuck_sticker_count = 0
 	stick_to(target, user, click_parameters)
 	return TRUE
 
-// Skipped for turfs, whose vis_contents BYOND stops drawing under KEEP_TOGETHER, and for types that
-// already have the flag, since removing our source would clear a flag we never added.
-/atom/proc/sticker_gains_keep_together(obj/item/S)
-	if(isturf(src))
-		return
-	if(initial(appearance_flags) & KEEP_TOGETHER)
-		return
-	ADD_KEEP_TOGETHER(src, "sticker_\ref[S]")
+// Stickers are clipped by an alpha mask of the host's own render. KEEP_TOGETHER with an inset blend
+// would also clip, but it pulls overlays on other planes (glowing eyes, lights) onto the host's plane.
+/atom/proc/sticker_mask_source()
+	if(!render_target)
+		render_target = "sticker_\ref[src]"
+	return render_target
 
-/atom/proc/sticker_loses_keep_together(obj/item/S)
-	if(isturf(src))
+/atom/proc/sticker_mask_release()
+	if(render_target != "sticker_\ref[src]")
 		return
-	if(initial(appearance_flags) & KEEP_TOGETHER)
-		return
-	REMOVE_KEEP_TOGETHER(src, "sticker_\ref[S]")
+	for(var/obj/item/weapon/S in stuck_stickers)
+		if(!S.stuck_is_clickable())
+			return
+	render_target = null
 
 /atom/proc/sticker_vis_add(obj/item/S)
 	if(ismovable(src))
@@ -218,19 +218,15 @@ var/global/stuck_sticker_count = 0
 	pixel_y = py
 	var/clickable = stuck_is_clickable()
 	if(clickable)
-		// The client never hit-tests inset-blended appearances, so clickable items can't be clipped.
-		blend_mode = BLEND_DEFAULT
 		mouse_opacity = initial(mouse_opacity)
 	else
-		blend_mode = BLEND_INSET_OVERLAY
 		mouse_opacity = 0
+		filters = filter(type = "alpha", render_source = stuck_to.sticker_mask_source(), x = -px, y = -py)
 	if(stuck_scale != 1)
 		transform = matrix(stuck_scale, 0, 0, 0, stuck_scale, 0)
 	vis_flags |= VIS_INHERIT_PLANE
 	layer = FLOAT_LAYER
 	stuck_to.sticker_vis_add(src)
-	if(!clickable)
-		stuck_to.sticker_gains_keep_together(src)
 
 /obj/item/weapon/proc/announce_stick(atom/target, mob/user)
 	if(!user)
