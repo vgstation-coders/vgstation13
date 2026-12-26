@@ -213,27 +213,6 @@
 	TEST_ASSERT_EQUAL(target.sticker_ribbon, ribbon, "A ribbon replacing a same-text hand label was not recorded as the active ribbon.")
 	TEST_ASSERT_EQUAL(target.name, "crate (1st Place)", "A ribbon replacing a same-text hand label left the wrong name.")
 
-/datum/unit_test/stickers/triage_one_tag_per_mob/start()
-	var/mob/living/carbon/human/subject = allocate(/mob/living/carbon/human)
-	var/obj/item/weapon/sticker/note/triage/first = allocate(/obj/item/weapon/sticker/note/triage)
-	var/obj/item/weapon/sticker/note/triage/second = allocate(/obj/item/weapon/sticker/note/triage)
-
-	first.set_level_by_name("Minor")
-	first.stick_to(subject, null)
-	TEST_ASSERT_EQUAL(first.stuck_to, subject, "Sticking a triage tag onto a mob did not record stuck_to.")
-
-	second.set_level_by_name("Immediate")
-	second.stick_to(subject, null)
-
-	TEST_ASSERT(QDELETED(second), "Sticking a second triage tag onto an already-tagged mob did not consume the new tag.")
-	TEST_ASSERT_EQUAL(first.level_name(), "Immediate", "Sticking a second triage tag onto an already-tagged mob did not update the existing tag's level.")
-	TEST_ASSERT_EQUAL(first.icon_state, "triage_immediate", "Updating an existing triage tag's level did not update its icon.")
-
-	var/tag_count = 0
-	for(var/obj/item/weapon/sticker/note/triage/T in subject.stuck_stickers)
-		tag_count++
-	TEST_ASSERT_EQUAL(tag_count, 1, "An already-tagged mob ended up with more than one triage tag.")
-
 /datum/unit_test/stickers/note_examine_shows_written_text/start()
 	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
 	note.set_note_text("Meet at the bar")
@@ -283,14 +262,6 @@
 	TEST_ASSERT(pad.can_be_inserted(note, 1), "A sticky note pad at 19/20 refused accepting its 20th note back.")
 	TEST_ASSERT(pad.handle_item_insertion(note), "Clicking a loose sticky note onto a pad at 19/20 did not insert it.")
 	TEST_ASSERT_EQUAL(pad.contents.len, 20, "Inserting the 20th note into a pad at 19/20 did not fill it back up.")
-
-/datum/unit_test/stickers/triage_examine_shows_level/start()
-	var/obj/item/weapon/sticker/note/triage/tag = allocate(/obj/item/weapon/sticker/note/triage)
-	tag.set_level_by_name("Immediate")
-
-	var/line = tag.triage_text_line()
-	TEST_ASSERT(findtext(line, "Immediate"), "A triage tag's examine text did not show its priority level.")
-	TEST_ASSERT(!findtext(line, "triage tag"), "A triage tag's examine text redundantly repeated its own name.")
 
 /datum/unit_test/stickers/refuses_sticking_onto_stuck_paper/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
@@ -381,24 +352,6 @@
 	TEST_ASSERT(!QDELETED(paper), "ChangeTurf on a turf with a stuck paper deleted the paper instead of leaving it behind.")
 	TEST_ASSERT_NULL(paper.stuck_to, "ChangeTurf on a turf with a stuck paper left the paper still recorded as stuck.")
 	TEST_ASSERT_EQUAL(get_turf(paper), target, "ChangeTurf on a turf with a stuck paper did not leave the paper on the turf.")
-
-/datum/unit_test/stickers/triage_tagger_updates_capped_host/start()
-	var/mob/living/carbon/human/subject = allocate(/mob/living/carbon/human)
-	var/mob/living/carbon/human/medic = allocate(/mob/living/carbon/human)
-	var/obj/item/weapon/triage_tagger/tagger = allocate(/obj/item/weapon/triage_tagger)
-	var/obj/item/weapon/sticker/note/triage/first = allocate(/obj/item/weapon/sticker/note/triage)
-	first.set_level_by_name("Minor")
-	first.stick_to(subject, null)
-	for(var/i in 1 to 7)
-		var/obj/item/weapon/sticker/decorative/heart/filler = allocate(/obj/item/weapon/sticker/decorative/heart)
-		filler.stick_to(subject, null)
-	TEST_ASSERT_EQUAL(length(subject.stuck_stickers), 8, "Test setup failed to bring the subject to the 8-sticker cap.")
-
-	tagger.selected_level_name = "Immediate"
-	tagger.afterattack(subject, medic, 1, null)
-
-	TEST_ASSERT_EQUAL(first.level_name(), "Immediate", "The triage tagger did not update an existing tag's level on a host at the sticker cap.")
-	TEST_ASSERT_EQUAL(length(subject.stuck_stickers), 8, "Updating an existing triage tag on a capped host changed its sticker count.")
 
 // Can't assert pixels from a unit test; this checks the layer/plane/flag setup that live client testing
 // confirmed renders on a turf (critically, no KEEP_TOGETHER on the turf itself, which drops the sticker entirely).

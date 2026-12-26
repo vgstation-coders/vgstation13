@@ -2474,7 +2474,6 @@
 #include "code\modules\paperwork\sticker_notes.dm"
 #include "code\modules\paperwork\sticker_packs.dm"
 #include "code\modules\paperwork\sticker_ribbons.dm"
-#include "code\modules\paperwork\sticker_triage.dm"
 #include "code\modules\paperwork\stickers.dm"
 #include "code\modules\persistence\map_persistence_cleanable.dm"
 #include "code\modules\persistence\map_persistence_trash.dm"

@@ -164,7 +164,7 @@ var/global/stuck_sticker_count = 0
 		return
 	stick_to(target, user, click_parameters)
 
-/obj/item/weapon/proc/get_stick_refusal(atom/target, mob/user, ignore_cap = FALSE)
+/obj/item/weapon/proc/get_stick_refusal(atom/target, mob/user)
 	if(!target || isarea(target))
 		return "that"
 	if(istype(target, /obj/abstract))
@@ -179,7 +179,7 @@ var/global/stuck_sticker_count = 0
 		var/obj/item/weapon/W = target
 		if(W.stuck_to)
 			return "something already stuck down"
-	if(!ignore_cap && length(target.stuck_stickers) >= STICKER_MAX_PER_HOST)
+	if(length(target.stuck_stickers) >= STICKER_MAX_PER_HOST)
 		return "anything else"
 	return null
 

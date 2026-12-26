@@ -265,7 +265,6 @@
 	modules += new /obj/item/tool/FixOVein(src)
 	modules += new /obj/item/tool/surgicaldrill(src)
 	modules += new /obj/item/weapon/revivalprod(src)
-	modules += new /obj/item/weapon/triage_tagger(src)
 	modules += new /obj/item/weapon/inflatable_dispenser/robot(src)
 	modules += new /obj/item/robot_rack/bed(src)
 	modules += new /obj/item/weapon/cookiesynth/lollipop(src)
