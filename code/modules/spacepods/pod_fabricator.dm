@@ -9,7 +9,7 @@
 	icon_state = "fab"
 	build_number = PODFAB
 	build_time = 1
-	nano_file = "podfab.tmpl"
+	ui_variant = "podfab"
 	research_flags = NANOTOUCH | HASOUTPUT | HASMAT_OVER | TAKESMATIN | ACCESS_EMAG | LOCKBOXES | MULTIOUTPUT
 
 	part_sets = list( //set names must be unique

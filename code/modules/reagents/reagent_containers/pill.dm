@@ -10,7 +10,8 @@
 	possible_transfer_amounts = null
 	volume = 100
 	starting_materials = null
-	w_type = RECYK_METAL
+	w_type = RECYK_BIOLOGICAL
+	flammable = TRUE
 	attack_delay = 0 //so you don't get a delay after pilling someone. as of the time of writing, this only applies to mobs, remove if in the future this allows you to kenshiro windows
 	var/prearcane_name = ""
 
@@ -26,6 +27,10 @@
 
 /obj/item/weapon/reagent_containers/pill/attack(mob/M as mob, mob/user as mob, def_zone)
 	return try_feed(M, user)
+
+// What is in a pill is dry, so it burns up along with the pill instead of boiling off and leaving an empty one
+/obj/item/weapon/reagent_containers/pill/flammable_reagent_check()
+	return FALSE
 
 // Handles pill dissolving in containers
 /obj/item/weapon/reagent_containers/pill/afterattack(atom/target, var/mob/user, var/adjacency_flag, var/click_params)
@@ -55,6 +60,9 @@
 			self_message = "<span class='notice'>You partially crush \the [src] into \the [target].[target.reagents.is_full()? " It is now full." : ""]</span>", range = 2)
 
 /obj/item/weapon/reagent_containers/pill/proc/try_feed(mob/target, mob/user)
+	if(!can_swallow(target, user))
+		return 1
+
 	// Feeding others needs time to succeed
 	if (user != target && (ishuman(target) || ismonkey(target)))
 		user.visible_message("<span class='warning'>[user] attempts to force [target] to swallow \the [src].</span>", "<span class='notice'>You attempt to force [target] to swallow \the [src].</span>")

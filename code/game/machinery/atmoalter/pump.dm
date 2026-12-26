@@ -44,7 +44,7 @@
 
 	target_pressure = rand(0,1300)
 	update_icon()
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 
 	..(severity)
 
@@ -90,7 +90,6 @@
 
 				air_contents.merge(removed)
 		//src.update_icon()
-		nanomanager.update_uis(src)
 		//Updating the pipenet if we're on a connector
 		if (connected_port)
 			var/datum/pipe_network/P = connected_port.return_network(src)
@@ -106,10 +105,19 @@
 	return src.attack_hand(user)
 
 /obj/machinery/portable_atmospherics/pump/attack_hand(var/mob/user as mob)
-	ui_interact(user)
+	tgui_interact(user)
 
-/obj/machinery/portable_atmospherics/pump/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	var/list/data[0]
+/obj/machinery/portable_atmospherics/pump/tgui_interact(mob/user, datum/tgui/ui)
+	if(!user)
+		return
+
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "PortablePump", "Portable Pump")
+		ui.open()
+
+/obj/machinery/portable_atmospherics/pump/ui_data(mob/user)
+	var/list/data = list()
 	data["portConnected"] = connected_port ? 1 : 0
 	data["tankPressure"] = round(air_contents.return_pressure() > 0 ? air_contents.return_pressure() : 0)
 	data["targetpressure"] = round(target_pressure)
@@ -121,47 +129,39 @@
 	data["hasHoldingTank"] = holding ? 1 : 0
 	if (holding)
 		data["holdingTank"] = list("name" = holding.name, "tankPressure" = round(holding.air_contents.return_pressure() > 0 ? holding.air_contents.return_pressure() : 0))
+	return data
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "portpump.tmpl", "Portable Pump", 480, 400)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
-		// auto update every Master Controller tick
-		//ui.set_auto_update(1)
-
-/obj/machinery/portable_atmospherics/pump/Topic(href, href_list)
+/obj/machinery/portable_atmospherics/pump/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
-		return .
+		return
 
-	if(href_list["power"])
-		on = !on
-		update_icon()
+	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
+		return TRUE
 
-	if(href_list["direction"])
-		direction_out = !direction_out
-
-	if (href_list["remove_tank"])
-		if(holding)
-			eject_holding()
+	switch(action)
+		if("power")
+			on = !on
 			update_icon()
-
-	if (href_list["pressure_adj"])
-		var/diff = text2num(href_list["pressure_adj"])
-		target_pressure = clamp(target_pressure+diff, pressuremin, pressuremax)
-		update_icon()
+		if("direction")
+			direction_out = !direction_out
+		if("remove_tank")
+			if(holding)
+				eject_holding()
+				update_icon()
+		if("pressure_adj")
+			var/diff = text2num(params["value"])
+			target_pressure = clamp(target_pressure+diff, pressuremin, pressuremax)
+			update_icon()
+		else
+			return FALSE
 
 	src.add_fingerprint(usr)
-	return 1
+	return TRUE
 
 /obj/machinery/portable_atmospherics/pump/AltClick()
 	if(!usr.incapacitated() && Adjacent(usr) && usr.dexterity_check())
 		eject_holding()
 		return
 	return ..()
+

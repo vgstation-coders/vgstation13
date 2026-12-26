@@ -76,6 +76,7 @@ var/global/list/organ_damage_overlays = list(
 	var/prev_gender = null // Debug for plural genders
 	var/in_stasis = 0
 	var/do_deferred_species_setup=0
+	var/list/species_mutations = list() //Mutations that we only have because of our species, set_species() takes them back
 	var/exposedtimenow = 0
 	var/firstexposed = 0
 	var/cycle = 0
@@ -88,6 +89,7 @@ var/global/list/organ_damage_overlays = list(
 		for(var/mutation in species.default_mutations)
 			if(!(mutation in mutations))
 				mutations.Add(mutation)
+				species_mutations.Add(mutation)
 				mut_update=1
 	if(species.default_blocks.len>0)
 		for(var/block in species.default_blocks)

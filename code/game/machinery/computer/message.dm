@@ -34,8 +34,8 @@ var/list/message_monitors = list()
 	var/switchboard_namelength = 5
 	var/obj/landline/linking = null
 	var/obj/item/telephone/switchboard/switchboard_headset = null
-	var/switchboard_sound = 'sound/items/cable_plug.mp3'
-	var/switchboard_sound2 = 'sound/items/cable_unplug.mp3'
+	var/switchboard_sound = 'sound/items/cable_plug.ogg'
+	var/switchboard_sound2 = 'sound/items/cable_unplug.ogg'
 
 	light_color = LIGHT_COLOR_GREEN
 
@@ -419,7 +419,7 @@ var/list/message_monitors = list()
 		//Delete the log.
 		if (href_list["delete"])
 			//Are they on the view logs screen?
-			if(screen == 1)
+			if(auth && screen == 1)
 				if(!linkedServer || (src.linkedServer.stat & (FORCEDISABLE|NOPOWER|BROKEN)))
 					message = noserver
 				else //if(istype(href_list["delete"], /datum/data_pda_msg))
@@ -428,7 +428,7 @@ var/list/message_monitors = list()
 		//Delete the request console log.
 		if (href_list["deleter"])
 			//Are they on the view logs screen?
-			if(screen == 4)
+			if(auth && screen == 4)
 				if(!linkedServer || (src.linkedServer.stat & (FORCEDISABLE|NOPOWER|BROKEN)))
 					message = noserver
 				else //if(istype(href_list["delete"], /datum/data_pda_msg))
@@ -442,7 +442,7 @@ var/list/message_monitors = list()
 				if(auth)
 					src.screen = 3
 		//Fake messaging selection - KEY REQUIRED
-		if (href_list["select"])
+		if (href_list["select"] && auth)
 			if(src.linkedServer == null || (src.linkedServer.stat & (FORCEDISABLE|NOPOWER|BROKEN)))
 				message = noserver
 				screen = 0

@@ -263,7 +263,7 @@
 		H.add_language(L.name)
 		if (L == R.default_language)
 			H.default_language = R.default_language
-	H.attack_log = R.attack_log
+	H.attack_log |= R.attack_log
 	H.real_name = H.dna.real_name
 	H.flavor_text = H.dna.flavor_text
 
@@ -332,7 +332,7 @@
 		H.add_language(L.name)
 		if (L == original.default_language)
 			H.default_language = original.default_language
-	H.attack_log = original.attack_log
+	H.attack_log |= original.attack_log
 	H.real_name = original.real_name
 	H.flavor_text = original.flavor_text
 

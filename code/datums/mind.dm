@@ -99,6 +99,7 @@
 		transfer_to_without_current(new_character)
 		return
 
+	new_character.attack_log |= current.attack_log //|= so that a mind going back to an old body doesn't double its log
 	new_character.attack_log += "\[[time_stamp()]\]: mind transfer from [current] to [new_character]"
 
 	for (var/role in antag_roles)
@@ -112,7 +113,6 @@
 	if(new_character.mind)		//remove any mind currently in our new body's mind variable
 		new_character.mind.current = null
 
-	nanomanager.user_transferred(current, new_character)
 
 	var/mob/old_character = current
 	current = new_character		//link ourself to our new body

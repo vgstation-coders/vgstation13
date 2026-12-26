@@ -685,7 +685,7 @@
 	if(petable)
 		H.emote("me",MESSAGE_SEE,"pets \the [src].")
 		var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-		heart.plane = ABOVE_HUMAN_PLANE
+		heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 		flick_overlay(heart, list(H.client), 20)
 
 /mob/living/simple_animal/complex/assaulted_by(var/mob/M,var/weak_assault=FALSE)

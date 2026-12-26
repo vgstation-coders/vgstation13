@@ -71,6 +71,8 @@
 		lasercolor = created_lasercolor
 	icon_state = "[lasercolor][icon_initial][on]"
 	spawn(3)
+		if(gcDestroyed)
+			return
 		botcard = new /obj/item/weapon/card/id(src)
 		var/datum/job/detective/J = new/datum/job/detective
 		botcard.access = J.get_access()

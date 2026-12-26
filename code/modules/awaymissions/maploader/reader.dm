@@ -3,7 +3,8 @@
 //////////////////////////////////////////////////////////////
 // DMM and TGM share a parser, but have separate loading and model-cache paths.
 // TGM stores one column per grid set; standard DMM stores rows of keys in each
-// grid set. Parsed maps and their model caches are reused by subsequent loads.
+// grid set. A file's models may be written either way, whatever its grid sets are.
+// Parsed maps and their model caches are reused by subsequent loads.
 #define MAP_DMM "dmm"
 #define MAP_TGM "tgm"
 
@@ -29,7 +30,7 @@ var/global/load_batch_count = 0
 		stoplag()
 	SSatoms?.map_loader_resume(batch)
 
-/// Cached parses of .dmm files, keyed by file.
+/// Cached parses of .dmm files, keyed by the hash of their text: a file can change during the round.
 var/global/list/cached_parsed_maps = list()
 
 /datum/grid_set
@@ -43,7 +44,7 @@ var/global/list/cached_parsed_maps = list()
 	var/map_format = MAP_DMM
 	/// The length of a key in this file. The DMM specification promises this is static.
 	var/key_len = 0
-	/// The longest standard-DMM row encountered.
+	/// The longest row encountered. In TGM, that is a single key.
 	var/line_len = 0
 	/// Maps model keys to their unparsed definitions.
 	var/list/grid_models = list()
@@ -55,8 +56,6 @@ var/global/list/cached_parsed_maps = list()
 	var/list/bounds
 
 	var/static/regex/dmm_regex = new(@'"([a-zA-Z]+)" = (?:\(\n|\()((?:.|\n)*?)\)\n(?!\t)|\((\d+),(\d+),(\d+)\) = \{"([a-zA-Z\n]*)"\}', "g")
-	var/static/regex/matches_tgm = new(@'^"[A-z]*"[\s]*=[\s]*\([\s]*\n', "m")
-	var/static/regex/model_path = new(@'(\/[^\{]*?(?:\{.*?\})?)(?:,|$)', "g")
 
 /datum/parsed_map/New(var/tfile)
 	if(isfile(tfile))
@@ -66,7 +65,6 @@ var/global/list/cached_parsed_maps = list()
 		return
 
 	bounds = list(INFINITY, INFINITY, INFINITY, -INFINITY, -INFINITY, -INFINITY)
-	map_format = findtext(tfile, matches_tgm) ? MAP_TGM : MAP_DMM
 
 	var/list/local_bounds = bounds
 	var/list/local_grid_models = grid_models
@@ -118,14 +116,11 @@ var/global/list/cached_parsed_maps = list()
 			local_bounds[MAP_MAXY] = max(local_bounds[MAP_MAXY], grid_set.ycrd + length(grid_lines) - 1)
 			local_bounds[MAP_MAXZ] = max(local_bounds[MAP_MAXZ], grid_set.zcrd)
 
-			if(map_format == MAP_TGM)
-				local_bounds[MAP_MAXX] = max(local_bounds[MAP_MAXX], grid_set.xcrd)
-			else
-				var/grid_line_len = 0
-				for(var/grid_line in grid_lines)
-					grid_line_len = max(grid_line_len, length(grid_line))
-				local_line_len = max(local_line_len, grid_line_len)
-				local_bounds[MAP_MAXX] = max(local_bounds[MAP_MAXX], grid_set.xcrd + grid_line_len / local_key_len - 1)
+			var/grid_line_len = 0
+			for(var/grid_line in grid_lines)
+				grid_line_len = max(grid_line_len, length(grid_line))
+			local_line_len = max(local_line_len, grid_line_len)
+			local_bounds[MAP_MAXX] = max(local_bounds[MAP_MAXX], grid_set.xcrd + grid_line_len / local_key_len - 1)
 		CHECK_TICK
 
 	if(local_bounds[MAP_MINX] == INFINITY)
@@ -136,108 +131,103 @@ var/global/list/cached_parsed_maps = list()
 
 	key_len = local_key_len
 	line_len = local_line_len
+	map_format = line_len == key_len ? MAP_TGM : MAP_DMM
 	if(bounds)
 		build_cache()
 
 /datum/parsed_map/proc/build_cache()
 	if(model_cache)
 		return model_cache
-	if(map_format == MAP_TGM)
-		return tgm_build_cache()
-	return dmm_build_cache()
-
-/// TGM permits us to parse one meaningful statement per line.
-/datum/parsed_map/proc/tgm_build_cache()
 	model_cache = list()
 	for(var/model_key in grid_models)
-		var/list/members = list()
-		var/list/members_attributes = list()
-		var/list/current_attributes
-		var/editing = FALSE
-
-		var/list/model_lines = splittext(grid_models[model_key], "\n")
-		for(var/model_line in model_lines)
-			var/line = trim(model_line)
-			if(!length(line))
-				continue
-
-			if(editing)
-				if(copytext(line, 1, 2) == "}")
-					editing = FALSE
-					continue
-
-				if(copytext(line, length(line), 0) == ";")
-					line = copytext(line, 1, length(line))
-				var/equal_position = findtext(line, "=")
-				if(!equal_position)
-					continue
-				var/attribute_name = trim(copytext(line, 1, equal_position))
-				var/attribute_value = parse_constant(trim(copytext(line, equal_position + 1)))
-				if(istext(attribute_value))
-					attribute_value = format_text(attribute_value)
-				current_attributes[attribute_name] = attribute_value
-				continue
-
-			var/last_character = copytext(line, length(line), 0)
-			var/path_text = line
-			if(last_character == "{")
-				path_text = copytext(line, 1, length(line))
-				current_attributes = list()
-				editing = TRUE
-			else if(last_character == ",")
-				path_text = copytext(line, 1, length(line))
-				current_attributes = list()
-			else
-				current_attributes = list()
-
-			var/atom_path = text2path(path_text)
-			if(!ispath(atom_path, /atom))
-				WARNING("Invalid atom path [path_text] in map model [model_key].")
-				continue
-			members += atom_path
-			members_attributes += list(current_attributes)
-			CHECK_TICK
-
-		model_cache[model_key] = list(members, members_attributes)
-	return model_cache
-
-/// Standard DMM models are compact and may contain several paths on one line.
-/datum/parsed_map/proc/dmm_build_cache()
-	model_cache = list()
-	for(var/model_key in grid_models)
-		var/list/members = list()
-		var/list/members_attributes = list()
 		var/model = grid_models[model_key]
-		var/model_index = 1
+		model_cache[model_key] = findtext(model, "\n") ? parse_tgm_model(model, model_key) : parse_dmm_model(model, model_key)
+	return model_cache
 
-		while(model_path.Find(model, model_index))
-			var/member_string = model_path.group[1]
-			model_index = model_path.next
-			var/variables_start = findtext(member_string, "{")
-			var/path_text = trim(copytext(member_string, 1, variables_start))
-			var/atom_path = text2path(path_text)
-			if(!ispath(atom_path, /atom))
-				WARNING("Invalid atom path [path_text] in map model [model_key].")
+/// Parses a model written as TGM does, which permits us to parse one meaningful statement per line.
+/datum/parsed_map/proc/parse_tgm_model(model, model_key)
+	var/list/members = list()
+	var/list/members_attributes = list()
+	var/list/current_attributes
+	var/editing = FALSE
+
+	for(var/model_line in splittext(model, "\n"))
+		var/line = trim(model_line)
+		if(!length(line))
+			continue
+
+		if(editing)
+			if(copytext(line, 1, 2) == "}")
+				editing = FALSE
 				continue
 
-			var/list/fields = list()
-			if(variables_start)
-				fields = readlist(copytext(member_string, variables_start + 1, length(member_string)), ";")
-				for(var/field in fields)
-					if(istext(fields[field]))
-						fields[field] = format_text(fields[field])
+			if(copytext(line, length(line), 0) == ";")
+				line = copytext(line, 1, length(line))
+			var/equal_position = findtext(line, "=")
+			if(!equal_position)
+				continue
+			var/attribute_name = trim(copytext(line, 1, equal_position))
+			current_attributes[attribute_name] = read_map_value(trim(copytext(line, equal_position + 1)))
+			continue
 
-			members += atom_path
-			members_attributes += list(fields)
-			CHECK_TICK
+		var/last_character = copytext(line, length(line), 0)
+		if(last_character == "}" || (last_character == "," && copytext(line, length(line) - 1, length(line)) == "}"))
+			return parse_dmm_model(model, model_key) // Var edits on the same line as their path
 
-		model_cache[model_key] = list(members, members_attributes)
-	return model_cache
+		var/path_text = line
+		current_attributes = list()
+		if(last_character == "{")
+			path_text = copytext(line, 1, length(line))
+			editing = TRUE
+		else if(last_character == ",")
+			path_text = copytext(line, 1, length(line))
+
+		var/atom_path = text2path(path_text)
+		if(!ispath(atom_path, /atom))
+			WARNING("Invalid atom path [path_text] in map model [model_key].")
+			continue
+		members += atom_path
+		members_attributes += list(current_attributes)
+		CHECK_TICK
+
+	return list(members, members_attributes)
+
+/// Parses a model written as standard DMM does: compact, with several paths on one line.
+/datum/parsed_map/proc/parse_dmm_model(model, model_key)
+	var/list/members = list()
+	var/list/members_attributes = list()
+	model = replacetext(replacetext(model, "\n", ""), "\t", "")
+
+	var/list/delimiters = find_delimiter_positions(model, ",", "{", "}")
+	var/member_start = 1
+	for(var/index in 1 to delimiters.len + 1)
+		var/member_end = index <= delimiters.len ? delimiters[index] : length(model) + 1
+		var/member_string = trim(copytext(model, member_start, member_end))
+		member_start = member_end + 1
+		if(!member_string)
+			continue
+
+		var/variables_start = findtext(member_string, "{")
+		var/path_text = trim(copytext(member_string, 1, variables_start))
+		var/atom_path = text2path(path_text)
+		if(!ispath(atom_path, /atom))
+			WARNING("Invalid atom path [path_text] in map model [model_key].")
+			continue
+
+		members += atom_path
+		members_attributes += list(variables_start ? readlist(copytext(member_string, variables_start + 1, length(member_string)), ";") : list())
+		CHECK_TICK
+
+	return list(members, members_attributes)
 
 /proc/get_parsed_map(var/dmm_file as file)
-	if(!(dmm_file in cached_parsed_maps))
-		cached_parsed_maps[dmm_file] = new /datum/parsed_map(dmm_file)
-	return cached_parsed_maps[dmm_file]
+	var/map_text = file2text(dmm_file)
+	var/hash = md5(map_text)
+	if(!cached_parsed_maps[hash])
+		var/datum/parsed_map/parsed = new(map_text)
+		parsed.original_path = "[dmm_file]"
+		cached_parsed_maps[hash] = parsed
+	return cached_parsed_maps[hash]
 
 /** Returns list(width, height). */
 /dmm_suite/get_map_dimensions(var/dmm_file as file)
@@ -258,7 +248,34 @@ var/global/list/cached_parsed_maps = list()
 		parts += "[attribute]=[attributes[attribute]]"
 	return jointext(parts, ";")
 
-/dmm_suite/proc/preload_map_areas(var/list/model_cache, var/list/base_area_models)
+/**
+ * Returns the area that tiles of this path and var edits go into, making it if there is none yet.
+ *
+ * An area with var edits is its own area, as in a compiled map. One without is the area of exactly that type, unless
+ * the map element has areas of its own (see own_areas).
+ */
+/dmm_suite/proc/get_map_area(area_path, list/attributes, datum/map_element/map_element)
+	var/own_area = map_element?.own_areas && area_path != /area
+	var/list/known_areas = own_area ? map_element.own_area_instances : loaded_areas
+	var/area_key = area_cache_key(area_path, attributes)
+	var/area/map_area = known_areas[area_key]
+	if(map_area && !map_area.gcDestroyed)
+		return map_area
+
+	if(!own_area && area_key == area_path)
+		map_area = get_area_of_type(area_path)
+	else
+		_preloader.setup(attributes, area_path)
+		map_area = new area_path(null)
+		if(use_preloader)
+			_preloader.load(map_area)
+		if(!own_area)
+			var_edited_areas += map_area
+	areas |= map_area
+	known_areas[area_key] = map_area
+	return map_area
+
+/dmm_suite/proc/preload_map_areas(var/list/model_cache, var/list/base_area_models, var/datum/map_element/map_element)
 	empty_model_key = null
 	for(var/model_key in model_cache)
 		var/list/parsed_model = model_cache[model_key]
@@ -273,25 +290,9 @@ var/global/list/cached_parsed_maps = list()
 		if(!empty_model_key && is_base_area_model && area_path == world.area)
 			empty_model_key = model_key
 
-		var/area_key = area_cache_key(area_path, members_attributes[area_index])
-		var/area/resolved_area = loaded_areas[area_key]
-		if(ispath(area_path, /area) && area_path != /area/template_noop && !resolved_area)
-			// An area with var edits is its own area, as in a compiled map. One without reuses the area of that exact type:
-			// locate(area_path) would also match a subtype's area.
-			if(area_key == area_path)
-				for(var/area/A in areas)
-					if(A.type == area_path && !(A in var_edited_areas))
-						resolved_area = A
-						break
-			if(!resolved_area)
-				_preloader.setup(members_attributes[area_index], area_path)
-				resolved_area = new area_path(null)
-				if(use_preloader)
-					_preloader.load(resolved_area)
-				areas |= resolved_area
-				if(area_key != area_path)
-					var_edited_areas += resolved_area
-			loaded_areas[area_key] = resolved_area
+		var/area/resolved_area
+		if(ispath(area_path, /area) && area_path != /area/template_noop)
+			resolved_area = get_map_area(area_path, members_attributes[area_index], map_element)
 
 		if(is_base_area_model && isarea(resolved_area) && !isspace(resolved_area))
 			if(!resolved_area.alert_holder)
@@ -367,20 +368,20 @@ var/global/list/cached_parsed_maps = list()
 		remove_lag = TRUE
 
 	var/list/base_area_models = list()
-	preload_map_areas(parsed.model_cache, base_area_models)
+	preload_map_areas(parsed.model_cache, base_area_models, map_element)
 
 	// Atoms created by the load are initialized together once it ends, so each initialize() sees the whole map.
 	var/batch = "maploader-[++load_batch_count]"
 	if(SSatoms && !SSatoms.map_loader_begin(batch))
 		return // Map loads don't nest
 	if(parsed.map_format == MAP_TGM)
-		. = load_tgm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models, batch)
+		. = load_tgm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models, batch, map_element)
 	else
-		. = load_dmm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models, batch)
+		. = load_dmm(parsed, z_offset, x_offset, y_offset, rotate, overwrite, clipmin_x, clipmax_x, clipmin_y, clipmax_y, clipmin_z, clipmax_z, collect_atoms, remove_lag, base_area_models, batch, map_element)
 	setup_loaded_atmos(SSatoms?.map_loader_stop(batch))
 
 /// Loads TGM directly by columns instead of rebuilding complete rows.
-/dmm_suite/proc/load_tgm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models, var/batch)
+/dmm_suite/proc/load_tgm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models, var/batch, var/datum/map_element/map_element)
 	var/list/spawned_atoms = list()
 	// Objects are placed once every area and turf of the load is down, as in maps compiled into the world.
 	var/list/deferred_objects = list()
@@ -451,7 +452,7 @@ var/global/list/cached_parsed_maps = list()
 					target_x = x_offset + map_height - relative_y + 1
 					target_y = y_offset + relative_x
 
-			var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms, deferred_objects)
+			var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms, deferred_objects, map_element)
 			if(collect_atoms)
 				spawned_atoms |= new_atoms
 			line_index++
@@ -467,7 +468,7 @@ var/global/list/cached_parsed_maps = list()
 	return spawned_atoms
 
 /// Loads standard DMM grid sets using each block's embedded coordinates.
-/dmm_suite/proc/load_dmm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models, var/batch)
+/dmm_suite/proc/load_dmm(var/datum/parsed_map/parsed, var/z_offset, var/x_offset, var/y_offset, var/rotate, var/overwrite, var/clipmin_x, var/clipmax_x, var/clipmin_y, var/clipmax_y, var/clipmin_z, var/clipmax_z, var/collect_atoms, var/remove_lag, var/list/base_area_models, var/batch, var/datum/map_element/map_element)
 	var/list/spawned_atoms = list()
 	// Objects are placed once every area and turf of the load is down, as in maps compiled into the world.
 	var/list/deferred_objects = list()
@@ -546,7 +547,7 @@ var/global/list/cached_parsed_maps = list()
 						target_x = x_offset + map_height - relative_y + 1
 						target_y = y_offset + relative_x
 
-				var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms, deferred_objects)
+				var/list/new_atoms = parse_grid(parsed_model, target_x, target_y, z_offset + relative_z - 1, rotate, overwrite, collect_atoms, deferred_objects, map_element)
 				if(collect_atoms)
 					spawned_atoms |= new_atoms
 				tile_index++
@@ -562,7 +563,7 @@ var/global/list/cached_parsed_maps = list()
 	return spawned_atoms
 
 /** Instantiates one parsed map model at a coordinate. Given deferred_objects, it places only the area and turf, and queues the model's objects for load_deferred_objects(). */
-/dmm_suite/proc/parse_grid(var/list/parsed_model, var/xcrd as num, var/ycrd as num, var/zcrd as num, var/rotate as num, var/overwrite as num, var/collect_atoms = TRUE, var/list/deferred_objects)
+/dmm_suite/proc/parse_grid(var/list/parsed_model, var/xcrd as num, var/ycrd as num, var/zcrd as num, var/rotate as num, var/overwrite as num, var/collect_atoms = TRUE, var/list/deferred_objects, var/datum/map_element/map_element)
 	var/list/members = parsed_model[1]
 	var/list/members_attributes = parsed_model[2]
 	var/list/spawned_atoms = collect_atoms ? list() : null
@@ -574,21 +575,11 @@ var/global/list/cached_parsed_maps = list()
 	var/area_passthrough = members[area_index] == /area/template_noop
 	if(area_passthrough)
 		instance = get_area(locate(xcrd, ycrd, zcrd))
-	else
-		var/area_key = area_cache_key(members[area_index], members_attributes[area_index])
-		instance = loaded_areas[area_key]
-		if(!isarea(instance) && ispath(members[area_index], /area))
-			var/area_path = members[area_index]
-			_preloader.setup(members_attributes[area_index], area_path)
-			instance = new area_path(null)
-			if(use_preloader)
-				_preloader.load(instance)
-			areas |= instance
-			if(area_key != area_path)
-				var_edited_areas += instance
-			loaded_areas[area_key] = instance
-		if(!isarea(instance))
-			WARNING("Instance at [members[area_index]] is not an area!")
+	else if(ispath(members[area_index], /area))
+		instance = get_map_area(members[area_index], members_attributes[area_index], map_element)
+	if(!isarea(instance))
+		WARNING("Instance at [members[area_index]] is not an area!")
+		return spawned_atoms
 
 	if(!isspace(instance))
 		var/area/loaded_area = instance
@@ -703,102 +694,147 @@ var/global/list/cached_parsed_maps = list()
 		log_debug("Slow atom instance. [instance] ([instance.type]) at [target_turf?.x],[target_turf?.y],[target_turf?.z] took [time_to_instance / 10] seconds to instance.")
 	return instance
 
-// Finds the next delimiter while skipping quoted or otherwise escaped sections.
-/proc/find_next_delimiter_position(var/text as text, var/initial_position as num, var/delimiter = ",", var/opening_escape = quote, var/closing_escape = quote)
-	var/position = initial_position
-	var/next_delimiter = findtext(text, delimiter, position, 0)
-	var/next_opening = findtext(text, opening_escape, position, 0)
-	while(next_opening && (!next_delimiter || next_opening < next_delimiter))
-		position = findtext(text, closing_escape, next_opening + 1, 0) + 1
-		if(position == 1)
-			return next_delimiter
-		next_delimiter = findtext(text, delimiter, position, 0)
-		next_opening = findtext(text, opening_escape, position, 0)
-	return next_delimiter
+//text trimming (both directions) helper proc
+/proc/trim_text(var/what as text)
+	while(length(what) && (findtext(what," ",1,2)))
+		what=copytext(what,2,0)
+	while(length(what) && (findtext(what," ",length(what),0)))
+		what=copytext(what,1,length(what))
+	return what
 
-/// Parses linear and associative map lists, including nested lists.
-/proc/readlist(var/text as text, var/delimiter = ",")
-	var/list/result = list()
-	if(!text)
-		return result
+//find the positions of the delimiters, skipping whatever is in a string, or between opening_escape and closing_escape
+//an opening_escape that never closes is just part of the text
+/proc/find_delimiter_positions(var/text as text,var/delimiter=",",var/opening_escape="(",var/closing_escape=")")
+	var/list/positions = list()
+	if(!findtext(text,delimiter))
+		return positions
 
-	var/position
-	var/old_position = 1
-	do
-		position = find_next_delimiter_position(text, old_position, delimiter)
-		var/equal_position = find_next_delimiter_position(text, old_position, "=")
-		if(equal_position && position && equal_position > position)
-			equal_position = 0
+	var/special_characters = quote + delimiter + opening_escape + closing_escape
+	var/list/found_before = list()//for each opening_escape that is still open, how many delimiters came before it
+	var/position = 1 + nonspantext(text,special_characters)
+	while(position <= length(text))
+		var/character = copytext(text,position,position + 1)
+		if(character == quote)
+			position = find_closing_quote(text,position + 1)
+			if(!position)//never closed
+				break
+		else if(character == delimiter)
+			positions += position
+		else if(character == opening_escape)
+			found_before += positions.len
+		else if(found_before.len)//the delimiters since its opening_escape don't count
+			positions.len = found_before[found_before.len]
+			found_before.len--
+		position += 1 + nonspantext(text,special_characters,position + 1)
+	return positions
 
-		var/left_text = trim(copytext(text, old_position, equal_position ? equal_position : position))
-		if(!left_text)
-			if(position)
-				old_position = position + length(delimiter)
-			continue
+//find the quote that ends the string that position is in, skipping the ones that are part of it (\")
+/proc/find_closing_quote(var/text as text,var/position as num)
+	. = findtext(text,quote,position)
+	var/backslash = findtext(text,"\\",position,.)
+	while(. && backslash)
+		position = backslash + 2//past the backslash and the character it escapes
+		. = findtext(text,quote,position)
+		backslash = findtext(text,"\\",position,.)
 
-		var/is_simple = !equal_position
-		var/right_text = left_text
-		if(equal_position)
-			right_text = trim(copytext(text, equal_position + 1, position))
-
-		if(copytext(right_text, 1, 6) == "list(")
-			var/start_index = is_simple ? old_position : equal_position + 1
-			var/opening_count = 0
-			var/closing_count = 0
-			var/index = start_index
-			var/begun = FALSE
-			while(index <= length(text) && (!begun || opening_count != closing_count))
-				var/character = copytext(text, index, index + 1)
-				if(character == "(")
-					opening_count++
-					begun = TRUE
-				else if(character == ")")
-					closing_count++
-				index++
-			right_text = trim(copytext(text, start_index, index))
-			if(is_simple)
-				left_text = right_text
-			if(index > length(text))
-				position = 0
-			else
-				old_position = index + length(delimiter)
-		else if(position)
-			old_position = position + length(delimiter)
-
-		var/left_constant = parse_constant(left_text)
-		if(is_simple)
-			result += list(left_constant)
+//turn a string from a map file, with its quotes, into the text that it is in a compiled map
+/proc/read_quoted_text(var/text as text)
+	text = copytext(text,2,find_closing_quote(text,2))
+	. = ""
+	var/position = 1
+	var/backslash = findtext(text,"\\")
+	while(backslash)
+		. += copytext(text,position,backslash)
+		position = backslash + 1
+		if(copytext(text,position,position + 9) == "improper ")//the space belongs to the macro
+			. += "\improper"
+			position += 9
+		else if(copytext(text,position,position + 7) == "proper ")
+			. += "\proper"
+			position += 7
 		else
-			result[left_constant] = parse_constant(right_text)
-	while(position)
-	return result
+			var/escaped = copytext(text,position,position + 1)
+			switch(escaped)
+				if("n")
+					. += "\n"
+					position++
+				if("t")
+					. += "\t"
+					position++
+				if("\"","\\","\[","]")
+					. += escaped
+					position++
+				else//any other macro (\red, \the...) stays as it's written
+					. += "\\"
+		backslash = findtext(text,"\\",position)
+	. += copytext(text,position)
 
-/// Parses constants supported by map variable edits.
-/proc/parse_constant(var/text)
-	if(!text)
-		return ""
+//turn a value from a map file into what it is in a compiled map
+/proc/read_map_value(var/text as text)
+	if(findtext(text,quote,1,2))
+		return read_quoted_text(text)
 
 	var/number = text2num(text)
 	if(isnum(number))
 		return number
 
-	if(copytext(text, 1, 2) == quote)
-		return copytext(text, 2, length(text))
-
-	if(copytext(text, 1, 6) == "list(")
-		return readlist(copytext(text, 6, length(text)))
-
-	var/path = text2path(text)
-	if(ispath(path))
-		return path
-
-	if(copytext(text, 1, 2) == "'")
-		return file(copytext(text, 2, length(text)))
-
 	if(text == "null")
 		return null
 
+	if(copytext(text,1,6) == "list(")
+		return readlist(copytext(text,6,length(text)))
+
+	if(findtext(text,"'",1,2))
+		return file(copytext(text,2,length(text)))
+
+	if(findtext(text,"/",1,2))
+		return text2path(text) || text
+
 	return text
+
+//build a list from variables in text form (e.g {var1="derp"; var2; var3=7} => list(var1="derp", var2, var3=7))
+//return the filled list
+/proc/readlist(var/text as text,var/delimiter=",")
+
+
+	var/list/to_return = list()
+	var/in_list = (delimiter == ",")//these are the entries of a list, and not the variables of an object
+
+	var/position
+	var/old_position = 1
+	var/index = 1
+	var/list/delimiters = find_delimiter_positions(text,delimiter)
+
+	do
+		//find next delimiter that is not within  "..." or (...)
+		position = index <= delimiters.len ? delimiters[index] : 0
+		index++
+
+		//check if this is a simple variable (as in list(var1, var2)) or an associative one (as in list(var1="foo",var2=7))
+		var/equal_position = findtext(text,"=",old_position, position)
+		if(equal_position && in_list)//one in a string or in another list doesn't count
+			var/list/equals = find_delimiter_positions(copytext(text,old_position,position),"=")
+			equal_position = equals.len ? equals[1] + old_position - 1 : 0
+
+		var/trim_left = trim_text(copytext(text,old_position,(equal_position ? equal_position : position)))//the name of the variable
+		old_position = position + 1
+
+		if(trim_left == "")//nothing in here, as in list()
+			continue
+
+		if(in_list)
+			trim_left = read_map_value(trim_left)
+
+		if(equal_position)//associative var, so do the association
+			to_return[trim_left] = read_map_value(trim_text(copytext(text,equal_position + 1,position)))//the content of the variable
+
+		else//simple var
+			to_return.len++
+			to_return[to_return.len] = trim_left
+
+	while(position != 0)
+
+	return to_return
 
 // Simulates DM's multiple-turfs-on-one-tile underlay behavior.
 /dmm_suite/proc/add_underlying_turf(var/turf/placed, var/turf/underturf, var/list/turfs_underlays)

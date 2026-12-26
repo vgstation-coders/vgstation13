@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Box, Button, ProgressBar, Section, Stack } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
@@ -11,6 +11,7 @@ type BeaconData = {
 };
 
 type PlanetData = {
+  id: string; // \ref of the planet or encounter, which stays the same as more are discovered
   name: string;
   desc: string;
   type: string;
@@ -19,6 +20,7 @@ type PlanetData = {
   beacons: BeaconData[];
   has_active_beacon: boolean;
   is_encounter: boolean;
+  added?: boolean; // Shuttle scanners: already in the shuttle's destinations
 };
 
 type Data = {
@@ -48,7 +50,6 @@ type Data = {
   shuttle_in_space?: boolean;
   passive_scanning?: boolean;
   passive_progress?: number | null;
-  added_destinations?: boolean[];
 };
 
 const STAGE_TERRAIN = 1;
@@ -56,6 +57,7 @@ const STAGE_RUIN = 2;
 const STAGE_POPULATION = 3;
 const STAGE_WEATHER = 4;
 
+// eslint-disable-next-line complexity -- one screen per scan stage; split it up before it grows further
 export const PlanetScanner = (props) => {
   const { act, data } = useBackend<Data>();
   const {
@@ -84,42 +86,42 @@ export const PlanetScanner = (props) => {
     shuttle_in_space,
     passive_scanning,
     passive_progress,
-    added_destinations,
   } = data;
 
-  // State for cycling through planets
-  const [currentPlanetIndex, setCurrentPlanetIndex] = useState(0);
+  // The shown discovery, by id: the list gains entries as things are discovered,
+  // so a position in it could end up on another one
+  const [currentPlanetId, setCurrentPlanetId] = useState<string | null>(null);
 
   // Only compute planet-related data when powered and anchored
-  const currentPlanet = (powered && anchored && discovered_planets && discovered_planets.length > 0)
-    ? discovered_planets[currentPlanetIndex]
-    : null;
+  const planets = (powered && anchored && discovered_planets) ? discovered_planets : [];
+  const totalPlanets = planets.length;
+  const foundIndex = planets.findIndex((planet) => planet.id === currentPlanetId);
+  const currentPlanetIndex = foundIndex === -1 ? 0 : foundIndex;
+  const currentPlanet = totalPlanets > 0 ? planets[currentPlanetIndex] : null;
+  // Remember the one shown first too, so a discovery listed before it doesn't take its place
+  const currentId = currentPlanet ? currentPlanet.id : null;
+  useEffect(() => {
+    if (currentId !== null && currentId !== currentPlanetId) {
+      setCurrentPlanetId(currentId);
+    }
+  }, [currentId, currentPlanetId]);
 
-  const totalPlanets = (powered && anchored && discovered_planets) ? discovered_planets.length : 0;
-
-  const currentAlreadyAdded = (is_shuttle_scanner && added_destinations && currentPlanetIndex < added_destinations.length)
-    ? added_destinations[currentPlanetIndex]
-    : false;
-
-  // Reset planet index if it's out of bounds
-  if (currentPlanetIndex >= totalPlanets && totalPlanets > 0) {
-    setCurrentPlanetIndex(0);
-  }
+  const currentAlreadyAdded = !!is_shuttle_scanner && !!currentPlanet?.added;
 
   // Navigation functions
   const goToPreviousPlanet = () => {
     if (totalPlanets > 0) {
-      setCurrentPlanetIndex((prev) =>
-        prev > 0 ? prev - 1 : totalPlanets - 1
-      );
+      setCurrentPlanetId(planets[
+        currentPlanetIndex > 0 ? currentPlanetIndex - 1 : totalPlanets - 1
+      ].id);
     }
   };
 
   const goToNextPlanet = () => {
     if (totalPlanets > 0) {
-      setCurrentPlanetIndex((prev) =>
-        prev < totalPlanets - 1 ? prev + 1 : 0
-      );
+      setCurrentPlanetId(planets[
+        currentPlanetIndex < totalPlanets - 1 ? currentPlanetIndex + 1 : 0
+      ].id);
     }
   };
 
@@ -365,7 +367,7 @@ export const PlanetScanner = (props) => {
                                     icon={currentAlreadyAdded ? "check" : "plus"}
                                     content={currentAlreadyAdded ? "Already Added" : "Add Destination"}
                                     disabled={!currentPlanet || currentAlreadyAdded || !shuttle_found}
-                                    onClick={() => act('add_destination', { planet_index: currentPlanetIndex })}
+                                    onClick={() => currentPlanet && act('add_destination', { id: currentPlanet.id })}
                                     tooltip={
                                       currentAlreadyAdded
                                         ? "This destination is already in the shuttle's navigation"
@@ -379,7 +381,7 @@ export const PlanetScanner = (props) => {
                                     icon="save"
                                     content="Print Destination Disk"
                                     disabled={!currentPlanet}
-                                    onClick={() => act('print_disk', { planet_index: currentPlanetIndex })}
+                                    onClick={() => currentPlanet && act('print_disk', { id: currentPlanet.id })}
                                     tooltip="Create a destination disk for this planet"
                                   />
                                 )}

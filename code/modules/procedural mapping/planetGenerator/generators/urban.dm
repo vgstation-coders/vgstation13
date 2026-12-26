@@ -79,7 +79,6 @@
 	)
 
 /datum/planetGenerator/urban/post_process(datum/virtual_z/vz)
-	..()
 	if(!vz)
 		return
 
@@ -112,7 +111,7 @@
 				for(var/w = 0; w < road_width; w++)
 					var/z_to_use = vz.z()
 					var/turf/T = locate(x, current_y + w, z_to_use)
-					if(T && (T in all_turfs))
+					if(vz.contains_turf(T))
 						var/area/A = get_area(T)
 						if(!istype(A, /area/planet/urban))
 							continue
@@ -137,7 +136,7 @@
 				for(var/w = 0; w < road_width; w++)
 					var/z_to_use = vz.z()
 					var/turf/T = locate(current_x + w, y, z_to_use)
-					if(T && (T in all_turfs))
+					if(vz.contains_turf(T))
 						var/area/A = get_area(T)
 						if(!istype(A, /area/planet/urban))
 							continue
@@ -178,7 +177,7 @@
 			for(var/check_y = building_y - 1; check_y <= building_y + building_height + 1; check_y++)
 				var/z_to_use = vz.z()
 				var/turf/check_turf = locate(check_x, check_y, z_to_use)
-				if(!check_turf || !(check_turf in all_turfs))
+				if(!vz.contains_turf(check_turf))
 					can_place = FALSE
 					break
 				var/area/check_area = get_area(check_turf)
@@ -199,22 +198,22 @@
 			for(var/by = building_y; by < building_y + building_height; by++)
 				var/z_to_use = vz.z()
 				var/turf/build_turf = locate(bx, by, z_to_use)
-				if(!build_turf || !(build_turf in all_turfs))
+				if(!vz.contains_turf(build_turf))
 					continue
 
 				// Outer walls (with decay)
 				if(bx == building_x || bx == building_x + building_width - 1 || by == building_y || by == building_y + building_height - 1)
-					if(prob(60)) // Some walls are missing
+					if(prob(60) && !(locate(/mob/living) in build_turf)) // Some walls are missing, and none are built over the wildlife
+						for(var/obj/thing in build_turf.contents)
+							qdel(thing) // no things in walls
 						if(prob(40)) // Mix of girders and walls
 							new /obj/structure/girder(build_turf)
 						else
 							build_turf.ChangeTurf(/turf/simulated/wall)
-						for(var/obj/thing in build_turf.contents)
-							qdel(thing) // no things in walls
 				else
 					build_turf.ChangeTurf(pick(building_floor_types))
 
-	return ..()
+	return ..() // The gas vents go last, over the roads and buildings
 
 // Surface biomes
 /datum/biome/urban

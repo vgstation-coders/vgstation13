@@ -595,6 +595,10 @@ var/const/MAX_SAVE_SLOTS = 16
 	CRASH("invalid preference setting requested: [type] on [src.client]")
 
 /datum/preferences/proc/get_pref(var/datum/preference_setting/type)
+	// A setting that is switched off has no datum and no SQL column, so it can only give its default.
+	// (The tgui_input_* prompts ask for three of those before they open.)
+	if(!initial(type.enabled))
+		return initial(type.default_setting)
 	var/datum/preference_setting/the_setting = get_pref_datum(type)
 	return the_setting.setting
 
@@ -668,4 +672,6 @@ var/const/MAX_SAVE_SLOTS = 16
 			prefs.current_tab = GENERAL_SETUP
 		if(2)
 			prefs.current_tab = SPECIAL_ROLES_SETUP
+		if(3)
+			prefs.current_tab = CHARACTER_SETUP
 	prefs.ShowChoices(usr)

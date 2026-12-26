@@ -28,6 +28,7 @@ var/list/one_way_windows
 	var/reinforced = 0 //Used for deconstruction steps
 	penetration_dampening = 1
 	pass_flags_self = PASSGLASS
+	flow_flags = ON_BORDER | KEEP_DIR
 	verb_rotates = TRUE
 	alt_click_rotates = TRUE
 	rotate_type = /obj/structure/window
@@ -45,7 +46,6 @@ var/list/one_way_windows
 
 /obj/structure/window/initialize(mapload)
 	. = ..(mapload)
-	flow_flags |= ON_BORDER | KEEP_DIR
 	setup_border_dummy()
 
 	update_nearby_tiles()

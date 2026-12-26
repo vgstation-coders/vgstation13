@@ -446,7 +446,7 @@
 
 
 /obj/machinery/recharge_station/MouseDropFrom(atom/over_object, src_location, var/atom/over_location, src_control, over_control, params)
-	if(!ishigherbeing(usr) && !isrobot(usr) || usr.incapacitated() || usr.lying)
+	if(!ishigherbeing(usr) && !isrobot(usr) || usr.incapacitated() || usr.lying || !Adjacent(usr))
 		return
 	if(!occupant)
 		to_chat(usr, "<span class='warning'>\The [src] is unoccupied!</span>")

@@ -347,7 +347,7 @@
 		return
 
 	if("amt" in href_list)
-		var/amt = text2num(href_list["amt"])
+		var/amt = max(1, round(text2num(href_list["amt"])))
 		var/datum/seed/S = SSplant.seeds[href_list["seed"]]
 
 		for(var/datum/seed_pile/P in piles)

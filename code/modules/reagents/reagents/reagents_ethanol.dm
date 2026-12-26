@@ -1624,7 +1624,7 @@
 	id = PINACOLADA
 	description = "Sans pineapple."
 	reagent_state = REAGENT_STATE_LIQUID
-	color = "F2F5BF" //rgb: 242, 245, 191
+	color = "#F2F5BF" //rgb: 242, 245, 191
 	glass_icon_state = "pinacolada"
 	glass_name = "\improper Pina Colada"
 	glass_desc = "If you like this and getting caught in the rain, come with me and escape."

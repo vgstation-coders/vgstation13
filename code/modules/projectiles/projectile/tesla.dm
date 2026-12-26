@@ -33,7 +33,9 @@
 	empulse(get_turf(src),2,3)
 	..()
 
-/obj/item/projectile/teslaball/proc/Pulse() 
+/obj/item/projectile/teslaball/proc/Pulse()
+	if(gcDestroyed) // Each pulse sleeps and calls the next, which would hold it forever
+		return
 	var/fired_bolts = 0
 	var/list/victims = list()
 	var/list/possible_turfs = list()

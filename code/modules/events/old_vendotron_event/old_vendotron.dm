@@ -9,6 +9,7 @@
 	mind_ui_schema = "vending_old_vendotron"
 	mind_ui_make_products = FALSE // its odd stock isn't all fit to be made and deleted just to see how it looks
 	var/mob/living/simple_animal/hostile/old_vendotron/mob_vendotron // This is where the old vendortron will be recorded
+	var/transforming = FALSE // mid-flick in neoUltraCapitalismMode(), so overlapping rolls don't announce it twice
 	var/list/commonStock = list(
 		/obj/item/pizzabox/meat = 50,
 		/obj/item/toy/crayon/rainbow = 15,
@@ -228,6 +229,13 @@
 	else
 		addRareStock()
 
+/obj/machinery/vending/old_vendotron/Destroy()
+	if(mob_vendotron)
+		if(mob_vendotron.ourVendor == src)
+			mob_vendotron.ourVendor = null
+		mob_vendotron = null
+	..()
+
 /obj/machinery/vending/old_vendotron/proc/addRareStock()
 	var/theStock = 0
 	theStock = rand(1, rareStock.len)
@@ -346,7 +354,7 @@
 		spawn(1 SECONDS)
 			if(!sC.gcDestroyed)
 				sC.itemFire()
-				animate(src, alpha = 0, time = 1 SECONDS)
+				animate(sC, alpha = 0, time = 1 SECONDS)
 		spawn(2 SECONDS)
 			if(!sC.gcDestroyed)
 				qdel(sC)
@@ -377,8 +385,14 @@
 	animate(gNightmare, transform = matrix()*3, time = 5 SECONDS)
 
 /obj/machinery/vending/old_vendotron/proc/neoUltraCapitalismMode(mob/user)
+	if(transforming || !isturf(loc)) // already transforming, or walking around inside its mob: EMPs reach it there
+		return
+	transforming = TRUE
 	visible_message("<span class='big danger'>\The [src] engages neo-ultra-capitalism mode!</span>")
 	do_flick(src, "Old_Vendotron-transform", 25)
+	transforming = FALSE
+	if(gcDestroyed || !isturf(loc)) // moved or deleted during the flick
+		return
 	var/mob/living/simple_animal/hostile/old_vendotron/madVendor = new /mob/living/simple_animal/hostile/old_vendotron(loc)
 	madVendor.ourVendor = src
 	src.forceMove(madVendor)
@@ -405,12 +419,17 @@
 	var/punishCooldown = 50
 
 /mob/living/simple_animal/hostile/old_vendotron/death(var/gibbed = FALSE)
-	if(ourVendor)
-		ourVendor.forceMove(loc)
-	else
-		explosion(loc, 1,2,2, whodunnit = src)
-	ourVendor.mob_vendotron = null
+	if((status_flags & BUDDHAMODE) || stat == DEAD)
+		return ..()
+	var/turf/T = get_turf(src)
+	var/obj/machinery/vending/old_vendotron/vendor = ourVendor
+	if(vendor)
+		vendor.forceMove(T)
+		vendor.mob_vendotron = null
+		ourVendor = null
 	..(gibbed)
+	if(!vendor)
+		explosion(T, 1,2,2, whodunnit = src)
 	qdel(src)
 
 /mob/living/simple_animal/hostile/old_vendotron/Life()
@@ -420,6 +439,8 @@
 			lastPunish = world.time
 
 /mob/living/simple_animal/hostile/old_vendotron/proc/punishCommies()
+	if(!ourVendor)
+		return FALSE
 	if(lastPunish + punishCooldown <= world.time)
 		if(prob(15))
 			ourVendor.platesPlatesPlates(30)
@@ -429,6 +450,7 @@
 			return TRUE
 		if(prob(5))
 			ourVendor.ghettoNightmare(3)
+			return TRUE
 		if(prob(10))
 			ourVendor.youHaveToEatAllTheEggs(3)
 			return TRUE

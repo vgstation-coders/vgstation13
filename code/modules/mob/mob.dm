@@ -22,14 +22,12 @@
 	return RECYK_BIOLOGICAL
 
 /mob/Destroy() // This makes sure that mobs with clients/keys are not just deleted from the game.
-	var/datum/virtual_z/vz = get_virtual_z()
-	if(vz)
-		vz.mob_exited(src)
-
 	for(var/datum/mind/mind in heard_by)
 		for(var/M in mind.heard_before)
 			if(mind.heard_before[M] == src)
 				mind.heard_before[M] = null
+	if(transmogged_from?.contained_mob) //It's deleted with us below, and would delete us right back
+		transmogged_from.contained_mob.transmogged_to = null
 	unset_machine()
 	if(mind && mind.current == src)
 		mind.current = null
@@ -69,7 +67,12 @@
 	if(transmogged_from)
 		QDEL_NULL(transmogged_from)
 	if(transmogged_to)
-		QDEL_NULL(transmogged_to)
+		var/mob/new_form = transmogged_to
+		transmogged_to = null
+		if(new_form.transmogged_from)
+			new_form.transmogged_from.contained_mob = null
+		forceMove(null) //We're inside it, and it deletes everything in it
+		qdel(new_form)
 	if(control_object.len)
 		for(var/A in control_object)
 			qdel(A)
@@ -886,12 +889,15 @@ Use this proc preferably at the end of an equipment loadout
 		//END HUMAN
 /mob/proc/reset_view(atom/A)
 	if (client)
+		var/old_eye = client.eye
 		if (A)
 			client.perspective = EYE_PERSPECTIVE
 			client.eye = A
 		else
 			client.eye = client.mob
 			client.perspective = MOB_PERSPECTIVE
+		if(client.eye != old_eye && hud_used) // What is behind space depends on where the eye is
+			client.update_special_views()
 
 /mob/proc/show_inv(mob/user as mob)
 	user.set_machine(src)
@@ -1275,10 +1281,17 @@ Use this proc preferably at the end of an equipment loadout
 /client/verb/issue_report()
 	set name = "Github Report"
 	set category = "OOC"
+#ifdef OPENDREAM
+	open_bug_report() // Text boxes in OpenDream's web pages have no cursor and can't start a new line
+#else
+	// ss13.moe's reporter writes byondver into the new issue under "# Byond Version" as it is, so the server's engine
+	// goes in a "# Engine" section after it. .github/workflows/label_opendream_reports.yml labels OpenDream ones.
+	var/byondver = url_encode("[byond_version].[byond_build]\n\n# Engine\nBYOND")
 	var/dat = {"	<title>/vg/station Github Ingame Reporting</title>
-					Version: [byond_version].[byond_build] Revision: [return_revision()]
-					<iframe src='http://ss13.moe/issues/?ckey=[ckey(key)]&address=[world.internet_address]:[world.port]&byondver=[byond_version].[byond_build]&revision=[return_revision()]' style='border:none' width='480' height='480' scroll=no></iframe>"}
+					Version: [byond_version].[byond_build] (BYOND) Revision: [return_revision()]
+					<iframe src='[ISSUE_REPORTER_URL]?ckey=[ckey(key)]&address=[world.internet_address]:[world.port]&byondver=[byondver]&revision=[return_revision()]' style='border:none' width='480' height='480' scroll=no></iframe>"}
 	src << browse(HTML_SKELETON(dat), "window=github;size=480x480")
+#endif
 
 /client/verb/changes()
 	set name = "Changelog"
@@ -1306,6 +1319,8 @@ Use this proc preferably at the end of an equipment loadout
 		)
 	src << browse('html/changelog.html', "window=changes;size=675x650")
 
+	if(uses_od_skin())
+		winset(src, "rpane.changelog", "style-class=OpenBoth") // Filled since they connected, if it was new to them
 	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash)
 		prefs.SetChangelog(ckey, changelog_hash)
 		winset(src, "rpane.changelog", "background-color=none;font-style=;")
@@ -1420,11 +1435,15 @@ Use this proc preferably at the end of an equipment loadout
 
 /mob/Topic(href,href_list[])
 	if(href_list["mach_close"])
+		if(usr != src)
+			return
 		var/t1 = text("window=[href_list["mach_close"]]")
 		unset_machine()
 		src << browse(null, t1)
 	else if (href_list["lookitem"])
 		var/obj/item/I = locate(href_list["lookitem"])
+		if(!istype(I) || !(get_turf(I) in view(usr.client?.eye || usr)))
+			return
 		usr.examination(I)
 	else
 		return ..()
@@ -1932,10 +1951,10 @@ Use this proc preferably at the end of an equipment loadout
 		if (client)
 			if(pulledby) // If we have a client, we add attack logs
 				add_logs(pulledby, src, "pulled into a suppermatter object", TRUE, source, get_coordinates_string(source))
-			else if(last_bumped_by_timestamp - 0.1 SECONDS <= world.time <= last_bumped_by_timestamp + 0.1 SECONDS) // If got bumped into a supermatter
+			else if(world.time <= last_bumped_by_timestamp + 0.1 SECONDS) // If got bumped into a supermatter
 				var/mob/hostile = last_bumped_by.get()
 				add_logs(hostile, src, "bumped into a supermatter object", TRUE, source, get_coordinates_string(source))
-			else if(last_thrown_by_timestamp - 0.1 SECONDS <= world.time <= last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a supermatter
+			else if(world.time <= last_thrown_by_timestamp + 2 SECONDS) // If got thrown into a supermatter
 				var/mob/hostile = last_thrown_by.get()
 				add_logs(hostile, src, "thrown into a supermatter object", TRUE, source, get_coordinates_string(source))
 			else
@@ -2314,6 +2333,10 @@ Use this proc preferably at the end of an equipment loadout
 	if(src.client && src.client.media && !src.client.media.forced)
 		spawn()
 			src.update_music()
+
+/mob/change_area(var/area/oldarea, var/area/newarea)
+	..()
+	update_music()
 
 /mob/proc/isUnholy()
 	return (isanycultist(src) || isvampire(src))

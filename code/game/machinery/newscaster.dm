@@ -154,6 +154,7 @@ var/list/obj/machinery/newscaster/allCasters = list() //Global list that will co
 		// 11 = censor feed channel
 
 	var/paper_remaining = 15
+	var/static/list/security_links = list("menu_censor_story", "menu_censor_channel", "menu_wanted", "set_wanted_name", "set_wanted_desc", "submit_wanted", "cancel_wanted", "censor_channel_name", "censor_channel_author", "censor_channel_story_author", "censor_channel_story_body", "pick_d_notice", "toggle_d_notice", "pick_censor_channel")
 	var/securityCaster = FALSE
 		// FALSE = Caster cannot be used to issue wanted posters
 		// TRUE = the opposite
@@ -863,6 +864,10 @@ var/list/obj/machinery/newscaster/allCasters = list() //Global list that will co
 				print_paper()
 				screen = NEWSCASTER_PRINT_NEWSPAPER_SUCCESS
 			updateUsrDialog()
+
+		// Only security's units have what follows, up to the D-Notices
+		else if(!securityCaster && length(href_list & security_links))
+			return
 
 		else if(href_list["menu_censor_story"])
 			if(isobserver(usr) && !canGhostWrite(usr,src,"censored a story"))

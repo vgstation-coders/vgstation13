@@ -5,6 +5,7 @@
 	icon_state = "x"
 	var/btype = 0 // 0=radio, 1=prox, 2=time
 	var/delayedspawn = 0
+	var/obj/item/device/transfer_valve/bomb // The bomb this made
 
 /obj/effect/spawner/newbomb/radio
 	btype = 0
@@ -37,6 +38,7 @@ var/list/syndicate_bomb_spawners = list()
 
 /obj/effect/spawner/newbomb/proc/spawnbomb()
 	var/obj/item/device/transfer_valve/mediumsize/V = new(src.loc)
+	bomb = V
 	var/obj/item/weapon/tank/plasma/PT = new(V)
 	var/obj/item/weapon/tank/oxygen/OT = new(V)
 

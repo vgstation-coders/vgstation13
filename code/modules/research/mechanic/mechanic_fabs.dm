@@ -12,7 +12,7 @@
 	icon = 'icons/obj/machines/mechanic.dmi'
 	icon_state = "genfab"
 	max_material_storage = GEN_FAB_BASESTORAGE
-	nano_file = "genfab.tmpl"
+	ui_variant = "genfab"
 	var/list/design_types = GENFAB | IMPRINTER | PROTOLATHE | AUTOLATHE | MECHFAB | PODFAB | MULTIOUTPUT
 	var/removable_designs = 1
 	var/plastic_added = 1 //if plastic costs are added for designs - the autolathe doesn't have this
@@ -122,14 +122,23 @@
 		return 1
 	return 0
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/r_n_d/fabricator/mechanic_fab/interact(mob/user)
+	tgui_interact(user)
+
+/obj/machinery/r_n_d/fabricator/mechanic_fab/tgui_interact(mob/user, datum/tgui/ui)
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
 	if((user.stat && !isobserver(user)) || user.restrained() || !allowed(user))
 		return
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "MechanicFab", name)
+		ui.open()
+		ui.set_autoupdate(TRUE)
 
-	var/data[0]
-	var/queue_list[0]
+/obj/machinery/r_n_d/fabricator/mechanic_fab/ui_data(mob/user)
+	var/list/data = list()
+	var/list/queue_list = list()
 
 	for(var/i=1;i<=queue.len;i++)
 		var/datum/design/part = queue[i]
@@ -138,43 +147,40 @@
 	data["queue"] = queue_list
 	data["screen"] = screen
 	data["hacked"] = hacked
-	var/materials_list[0]
-		//Get the material names
+	var/list/materials_list = list()
 	for(var/matID in materials.storage)
-		var/datum/material/material = materials.getMaterial(matID) // get the ID of the materials
+		var/datum/material/material = materials.getMaterial(matID)
 		if(material && materials.storage[matID] > 0)
-			materials_list.Add(list(list("name" = material.processed_name, "storage" = materials.storage[matID], "commands" = list("eject" = matID)))) // get the amount of the materials
+			materials_list.Add(list(list("name" = material.processed_name, "storage" = materials.storage[matID], "commands" = list("eject" = matID))))
 	data["materials"] = materials_list
 	data["removableDesigns"] = removable_designs
 
-	var/parts_list[0] // setup a list to get all the information for parts
-
+	var/list/parts_list = list()
 	for(var/set_name in part_sets)
-		//message_admins("Assiging parts to [set_name]")
 		var/list/parts = part_sets[set_name]
 		var/list/set_name_list = list()
 		var/i = 0
 		for(var/datum/design/part in parts)
-			//message_admins("Adding the [part.name] to the list")
 			i++
 			set_name_list.Add(list(list("name" = part.name, "cost" = output_part_cost(part), "time" = get_construction_time_w_coeff(part)/10, "command1" = list("add_to_queue" = "[i][set_name]"), "command2" = list("build" = "[i][set_name]"), "command3" = list("remove_design" = "[i][set_name]"))))
 		parts_list[set_name] = set_name_list
-	data["parts"] = parts_list // assigning the parts data to the data sent to UI
+	data["parts"] = parts_list
+	data["ui_variant"] = ui_variant
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, nano_file, name, GEN_FAB_WIDTH, GEN_FAB_HEIGHT)
-		ui.set_initial_data(data)
-		ui.open()
+/obj/machinery/r_n_d/fabricator/mechanic_fab/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
-/obj/machinery/r_n_d/fabricator/mechanic_fab/Topic(href, href_list)
+	// Only the blueprint column is mechanic-fab specific; queue, build, sync,
+	// screen and eject are the parent fabricator's branches.
+	if(action == "remove_design" && removable_designs)
+		var/datum/design/part = getTopicDesign(params["remove_design"])
+		remove_part_from_set(copytext(params["remove_design"], 2), part)
+		return TRUE
 
-	if(..()) // critical exploit prevention, do not remove unless you replace it -walter0o
-		return 1
-	if(href_list["remove_design"] && removable_designs)
-		var/datum/design/part = getTopicDesign(href_list["remove_design"])
-		remove_part_from_set(copytext(href_list["remove_design"], 2), part)
-		return 1
+	return FALSE
 
 /obj/machinery/r_n_d/fabricator/mechanic_fab/proc/AddBlueprint(var/obj/item/research_blueprint/blueprint, mob/user)
 	if(!istype(blueprint) || !user) //sanity, yeah

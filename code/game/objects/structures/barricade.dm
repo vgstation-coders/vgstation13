@@ -129,6 +129,7 @@
 	name = "wood barricade"
 	desc = "A barricade made out of wood planks. It's probably going to be a tough nut to crack."
 	icon_state = "barricade_full"
+	flow_flags = KEEP_DIR
 	health = 150
 	sheetamount = 3
 	layer = ABOVE_DOOR_LAYER
@@ -137,10 +138,6 @@
 	alt_click_rotates = FALSE
 
 //Basically the barricade version of full windows, and inherits the former rather than the later
-/obj/structure/window/barricade/full/initialize(mapload)
-	. = ..(mapload)
-	flow_flags &= ~ON_BORDER
-
 /obj/structure/window/barricade/full/setup_border_dummy()
 	return
 

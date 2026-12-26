@@ -1801,7 +1801,7 @@ Different sizes of fuel reservoirs exist, with the starter kit coming with a fai
 	icon_state = "planetbook"
 	author = "NanoTrasen"
 	title = "Explorer's Field Manual"
-	wiki_page = "Guide to Planetary Exploration"
+	wiki_page = "Guide_to_Planetary_Exploration"
 	spine_color = "#840"
 	spine_overlay = "#fb0"
 	id = 26

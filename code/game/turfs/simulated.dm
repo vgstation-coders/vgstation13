@@ -40,8 +40,6 @@
 	// Hiding an unconnected pipe deletes it.
 	if(!mapload)
 		levelupdate()
-	if(flammable)
-		zone?.burnable_atoms |= src
 
 /turf/simulated/Entered(atom/A, atom/OL)
 	if(movement_disabled && usr.ckey != movement_disabled_exception)

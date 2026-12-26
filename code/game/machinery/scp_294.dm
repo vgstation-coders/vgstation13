@@ -31,22 +31,28 @@
 /obj/machinery/chem_dispenser/scp_294/update_chem_list()
 	return
 
-/obj/machinery/chem_dispenser/scp_294/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/chem_dispenser/scp_294/tgui_interact(mob/user, datum/tgui/ui)
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
 	if((user.stat && !isobserver(user)) || user.restrained())
 		return
 	if(!chemical_reagents_list || !chemical_reagents_list.len)
 		return
-	// this is the data which will be sent to the ui
-	var/data[0]
-	data["isBeakerLoaded"] = container ? 1 : 0
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "Scp294", "[src.name]")
+		ui.open()
 
-	var containerContents[0]
-	var containerCurrentVolume = 0
+/obj/machinery/chem_dispenser/scp_294/ui_data(mob/user)
+	var/list/data = list()
+	data["isBeakerLoaded"] = container ? 1 : 0
+	data["glass"] = 0
+
+	var/list/containerContents = list()
+	var/containerCurrentVolume = 0
 	if(container && container.reagents && container.reagents.reagent_list.len)
 		for(var/datum/reagent/R in container.reagents.reagent_list)
-			containerContents.Add(list(list("name" = R.name, "volume" = R.volume))) // list in a list because Byond merges the first list...
+			containerContents.Add(list(list("name" = R.name, "volume" = R.volume)))
 			containerCurrentVolume += R.volume
 	data["beakerContents"] = containerContents
 
@@ -57,28 +63,26 @@
 		data["beakerCurrentVolume"] = null
 		data["beakerMaxVolume"] = null
 
-	// update the ui if it exists, returns null if no ui is passed/found
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		// the ui does not exist, so we'll create a new() one
-        // for a list of parameters and their descriptions see the code docs in \code\\modules\nano\nanoui.dm
-		ui = new(user, src, ui_key, "scp_294.tmpl", "[src.name]", 390, 315)
-		// when the ui is first opened this is the data it will use
-		ui.set_initial_data(data)
-		// open the new ui window
-		ui.open()
+	return data
 
-/obj/machinery/chem_dispenser/scp_294/Topic(href, href_list)
+/obj/machinery/chem_dispenser/scp_294/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 	if(stat & (NOPOWER|BROKEN|FORCEDISABLE))
-		return 0 // don't update UIs attached to this object
+		return TRUE
 
-	if(href_list["ejectBeaker"])
+	if(action == "ejectBeaker")
 		if(container)
 			detach()
+		return TRUE
 
-	if(href_list["input"])
-		var/input_reagent = copytext(sanitize(input("Enter the name of any liquid", "Input") as text),1,MAX_MESSAGE_LEN)
-		input_reagent = lowertext(input_reagent) // Lowercase for easier parsing
+	if(action == "input")
+		add_fingerprint(usr)
+		var/input_reagent = ask_for_liquid(usr)
+		if(isnull(input_reagent) || !can_act(usr))
+			return TRUE
+		input_reagent = lowertext(copytext(sanitize(input_reagent), 1, MAX_MESSAGE_LEN)) // Lowercase for easier parsing
 		if(findtext(input_reagent,"a cup of ")) // These appear at the start of a lot of requests in the SCP so parse these properly too
 			input_reagent = replacetext(input_reagent,"a cup of ","")
 		else if(findtext(input_reagent,"cup of ",0,7))
@@ -92,7 +96,7 @@
 				X.create_reagents(X.volume)
 			else
 				QDEL_NULL(X)
-				return
+				return TRUE
 		var/space = U.maximum_volume - U.total_volume
 
 		if(!arcanetampered)
@@ -133,8 +137,14 @@
 			U.add_reagent(APPLEJUICE, min(amount, energy * 10, space)) // room temperature superconductor
 			energy = max(energy - min(amount, energy * 10, space) / 10, 0)
 
+		return TRUE
+
 	add_fingerprint(usr)
-	return 1 // update UIs attached to this object
+	return TRUE
+
+/// Split out so that a unit test can answer it.
+/obj/machinery/chem_dispenser/scp_294/proc/ask_for_liquid(mob/user)
+	return tgui_input_text(user, "Enter the name of any liquid", "Input", max_length = MAX_MESSAGE_LEN, encode = FALSE)
 
 /obj/machinery/chem_dispenser/scp_294/update_icon()
 	return

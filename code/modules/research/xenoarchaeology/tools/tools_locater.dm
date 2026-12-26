@@ -78,7 +78,8 @@
 	onclose(user, "locater")
 
 /obj/item/device/beacon_locator/Topic(href, href_list)
-	..()
+	if(..())
+		return
 	usr.set_machine(src)
 
 	if(href_list["reset_tracking"])

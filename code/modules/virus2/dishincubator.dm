@@ -77,7 +77,7 @@
 		for (var/i in 1 to dish_data.len)
 			if (dish_data[i] == null) // Empty slot
 				addDish(I, user, i)
-				nanomanager.update_uis(src)
+				SStgui.update_uis(src)
 				return TRUE
 
 		to_chat(user, "<span class='warning'>There is no more room inside \the [src]. Remove a dish first.</span>")
@@ -105,93 +105,6 @@
 	update_icon()
 
 
-/obj/machinery/disease2/incubator/Topic(href, href_list)
-	. = ..()
-	if (.)
-		return
-
-	if (href_list["power"])
-		on = !on
-		if (on)
-			for (var/dish_incubator_dish/dish_datum in dish_data)
-				if (dish_datum.dish.contained_virus)
-					dish_datum.dish.contained_virus.log += "<br />[timestamp()] Incubation started by [key_name(usr)]"
-
-		update_icon()
-		return TRUE
-
-	if (href_list["ejectdish"])
-		var/slot = text2num(href_list["ejectdish"])
-		if (slot == null || slot < 1 || slot > dish_data.len)
-			return TRUE
-
-		var/dish_incubator_dish/dish_datum = dish_data[slot]
-		if (dish_datum == null)
-			return TRUE
-
-		dish_datum.dish.forceMove(loc)
-		if (Adjacent(usr))
-			usr.put_in_hands(dish_datum.dish)
-
-		dish_datum.dish.update_icon()
-		dish_data[slot] = null
-		update_icon()
-		return TRUE
-
-	if (href_list["insertdish"])
-		var/slot = text2num(href_list["insertdish"])
-		if (slot == null || slot < 1 || slot > dish_data.len)
-			return TRUE
-
-		var/mob/living/user = usr
-		if (!isliving(user))
-			return TRUE
-
-		var/obj/item/weapon/virusdish/VD = user.get_active_hand()
-		if (istype(VD))
-			addDish(VD, user, slot)
-
-		update_icon()
-		return TRUE
-
-	if (href_list["examinedish"])
-		var/slot = text2num(href_list["examinedish"])
-		if (slot == null || slot < 1 || slot > dish_data.len)
-			return TRUE
-
-		var/dish_incubator_dish/dish_datum = dish_data[slot]
-		if (dish_datum == null)
-			return TRUE
-
-		dish_datum.dish.examine(usr)
-		return TRUE
-
-	if (href_list["flushdish"])
-		var/slot = text2num(href_list["flushdish"])
-		if (slot == null || slot < 1 || slot > dish_data.len)
-			return TRUE
-
-		var/dish_incubator_dish/dish_datum = dish_data[slot]
-		if (dish_datum == null)
-			return TRUE
-
-		dish_datum.dish.reagents.clear_reagents()
-		return TRUE
-	if (href_list["changefocus"])
-		var/slot = text2num(href_list["changefocus"])
-		if(slot == null || slot < 1 || slot > dish_data.len)
-			return TRUE
-		var/dish_incubator_dish/dish_datum = dish_data[slot]
-		if (dish_datum == null)
-			return TRUE
-		var/stage_to_focus = input(usr, "Choose a stage to focus on. This will block symptoms from other stages from being mutated. Input 0 to disable effect focusing.", "Choose a stage.") as num
-		if(!stage_to_focus)
-			to_chat(usr, "<span class='notice'>The effect focusing is now turned off.</span>")
-		else
-			to_chat(usr, "<span class='notice'>\The [src] will now focus on stage [stage_to_focus].</span>")
-		effect_focus = stage_to_focus
-		return TRUE
-
 /obj/machinery/disease2/incubator/attack_hand(var/mob/user)
 	. = ..()
 	if (stat & (BROKEN))
@@ -218,13 +131,18 @@
 	if (.)
 		return
 
-	ui_interact(user)
+	tgui_interact(user)
 
 
-/obj/machinery/disease2/incubator/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
-	// this is the data which will be sent to the ui
+/obj/machinery/disease2/incubator/tgui_interact(mob/user, datum/tgui/ui)
+	ui = SStgui.try_update_ui(user, src, ui)
+	if(!ui)
+		ui = new(user, src, "DishIncubator", "Pathogenic Incubator")
+		ui.open()
+		ui.set_autoupdate(TRUE)
+
+/obj/machinery/disease2/incubator/ui_data(mob/user)
 	var/list/data = list()
-
 	data["on"] = on
 	data["can_focus"] = can_focus
 	var/list/dish_ui_data = list()
@@ -233,7 +151,6 @@
 	for (var/i = 1 to dish_data.len)
 		var/dish_incubator_dish/dish_datum = dish_data[i]
 		var/list/dish_ui_datum = list()
-		// tfw no linq
 		dish_ui_data[++dish_ui_data.len] = dish_ui_datum
 
 		var/inserted = dish_datum != null
@@ -249,13 +166,88 @@
 		dish_ui_datum["minor_mutations_robustness"] = dish_datum.minor_mutation_robustness
 		dish_ui_datum["minor_mutations_effects"] = dish_datum.minor_mutation_effects
 
+	return data
 
-	ui = nanomanager.try_update_ui(user, src, ui_key, ui, data, force_open)
-	if (!ui)
-		ui = new(user, src, ui_key, "dish_incubator.tmpl", "Pathogenic Incubator", 800, 400)
-		ui.set_initial_data(data)
-		ui.open()
+/obj/machinery/disease2/incubator/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
+	. = ..()
+	if(.)
+		return
 
+	if(action == "power")
+		on = !on
+		if(on)
+			for (var/dish_incubator_dish/dish_datum in dish_data)
+				if (dish_datum.dish.contained_virus)
+					dish_datum.dish.contained_virus.log += "<br />[timestamp()] Incubation started by [key_name(usr)]"
+		update_icon()
+		return TRUE
+
+	if(action == "ejectdish")
+		var/slot = text2num(params["ejectdish"])
+		if(slot == null || slot < 1 || slot > dish_data.len)
+			return TRUE
+		var/dish_incubator_dish/dish_datum = dish_data[slot]
+		if(dish_datum == null)
+			return TRUE
+		dish_datum.dish.forceMove(loc)
+		if (Adjacent(usr))
+			usr.put_in_hands(dish_datum.dish)
+		dish_datum.dish.update_icon()
+		dish_data[slot] = null
+		update_icon()
+		return TRUE
+
+	if(action == "insertdish")
+		var/slot = text2num(params["insertdish"])
+		if(slot == null || slot < 1 || slot > dish_data.len)
+			return TRUE
+		var/mob/living/user = usr
+		if (!isliving(user))
+			return TRUE
+		var/obj/item/weapon/virusdish/VD = user.get_active_hand()
+		if (istype(VD))
+			addDish(VD, user, slot)
+		update_icon()
+		return TRUE
+
+	if(action == "examinedish")
+		var/slot = text2num(params["examinedish"])
+		if(slot == null || slot < 1 || slot > dish_data.len)
+			return TRUE
+		var/dish_incubator_dish/dish_datum = dish_data[slot]
+		if(dish_datum == null)
+			return TRUE
+		dish_datum.dish.examine(usr)
+		return TRUE
+
+	if(action == "flushdish")
+		var/slot = text2num(params["flushdish"])
+		if(slot == null || slot < 1 || slot > dish_data.len)
+			return TRUE
+		var/dish_incubator_dish/dish_datum = dish_data[slot]
+		if(dish_datum == null)
+			return TRUE
+		dish_datum.dish.reagents.clear_reagents()
+		return TRUE
+
+	if(action == "changefocus")
+		var/slot = text2num(params["changefocus"])
+		if(slot == null || slot < 1 || slot > dish_data.len)
+			return TRUE
+		var/dish_incubator_dish/dish_datum = dish_data[slot]
+		if(dish_datum == null)
+			return TRUE
+		var/stage_to_focus = tgui_input_number(usr, "Choose a stage to focus on. This will block symptoms from other stages from being mutated. Input 0 to disable effect focusing.", "Choose a stage.", effect_focus, 100, 0)
+		if(isnull(stage_to_focus))
+			return TRUE
+		if(!stage_to_focus)
+			to_chat(usr, "<span class='notice'>The effect focusing is now turned off.</span>")
+		else
+			to_chat(usr, "<span class='notice'>\The [src] will now focus on stage [stage_to_focus].</span>")
+		effect_focus = stage_to_focus
+		return TRUE
+
+	return FALSE
 
 /obj/machinery/disease2/incubator/process()
 	if (stat & (NOPOWER|BROKEN|FORCEDISABLE))
@@ -269,7 +261,6 @@
 		use_power = MACHINE_POWER_USE_IDLE
 
 	update_icon()
-	nanomanager.update_uis(src)
 
 
 /obj/machinery/disease2/incubator/proc/find_dish_datum(var/obj/item/weapon/virusdish/dish)

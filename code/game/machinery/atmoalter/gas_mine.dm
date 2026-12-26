@@ -335,7 +335,7 @@
 	for(var/datum/weakref/ref in linked_extractors)
 		var/obj/machinery/gas_extractor/E = ref.get()
 		if(E)
-			dat += "<li>[E.name] at ([E.x], [E.y], [E.z]) <a href='?src=\ref[src];unlink=[idx]'>\[X\]</a></li>"
+			dat += "<li>[E.name] at ([E.display_coords_text()]) <a href='?src=\ref[src];unlink=[idx]'>\[X\]</a></li>"
 		idx++
 	dat += "</ul>"
 	return dat
@@ -429,6 +429,25 @@
 		return FALSE
 
 	return FALSE
+
+/// Whether process() takes gas from this extractor
+/obj/machinery/atmospherics/miner/surface/proc/is_receiving_from(obj/machinery/gas_extractor/E)
+	return E && E.extracting && E.linked_vent && E.linked_vent.mols > 0
+
+/// Whether process() makes gas: on, powered, and in place
+/obj/machinery/atmospherics/miner/surface/proc/is_receiving()
+	return on && !(stat & (FORCEDISABLE|NOPOWER|BROKEN))
+
+/// Moles per second of gas this receiver made from an extractor's share on its last process(), for UIs
+/obj/machinery/atmospherics/miner/surface/proc/get_extractor_output(obj/machinery/gas_extractor/E)
+	if(!is_receiving() || !is_receiving_from(E))
+		return 0
+	// As in process(): active extractors share the receiver equally, and it makes rate moles per tick for each mole in gases
+	var/active_extractor_count = 0
+	for(var/datum/weakref/ref in linked_extractors)
+		if(is_receiving_from(ref.get()))
+			active_extractor_count++
+	return E.mols_extracted / max(active_extractor_count, 1) * rate / 2 // The machines subsystem ticks once every 2s
 
 /obj/machinery/atmospherics/miner/surface/process()
 	if(stat & (FORCEDISABLE|NOPOWER))

@@ -20,7 +20,7 @@
 
 /obj/structure/bed/chair/initialize()
 	. = ..()
-	handle_layer()
+	update_layering()
 
 /obj/structure/bed/chair/lock_atom(var/atom/movable/AM)
 	. = ..()
@@ -32,16 +32,17 @@
 
 /obj/structure/bed/chair/update_icon()
 	..()
-	if(is_locking(mob_lock_type))
-		if (buckle_overlay)
-			overlays += buckle_overlay
-		if (secondary_buckle_overlay)
-			overlays += secondary_buckle_overlay
-	else
-		overlays -= buckle_overlay
-		overlays -= secondary_buckle_overlay
+	update_layering()
 
-	handle_layer() 				         // part of layer fix
+// The planes of the overlays count from the chair's plane, so they have to be set again whenever handle_layer() changes it.
+/obj/structure/bed/chair/proc/update_layering()
+	handle_layer()
+	overlays -= buckle_overlay
+	overlays -= secondary_buckle_overlay
+	for(var/image/overlay in list(buckle_overlay, secondary_buckle_overlay))
+		overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
+		if(is_locking(mob_lock_type))
+			overlays += overlay
 
 /obj/structure/bed/chair/attackby(var/obj/item/weapon/W, var/mob/user)
 	if(istype(W, /obj/item/assembly/shock_kit))
@@ -124,7 +125,7 @@
 /obj/structure/bed/chair/update_dir()
 	..()
 
-	handle_layer()
+	update_layering()
 
 /obj/structure/bed/chair/proc/handle_layer()
 	if(dir == NORTH)
@@ -140,7 +141,7 @@
 	rotate_ccw()
 
 /obj/structure/bed/chair/relayface(var/mob/living/user, direction) //ALSO for vehicles!
-	if(!rotates_anchored || user.incapacitated())
+	if((anchored && !rotates_anchored) || user.incapacitated())
 		return
 	change_dir(direction)
 	return 1
@@ -239,11 +240,16 @@
 	icon_state = "skullthrone"
 	name = "skull throne"
 	desc = pick("Put Khorny pun here.","Well, now what?","Now all that is required is a goblet made from your 'other' enemies' skulls.")
+	overlays -= buckle_overlay
+	make_armrest()
+	update_layering()
 
 /obj/structure/bed/chair/wood/throne/initialize(mapload)
 	. = ..()
-	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_arm", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
+	make_armrest()
+
+/obj/structure/bed/chair/wood/throne/proc/make_armrest()
+	buckle_overlay = image(icon, "[icon_state]_arm", CHAIR_ARMREST_LAYER)
 
 /obj/structure/bed/chair/holowood/normal
 	icon_state = "wooden_chair"
@@ -270,12 +276,17 @@
 /obj/structure/bed/chair/comfy/initialize(mapload)
 	. = ..()
 	buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]_armrest", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 	legs = image("icons/obj/objects.dmi", "[icon_state]_legs", CHAIR_LEG_LAYER)
 	legs.plane = FLOAT_PLANE
 	legs.appearance_flags = RESET_COLOR
 	overlays += legs
-	overlays += buckle_overlay
+	update_layering()
+
+// The armrests also show with nobody buckled in, over anyone who just stands there.
+/obj/structure/bed/chair/comfy/update_layering()
+	..()
+	if(buckle_overlay && !is_locking(mob_lock_type))
+		overlays += buckle_overlay
 
 /obj/structure/bed/chair/comfy/turn/handle_layer()
 	layer = OBJ_LAYER
@@ -371,7 +382,6 @@
 /obj/structure/bed/chair/office/initialize(mapload)
 	. = ..()
 	buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]-overlay", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
 /obj/structure/bed/chair/office/handle_layer() // Fixes layer problem when and office chair is buckled and facing north
 	if(dir == NORTH && !is_locking(mob_lock_type))
@@ -427,6 +437,15 @@
 /obj/structure/bed/chair/office/dark
 	icon_state = "officechair_dark"
 
+// A shuttle seat on wheels
+/obj/structure/bed/chair/office/gamer
+	name = "high quality gamer chair"
+	icon_state = "shuttleseat_GAMER"
+
+/obj/structure/bed/chair/office/gamer/initialize(mapload)
+	. = ..()
+	buckle_overlay.icon_state = "[icon_state]_buckle"
+
 // Subtype only for seperation purposes.
 /datum/locking_category/buckle/chair
 
@@ -445,14 +464,8 @@
 	legs.appearance_flags = RESET_COLOR												//
 	overlays += legs
 	secondary_buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]_armrest_legs", CHAIR_ARMREST_LAYER)		// since i dont want the legs colored they are a separate overlay
-	secondary_buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)												//
 	secondary_buckle_overlay.appearance_flags = RESET_COLOR
 	..()
-
-/obj/structure/bed/chair/comfy/couch/initialize(mapload)
-	. = ..()
-	overlays += buckle_overlay
-	handle_layer()
 
 /obj/structure/bed/chair/comfy/couch/turn/handle_layer() // makes sure mobs arent buried under certain chair sprites
 	layer = OBJ_LAYER
@@ -666,7 +679,6 @@
 /obj/structure/bed/chair/shuttle/initialize(mapload)
 	. = ..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_buckle", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
 /obj/structure/bed/chair/shuttle/red
 	icon_state = "shuttleseat_red"
@@ -693,7 +705,6 @@
 		var/image/I2 = image("icons/obj/stools-chairs-beds.dmi", "shuttleseat_color_buckle", CHAIR_ARMREST_LAYER)
 		I2.color = seat_color
 		secondary_buckle_overlay = I2
-		secondary_buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
 /obj/structure/bed/chair/shuttle/gamer
 	desc = "Ain't got nothing to compensate."
@@ -713,7 +724,6 @@
 /obj/structure/bed/chair/plastic/plastic_chair/initialize(mapload)
 	. = ..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_armrest", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
 /obj/structure/bed/chair/handrail
 	name = "handrail"
@@ -722,6 +732,8 @@
 	icon_state = "handrail"
 	sheet_amt = 2
 	anchored = 1
+	rotates_anchored = FALSE
+	mob_lock_type = /datum/locking_category/buckle/chair/handrail
 
 /obj/structure/bed/chair/handrail/attackby(var/obj/item/weapon/W, var/mob/user)
 	if(W.is_wrench(user))
@@ -755,28 +767,57 @@
 		return
 	. = ..()
 
+/obj/structure/bed/chair/handrail/buckle_mob(mob/M, mob/user)
+	if(!anchored)
+		if(Adjacent(user))
+			to_chat(user, "<span class='warning'>\The [src] isn't secured to the floor.</span>")
+		return
+	return ..()
+
 /obj/structure/bed/chair/handrail/AltClick(mob/user as mob)
+	if(anchored)
+		return ..() // Bolted down: buckle in like any other chair
 	if(!Adjacent(user) || user.incapacitated())
 		return
 	rotate_ccw()
 
-/obj/structure/bed/chair/handrail/buckle_chair(mob/M,mob/user)
-	..()
-	var/y_shift = 0
-	var/x_shift = 0
-	switch(dir)
-		if(NORTH)
-			y_shift = -4
-		if(SOUTH)
-			y_shift = 4
-		if(EAST)
-			x_shift = -4
-		if(WEST)
-			x_shift = 4
-	M.pixel_x = initial(M.pixel_x) + x_shift
-	M.pixel_y = initial(M.pixel_y) + y_shift
+// Shifts buckled mobs towards the rail. Only atoms locked under this category are shifted,
+// and the shift follows the handrail when it turns or moves.
+/datum/locking_category/buckle/chair/handrail
+	var/list/applied_shifts = list() // atom => list(pixel_x, pixel_y) currently applied
 
-/obj/structure/bed/chair/handrail/unlock_atom(var/atom/movable/AM)
-	. = ..()
-	AM.pixel_x = initial(AM.pixel_x)
-	AM.pixel_y = initial(AM.pixel_y)
+/datum/locking_category/buckle/chair/handrail/update_lock(var/atom/movable/AM)
+	..()
+	remove_shift(AM)
+	var/x_shift = 0
+	var/y_shift = 0
+	switch(owner.dir)
+		if(NORTH)
+			y_shift = -4 * PIXEL_MULTIPLIER
+		if(SOUTH)
+			y_shift = 4 * PIXEL_MULTIPLIER
+		if(EAST)
+			x_shift = -4 * PIXEL_MULTIPLIER
+		if(WEST)
+			x_shift = 4 * PIXEL_MULTIPLIER
+	AM.pixel_x += x_shift
+	AM.pixel_y += y_shift
+	applied_shifts[AM] = list(x_shift, y_shift)
+
+/datum/locking_category/buckle/chair/handrail/unlock(var/atom/movable/AM)
+	..()
+	remove_shift(AM)
+
+/datum/locking_category/buckle/chair/handrail/proc/remove_shift(var/atom/movable/AM)
+	if(!applied_shifts)
+		return
+	var/list/shift = applied_shifts[AM]
+	if(!shift)
+		return
+	AM.pixel_x -= shift[1]
+	AM.pixel_y -= shift[2]
+	applied_shifts -= AM
+
+/datum/locking_category/buckle/chair/handrail/Destroy()
+	applied_shifts = null
+	..()

@@ -21,6 +21,10 @@
 	var/datum/construction/construct
 	var/construct_type = /datum/construction/reversible/station_map
 
+/obj/machinery/station_map_frame/Destroy()
+	QDEL_NULL(construct)
+	return ..()
+
 /obj/machinery/station_map_frame/attackby(var/obj/item/W, var/mob/user)
 	if(!construct || !construct.action(W, user))
 		..()

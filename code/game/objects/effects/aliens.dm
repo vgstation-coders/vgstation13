@@ -211,8 +211,7 @@
 
 /obj/effect/alien/weeds/node/initialize(mapload)
 	. = ..(mapload, src) // A node is its own node
-	spawn(HEARTBEAT_RATE)
-		heartbeat()
+	addtimer(new /callback(src, nameof(src::heartbeat())), HEARTBEAT_RATE)
 
 /obj/effect/alien/weeds/node/Destroy()
 	for(var/obj/effect/alien/weeds/W in connected_weeds)
@@ -242,9 +241,8 @@
 
 	if(icon_state == "weeds")
 		icon_state = pick("weeds", "weeds1", "weeds2")
-	spawn(rand(100, 250))
-		if(src)
-			Life()
+	// A timer, not a spawn(): Destroy() cancels it, where a sleeping spawn() would hold the weed
+	addtimer(new /callback(src, nameof(src::Life())), rand(100, 250))
 
 /obj/effect/alien/weeds/node/proc/heartbeat()
 	flick("weednode-heartbeat",src)
@@ -253,9 +251,8 @@
 		if(W.health == 15)
 			spawn()
 				W.Life()
-	spawn(HEARTBEAT_RATE)
-		if(!gcDestroyed)
-			heartbeat()
+	// A timer, not a spawn(): Destroy() cancels it, where a sleeping spawn() would hold the node
+	addtimer(new /callback(src, nameof(src::heartbeat())), HEARTBEAT_RATE)
 
 /obj/effect/alien/weeds/proc/Life()
 	health = 15
@@ -297,6 +294,8 @@
 
 /obj/effect/alien/weeds/proc/DieWeed()
 	sleep(rand(100, 250))
+	if(gcDestroyed) // Each call sleeps and calls the next, which would hold it forever
+		return
 	if(!linked_node || !linked_node.loc)
 		if(prob(max(100-((health*6) + 20),0)))
 			qdel(src)
@@ -466,8 +465,8 @@
 	. = ..()
 	if(!aliens_allowed)
 		return INITIALIZE_HINT_QDEL
-	spawn(rand(MIN_GROWTH_TIME,MAX_GROWTH_TIME))
-		Grow()
+	// A timer, not a spawn(): Destroy() cancels it, where a sleeping spawn() would hold the egg for minutes
+	addtimer(new /callback(src, nameof(src::Grow())), rand(MIN_GROWTH_TIME,MAX_GROWTH_TIME))
 
 /obj/effect/alien/egg/attack_paw(user as mob)
 	if(isalien(user))

@@ -1272,10 +1272,6 @@
 	},
 /turf/simulated/floor/wood,
 /area/vault/research)
-"dD" = (
-/obj/structure/mirror,
-/turf/simulated/wall/r_wall,
-/area/vault/research)
 "dE" = (
 /obj/effect/decal/cleanable/vomit,
 /turf/simulated/floor,
@@ -1344,6 +1340,9 @@
 /area/vault/research)
 "dR" = (
 /obj/effect/landmark/corpse/doctor,
+/obj/structure/mirror{
+	pixel_y = 32
+	},
 /turf/simulated/floor/carpet,
 /area/vault/research)
 "dS" = (
@@ -1570,6 +1569,9 @@
 /area/vault/research)
 "eC" = (
 /obj/effect/decal/cleanable/blood,
+/obj/structure/mirror{
+	pixel_y = 32
+	},
 /turf/simulated/floor/carpet,
 /area/vault/research)
 "eD" = (
@@ -1866,10 +1868,10 @@ cI
 cR
 de
 dk
-dD
+ac
 dR
 eh
-dD
+ac
 eC
 eO
 ac

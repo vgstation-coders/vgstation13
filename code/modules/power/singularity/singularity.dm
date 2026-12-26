@@ -612,30 +612,22 @@ var/list/obj/machinery/singularity/white_hole_candidates
 			return 0
 	return 1
 
-/obj/machinery/singularity/proc/is_near_shield()
+//startturf: check around this turf instead of the singularity's own.
+/obj/machinery/singularity/proc/is_near_shield(var/turf/startturf)
 	for(var/dir in cardinal)
-		if(!check_turfs_in(dir))
+		if(!check_turfs_in(dir, startturf = startturf))
 			return 1
 	return 0
 
 /obj/machinery/singularity/proc/move_away_from_shield()
-
 	var/list/dirs_to_try = alldirs.Copy()
-	dirs_while_label:
-		while(dirs_to_try.len)
-			var/checkdir = pick(dirs_to_try)
-			if(!check_turfs_in(checkdir))
-				dirs_to_try -= checkdir
-				continue
-
-			var/newturf = get_step(src,checkdir)
-			for(var/dir in cardinal)
-				if(!check_turfs_in(dir, startturf = newturf))
-					dirs_to_try -= checkdir
-					continue dirs_while_label
-
-			step(src, checkdir)
-			return 1
+	while(dirs_to_try.len)
+		var/checkdir = pick(dirs_to_try)
+		dirs_to_try -= checkdir
+		if(!check_turfs_in(checkdir) || is_near_shield(get_step(src, checkdir)))
+			continue
+		step(src, checkdir)
+		return 1
 	return 0
 
 /obj/machinery/singularity/proc/event()

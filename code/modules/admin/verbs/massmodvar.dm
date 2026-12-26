@@ -40,6 +40,9 @@
 			reset_to_initial = TRUE
 		if("Set new value")
 			new_value = variable_set(usr)
+			//Cancelling any of its prompts also gives null
+			if(isnull(new_value) && alert("Set [variable_name] to null on every [target_type][include_subtypes ? " and its subtypes" : ""]?", "Mass-editing [target_type]", "No", "Yes") != "Yes")
+				return
 
 	//Log the action before actually performing it, in case it crashes the server
 	feedback_add_details("admin_verb","MEV")

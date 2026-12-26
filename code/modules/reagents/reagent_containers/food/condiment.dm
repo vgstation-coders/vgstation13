@@ -37,6 +37,9 @@
 		to_chat(user, "<span class='warning'>\The [src] is empty.</span>")
 		return 0
 
+	if(!can_swallow(M, user))
+		return 0
+
 	if(M == user) //user drinking it
 
 		to_chat(M, "<span class='notice'>You swallow some of the contents of \the [src].</span>")

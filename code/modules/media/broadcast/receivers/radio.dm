@@ -79,8 +79,8 @@
 				updateUsrDialog()
 				return
 			vol /= 100
-		if(vol)
-			volume = vol
+		if(vol > 0)
+			volume = min(vol, 1)
 			update_music()
 		else
 			to_chat(usr, "<span class='warning'>Invalid volume.</span>")

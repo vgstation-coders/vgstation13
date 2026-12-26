@@ -174,14 +174,5 @@
 		var/ty = rand(dest.y_min + TRANSITIONEDGE, dest.y_max - TRANSITIONEDGE)
 		var/turf/T = locate(tx, ty, dest.z())
 		if(istype(T, /turf/space) && !istype(T, /turf/space/transit) && !istype(T, /turf/unsimulated/border))
-			var/turf/old_T = get_turf(A)
-			var/datum/virtual_z/old_v = old_T?.v
-			if(ismob(A))
-				var/mob/M = A
-				if(old_v)
-					old_v.mob_exited(M)
-				A.forceMove(T)
-				dest.mob_entered(M)
-			else
-				A.forceMove(T)
+			A.forceMove(T)
 			return

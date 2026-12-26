@@ -229,7 +229,10 @@
 						if(LIMB_CHEST)
 							if(M.oxyloss < 50)
 								sound_strength = "hear a healthy"
-							sound = "pulse and respiration"
+							if((M.species.flags & NO_BREATHE) || (M_NO_BREATH in M.mutations))
+								sound = "pulse"
+							else
+								sound = "pulse and respiration"
 						if("eyes","mouth")
 							sound_strength = "cannot hear"
 							sound = "anything"

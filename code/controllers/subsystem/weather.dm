@@ -28,6 +28,23 @@ var/list/precip_state_to_texture = list()
 			return C
 	return null
 
+// A shuttle moved: the turfs it landed on are under its roof, and the ground it left gets the weather again.
+// The ground beside a diagonal wall stays outdoors.
+/datum/subsystem/weather/proc/shuttle_moved(datum/shuttle_move/move)
+	var/datum/climate/from_climate = get_climate(move.from_vz)
+	var/datum/climate/to_climate = get_climate(move.to_vz)
+	for(var/turf/old_turf in move.turfs)
+		var/turf/T = move.turfs[old_turf]
+		if(locate(/obj/structure/shuttle/diag_wall) in T)
+			continue
+		from_climate?.unregister_weather_turf(T)
+		to_climate?.unregister_weather_turf(T)
+		for(var/obj/effect/weather_holder/WH in T.vis_contents)
+			T.vis_contents -= WH
+	if(from_climate)
+		for(var/turf/old_turf in move.turfs)
+			from_climate.register_weather_turf(old_turf, TRUE)
+
 // Gets the climate from a specific turf
 /datum/subsystem/weather/proc/get_climate_from_turf(var/turf/T)
 	if(!T)
@@ -57,15 +74,8 @@ var/list/precip_state_to_texture = list()
 			C.register_weather_turf(S)
 	return C
 
-// Restart a specific climate in case it gets corrupted
-/datum/subsystem/weather/proc/restart_climate(var/datum/climate/C)
-	if(!C || !istype(C))
-		return FALSE
-
-	var/climate_type = C.type
-	var/datum/virtual_z/vz = C.v
-	var/list/datum/virtual_z/additional_v = C.additional_v.Copy()
-
+// Ends a climate, and takes its weather off every turf
+/datum/subsystem/weather/proc/remove_climate(var/datum/climate/C)
 	climates -= C
 
 	C.clear_forecast()
@@ -76,6 +86,17 @@ var/list/precip_state_to_texture = list()
 		C.weather_image.vis_locs.Cut()
 		qdel(C.weather_image)
 	qdel(C)
+
+// Restart a specific climate in case it gets corrupted
+/datum/subsystem/weather/proc/restart_climate(var/datum/climate/C)
+	if(!C || !istype(C))
+		return FALSE
+
+	var/climate_type = C.type
+	var/datum/virtual_z/vz = C.v
+	var/list/datum/virtual_z/additional_v = C.additional_v.Copy()
+
+	remove_climate(C)
 
 	var/datum/climate/new_climate = new climate_type(vz, FALSE)
 	climates += new_climate

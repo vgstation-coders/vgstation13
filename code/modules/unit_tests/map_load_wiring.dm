@@ -164,7 +164,7 @@
 	if(apc.terminal.powernet != cable.powernet)
 		fail("[label]: expected the APC terminal on the cable's powernet [describe(cable.powernet)], found [describe(apc.terminal.powernet)]")
 
-// A pressure tank with a pipe facing it. Tanks don't process, but they still have to be connected.
+// A pressure tank with a pipe facing it
 /datum/unit_test/map_load_wiring/proc/check_pressure_tank()
 	var/obj/machinery/atmospherics/unary/tank/tank = find(/obj/machinery/atmospherics/unary/tank, 5, 4)
 	var/obj/machinery/atmospherics/pipe/simple/pipe = find(/obj/machinery/atmospherics/pipe/simple, 5, 5)
@@ -174,8 +174,6 @@
 		fail("Pressure tank: expected node1 to be the pipe south of it, found [describe(tank.node1)]")
 	if(!tank.network)
 		fail("Pressure tank: expected a pipe network, found none")
-	if(tank in atmos_machines)
-		fail("Pressure tank: expected it out of atmos_machines, found it listed")
 
 // A straight pipe with nothing to connect to deletes itself in atmos_init(). No pipe network may be built around it.
 /datum/unit_test/map_load_wiring/proc/check_pipe_networks()

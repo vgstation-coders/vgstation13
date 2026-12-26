@@ -72,6 +72,11 @@
 /mob/living/carbon/complex/gondola/radio/LateInitialize()
 	connect_frequency()
 
+/mob/living/carbon/complex/gondola/radio/Destroy()
+	media_receivers[num2text(media_frequency)] -= src
+	disconnect_media_source()
+	..()
+
 /mob/living/carbon/complex/gondola/radio/death(var/gibbed = FALSE)
 	disconnect_media_source()
 	..(gibbed)

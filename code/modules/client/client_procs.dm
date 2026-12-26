@@ -70,7 +70,8 @@ var/updated_stats = 0
 	if(href_list["asset_cache_confirm_arrival"])
 //		to_chat(src, "ASSET JOB [href_list["asset_cache_confirm_arrival"]] ARRIVED.")
 		var/job = text2num(href_list["asset_cache_confirm_arrival"])
-		completed_asset_jobs += job
+		completed_asset_jobs += job // send_asset() looks for the number
+		asset_cache_confirm_arrival(href_list["asset_cache_confirm_arrival"]) // The browse queue flushes look for "[job]", and waited out their timeout without it
 		return
 
 	if(href_list["_src_"] == "chat") // Oh god the ping hrefs.
@@ -92,6 +93,8 @@ var/updated_stats = 0
 			hsrc = mob
 		if("prefs")
 			return prefs.process_link(usr,href_list)
+		if("theme")
+			return theme_topic(href_list)
 		if("vars")
 			return view_var_Topic(href,href_list,hsrc)
 
@@ -150,9 +153,10 @@ var/updated_stats = 0
 		bunker_setting = 1
 		load_bunker()
 	if(config)
-		winset_wrapper(null, "window1.msay_output.style=[config.world_style_config];") // The TG people told me to do it. If this fails for reason X or Y, the entire client/New() will runtime and we'll be in huge trouble.
+		set_special_tab_style(config.world_style_config) // The TG people told me to do it. If this fails for reason X or Y, the entire client/New() will runtime and we'll be in huge trouble.
 	else
 		to_chat(src, "<span class='warning'>The stylesheet wasn't properly setup call an administrator to reload the stylesheet or relog.</span>")
+	apply_od_layout() // Where the player put the OpenDream skin's panels
 
 	TopicData = null							//Prevent calls to client.Topic from connect
 
@@ -280,6 +284,56 @@ var/updated_stats = 0
 		if (dpi && (src in clients))
 			dpiScale = dpi
 
+	notify_bans_and_warnings()
+
+	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
+		spawn() // Asking which skin waits on the client
+			if(uses_od_skin())
+				winset_wrapper("rpane.changelog", "style-class=\"Primary OpenBoth\"") // Fills it with the look's color
+			else
+				winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
+		prefs.SetChangelog(ckey,changelog_hash)
+		to_chat(src, "<span class='info'>Changelog has changed since your last visit.</span>")
+
+	//Set map label to correct map name
+	winset_wrapper("rpane.mapb", "text=\"[map.nameLong]\"")
+
+	if (round_end_info)
+		winset_wrapper("round_end", "is-visible=true")
+		winset_wrapper("last_round_end", "is-visible=false")
+	else if (last_round_end_info)
+		winset_wrapper("round_end", "is-visible=false")
+		winset_wrapper("last_round_end", "is-visible=true")
+	else
+		winset_wrapper("round_end", "is-visible=false")
+		winset_wrapper("last_round_end", "is-visible=false")
+
+	if (runescape_pvp)
+		to_chat(src, "<span class='userdanger'>WARNING: Wilderness mode is enabled; players can only harm one another in maintenance areas!</span>")
+
+	if(!winexists(src, "asset_cache_browser")) // The client is using a custom skin, tell them.
+		to_chat(src, "<span class='warning'>Unable to access asset cache browser, if you are using a custom skin file, please allow DS to download the updated version, if you are not, then make a bug report. This is not a critical issue but can cause issues with resource downloading, as it is impossible to know when extra resources arrived to you.</span>")
+	//This is down here because of the browse() calls in tooltip/New()
+	if(!tooltips)
+		tooltips = new /datum/tooltips(src)
+
+	fps = (prefs.get_pref(/datum/preference_setting/numerical/fps) < 0) ? RECOMMENDED_CLIENT_FPS : prefs.get_pref(/datum/preference_setting/numerical/fps)
+
+// Tells the player about a warning they got while disconnected, and about bans of theirs that ended since they last connected
+/client/proc/notify_bans_and_warnings()
+	if (prefs && prefs.get_pref(/datum/preference_setting/toggle/show_warning_next_time))
+		to_chat(src, "<span class='notice'><b>You, or another user of this ckey ([ckey]) were warned by [prefs.get_pref(/datum/preference_setting/string/warning_admin)].</b></span>")
+		to_chat(src, "<span class='notice'>The reason was: '[prefs.get_pref(/datum/preference_setting/string/last_warned_message)]'.</span>")
+		to_chat(src, "<span class='notice'>For more information, you can ask admins in ahelps or at https://ss13.moe. </span>")
+		to_chat(src, "<span class='notice'><b>You can now play the game.</b></span>")
+		var/datum/preference_setting/show_warning_next_time = prefs.get_pref_datum(/datum/preference_setting/toggle/show_warning_next_time)
+		show_warning_next_time.setting = 0
+		prefs.save_preferences_sqlite(src, src.ckey)
+
+	// Warnings are in the sqlite preferences, but bans are in the external database
+	if(!config.sql_enabled)
+		return
+
 	var/datum/DBQuery/query = SSdbcore.NewQuery("SELECT id, ckey, ip, computerid, a_ckey, reason, expiration_time, duration, bantime, bantype, unbanned, unbanned_ckey, unbanned_datetime FROM erro_ban WHERE (ckey = :ckey [address ? "OR ip = :address" : ""]  [computer_id ? "OR computerid = :computer_id" : ""]) AND unbanned_notification = 0;",
 		list(
 			"ckey" = ckey,
@@ -326,44 +380,6 @@ var/updated_stats = 0
 			qdel(update_query)
 	qdel(query)
 
-	if (prefs && prefs.get_pref(/datum/preference_setting/toggle/show_warning_next_time))
-		to_chat(src, "<span class='notice'><b>You, or another user of this ckey ([ckey]) were warned by [prefs.get_pref(/datum/preference_setting/string/warning_admin)].</b></span>")
-		to_chat(src, "<span class='notice'>The reason was: '[prefs.get_pref(/datum/preference_setting/string/last_warned_message)]'.</span>")
-		to_chat(src, "<span class='notice'>For more information, you can ask admins in ahelps or at https://ss13.moe. </span>")
-		to_chat(src, "<span class='notice'><b>You can now play the game.</b></span>")
-		var/datum/preference_setting/show_warning_next_time = prefs.get_pref_datum(/datum/preference_setting/toggle/show_warning_next_time)
-		show_warning_next_time.setting = 0
-		prefs.save_preferences_sqlite(src, src.ckey)
-
-	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
-		winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
-		prefs.SetChangelog(ckey,changelog_hash)
-		to_chat(src, "<span class='info'>Changelog has changed since your last visit.</span>")
-
-	//Set map label to correct map name
-	winset_wrapper("rpane.mapb", "text=\"[map.nameLong]\"")
-
-	if (round_end_info)
-		winset_wrapper("rpane.round_end", "is-visible=true")
-		winset_wrapper("rpane.last_round_end", "is-visible=false")
-	else if (last_round_end_info)
-		winset_wrapper("rpane.round_end", "is-visible=false")
-		winset_wrapper("rpane.last_round_end", "is-visible=true")
-	else
-		winset_wrapper("rpane.round_end", "is-visible=false")
-		winset_wrapper("rpane.last_round_end", "is-visible=false")
-
-	if (runescape_pvp)
-		to_chat(src, "<span class='userdanger'>WARNING: Wilderness mode is enabled; players can only harm one another in maintenance areas!</span>")
-
-	if(!winexists(src, "asset_cache_browser")) // The client is using a custom skin, tell them.
-		to_chat(src, "<span class='warning'>Unable to access asset cache browser, if you are using a custom skin file, please allow DS to download the updated version, if you are not, then make a bug report. This is not a critical issue but can cause issues with resource downloading, as it is impossible to know when extra resources arrived to you.</span>")
-	//This is down here because of the browse() calls in tooltip/New()
-	if(!tooltips)
-		tooltips = new /datum/tooltips(src)
-
-	fps = (prefs.get_pref(/datum/preference_setting/numerical/fps) < 0) ? RECOMMENDED_CLIENT_FPS : prefs.get_pref(/datum/preference_setting/numerical/fps)
-
 // This is wrapped so that if the winset fucks up somehow, this doesn't crash the entire client login proc.
 /client/proc/winset_wrapper(control_id, params)
 	winset(src, control_id, params)
@@ -393,6 +409,10 @@ var/updated_stats = 0
 		var/String = file2text(http["CONTENT"])  //  Convert the HTML file to text
 		var/JoinPos = findtext(String, "joined")+10  //  Parse for the joined date
 		Joined = copytext(String, JoinPos, JoinPos+10)  //  Get the date in the YYYY-MM-DD format
+
+#ifdef OPENDREAM_KEY_HOOK_EXISTS
+	Joined = opendream_accounts.joined_date(src, Joined)
+#endif
 
 	account_joined = Joined
 	var/age
@@ -542,10 +562,10 @@ var/updated_stats = 0
 
 /client/verb/resend_resources()
 	set name = "Resend Resources"
-	set desc = "Re-send resources for NanoUI. May help those with NanoUI issues."
+	set desc = "Re-send interface resources. May help those with missing window assets."
 	set category = "OOC"
 
-	to_chat(usr, "<span class='notice'>Re-sending NanoUI resources.  This may result in lag.</span>")
+	to_chat(usr, "<span class='notice'>Re-sending interface resources.  This may result in lag.</span>")
 	var/datum/tg_asset/nanoui/nano_assets = get_tg_asset_datum(/datum/tg_asset/nanoui)
 	nano_assets.send_all(src)
 	send_html_resources()
@@ -565,8 +585,6 @@ var/updated_stats = 0
 		if(src in clients) //Did we log out before we reached this part of the function?
 			send_html_resources()
 
-	// NanoUI assets are sent on demand by /datum/nanoui/open(), through
-	// /datum/tg_asset/nanoui, instead of being pushed to every login.
 
 // Sends resources to the client asynchronously.
 /client/proc/preload_resource(var/rsc)

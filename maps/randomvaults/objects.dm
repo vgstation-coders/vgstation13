@@ -1065,17 +1065,36 @@
 
 	environment_smash_flags = 0
 
+	// The rooms of its restaurant, which there can be several of. Its map element gives them to it.
+	var/area/kitchen
+	var/area/dining
+
 /mob/living/simple_animal/hostile/retaliate/cookbot/initialize(mapload)
 	. = ..()
 	var/datum/component/ai/area_territorial/signal/door/AT = add_component(/datum/component/ai/area_territorial/signal/door)
-	AT.SetArea(locate(/area/vault/fastfood/kitchen))
+	AT.SetArea(kitchen || locate(/area/vault/fastfood/kitchen))
 	AT.id_tag = "vaultkitchen"
 	AT.enter_signal = /event/comp_ai_cmd_retaliate
 	AT.typefilter = /mob/living/carbon/human
 	register_event(/event/comp_ai_cmd_retaliate, src, nameof(src::Retaliate()))
 	add_component(/datum/component/ai/conversation)
 	var/datum/component/ai/area_territorial/say/fastfood/intruder/AT2 = add_component(/datum/component/ai/area_territorial/say/fastfood/intruder)
-	AT2.SetArea(locate(/area/vault/fastfood/kitchen))
+	AT2.SetArea(kitchen || locate(/area/vault/fastfood/kitchen))
+
+// Gives it the kitchen and dining room among a map element's objects. Vaults do so before it initializes at startup, and
+// ruins afterwards.
+/mob/living/simple_animal/hostile/retaliate/cookbot/proc/set_restaurant(list/objects)
+	kitchen = locate(/area/vault/fastfood/kitchen) in objects
+	dining = locate(/area/vault/fastfood/dining) in objects
+	var/list/watched = list(
+		/datum/component/ai/area_territorial/signal/door = kitchen,
+		/datum/component/ai/area_territorial/say/fastfood/intruder = kitchen,
+		/datum/component/ai/area_territorial/say/fastfood/welcome = dining
+	)
+	for(var/component_type in watched)
+		var/datum/component/ai/area_territorial/AT = get_component(component_type)
+		if(AT && watched[component_type])
+			AT.SetArea(watched[component_type])
 
 /mob/living/simple_animal/hostile/retaliate/cookbot/Destroy()
 	unregister_event(/event/comp_ai_cmd_retaliate, src, nameof(src::Retaliate()))
@@ -1099,7 +1118,7 @@
 	var/datum/component/ai/hearing/order/foodndrinks/FD = add_component(/datum/component/ai/hearing/order/foodndrinks)
 	FD.baseprice = rand(5,10) * 5
 	var/datum/component/ai/area_territorial/say/fastfood/welcome/AT = add_component(/datum/component/ai/area_territorial/say/fastfood/welcome)
-	AT.SetArea(locate(/area/vault/fastfood/dining))
+	AT.SetArea(dining || locate(/area/vault/fastfood/dining))
 
 /mob/living/simple_animal/hostile/retaliate/cookbot/waiter/examine(mob/user)
 	..()
@@ -1142,7 +1161,7 @@
 	user.set_machine(src)
 	var/dat = ""
 	for (var/datum/map_element/vault/V in map_elements)
-		dat += "[V.name ? V.name : V.file_path], located in area [V.location ? "[V.location.z]" : "UNKNOWN"]<BR>"
+		dat += "[V.name ? V.name : V.file_path], located in area [V.location ? "[V.location.vz()]" : "UNKNOWN"]<BR>"
 	var/datum/browser/popup = new(user, "allvaults", "List of found mysterious structures", 300, 400)
 	popup.set_content(dat)
 	popup.open()

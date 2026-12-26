@@ -181,7 +181,7 @@
 
 	switch (species)
 		if("Human", "Unathi", "Diona", "Mushroom")
-			var/new_hair = input(user, "Choose your character's hair colour:", "Character Preference", rgb(r_hair, g_hair, b_hair)) as color|null
+			var/new_hair = input(user, "Choose your character's hair colour:", "Character Preference", rgb(r_hair.setting, g_hair.setting, b_hair.setting)) as color|null
 			if(new_hair)
 				r_hair.setting = hex2num(copytext(new_hair, 2, 4))
 				g_hair.setting = hex2num(copytext(new_hair, 4, 6))
@@ -195,7 +195,7 @@
 				to_chat(user,"<span class='notice'>Your hair will now be [new_hair_vox] in color.</span>")
 
 		if("Insectoid")
-			var/carapace = input(user, "Choose your character's carapace colour, color values will be adjusted to 0-80 red, 0-50 green and 0-35 blue:", "Character Preference", rgb(r_hair, g_hair, b_hair)) as color|null
+			var/carapace = input(user, "Choose your character's carapace colour, color values will be adjusted to 0-80 red, 0-50 green and 0-35 blue:", "Character Preference", rgb(r_hair.setting, g_hair.setting, b_hair.setting)) as color|null
 			if(carapace)
 				var/list/carapace_color = list(hex2num(copytext(carapace, 2, 4)), hex2num(copytext(carapace, 4, 6)), hex2num(copytext(carapace, 6, 8)))
 				var/datum/species/species_datum = all_species[species]
@@ -301,7 +301,6 @@
 		b_facial.setting = colours[3]
 
 /datum/preference_setting/string/f_style/proc/input_facial_hair_color(var/mob/user)
-	message_admins("begin input facial hair colour")
 	var/species = parent.get_pref(/datum/preference_setting/string/species)
 	var/datum/preference_setting/numerical/r_facial = parent.get_pref_datum(/datum/preference_setting/numerical/r_facial)
 	var/datum/preference_setting/numerical/g_facial = parent.get_pref_datum(/datum/preference_setting/numerical/g_facial)
@@ -335,7 +334,7 @@
 		if ("next_facehair_style")
 			setting = next_list_item(setting, valid_sprite_accessories(facial_hair_styles_list, null, species)) //gender intentionally left null so speshul snowflakes can cross-hairdress
 			parent.ShowChoices(user)
-		if("next_facehair_style")
+		if("previous_facehair_style")
 			setting = previous_list_item(setting, valid_sprite_accessories(facial_hair_styles_list, null, species))
 			parent.ShowChoices(user)
 		if("input_facial_hair_color")

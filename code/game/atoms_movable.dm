@@ -77,6 +77,9 @@
 		for(var/matID in starting_materials)
 			materials.addAmount(matID, starting_materials[matID])
 
+	if(flammable)
+		set_thermal_material()
+
 /atom/movable/Destroy()
 	var/turf/T
 	if (isturf(loc) && opacity)
@@ -100,6 +103,8 @@
 	locking_categories_name = null
 
 	break_all_tethers()
+
+	walk(src, 0) // A walk_to(), walk_towards() or walk_away() still going holds us
 
 	for(var/atom/movable/AM in src)
 		qdel(AM)
@@ -190,6 +195,8 @@
 			could_bump = list()
 			var/old_dir = dir
 			. = ..()
+			if(. && loc == NewLoc) // Entering NewLoc may have sent it further, with its own event
+				announce_v_transition(oldloc.get_virtual_z(), loc.get_virtual_z())
 			if(flow_flags & KEEP_DIR)
 				dir = old_dir //We can set it directly instead of calling change_dir() because:
 					//1. It wasn't changed through change_dir() in the supercall
@@ -486,11 +493,6 @@
 	var/atom/old_loc = loc //Just for convenience; should be equivalent to old_locs[1].
 	var/list/atom/uncrossing
 
-	if (destination == null)
-		var/turf/simulated/S = get_turf(old_loc)
-		if (istype(S))
-			S.zone?.burnable_atoms -= src
-
 	if(isturf(loc)) //obounds() provides nonsense results when Ref.loc isn't a turf.
 		uncrossing = obounds(src)
 	else
@@ -510,6 +512,11 @@
 	if(loc)
 		last_move = get_dir(old_loc, loc)
 
+		// Before Entered(), which may send it on to yet another vLevel
+		var/turf/from_turf = get_turf(old_loc)
+		var/turf/to_turf = get_turf(loc)
+		announce_v_transition(from_turf?.get_virtual_z(), to_turf?.get_virtual_z())
+
 		for(var/atom/A in locs)
 			A.Entered(src, old_loc)
 		if(isturf(loc))
@@ -528,13 +535,15 @@
 
 	INVOKE_EVENT(src, /event/moved, "mover" = src)
 
-	var/turf/from_turf = get_turf(old_loc)
-	var/turf/to_turf = get_turf(destination)
-	if(from_turf && to_turf && (from_turf.get_virtual_z() != to_turf.get_virtual_z()))
-		INVOKE_EVENT(src, /event/v_transition, "user" = src, "from_v" = from_turf.get_virtual_z(), "to_v" = to_turf.get_virtual_z())
-
 	INVOKE_EVENT(src, /event/after_move)
 	return 1
+
+// If a move took src to another vLevel, tells it and everything in it. Whatever is locked to it moves by itself.
+/atom/movable/proc/announce_v_transition(datum/virtual_z/from_v, datum/virtual_z/to_v)
+	if(!from_v || !to_v || from_v == to_v)
+		return
+	for(var/atom/movable/AM in recursive_type_check(src, /atom/movable))
+		INVOKE_EVENT(AM, /event/v_transition, "user" = AM, "from_v" = from_v, "to_v" = to_v)
 
 /atom/movable/proc/update_client_hook(atom/destination)
 	if(locate(/mob) in src)
@@ -582,7 +591,7 @@
 
 	if(throwing)
 		for(var/atom/A in get_turf(src))
-			if(A == src)
+			if(A == src || (A in locked_atoms)) //Whoever is riding src moves along with it
 				continue
 
 			if(!A.PreImpact(src,speed))
@@ -1514,9 +1523,15 @@
 		to_chat(M, "You can't do that while you're incapacitated!")
 		return
 
+	if(!can_remove_pai())
+		return
+
 	to_chat(M, "You eject \the [integratedpai] from \the [src].")
 	M.put_in_hands(eject_integratedpai_if_present())
 	playsound(src, 'sound/misc/cartridge_out.ogg', 25)
+
+/atom/movable/proc/can_remove_pai()
+	return TRUE
 
 /atom/movable/proc/eject_integratedpai_if_present()
 	if(integratedpai)

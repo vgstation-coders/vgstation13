@@ -28,7 +28,7 @@ var/list/pipenet_processing_objects = list()
 
 /datum/subsystem/pipenet/Initialize()
 	// Every machine connects before the first network is built, as a network spans many machines.
-	// A copy: tanks leave atmos_machines in atmos_init(), and still need their network built.
+	// A copy: machines can leave atmos_machines meanwhile.
 	var/list/to_set_up = atmos_machines.Copy()
 	for (var/obj/machinery/atmospherics/machine in to_set_up)
 		machine.atmos_init()

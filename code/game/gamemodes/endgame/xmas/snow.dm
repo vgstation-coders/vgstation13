@@ -274,8 +274,8 @@ var/list/snowsound = list('sound/misc/snow1.ogg', 'sound/misc/snow2.ogg', 'sound
 
 	spawn_loc = src.loc
 
-	spawn(SNOWBALL_TIMELIMIT)
-		remove_snowball()
+	// A timer, not a spawn(): Destroy() cancels it, where a spawn() would hold the snow
+	addtimer(new /callback(src, nameof(src::remove_snowball())), SNOWBALL_TIMELIMIT)
 
 /obj/item/stack/sheet/snow/pick_pixel_offsets()
 	pixel_x = rand(-13,13) * PIXEL_MULTIPLIER

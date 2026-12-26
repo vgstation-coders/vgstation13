@@ -38,7 +38,7 @@ var/datum/subsystem/trade_system/SStrade
 		restock_chance()
 		flash_sale()
 		for(var/obj/structure/trade_window/TW in all_twindows)
-			nanomanager.update_uis(TW)
+			SStgui.update_uis(TW)
 	else
 		flags |= SS_NO_FIRE
 		//pause()

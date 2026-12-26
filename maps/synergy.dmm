@@ -282,6 +282,17 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/fportsolar)
+"aaG" = (
+/obj/structure/catwalk,
+/obj/machinery/airlock_sensor{
+	frequency = 1331;
+	id_tag = "sec_eva_ext_airlock_sensor";
+	master_tag = "sec_eva_airlock_control";
+	pixel_x = 24;
+	req_access_txt = "63"
+	},
+/turf/space,
+/area)
 "aaH" = (
 /obj/structure/grille,
 /obj/structure/window/reinforced,
@@ -302,9 +313,7 @@
 /area)
 "aaJ" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_y = 28
 	},
@@ -14995,9 +15004,7 @@
 	network = "tcommsat"
 	},
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -16946,6 +16953,10 @@
 /obj/machinery/disposal,
 /obj/structure/disposalpipe/trunk{
 	dir = 4
+	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
 	},
 /turf/simulated/floor{
 	icon_state = "darkbluefull";
@@ -20759,9 +20770,7 @@
 "aLs" = (
 /obj/machinery/computer/station_alert,
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_y = 28
 	},
@@ -21526,9 +21535,7 @@
 /area/engineering/supermatter_room)
 "aMI" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_y = -28
 	},
@@ -23652,9 +23659,7 @@
 /area/engineering/engine)
 "aPP" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_y = 28
 	},
@@ -25332,9 +25337,7 @@
 /area/engineering/engine)
 "aSI" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_y = -28
 	},
@@ -26846,17 +26849,6 @@
 	},
 /turf/simulated/floor,
 /area/supply/miningdock)
-"aVx" = (
-/obj/structure/grille,
-/obj/structure/window/reinforced{
-	dir = 8
-	},
-/obj/structure/window/reinforced{
-	dir = 4
-	},
-/turf/space,
-/turf/simulated/floor/plating,
-/area/hallway/secondary/entry)
 "aVy" = (
 /obj/structure/girder/reinforced,
 /turf/simulated/floor/plating/airless,
@@ -26890,9 +26882,7 @@
 /area/engineering/burn_chamber)
 "aVE" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_y = 28
 	},
@@ -35352,9 +35342,7 @@
 "bjt" = (
 /obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = 28
 	},
@@ -40954,9 +40942,7 @@
 	})
 "buh" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_y = 28
 	},
@@ -41463,10 +41449,6 @@
 "bvk" = (
 /turf/simulated/wall/shuttle,
 /area/shuttle/arrival/station)
-"bvl" = (
-/turf/space,
-/turf/simulated/wall/r_wall,
-/area/hallway/secondary/entry)
 "bvm" = (
 /turf/simulated/wall/r_wall,
 /area/hallway/secondary/entry)
@@ -43506,9 +43488,7 @@
 /area/engineering/mechanics)
 "bzj" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -46373,9 +46353,7 @@
 "bEP" = (
 /obj/structure/closet/secure_closet/exile,
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = 28
 	},
@@ -52244,7 +52222,6 @@
 	name = "Artifact model"
 	},
 /obj/effect/decal/warning_stripes/siding/gold/full,
-/turf/space,
 /turf/simulated/floor/light,
 /area/science/hallway)
 "bQm" = (
@@ -53209,10 +53186,9 @@
 /area/science/podbay)
 "bRZ" = (
 /obj/item/device/radio/intercom{
+	broadcasting = 1;
 	frequency = 1480;
-	listening = 0;
 	name = "Confessional Intercom";
-	on = 0;
 	pixel_x = -30
 	},
 /obj/structure/bed/chair{
@@ -54407,7 +54383,6 @@
 	name = "Hologram model"
 	},
 /obj/effect/decal/warning_stripes/siding/gold/full,
-/turf/space,
 /turf/simulated/floor/light,
 /area/science/hallway)
 "bUh" = (
@@ -54679,10 +54654,9 @@
 /area/science/podbay)
 "bUD" = (
 /obj/item/device/radio/intercom{
+	broadcasting = 1;
 	frequency = 1480;
-	listening = 0;
 	name = "Confessional Intercom";
-	on = 0;
 	pixel_x = -30
 	},
 /obj/structure/bed/chair{
@@ -54695,9 +54669,7 @@
 /area/chapel/main)
 "bUE" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -54982,9 +54954,7 @@
 /area/maintenance/aft)
 "bVh" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -55806,7 +55776,6 @@
 	name = "Cyborg model"
 	},
 /obj/effect/decal/warning_stripes/siding/gold/full,
-/turf/space,
 /turf/simulated/floor/light,
 /area/science/hallway)
 "bWL" = (
@@ -57988,9 +57957,7 @@
 	eftpos_name = "Chapel EFTPOS scanner"
 	},
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = 28
 	},
@@ -61590,7 +61557,6 @@
 	name = "Advanced cyborg model"
 	},
 /obj/effect/decal/warning_stripes/siding/gold/full,
-/turf/space,
 /turf/simulated/floor/light,
 /area/science/hallway)
 "cib" = (
@@ -61928,7 +61894,6 @@
 /area/science/hallway)
 "ciI" = (
 /obj/machinery/atmospherics/unary/vent_pump/on,
-/turf/space,
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "whitepurple"
@@ -61938,7 +61903,6 @@
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
 	name = "Air Scrubber (2)"
 	},
-/turf/space,
 /turf/simulated/floor{
 	dir = 1;
 	icon_state = "whitepurple"
@@ -62724,13 +62688,17 @@
 	icon_state = "whitepurple"
 	},
 /area/science/hallway)
-"ckj" = (
-/turf/space,
-/turf/simulated/floor{
-	dir = 1;
-	icon_state = "whitepurple"
+"cki" = (
+/obj/machinery/computer/scan_consolenew{
+	dir = 4
 	},
-/area/science/hallway)
+/obj/machinery/light_switch{
+	pixel_y = -27
+	},
+/turf/simulated/floor{
+	icon_state = "white"
+	},
+/area/medical/genetics)
 "ckk" = (
 /obj/machinery/door/unpowered/shuttle,
 /obj/docking_port/shuttle{
@@ -62827,10 +62795,6 @@
 	icon_state = "whitepurple"
 	},
 /area/science/hallway)
-"ckv" = (
-/turf/space,
-/turf/simulated/wall,
-/area/medical/break_room)
 "ckw" = (
 /obj/machinery/door_control{
 	id_tag = "TS";
@@ -65077,7 +65041,7 @@
 	name = "Borer Development Lab"
 	})
 "coC" = (
-/obj/machinery/atmospherics/unary/vent_scrubber{
+/obj/machinery/atmospherics/unary/vent_scrubber/on{
 	dir = 8
 	},
 /turf/simulated/floor{
@@ -66436,7 +66400,8 @@
 	name = "Borer Development Lab"
 	})
 "cqY" = (
-/obj/machinery/atmospherics/unary/vent_scrubber{
+/obj/machinery/atmospherics/unary/vent_scrubber/on{
+	default_scrubbed_gases = list("carbon_dioxide");
 	dir = 1
 	},
 /turf/simulated/floor/engine,
@@ -70072,9 +70037,7 @@
 /area/maintenance/astarboardsolar)
 "cxl" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_y = 28
 	},
@@ -73436,13 +73399,13 @@
 	id_tag = "Cargodoor2";
 	name = "Loading Doors";
 	pixel_x = -24;
-	pixel_y = 8
+	pixel_y = -8
 	},
 /obj/machinery/door_control{
 	id_tag = "Cargodoor1";
 	name = "Loading Doors";
 	pixel_x = -24;
-	pixel_y = -8
+	pixel_y = 8
 	},
 /obj/machinery/light{
 	dir = 8
@@ -89626,7 +89589,7 @@
 "dzZ" = (
 /obj/machinery/airlock_sensor{
 	frequency = 1333;
-	id_tag = "min_airlock_sensor";
+	id_tag = "min_ext_airlock_sensor";
 	master_tag = "min_airlock_control";
 	pixel_x = 26
 	},
@@ -98439,6 +98402,10 @@
 /obj/machinery/light{
 	dir = 8
 	},
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
 /turf/simulated/floor/shuttle,
 /area/shuttle/exploration)
 "gQQ" = (
@@ -98652,6 +98619,16 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/starboard)
+"hJE" = (
+/obj/machinery/light{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
+/turf/simulated/floor/wood,
+/area/crew_quarters/bar)
 "hMc" = (
 /obj/structure/rack,
 /obj/item/clothing/mask/facehugger/toy,
@@ -99374,6 +99351,22 @@
 /obj/item/stack/rcd_ammo,
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)
+"omC" = (
+/obj/machinery/light{
+	dir = 1
+	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
+/turf/simulated/floor{
+	dir = 1;
+	icon_state = "yellowsiding";
+	tag = "icon-yellowsiding"
+	},
+/area/hallway/primary/central)
 "ooj" = (
 /obj/structure/cable{
 	d1 = 1;
@@ -99809,6 +99802,13 @@
 /obj/structure/shuttle/engine/propulsion,
 /turf/space,
 /area/shuttle/exploration)
+"rpt" = (
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/entry)
 "rqE" = (
 /obj/structure/table/woodentable,
 /obj/item/device/flashlight/lamp/green{
@@ -100007,6 +100007,13 @@
 	icon_state = "white"
 	},
 /area/hallway/primary/central)
+"sLW" = (
+/obj/machinery/star_map{
+	dir = 8;
+	pixel_x = -32
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/exit)
 "sPg" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
@@ -214322,7 +214329,7 @@ aBB
 nla
 aea
 aea
-aea
+sLW
 adt
 fdV
 ajI
@@ -215914,7 +215921,7 @@ ceN
 bwH
 bQj
 cic
-ckj
+ckh
 cle
 cdH
 cmR
@@ -217420,7 +217427,7 @@ ceN
 bzh
 bUg
 cid
-ckj
+ckh
 cad
 cmc
 cnL
@@ -217922,7 +217929,7 @@ ceN
 bJj
 bvh
 cid
-ckj
+ckh
 clb
 clW
 cmT
@@ -218424,7 +218431,7 @@ ceN
 bzh
 bWK
 cid
-ckj
+ckh
 clh
 cmd
 cmU
@@ -218926,7 +218933,7 @@ ceN
 bzh
 bvh
 cid
-ckj
+ckh
 cad
 clZ
 cnL
@@ -219428,7 +219435,7 @@ ceN
 bzh
 cia
 cid
-ckj
+ckh
 cad
 clZ
 cnL
@@ -219930,7 +219937,7 @@ bXJ
 bLX
 cib
 ciH
-ckj
+ckh
 cae
 clZ
 cmV
@@ -225917,7 +225924,7 @@ aaa
 aai
 bhg
 bhg
-bql
+omC
 bdq
 aAp
 btu
@@ -227437,7 +227444,7 @@ bCD
 bDQ
 bDQ
 bDQ
-bCD
+hJE
 bJJ
 bLo
 bMC
@@ -227962,7 +227969,7 @@ chp
 otF
 ceh
 ceh
-ckv
+ceh
 aaa
 aaa
 aaa
@@ -228458,7 +228465,7 @@ cat
 cbu
 cbu
 cec
-cfe
+cki
 bXQ
 cho
 cin
@@ -237912,7 +237919,7 @@ aaa
 aai
 aaa
 aaa
-abM
+aaG
 aeu
 afu
 ago
@@ -251535,7 +251542,7 @@ bGb
 bHx
 bIO
 bKq
-bwx
+rpt
 bNc
 bOz
 bQf
@@ -260559,12 +260566,12 @@ fvT
 rgk
 aaa
 aaa
-bvl
+bvm
 bww
 bxK
 bxK
 bxK
-aVx
+bxK
 bxK
 bxK
 bGf

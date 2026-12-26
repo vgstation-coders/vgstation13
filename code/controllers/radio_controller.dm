@@ -130,6 +130,11 @@ var/global/datum/controller/radio/radio_controller = new
 	var/list/datum/radio_frequency/frequencies = new
 
 /datum/controller/radio/proc/add_object(const/obj/device, const/_frequency, var/filter = null as text|null)
+	// Late registrations, like a signaler's spawn(40), would keep a destroyed device alive
+	// or leave an empty frequency behind.
+	if(device.gcDestroyed)
+		return
+
 	var/datum/radio_frequency/frequency = return_frequency(_frequency)
 
 	if(isnull(frequency))
@@ -138,6 +143,10 @@ var/global/datum/controller/radio/radio_controller = new
 		frequencies[num2text(_frequency)] = frequency
 
 	frequency.add_listener(device, filter)
+	// So that /obj/Destroy() can take the device off every frequency it is on.
+	if(!device.radio_frequencies)
+		device.radio_frequencies = list()
+	device.radio_frequencies |= _frequency
 	return frequency
 
 /datum/controller/radio/proc/remove_object(const/obj/device, const/_frequency)
@@ -148,6 +157,11 @@ var/global/datum/controller/radio/radio_controller = new
 
 		if(frequency.devices.len <= 0)
 			frequencies.Remove(num2text(_frequency))
+
+	if(device.radio_frequencies)
+		device.radio_frequencies -= _frequency
+		if(!device.radio_frequencies.len)
+			device.radio_frequencies = null
 
 	return 1
 
@@ -227,7 +241,8 @@ var/global/datum/controller/radio/radio_controller = new
 		devices_at_filter = new
 		devices[filter] = devices_at_filter
 
-	devices_at_filter.Add(device)
+	// No duplicates: remove_listener() takes off one copy, and another would keep the device alive.
+	devices_at_filter |= device
 
 /datum/radio_frequency/proc/remove_listener(const/obj/device, const/filter)
 	var/list/devices_at_filter = devices[filter]

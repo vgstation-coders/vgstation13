@@ -25,7 +25,7 @@
 		to_chat(user, "<span class='warning'>\The [src] emits a buzz and nothing happens. Space radiation interferes with Bluespace recall; BERT can only be used on planets.</span>")
 		playsound(user, 'sound/machines/buzz-sigh.ogg', 50, 1)
 		return
-	var/jammed = (A.jammed || A.flags & (NO_TELEPORT|NO_PORTALS))? TRUE : FALSE
+	var/jammed = (teleport_jam_level(user, TRUE) || A.flags & (NO_TELEPORT|NO_PORTALS))? TRUE : FALSE
 	if(jammed)
 		to_chat(user, "<span class='warning'>\The [src] emits a buzz and nothing happens. It seems teleportation is jammed in this area.</span>")
 		playsound(user, 'sound/machines/buzz-sigh.ogg', 50, 1)
@@ -106,7 +106,7 @@
 			to_block = TRUE
 			blocking_reason = "Bluespace recall range does not extend across planets."
 	var/area/A = get_area(src)
-	if(A.jammed || A.flags & (NO_TELEPORT|NO_PORTALS))
+	if(teleport_jam_level(src, TRUE) || A.flags & (NO_TELEPORT|NO_PORTALS))
 		to_block = TRUE
 		blocking_reason = "It seems teleportation is jammed in this area."
 	blocked = to_block

@@ -21,15 +21,8 @@
 /obj/machinery/atmospherics/unary/tank/initialize(mapload)
 	. = ..()
 	air_contents.temperature = init_temp
-	// Tanks don't process. Before SSpipenet starts, stay listed so its Initialize() connects us; atmos_init() then takes us out.
-	if(SSpipenet?.initialized)
-		atmos_machines.Remove(src)
 	if(init_gas)
 		air_contents.adjust_gas(init_gas, (STARTING_PRESSURE)*(starting_volume)/(R_IDEAL_GAS_EQUATION*air_contents.temperature))
-
-/obj/machinery/atmospherics/unary/tank/atmos_init()
-	..()
-	atmos_machines.Remove(src)
 
 /obj/machinery/atmospherics/unary/tank/Destroy()
 	new /obj/item/stack/sheet/metal(get_turf(src), 5)
@@ -55,9 +48,12 @@
 	if(src)
 		qdel(src)
 
+// A tank has nothing to process once it is in a network. Like pipes, it stays in atmos_machines until its first
+// process(), so SSpipenet's round start pass builds its network too, even if a neighbour built one before it connected.
 /obj/machinery/atmospherics/unary/tank/process()
-	if(!network) //this apparently cuts down on build_network calls or something?? pipes do it too
-		. = ..() //all I know is that removing it breaks the tank.
+	if(!network)
+		. = ..()
+	atmos_machines.Remove(src)
 
 
 /obj/machinery/atmospherics/unary/tank/carbon_dioxide

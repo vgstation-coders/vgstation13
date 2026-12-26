@@ -44,11 +44,11 @@ TODO: literally every alarm but SPS alarms.
 	return attack_hand(user)
 
 /obj/machinery/computer/security_alerts/attack_ghost(mob/user as mob)
-	ui_interact(user)
+	tgui_interact(user)
 
 /obj/machinery/computer/security_alerts/attack_hand(mob/user as mob)
 	add_fingerprint(user)
-	ui_interact(user)
+	tgui_interact(user)
 	update_icon(showalert = FALSE)
 
 /obj/machinery/computer/security_alerts/update_icon(var/showalert = FALSE)
@@ -65,21 +65,17 @@ TODO: literally every alarm but SPS alarms.
 	update_moody_light('icons/lighting/moody_lights.dmi', moody_state)
 
 
-/obj/machinery/computer/security_alerts/ui_interact(mob/user, ui_key = "main", var/datum/nanoui/ui = null, var/force_open=NANOUI_FOCUS)
+/obj/machinery/computer/security_alerts/tgui_interact(mob/user, datum/tgui/ui)
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return
-
+	ui = SStgui.try_update_ui(user, src, ui)
 	if(!ui)
-		ui = nanomanager.get_open_ui(user, src, ui_key, force_open)
-
-	if(!ui)
-		ui = new(user, src, ui_key, "security_alert.tmpl", name, 450, 200)
-		ui.set_initial_data(saved_security_alerts)
+		ui = new(user, src, "SecurityAlert", name)
 		ui.open()
-		ui.set_auto_update(1)
-	else
-		ui.push_data(saved_security_alerts)
+		ui.set_autoupdate(TRUE)
 
+/obj/machinery/computer/security_alerts/ui_data(mob/user)
+	return list("alerts" = saved_security_alerts)
 
 /obj/machinery/computer/security_alerts/interact(mob/user as mob)
 	var/listing = {"
@@ -120,7 +116,7 @@ TODO: literally every alarm but SPS alarms.
 		say(message)
 	playsound(src,'sound/machines/radioboop.ogg',40,1)
 	flick("secalert-update", src)
-	nanomanager.update_uis(src)
+	SStgui.update_uis(src)
 	update_icon(showalert = TRUE)
 
 /obj/machinery/computer/security_alerts/say_quote(text)

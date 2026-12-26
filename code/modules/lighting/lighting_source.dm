@@ -133,6 +133,10 @@ var/list/all_light_sources = list()
 
 			top_atom.light_sources += src // Add ourselves to the light sources of our new top atom.
 
+#ifdef OPENDREAM_LIGHTS_EXIST
+		force_update = TRUE // OpenDream's light stays on the old top atom until we update, even if both are on the same turf
+#endif
+
 	effect_update(null)
 
 // Will force an update without checking if it's actually needed.
@@ -260,6 +264,10 @@ var/list/all_light_sources = list()
 // bouncing off the floor. Its clients draw that, and get_lumcount() reads it, so the game sees what players see. Nothing here
 // works light out by corners.
 /datum/light_source/proc/update_client_light()
+	if (!isturf(source_turf)) // Inside something that is itself inside something, like a worn backpack, so it lights no turfs
+		client_light = opendream_light(client_light) // Removes it
+		return
+
 	var/range = client_light_range()
 	var/power = light_power
 	if (eclipsed())

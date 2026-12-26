@@ -41,7 +41,7 @@
 		return
 	var/datum/virtual_z/L = get_virtual_z()
 
-	if(isliving(hit_atom) && L && !L.teleJammed)
+	if(isliving(hit_atom) && L && L.teleJammed != VZ_TELEPORTATION_FORBIDDEN)
 		blink_mob(hit_atom)
 
 	qdel(src)

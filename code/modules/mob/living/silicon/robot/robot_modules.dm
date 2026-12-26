@@ -56,7 +56,7 @@
 		QDEL_NULL(emag)
 	if(jetpack)
 		QDEL_NULL(jetpack)
-	QDEL_LIST_NULL(upgrades)
+	upgrades = null //types, not objects
 	..()
 
 /obj/item/weapon/robot_module/proc/on_emag()

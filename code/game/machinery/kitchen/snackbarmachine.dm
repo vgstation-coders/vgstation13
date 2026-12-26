@@ -17,6 +17,9 @@
 	if(href_list["createpill"] || href_list["createpill_multiple"] || href_list["ejectp"] || href_list["change_pill"])
 		return //No href exploits, fuck off
 
+	if(!can_act(usr) || (!is_in_range(usr) && !isAdminGhost(usr)))
+		return 1
+
 	usr.set_machine(src)
 
 	if(container && href_list["createbar"])

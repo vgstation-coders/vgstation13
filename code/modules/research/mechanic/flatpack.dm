@@ -35,6 +35,11 @@
 		unpacking = new (src)
 	icon_state = "flatpack" //it gets changed in the crate code, so we reset it here
 
+/obj/structure/closet/crate/flatpack/Destroy()
+	QDEL_NULL(unpacking)
+	machine = null
+	return ..()
+
 /obj/structure/closet/crate/flatpack/update_icon()
 
 	if(!override_icon_state)
@@ -88,7 +93,7 @@
 					instructions.name = "instructions ([machine.name])"
 					instructions.info = inst_list["instructions"]
 					if(inst_list["misprint"])
-						instructions.overlays += image(icon = icon, icon_state = "paper_stamp-deny")
+						instructions.overlays += image(icon = 'icons/obj/bureaucracy.dmi', icon_state = "paper_stamp-deny")
 						instructions.name = "misprinted " + instructions.name
 					instructions.update_icon()
 					assembling = ASSEMBLING

@@ -270,6 +270,7 @@ var/list/all_doors = list()
 		icon_state = "[prefix]door_closed"
 
 
+// Sleeps until the door has opened, and operating keeps it from being opened again meanwhile. spawn() it where nothing may wait.
 /obj/machinery/door/proc/open()
 	if(!density)
 		return 1
@@ -292,25 +293,25 @@ var/list/all_doors = list()
 	if(!arcanetampered || !arcane_linked_door)
 		set_opacity(0)
 	door_animate("opening")
-	var/current_delay = animation_delay
 	if (animation_delay_predensity_opening)
-		current_delay = animation_delay_predensity_opening
-	spawn(current_delay)
-		plane = open_plane
-		layer = open_layer
-		setDensity(FALSE)
-		update_nearby_tiles()
-		if (animation_delay_predensity_opening)
-			sleep(animation_delay - animation_delay_predensity_opening)
-		update_icon()
-		if(!arcane_linked_door)
-			set_opacity(0)
-		//update_freelook_sight()
+		sleep(animation_delay_predensity_opening)
+	else
+		sleep(animation_delay)
+	plane = open_plane
+	layer = open_layer
+	setDensity(FALSE)
+	update_nearby_tiles()
+	if (animation_delay_predensity_opening)
+		sleep(animation_delay - animation_delay_predensity_opening)
+	update_icon()
+	if(!arcane_linked_door)
+		set_opacity(0)
+	//update_freelook_sight()
 
-		if(operating == 1)
-			operating = 0
+	if(operating == 1)
+		operating = 0
 
-	return 1
+	return !gcDestroyed // It can be destroyed while it opens
 
 /obj/machinery/door/proc/autoclose()
 	var/obj/machinery/door/airlock/A = src
@@ -505,6 +506,11 @@ var/list/all_doors = list()
 	..()
 	update_nearby_tiles(T)
 	update_nearby_tiles()
+
+// The turfs around us may not have been in place when we moved
+/obj/machinery/door/after_shuttle_move(datum/shuttle_move/move, turf/old_turf)
+	if(istype(loc, /turf/simulated))
+		update_nearby_tiles()
 
 /obj/machinery/door/proc/update_heat_protection(var/turf/simulated/source)
 	if(istype(source))

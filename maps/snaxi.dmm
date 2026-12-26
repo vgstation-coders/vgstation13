@@ -1117,6 +1117,20 @@
 /obj/structure/fence,
 /turf/unsimulated/floor/snow,
 /area/surface/junkyard)
+"ade" = (
+/obj/machinery/portable_atmospherics/canister/nitrogen,
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/turf/simulated/floor{
+	icon_state = "bot"
+	},
+/area/science/storage)
+"adf" = (
+/obj/machinery/portable_atmospherics/canister/plasma,
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/turf/simulated/floor{
+	icon_state = "delivery"
+	},
+/area/science/storage)
 "adg" = (
 /obj/structure/flora/bush,
 /obj/structure/hanging_lantern{
@@ -1141,6 +1155,12 @@
 /obj/structure/fence/west,
 /turf/unsimulated/floor/snow,
 /area/surface/junkyard)
+"adk" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/turf/simulated/wall/r_wall,
+/area/science/mixing)
 "adl" = (
 /obj/structure/rack,
 /obj/item/tool/screwdriver,
@@ -1216,6 +1236,12 @@
 "adA" = (
 /turf/simulated/wall/mineral/wood,
 /area/surface/junkyard)
+"adB" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 5
+	},
+/turf/simulated/wall/r_wall,
+/area/library)
 "adC" = (
 /obj/effect/decal/warning_stripes{
 	dir = 1;
@@ -1387,6 +1413,10 @@
 	},
 /turf/unsimulated/floor/snow/asphalt,
 /area/surface/junkyard)
+"aee" = (
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden,
+/turf/simulated/wall/r_wall,
+/area/library)
 "aef" = (
 /obj/structure/fence/door/opened,
 /obj/effect/decal/warning_stripes{
@@ -1410,6 +1440,12 @@
 "aej" = (
 /turf/unsimulated/floor/snow,
 /area/surface/junkyard)
+"aek" = (
+/obj/machinery/atmospherics/pipe/manifold/scrubbers/hidden{
+	dir = 1
+	},
+/turf/simulated/floor/plating,
+/area/maintenance/asmaint3)
 "ael" = (
 /obj/structure/disposalpipe/segment{
 	dir = 4
@@ -5140,10 +5176,6 @@
 	icon_state = "bridge";
 	name = "\improper Bridge Engineering"
 	})
-"anP" = (
-/turf/space,
-/turf/simulated/wall,
-/area/crew_quarters/sleep)
 "anR" = (
 /turf/simulated/wall,
 /area/crew_quarters/sleep)
@@ -5901,20 +5933,6 @@
 	icon_state = "bridge";
 	name = "\improper Bridge Engineering"
 	})
-"apA" = (
-/obj/structure/wc/sink{
-	dir = 8;
-	pixel_x = -12;
-	pixel_y = 2
-	},
-/obj/structure/mirror{
-	pixel_x = -28
-	},
-/turf/space,
-/turf/simulated/floor{
-	icon_state = "freezerfloor"
-	},
-/area/crew_quarters/sleep)
 "apB" = (
 /obj/machinery/door/airlock{
 	id_tag = "Unit1";
@@ -7931,6 +7949,10 @@
 /obj/item/weapon/kitchen/utensil/spoon,
 /obj/item/weapon/reagent_containers/food/condiment/peppermill,
 /obj/item/weapon/reagent_containers/food/condiment/saltshaker,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor/wood,
 /area/crew_quarters/bar)
 "atZ" = (
@@ -9082,7 +9104,6 @@
 	icon_state = "warning";
 	tag = "icon-warning (NORTH)"
 	},
-/turf/space,
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -12739,8 +12760,8 @@
 	},
 /obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
 	dir = 1;
-	frequency = 1331;
-	id_tag = "sec_eva_airlock_pump"
+	frequency = 1449;
+	id_tag = "inc_airlock_pump"
 	},
 /turf/simulated/floor/engine,
 /area/engineering/burn_chamber)
@@ -16423,6 +16444,9 @@
 /obj/machinery/light{
 	dir = 1
 	},
+/obj/machinery/star_map{
+	pixel_y = 32
+	},
 /turf/simulated/floor,
 /area/hallway/primary/fore{
 	name = "\improper Taxi Civilian Dock"
@@ -16786,15 +16810,10 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
-/turf/space,
 /turf/simulated/floor{
 	icon_state = "white"
 	},
 /area/medical/medbay)
-"aMl" = (
-/turf/space,
-/turf/simulated/wall,
-/area/medical/morgue)
 "aMm" = (
 /obj/machinery/atmospherics/pipe/manifold/supply/hidden{
 	dir = 4
@@ -16805,7 +16824,6 @@
 /area/medical/medbay)
 "aMn" = (
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
-/turf/space,
 /turf/simulated/wall,
 /area/medical/morgue)
 "aMo" = (
@@ -16821,7 +16839,6 @@
 	pixel_x = -24;
 	pixel_y = 5
 	},
-/turf/space,
 /turf/simulated/floor{
 	dir = 8;
 	icon_state = "darkblue"
@@ -18105,12 +18122,6 @@
 	icon_state = "warnwhite"
 	},
 /area/medical/virology)
-"aPu" = (
-/turf/space,
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
-/area/medical/morgue)
 "aPv" = (
 /obj/machinery/firealarm{
 	dir = 4;
@@ -18229,15 +18240,6 @@
 	},
 /turf/simulated/floor,
 /area/supply/storage)
-"aPI" = (
-/obj/structure/morgue{
-	dir = 8
-	},
-/turf/space,
-/turf/simulated/floor{
-	icon_state = "dark"
-	},
-/area/medical/morgue)
 "aPJ" = (
 /obj/effect/decal/warning_stripes{
 	dir = 1;
@@ -22065,8 +22067,8 @@
 	icon_state = "0-4"
 	},
 /turf/simulated/floor/plating,
-/area/solar/fstarboard{
-	name = "\improper Southeast Solar Array"
+/area/solar/aport{
+	name = "\improper West Solar Array"
 	})
 "aYO" = (
 /obj/structure/cable{
@@ -22594,7 +22596,7 @@
 	},
 /turf/simulated/floor/plating,
 /area/maintenance/prisonsolar{
-	name = "West Solar Control"
+	name = "Cargo Solar Control"
 	})
 "bae" = (
 /turf/unsimulated/wall/rock/ice,
@@ -25506,7 +25508,7 @@
 	},
 /area/turret_protected/ai)
 "bhk" = (
-/obj/machinery/shield_gen/external,
+/obj/machinery/shield_gen,
 /obj/structure/cable{
 	d2 = 2;
 	icon_state = "0-2"
@@ -25661,6 +25663,9 @@
 /obj/machinery/door/firedoor/border_only{
 	dir = 4;
 	name = "Firelock East"
+	},
+/obj/machinery/star_map{
+	pixel_y = 32
 	},
 /turf/simulated/floor,
 /area/hallway/primary/starboard{
@@ -44068,6 +44073,11 @@
 /turf/simulated/floor/wood,
 /area/library)
 "bRk" = (
+/obj/machinery/atmospherics/binary/dp_vent_pump/high_volume{
+	dir = 8;
+	frequency = 1449;
+	id_tag = "tox_airlock_pump"
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -44087,6 +44097,9 @@
 	master_tag = "tox_airlock_control";
 	pixel_x = -22
 	},
+/obj/machinery/atmospherics/pipe/simple/scrubbers/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -44103,6 +44116,9 @@
 /obj/machinery/camera{
 	c_tag = "Toxins Burn Chamber"
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor/engine{
 	icon_state = "enginewarn"
 	},
@@ -44111,6 +44127,9 @@
 /obj/machinery/portable_atmospherics/canister/plasma,
 /obj/machinery/light/small{
 	dir = 8
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 10
 	},
 /turf/simulated/floor{
 	icon_state = "delivery"
@@ -44567,6 +44586,7 @@
 	c_tag = "Toxins Storage";
 	dir = 4
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor{
 	icon_state = "bot"
 	},
@@ -45389,12 +45409,6 @@
 	icon_state = "cult"
 	},
 /area/library)
-"bTG" = (
-/obj/machinery/portable_atmospherics/canister/nitrogen,
-/turf/simulated/floor{
-	icon_state = "bot"
-	},
-/area/science/storage)
 "bTH" = (
 /obj/structure/block/wood,
 /obj/item/weapon/chisel{
@@ -49300,7 +49314,9 @@
 	icon_state = "2-8";
 	tag = ""
 	},
-/obj/machinery/atmospherics/pipe/simple/supply/hidden,
+/obj/machinery/atmospherics/pipe/manifold/supply/hidden{
+	dir = 4
+	},
 /turf/simulated/floor,
 /area/science/storage)
 "caz" = (
@@ -49434,6 +49450,10 @@
 	})
 "caM" = (
 /obj/machinery/computer/shuttle_control/mining,
+/obj/machinery/star_map{
+	pixel_x = 32;
+	dir = 4
+	},
 /turf/simulated/floor{
 	dir = 4;
 	icon_state = "dark_navy";
@@ -75405,7 +75425,7 @@
 "dMN" = (
 /obj/machinery/airlock_sensor{
 	frequency = 1331;
-	id_tag = "vox_solars_airlock_sensor";
+	id_tag = "vox_solars_ext_airlock_sensor";
 	master_tag = "vox_solars_airlock_control";
 	pixel_x = -5;
 	pixel_y = -24
@@ -75966,6 +75986,9 @@
 /obj/machinery/power/apc{
 	dir = 8;
 	pixel_x = -24
+	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 5
 	},
 /turf/simulated/floor,
 /area/science/storage)
@@ -79173,6 +79196,7 @@
 /obj/machinery/light/small{
 	dir = 8
 	},
+/obj/machinery/atmospherics/pipe/simple/supply/hidden,
 /turf/simulated/floor{
 	icon_state = "bot"
 	},
@@ -80099,7 +80123,7 @@
 	name = "Containment Release Switch";
 	pixel_x = 12;
 	pixel_y = -26;
-	req_access = "55"
+	req_access_txt = "55"
 	},
 /obj/machinery/door_control{
 	id_tag = "xenobio5";
@@ -82104,8 +82128,8 @@
 /area/turret_protected/tcomms_control_room)
 "mwy" = (
 /obj/machinery/atmospherics/unary/vent_scrubber/on{
-	dir = 8;
-	on = 0
+	default_scrubbed_gases = list("carbon_dioxide");
+	dir = 8
 	},
 /turf/simulated/floor/engine,
 /area/science/xenobiology)
@@ -84473,7 +84497,7 @@
 /turf/unsimulated/floor/snow/asphalt,
 /area/science/lab)
 "pFH" = (
-/obj/machinery/shield_gen/external,
+/obj/machinery/shield_gen,
 /obj/structure/cable,
 /turf/simulated/floor{
 	icon_state = "dark"
@@ -86675,6 +86699,14 @@
 /area/engine/locker{
 	name = "\improper Engineering Foyer"
 	})
+"sPq" = (
+/obj/machinery/light,
+/obj/machinery/star_map{
+	dir = 2;
+	pixel_y = -32
+	},
+/turf/simulated/floor,
+/area/hallway/secondary/exit)
 "sPw" = (
 /obj/structure/bed/chair/shuttle/red{
 	dir = 4
@@ -89882,7 +89914,7 @@
 	},
 /obj/structure/window/reinforced,
 /turf/simulated/floor/plating,
-/area/medical/paramedics)
+/area/medical/break_room)
 "xIN" = (
 /obj/effect/decal/warning_stripes{
 	icon_state = "warning";
@@ -125483,10 +125515,10 @@ arQ
 arQ
 aZi
 bcH
-aMl
+aSp
 bhH
 aSp
-aMl
+aSp
 aSp
 aSp
 aSp
@@ -126090,7 +126122,7 @@ bcP
 aMn
 aNr
 bkx
-aPu
+bqX
 bqX
 buE
 aSp
@@ -126694,7 +126726,7 @@ bcQ
 aMo
 bhJ
 bky
-aPI
+bky
 bqX
 buG
 aSp
@@ -140941,7 +140973,7 @@ bxh
 bxh
 bxh
 bwe
-bxX
+sPq
 byz
 byz
 byz
@@ -141167,9 +141199,9 @@ adY
 adY
 adY
 adY
-anP
+anR
 aow
-apA
+aow
 avZ
 anR
 aym
@@ -143077,9 +143109,9 @@ bMS
 bNO
 bOF
 bMk
-bPT
-bTi
-bTi
+aek
+aee
+adB
 bTi
 bTi
 bTi
@@ -144287,7 +144319,7 @@ bOJ
 bMk
 bPT
 bMk
-bMk
+adk
 bMk
 bMk
 bMk
@@ -144590,11 +144622,11 @@ bMk
 bPT
 bQC
 bRn
-bRg
+adf
 bSg
 iHf
-bTG
-bTG
+ade
+ade
 ejU
 bTY
 bUt

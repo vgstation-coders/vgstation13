@@ -77,7 +77,7 @@
 	// TODO: Break all pipes/wires? //Maybe not, N3X.
 
 	spawnBrokenPieces(src)
-	ChangeTurf(get_base_turf(src.z))
+	ChangeTurf(get_underlying_turf())
 
 /turf/simulated/floor/glass/proc/spawnBrokenPieces(var/turf/T)
 	new shardtype(T, sheetamount)

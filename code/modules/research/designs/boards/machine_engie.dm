@@ -147,6 +147,26 @@
 	category = "Machine Boards"
 	build_path = /obj/item/weapon/circuitboard/heater
 
+/datum/design/engine_injector
+	name = "Circuit Design (Gas Injector)"
+	desc = "Allows for the construction of circuit boards to build a ship's gas injectors."
+	id = "engine_injector"
+	req_tech = list(Tc_ENGINEERING = 3, Tc_PLASMATECH = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 2000, SACID = 20)
+	category = "Machine Boards"
+	build_path = /obj/item/weapon/circuitboard/engine_injector
+
+/datum/design/ion_bank
+	name = "Circuit Design (Ion Capacitor Bank)"
+	desc = "Allows for the construction of circuit boards to build a ship's ion capacitor banks."
+	id = "ion_bank"
+	req_tech = list(Tc_ENGINEERING = 3, Tc_POWERSTORAGE = 3)
+	build_type = IMPRINTER
+	materials = list(MAT_GLASS = 2000, SACID = 20)
+	category = "Machine Boards"
+	build_path = /obj/item/weapon/circuitboard/ion_bank
+
 /datum/design/pipedispenser
 	name = "Circuit Design (Pipe Dispenser)"
 	desc = "Allows for the construction of circuit boards used to build a Pipe Dispenser."
