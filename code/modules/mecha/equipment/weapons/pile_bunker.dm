@@ -163,8 +163,6 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/can_strike(atom/target)
 	if(target.flags & INVULNERABLE)
 		return FALSE
-	if(istype(target, /turf/simulated/wall/invulnerable))
-		return FALSE
 	if(istype(target, /turf/simulated/wall))
 		var/turf/simulated/wall/W = target
 		return W.can_dismantle()
@@ -239,7 +237,8 @@
 	else if(isobj(target))
 		strike_obj(target, pilot, MECHA_PILE_BUNKER_OBJ_DAMAGE * multiplier)
 	else
-		strike_wall(target)
+		var/turf/simulated/wall/W = target
+		W.mech_stake_act()
 	update_equip_info()
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_mob(mob/living/L, mob/living/pilot, strike_dir, damage)
@@ -288,13 +287,6 @@
 		O.take_damage(damage)
 	else
 		O.mech_drill_act(2)
-
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_wall(turf/simulated/wall/W)
-	var/turf/simulated/wall/r_wall/R = W
-	if(istype(R) && R.has_cover())
-		R.remove_cover()
-	else
-		W.dismantle_wall(FALSE)
 
 /datum/global_iterator/mecha_pile_bunker
 

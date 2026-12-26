@@ -409,6 +409,45 @@
 // allocate()d, so it is deleted when the test ends, even one that stopped early, and its timers go with it
 // instead of firing during a later test. Deleting the exosuit alone wouldn't do: its wreckage keeps some of it.
 
+/// A wall only becomes another wall type by way of a floor.
+/datum/unit_test/proc/unit_test_mecha_wall(turf/centre, dir, wall_type)
+	get_step(centre, dir).ChangeTurf(/turf/simulated/floor/plating)
+	return get_step(centre, dir).ChangeTurf(wall_type)
+
+/datum/unit_test/mecha_drill_wall_delays/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	var/list/delays = list("[/turf/simulated/wall]" = MECHDRILL_WALL_DELAY, "[/turf/simulated/wall/r_wall]" = MECHDRILL_RWALL_DELAY)
+	for(var/wall_type in delays)
+		var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, text2path(wall_type))
+		M.equipment_cooldowns.Cut()
+		D.set_ready_state(TRUE)
+		D.action(W)
+		if(M.equipment_cooldowns["[D.type]"] != world.time + D.equip_cooldown * delays[wall_type])
+			TEST_FAIL("Drilling a [wall_type] did not start a cooldown of [delays[wall_type]] times the drill's.")
+	var/turf/simulated/wall/plain = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall)
+	D.drill_wall_finished(plain, M.loc)
+	if(istype(get_step(T, NORTHEAST), /turf/simulated/wall) || !(locate(/obj/structure/girder) in get_step(T, NORTHEAST)))
+		TEST_FAIL("The diamond drill did not take a wall down to a girder.")
+
+/datum/unit_test/mecha_drill_refuses_undismantlable_walls/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	for(var/wall_type in list(/turf/simulated/wall/invulnerable, /turf/simulated/wall/shuttle))
+		var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, wall_type)
+		M.equipment_cooldowns.Cut()
+		D.set_ready_state(TRUE)
+		M.shown_messages.Cut()
+		D.action(W)
+		if(!findtext(M.shown_messages.Join(" "), "too durable to drill through") || get_step(T, NORTHEAST).type != wall_type)
+			TEST_FAIL("The diamond drill did not refuse a [wall_type] at once.")
+	var/turf/simulated/wall/panel = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall/shuttle/panel)
+	D.drill_wall_finished(panel, M.loc)
+	if(istype(get_step(T, NORTHEAST), /turf/simulated/wall))
+		TEST_FAIL("The diamond drill did not take down a shuttle panel wall.")
+
 /datum/unit_test/mecha_drill_timer/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
@@ -2137,14 +2176,27 @@
 	unit_test_pile_bunker_rearm(P)
 	var/turf/simulated/wall/r_wall/R = get_step(T, EAST).ChangeTurf(/turf/simulated/wall/r_wall)
 	M.click_action(R, M.occupant)
-	if(R != get_step(T, EAST) || R.has_cover())
-		TEST_FAIL("The first stake did not just strip a reinforced wall's cover (cover on [R.has_cover()]).")
+	if(R != get_step(T, EAST) || !istype(R, /turf/simulated/wall/r_wall) || !(locate(/obj/item/stack/sheet/plasteel) in R))
+		TEST_FAIL("The first stake did not just strip a reinforced wall's cover.")
 	if(P.projectiles != MECHA_PILE_BUNKER_MAGAZINE - 2)
 		TEST_FAIL("The first stake on a reinforced wall was not spent.")
 	unit_test_pile_bunker_rearm(P)
 	M.click_action(R, M.occupant)
 	if(istype(get_step(T, EAST), /turf/simulated/wall) || !(locate(/obj/structure/girder/reinforced) in get_step(T, EAST)))
 		TEST_FAIL("The second stake did not dismantle a reinforced wall down to a girder.")
+	M.occupant = null
+
+/datum/unit_test/mecha_pile_bunker_dismantles_shuttle_panels/start()
+	var/turf/T = get_test_centre()
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
+	var/obj/mecha/M = P.chassis
+	for(var/wall_type in list(/turf/simulated/wall/shuttle/panel, /turf/simulated/wall/shuttle/reinforced/panel))
+		unit_test_pile_bunker_rearm(P)
+		var/turf/simulated/wall/W = get_step(T, EAST).ChangeTurf(wall_type)
+		var/stakes = P.projectiles
+		M.click_action(W, M.occupant)
+		if(istype(get_step(T, EAST), /turf/simulated/wall) || P.projectiles != stakes - 1)
+			TEST_FAIL("One stake did not take down a [wall_type].")
 	M.occupant = null
 
 /datum/unit_test/mecha_pile_bunker_stakes_through_dropped_sheets/start()

@@ -40,15 +40,6 @@
 /turf/simulated/wall/shuttle/dismantle_wall(devastated, explode)
 	return 1
 
-/turf/simulated/wall/shuttle/can_dismantle()
-	return FALSE
-
-/turf/simulated/wall/shuttle/panel/can_dismantle()
-	return TRUE
-
-/turf/simulated/wall/shuttle/reinforced/panel/can_dismantle()
-	return TRUE
-
 /turf/simulated/wall/shuttle/attack_rotting(mob/user)
 	return
 

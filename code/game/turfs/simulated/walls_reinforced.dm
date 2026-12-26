@@ -15,6 +15,7 @@
 	walltype = "rwall"
 	mineral = "plasteel"
 	hardness = 90
+	mech_drill_delay = MECHDRILL_RWALL_DELAY
 
 	explosion_block = 2
 	girder_type = /obj/structure/girder/reinforced
@@ -439,8 +440,10 @@
 		src.d_state = WALLCOVERREMOVED
 		update_icon()
 
-/turf/simulated/wall/r_wall/proc/has_cover()
-	return d_state < WALLCOVERREMOVED
+/turf/simulated/wall/r_wall/mech_stake_act()
+	if(d_state < WALLCOVERREMOVED)
+		return remove_cover()
+	return ..()
 
 /turf/simulated/wall/r_wall/dissolvable()
 	return 0

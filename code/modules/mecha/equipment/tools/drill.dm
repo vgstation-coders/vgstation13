@@ -1,7 +1,5 @@
 // Mecha equipment: mech drill (split out of tools.dm).
 
-#define MECHDRILL_SAND_SPEED 2
-#define MECHDRILL_ROCK_SPEED 3
 /obj/item/mecha_parts/mecha_equipment/tool/drill
 	name = "\improper Exosuit-Mounted Drill"
 	desc = "This is the drill that'll pierce the heavens! (Can be attached to: Combat and Mining Exosuits)"
@@ -35,17 +33,16 @@
 	var/C = chassis.loc
 	var/T = target.loc	//why were these backwards? we may never know -Pete & Bauds, years apart
 
-	if(istype(target, /turf/simulated/wall/invulnerable))
-		occupant_message("<span class='red'>[target] is too durable to drill through.</span>")
-		chassis.use_power(energy_drain)
-		start_cooldown() //the cooldown is what makes the drill ready again
-
-	else if(istype(target, /turf/simulated/wall))
-		if(dig_walls)
+	if(istype(target, /turf/simulated/wall))
+		var/turf/simulated/wall/W = target
+		if(!W.can_dismantle())
+			occupant_message("<span class='red'>[target] is too durable to drill through.</span>")
+			chassis.use_power(energy_drain)
+			start_cooldown() //the cooldown is what makes the drill ready again
+		else if(dig_walls)
 			effects_pre(target)
-			var/delay = istype(target, /turf/simulated/wall/r_wall) ? 10 : 2
-			start_cooldown(delay)
-			addtimer(new /callback(src, nameof(src::drill_wall_finished()), target, C), equip_cooldown * delay)
+			start_cooldown(W.mech_drill_delay)
+			addtimer(new /callback(src, nameof(src::drill_wall_finished()), target, C), equip_cooldown * W.mech_drill_delay)
 		else
 			effects_pre(target)
 			start_cooldown()
@@ -187,5 +184,3 @@
 	//ORIENTED
 	//PROGRAMMING
 
-#undef MECHDRILL_SAND_SPEED
-#undef MECHDRILL_ROCK_SPEED

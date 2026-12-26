@@ -18,6 +18,7 @@
 	var/icon/engraving_picture // The engraving's picture, which is in our overlays, kept so a shuttle can carry it (see transfer_to())
 	var/del_suppress_resmoothing = 0 // Do not resmooth neighbors on Destroy. (smoothwall.dm)
 
+	var/mech_drill_delay = MECHDRILL_WALL_DELAY
 	var/dismantle_type = /turf/simulated/floor/plating
 	var/girder_type = /obj/structure/girder
 
@@ -516,7 +517,11 @@
 			to_chat(H, "<span class='userdanger'>Ouch! That hurts!</span>")
 
 /turf/simulated/wall/proc/can_dismantle()
-	return TRUE
+	return !(flags & INVULNERABLE)
+
+/// What a pile bunker stake does to the wall.
+/turf/simulated/wall/proc/mech_stake_act()
+	return dismantle_wall()
 
 /turf/simulated/wall/dissolvable()
 	if(flags & INVULNERABLE)
