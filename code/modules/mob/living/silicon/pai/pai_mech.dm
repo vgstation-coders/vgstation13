@@ -36,7 +36,7 @@
 	data["role"] = M.pai_role(src)
 	data["mech"] = M
 	data["charge"] = M.get_charge()
-	data["integrity"] = M.get_health()
+	data["integrity"] = display_percent(M.get_health())
 	data["can_take_control"] = M.pai_can_take_control(src)
 	return data
 
@@ -58,7 +58,7 @@
 	var/charge_text = "No powercell installed"
 	if(!isnull(charge) && M.cell && M.cell.maxcharge)
 		// get_charge() returns the equipment's charge when a relay provides it.
-		charge_text = "[round(charge / M.cell.maxcharge * 100)]%"
+		charge_text = "[display_percent(charge / M.cell.maxcharge * 100)]%"
 	dat += "Powercell charge: [charge_text]<br>"
 	dat += "Pilot: [M.occupant ? M.occupant.name : "None"]</p>"
 	dat += "<p>"

@@ -251,6 +251,19 @@
 	open_state = "spider_open"
 	closed_state = "spider_closed"
 
+/// Any value above 0 shows at least one row, so a nearly empty gauge does not look empty.
+/proc/readout_fill_rows(percent)
+	var/rows = clamp(round(MECH_READOUT_LINE_HEIGHT * percent / 100), 0, MECH_READOUT_LINE_HEIGHT)
+	if(percent > 0 && !rows)
+		rows = 1
+	return rows
+
+/proc/draw_readout_gauge(icon/readout, plate_x, filled, fill_color)
+	readout.DrawBox(MECH_READOUT_PLATE, plate_x, MECH_READOUT_PLATE_BOTTOM, plate_x + MECH_READOUT_PLATE_WIDTH - 1, MECH_READOUT_PLATE_TOP)
+	readout.DrawBox(MECH_READOUT_TRACK, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_TOP)
+	if(filled)
+		readout.DrawBox(fill_color, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_BOTTOM + filled - 1)
+
 /obj/abstract/screen/movable/spell_master/mech
 	name = "Mech Modules"
 	icon_state = "mech_spell_ready"
@@ -276,19 +289,6 @@
 	mech_readout_state = null
 	mech_readout_shown = FALSE
 
-/// Any value above 0 shows at least one row, so a nearly empty gauge does not look empty.
-/obj/abstract/screen/movable/spell_master/mech/proc/readout_fill_rows(percent)
-	var/rows = clamp(round(MECH_READOUT_LINE_HEIGHT * percent / 100), 0, MECH_READOUT_LINE_HEIGHT)
-	if(percent > 0 && !rows)
-		rows = 1
-	return rows
-
-/obj/abstract/screen/movable/spell_master/mech/proc/draw_readout_gauge(icon/readout, plate_x, filled, fill_color)
-	readout.DrawBox(MECH_READOUT_PLATE, plate_x, MECH_READOUT_PLATE_BOTTOM, plate_x + MECH_READOUT_PLATE_WIDTH - 1, MECH_READOUT_PLATE_TOP)
-	readout.DrawBox(MECH_READOUT_TRACK, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_TOP)
-	if(filled)
-		readout.DrawBox(fill_color, plate_x + 1, MECH_READOUT_LINE_BOTTOM, plate_x + MECH_READOUT_LINE_WIDTH, MECH_READOUT_LINE_BOTTOM + filled - 1)
-
 /obj/abstract/screen/movable/spell_master/mech/proc/update_mech_readout()
 	var/obj/mecha/mech = get_linked_mech()
 	if(!mech?.is_pilot(spell_holder))
@@ -296,11 +296,12 @@
 		return
 
 	// Colours use the exact percentage, not the rounded-down row count.
-	var/integrity = readout_integrity_percent(mech)
+	var/integrity = mech.get_health()
 	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
 	var/health_filled = readout_fill_rows(integrity)
 
-	var/cell_percent = readout_cell_percent(mech)
+	var/obj/item/weapon/cell/cell = mech.get_cell()
+	var/cell_percent = QDELETED(cell) ? null : cell.exact_percent()
 	var/cell_filled = 0
 	var/cell_color = MECH_READOUT_CELL
 	if(!isnull(cell_percent))
@@ -327,36 +328,17 @@
 	mech_readout_shown = FALSE
 	restore_mech_readout()
 
-/obj/abstract/screen/movable/spell_master/mech/proc/readout_integrity_percent(obj/mecha/mech)
-	return clamp(mech.get_health(), 0, 100)
-
-/// Returns the exact charge percent of the installed cell (cell.percent() rounds down), or null without one.
-/obj/abstract/screen/movable/spell_master/mech/proc/readout_cell_percent(obj/mecha/mech)
-	var/obj/item/weapon/cell/cell = mech?.get_cell()
-	if(!cell || QDELETED(cell))
-		return null
-	if(cell.maxcharge <= 0)
-		return 0
-	return clamp(100 * cell.charge / cell.maxcharge, 0, 100)
-
-/// Never 0% while the gauge draws a row, and never 100% unless the value is really full.
-/obj/abstract/screen/movable/spell_master/mech/proc/readout_whole_percent(percent)
-	if(percent <= 0)
-		return 0
-	if(percent >= 100)
-		return 100
-	return clamp(round(percent, 1), 1, 99)
-
 /obj/abstract/screen/movable/spell_master/mech/proc/mech_readout_tooltip(mob/user)
 	var/obj/mecha/mech = get_linked_mech()
 	if(!mech?.is_pilot(user))
 		return null
-	var/cell_percent = readout_cell_percent(mech)
-	var/dat = "Left bar: integrity [readout_whole_percent(readout_integrity_percent(mech))]%"
+	var/obj/item/weapon/cell/cell = mech.get_cell()
+	var/cell_percent = QDELETED(cell) ? null : cell.exact_percent()
+	var/dat = "Left bar: integrity [display_percent(mech.get_health())]%"
 	if(isnull(cell_percent))
 		dat += "<br>Right bar: no power cell"
 	else
-		dat += "<br>Right bar: power [readout_whole_percent(cell_percent)]%"
+		dat += "<br>Right bar: power [display_percent(cell_percent)]%"
 	dat += "<br>[SPELL_MASTER_DRAG_TOOLTIP]"
 	return dat
 
