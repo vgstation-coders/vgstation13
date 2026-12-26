@@ -59,7 +59,7 @@ td { padding: 3px 8px 3px 0; }
 </table>
 <p class='note'>These keys work in hotkey mode (<kbd>Tab</kbd>) or after clicking the map.</p>
 <h2>BYOND Key</h2>
-<p>Played /vg/station on BYOND? Join it there for a code, then use OOC &gt; Link-BYOND-Key to keep your characters and ranks.</p>
+<p>Played /vg/station on BYOND? Join it there for a code (OOC &gt; OpenDream-Link-Code), then use OOC &gt; Link-BYOND-Key here to keep your characters and ranks.</p>
 <p class='bug'>Found a bug? Report it with the [bug_button].</p>
 <p class='note'>Reopen this window with OOC &gt; OpenDream Help.</p>
 </body></html>"}
