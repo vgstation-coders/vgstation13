@@ -27,7 +27,7 @@
 	..()
 
 /datum/mecha_booster/proc/get_fuel() as /datum/gas_mixture
-	return holder.fuel_tank?.air_contents
+	return holder?.fuel_tank?.air_contents
 
 /datum/mecha_booster/proc/get_fuel_info()
 	var/datum/gas_mixture/fuel = get_fuel()
