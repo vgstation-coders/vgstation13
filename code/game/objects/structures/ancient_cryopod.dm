@@ -4,6 +4,7 @@
 	icon = 'icons/obj/cryogenics.dmi'
 	icon_state = "ancientpod_idle"
 	mech_flags = MECH_SCAN_FAIL
+	ghost_read = 0 // Deactivate ghost touching.
 	var/datum/recruiter/recruiter = null
 	var/thawing = FALSE
 	density = 1

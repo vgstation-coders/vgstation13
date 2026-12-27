@@ -313,6 +313,10 @@ a.b.on {background: [checked]; border-color: [checked]; color: [od_color_is_ligh
 	src << browse(dat.Join(), "window=theme;size=400x[od_skin ? 600 : 230];can_resize=0")
 
 /client/proc/theme_topic(list/href_list)
+	if(href_list["open"])
+		show_theme_window()
+		return
+
 	if(href_list["layout"])
 		layout_topic(href_list)
 		return

@@ -209,6 +209,14 @@
 	onclose(user, "secure_rec")
 	return
 
+// What the console offers: only the ID slot and the login until someone logs in, and ranks to those who may change them.
+/obj/machinery/computer/secure_data/proc/can_choose(var/choice)
+	if(!authenticated)
+		return choice in list("Confirm Identity", "Log In", "Log Out", "Clear Screen")
+	if(choice == "Change Rank")
+		return rank in list("Head of Personnel", "Captain", "AI")
+	return TRUE
+
 /*Revised /N
 I can't be bothered to look more of the actual code outside of switch but that probably needs revising too.
 What a mess.*/
@@ -221,6 +229,8 @@ What a mess.*/
 		active2 = null
 	if ((usr.contents.Find(src) || (in_range(src, usr) && istype(loc, /turf))) || isAdminGhost(usr) || (istype(usr, /mob/living/silicon)))
 		usr.set_machine(src)
+		if(!can_choose(href_list["choice"]))
+			return
 		switch(href_list["choice"])
 // SORTING!
 			if("Sorting")
@@ -272,8 +282,11 @@ What a mess.*/
 				if (istype(usr, /mob/living/silicon))
 					active1 = null
 					active2 = null
-					authenticated = 1
+					authenticated = usr.name
 					rank = "AI"
+					if (isrobot(usr))
+						var/mob/living/silicon/robot/R = usr
+						rank = "[R.modtype] [R.braintype]"
 					screen = 1
 				else if (istype(scan, /obj/item/weapon/card/id))
 					active1 = null
@@ -488,7 +501,7 @@ What a mess.*/
 					if("rank")
 						var/list/L = list( "Head of Personnel", "Captain", "AI" )
 						//This was so silly before the change. Now it actually works without beating your head against the keyboard. /N
-						if ((istype(active1, /datum/data/record) && L.Find(rank)))
+						if ((istype(active1, /datum/data/record) && (issilicon(usr) || L.Find(rank))))
 
 							temp = {"<h5>Rank:</h5>
 								<ul>"}

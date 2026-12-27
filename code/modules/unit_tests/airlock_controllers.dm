@@ -76,18 +76,7 @@
 			problems += "[tag_var] is \"[tag_value]\", but no [kind] has that id_tag."
 			continue
 
-		if(kind == "vent pump")
-			// The controller's commands reach its whole frequency, so the pump can be anywhere on it.
-			var/on_frequency = FALSE
-			for(var/obj/machinery/M in tagged)
-				if(M.vars["frequency"] == frequency)
-					on_frequency = TRUE
-			if(!on_frequency)
-				for(var/obj/machinery/M in tagged)
-					problems += "The [kind] \"[tag_value]\" at [airlock_device_location(M)] [airlock_frequency_problem(M, frequency)]"
-			continue
-
-		// Doors and sensors report back over the radio, which only reaches AIRLOCK_CONTROL_RANGE tiles.
+		// The controller's commands and the reports of its doors and sensors only reach AIRLOCK_CONTROL_RANGE tiles.
 		// Separate airlocks can reuse a tag, so one in range is enough, and only those are checked.
 		var/list/in_range = list()
 		var/nearest = INFINITY
@@ -98,7 +87,7 @@
 			else
 				nearest = min(nearest, distance)
 		if(!in_range.len)
-			problems += "[tag_var] is \"[tag_value]\", but no [kind] with that id_tag is within [AIRLOCK_CONTROL_RANGE] tiles on this z-level[nearest == INFINITY ? "" : " (the nearest is [nearest] tiles away)"], so its reports never arrive."
+			problems += "[tag_var] is \"[tag_value]\", but no [kind] with that id_tag is within [AIRLOCK_CONTROL_RANGE] tiles on this z-level[nearest == INFINITY ? "" : " (the nearest is [nearest] tiles away)"], so they can't hear each other."
 			continue
 		for(var/obj/machinery/M in in_range)
 			var/frequency_problem = airlock_frequency_problem(M, frequency)
@@ -220,6 +209,24 @@
 	TEST_ASSERT_EQUAL(world.time, time, "An alarm airlock's initialize() slept.")
 	sleep(door.animation_delay + world.tick_lag)
 	TEST_ASSERT(!door.density, "An alarm airlock didn't open when it was initialized.")
+
+// A controller only works the doors around it, not every door on the map that has the right tag and frequency.
+/datum/unit_test/airlock_controller/command_range/start()
+	// At the east edge, so the far turf is just outside the test area on test_tiny, as in wiring_check.
+	var/obj/machinery/embedded_controller/radio/airlock_controller/controller = allocate(/obj/machinery/embedded_controller/radio/airlock_controller, get_test_turf(8, 4))
+	controller.set_frequency(AIRLOCK_TEST_FREQUENCY)
+	var/turf/edge = locate(controller.x - AIRLOCK_CONTROL_RANGE, controller.y, controller.z)
+	var/turf/far = get_step(edge, WEST)
+	TEST_ASSERT_NOTNULL(far, "There is no turf [AIRLOCK_CONTROL_RANGE + 1] tiles west of the test area's east edge.")
+	var/obj/machinery/door/airlock/near_door = make_airlock(edge, "command_range")
+	var/obj/machinery/door/airlock/far_door = make_airlock(far, "command_range")
+
+	var/datum/signal/signal = new
+	signal.data["tag"] = "command_range"
+	signal.data["command"] = "lock"
+	controller.post_signal(signal)
+	TEST_ASSERT(near_door.locked, "A controller didn't bolt a door [AIRLOCK_CONTROL_RANGE] tiles away.")
+	TEST_ASSERT(!far_door.locked, "A controller bolted a door [AIRLOCK_CONTROL_RANGE + 1] tiles away.")
 
 // wiring_problems() finds each kind of mistake, and nothing in a correctly wired airlock.
 /datum/unit_test/airlock_controller/wiring_check

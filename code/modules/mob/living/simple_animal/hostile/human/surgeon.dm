@@ -110,7 +110,7 @@
 	melee_damage_lower = 20
 	melee_damage_upper = 30
 
-	items_to_drop = null //no fancy drops
+	items_to_drop = list() //no fancy drops
 
 /mob/living/simple_animal/hostile/humanoid/surgeon/skeleton/morph/New()
 	..()

@@ -225,3 +225,83 @@
 	H.set_species("Human")
 	TEST_ASSERT(M_FAT in H.mutations, "becoming human again removed the fat mutation")
 	TEST_ASSERT(H.is_fat(), "a fat human who was briefly a vox is no longer fat")
+
+/// The vessel is filled once, when the mob is made. A species without blood used to
+/// keep what the old species had, and health scanners read 100% blood (#35856, #29230).
+/datum/unit_test/set_species/blood_follows_species/start()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	TEST_ASSERT_EQUAL(H.vessel.get_reagent_amount(BLOOD), 560, "A new human is not full of blood.")
+
+	H.set_species("Plasmaman")
+	TEST_ASSERT_EQUAL(H.vessel.get_reagent_amount(BLOOD), 0, "A human who became a plasmaman still has blood.")
+
+	H.set_species("Vox")
+	TEST_ASSERT_EQUAL(H.vessel.get_reagent_amount(BLOOD), 560, "A plasmaman who became a vox has the wrong amount of blood.")
+	var/datum/reagent/blood/B = get_blood(H.vessel)
+	TEST_ASSERT_EQUAL(B.data["blood_colour"], H.species.blood_color, "A plasmaman who became a vox has blood in the wrong colour.")
+	TEST_ASSERT_EQUAL(B.data["blood_DNA"], H.dna.unique_enzymes, "A plasmaman who became a vox has somebody else's blood.")
+
+/// Hobos are made as humans first, so insectoid hobos used to bleed red (#31130).
+/datum/unit_test/set_species/blood_takes_new_colour/start()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	H.vessel.remove_reagent(BLOOD, 200)
+
+	H.set_species("Insectoid")
+	var/datum/reagent/blood/B = get_blood(H.vessel)
+	TEST_ASSERT_EQUAL(B.data["blood_colour"], INSECT_BLOOD, "A human who became an insectoid has blood in the wrong colour.")
+	TEST_ASSERT_EQUAL(H.vessel.get_reagent_amount(BLOOD), 360, "Becoming an insectoid changed the amount of blood in a wounded human.")
+
+/// revive() refills the vessel without going through set_species().
+/datum/unit_test/set_species/revive_keeps_bloodless_species_bloodless/start()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Plasmaman")
+	H.revive()
+	TEST_ASSERT_EQUAL(H.vessel.get_reagent_amount(BLOOD), 0, "Reviving a plasmaman gave them blood.")
+
+/// A skellington turned into a vox by a virus used to stay a skeleton (#4244).
+/datum/unit_test/set_species/species_mutations_leave_with_species/start()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Skellington")
+	H.DeferredSpeciesSetup()
+	TEST_ASSERT(M_SKELETON in H.mutations, "a skellington does not have the skeleton mutation, so this test proves nothing")
+
+	H.set_species("Vox")
+	H.DeferredSpeciesSetup()
+	TEST_ASSERT(!(M_SKELETON in H.mutations), "a skellington who became a vox is still a skeleton")
+	TEST_ASSERT(M_BEAK in H.mutations, "a skellington who became a vox did not get a beak")
+
+	H.set_species("Skellington")
+	H.DeferredSpeciesSetup()
+	TEST_ASSERT(M_SKELETON in H.mutations, "a vox who became a skellington again is not a skeleton")
+	TEST_ASSERT(!(M_BEAK in H.mutations), "a vox who became a skellington again kept their beak")
+
+/// Only what the species gave goes away, even when genetics gave the same mutation.
+/datum/unit_test/set_species/other_mutations_stay/start()
+	var/mob/living/carbon/human/before = allocate(/mob/living/carbon/human)
+	before.mutations.Add(M_CLAWS, M_HULK)
+	before.set_species("Tajaran")
+	before.DeferredSpeciesSetup()
+	before.set_species("Human")
+	TEST_ASSERT(M_CLAWS in before.mutations, "claws from before becoming a tajaran left with the species")
+	TEST_ASSERT(M_HULK in before.mutations, "becoming a tajaran and human again removed the hulk mutation")
+
+	var/mob/living/carbon/human/during = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Tajaran")
+	during.DeferredSpeciesSetup()
+	during.mutations.Add(M_CLAWS) // The way a gene does it, without checking for one that is there already
+	during.set_species("Human")
+	TEST_ASSERT(M_CLAWS in during.mutations, "claws gained while a tajaran left with the species")
+
+/// Humans get their teeth when they are made, and so do mushrooms, who are made as
+/// humans. They have no mouth to keep them in (#34802).
+/datum/unit_test/set_species/teeth_need_a_mouth/start()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human)
+	var/datum/butchering_product/teeth/T = locate() in H.butchering_drops
+	TEST_ASSERT(T?.can_harvest(H), "a human has no teeth to harvest")
+	var/teeth = T.amount
+
+	H.set_species("Mushroom")
+	TEST_ASSERT(!T.can_harvest(H), "a mushroom person has teeth to harvest")
+	H.knock_out_teeth()
+	TEST_ASSERT_EQUAL(T.amount, teeth, "Teeth were knocked out of a mushroom person.")
+
+	H.set_species("Human")
+	TEST_ASSERT(T.can_harvest(H), "a human who was a mushroom person for a while has no teeth to harvest")
+	TEST_ASSERT_EQUAL(T.amount, teeth, "A human who was a mushroom person for a while lost teeth.")
