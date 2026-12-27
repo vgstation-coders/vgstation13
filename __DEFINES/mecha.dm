@@ -18,6 +18,18 @@
 #define STATE_BOLTSEXPOSED 1
 #define STATE_BOLTSOPENED 2
 
+// What an exosuit has mounts for. Equipment lists the ones it needs, and any one will do.
+// The values read as adjectives in the generated equipment descriptions.
+#define MECH_HARDPOINT_INDUSTRIAL "industrial"
+#define MECH_HARDPOINT_LOADER "loader"
+#define MECH_HARDPOINT_FIREFIGHTING "firefighting"
+#define MECH_HARDPOINT_ENGINEERING "engineering"
+#define MECH_HARDPOINT_MEDICAL "medical"
+#define MECH_HARDPOINT_WEAPON "armed"
+#define MECH_HARDPOINT_CLOWN "clown"
+#define MECH_HARDPOINT_ALIEN "alien"
+#define MECH_HARDPOINT_ARMOUR "armoured"
+
 #define MECH_PAI_COPILOT 1
 #define MECH_PAI_PILOT 2
 
