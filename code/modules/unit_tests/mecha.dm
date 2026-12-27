@@ -1508,6 +1508,20 @@
 	if(abs(H.getBruteLoss() - 5) > 0.01)
 		TEST_FAIL("A plain ram did [H.getBruteLoss()] brute instead of 5.")
 
+/datum/unit_test/mecha_ram_mob_is_logged/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_step(T, EAST))
+	M.ram_mob(H)
+	if(length(H.attack_log))
+		TEST_FAIL("A ram with nobody at the controls was logged against a pilot.")
+	M.occupant = pilot
+	M.ram_mob(H)
+	if(!findtext(pilot.attack_log.Join(" "), "rammed") || !findtext(H.attack_log.Join(" "), "rammed"))
+		TEST_FAIL("A pilot's ram was not in both attack logs.")
+	M.occupant = null
+
 /datum/unit_test/mecha_booster_spells_follow_module/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)

@@ -121,6 +121,8 @@
 /obj/mecha/proc/ram_mob(mob/living/L, damage = 5)
 	if(L.flags & INVULNERABLE)
 		return FALSE
+	if(occupant)
+		add_attacklogs(occupant, L, "rammed", src)
 	L.take_overall_damage(damage,0)
 	if(L.locked_to)
 		L.locked_to.unlock_atom(L)
