@@ -1,6 +1,7 @@
 // Mecha equipment: pile bunker, a melee weapon that drives a stake into whatever stands in front of the exosuit.
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker
+	required_hardpoints = list(MECH_HARDPOINT_HEAVY_WEAPON)
 	name = "\improper PB-4 \"Hammerfall\" Pile Bunker"
 	desc = "A hydraulic breech that drives an armour-piercing stake into whatever the exosuit is facing, walls and bulkheads included. The pilot arms it, the next blow lands instantly, and it must be armed again after every strike. An Assault Boost that has only just ended lends the stake its momentum. Holds four stakes, refilled from the exosuit's cell."
 	icon_state = "mecha_pile_bunker"
@@ -26,11 +27,6 @@
 	disarm(TRUE)
 	QDEL_NULL(pr_pile_bunker)
 	..()
-
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/can_attach(obj/mecha/combat/M, override = FALSE)
-	if(..() && !istype(M, /obj/mecha/combat/honker) && !istype(M, /obj/mecha/combat/roswell))
-		return TRUE
-	return FALSE
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/attach(obj/mecha/M)
 	extra_spells = list(new /spell/mech/pile_bunker/arm(M, src))

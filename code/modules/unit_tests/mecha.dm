@@ -2944,6 +2944,13 @@
 			/obj/mecha/working/ripley/mk2/firefighter, /obj/mecha/working/ripley/mk2/firefighter/deathripley,
 			/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
 		),
+		/obj/item/mecha_parts/mecha_equipment/booster = list(
+			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
+			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
+			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
+			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
+			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
+		),
 		/obj/item/mecha_parts/mecha_equipment/generator = list(
 			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
 			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
@@ -3187,6 +3194,10 @@
 		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/mousetrap_mortar = list(
 			/obj/mecha/combat/honker
 		),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker = list(
+			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/marauder,
+			/obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series, /obj/mecha/combat/phazon
+		),
 		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot = list(
 			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
 			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
@@ -3240,6 +3251,7 @@
 	var/list/table = unit_test_mecha_mount_table()
 	var/list/one_per = list(
 		/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster,
+		/obj/item/mecha_parts/mecha_equipment/booster,
 		/obj/item/mecha_parts/mecha_equipment/antiproj_armor_booster,
 		/obj/item/mecha_parts/mecha_equipment/jetpack,
 		/obj/item/mecha_parts/mecha_equipment/tesla_energy_relay,

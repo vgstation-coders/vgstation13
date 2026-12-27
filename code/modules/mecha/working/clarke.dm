@@ -1,5 +1,5 @@
 /obj/mecha/working/clarke
-	hardpoints = list(MECH_HARDPOINT_ENGINEERING)
+	hardpoints = list(MECH_HARDPOINT_ENGINEERING, MECH_HARDPOINT_THRUSTER)
 	desc = "Combining man and machine for a better, stronger engineer."
 	name = "Clarke"
 	icon_state = "clarke"

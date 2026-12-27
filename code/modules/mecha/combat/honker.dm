@@ -1,5 +1,5 @@
 /obj/mecha/combat/honker
-	hardpoints = list(MECH_HARDPOINT_WEAPON, MECH_HARDPOINT_CLOWN)
+	hardpoints = list(MECH_HARDPOINT_WEAPON, MECH_HARDPOINT_CLOWN, MECH_HARDPOINT_THRUSTER)
 	desc = "Produced by \"Tyranny of Honk, INC\", this exosuit is designed as heavy clown-support. Used to spread the fun and joy of life. HONK!"
 	name = "H.O.N.K"
 	icon_state = "honker"

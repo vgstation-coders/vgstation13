@@ -1,4 +1,5 @@
 /obj/mecha/combat/marauder
+	hardpoints = list(MECH_HARDPOINT_WEAPON, MECH_HARDPOINT_HEAVY_WEAPON, MECH_HARDPOINT_ARMOUR)
 	desc = "Heavy-duty, combat exosuit, developed after the Durand model. Rarely found among civilian populations."
 	name = "Marauder"
 	icon_state = "marauder"
