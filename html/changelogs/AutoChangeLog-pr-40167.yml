@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: The Labor Administration Console's prioritized jobs no longer cover the
-    job list in small windows.
