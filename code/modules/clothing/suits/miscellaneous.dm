@@ -832,18 +832,6 @@ var/list/tag_suits_list = list()
 	desc = "Some small and translucid insect-like wings. Looks like these are the real deal!"
 	icon_state = "clownpiece-fly"
 
-/obj/item/clothing/suit/clownpiece/flying/attack_hand(var/mob/living/carbon/human/H)
-	if(!istype(H))
-		return ..()
-	if((src == H.wear_suit) && H.flying)
-		H.stop_flying()
-		animate(H, pixel_y = pixel_y + 10 * PIXEL_MULTIPLIER, time = 1, loop = 1)
-		animate(H, pixel_y = pixel_y, time = 10, loop = 1, easing = SINE_EASING)
-		animate(H)
-		if(H.lying)//aka. if they have just been stunned
-			H.pixel_y -= 6 * PIXEL_MULTIPLIER
-	..()
-
 /obj/item/clothing/suit/clownpiece/flying/equipped(var/mob/user, var/slot)
 	var/mob/living/carbon/human/H = user
 	if(!istype(H)) return
@@ -851,15 +839,17 @@ var/list/tag_suits_list = list()
 		user.flying = 1
 		animate(user, pixel_y = pixel_y + 10 * PIXEL_MULTIPLIER, time = 10, loop = 1, easing = SINE_EASING)
 
-/obj/item/clothing/suit/clownpiece/flying/dropped(mob/user as mob)
-	if(user.flying)
-		user.stop_flying()
-		animate(user, pixel_y = pixel_y + 10 * PIXEL_MULTIPLIER, time = 1, loop = 1)
-		animate(user, pixel_y = pixel_y, time = 10, loop = 1, easing = SINE_EASING)
-		animate(user)
-		if(user.lying)//aka. if they have just been stunned
-			user.pixel_y -= 6 * PIXEL_MULTIPLIER
+// Not dropped(), which isn't called when the wings go straight from the suit slot to a hand
+/obj/item/clothing/suit/clownpiece/flying/unequipped(mob/user, var/from_slot = null)
 	..()
+	if(from_slot != slot_wear_suit || !user.flying)
+		return
+	user.stop_flying()
+	animate(user, pixel_y = pixel_y + 10 * PIXEL_MULTIPLIER, time = 1, loop = 1)
+	animate(user, pixel_y = pixel_y, time = 10, loop = 1, easing = SINE_EASING)
+	animate(user)
+	if(user.lying)//aka. if they have just been stunned
+		user.pixel_y -= 6 * PIXEL_MULTIPLIER
 
 
 /obj/item/clothing/suit/jumper/christmas

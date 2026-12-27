@@ -31,6 +31,7 @@
 #include "encounter_vaults.dm"
 #include "events.dm"
 #include "examine.dm"
+#include "fairy_wings.dm"
 #include "fbp.dm"
 #include "fire.dm"
 #include "floor_surface.dm"
