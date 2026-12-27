@@ -27,6 +27,18 @@
 	TEST_ASSERT(wearer.is_holding_item(wings), "The wings weren't swapped into a hand.")
 	TEST_ASSERT(!wearer.flying, "You keep flying after swapping the wings for another suit.")
 
+// Another flying pair is put on before the old one comes off, so taking the old one off mustn't stop you
+/datum/unit_test/fairy_wings/swapped_for_wings/start()
+	wear_wings()
+	var/obj/item/clothing/suit/clownpiece/flying/new_wings = allocate(/obj/item/clothing/suit/clownpiece/flying)
+	wearer.put_in_active_hand(new_wings)
+	wearer.equip_to_slot_if_possible(new_wings, slot_wear_suit)
+	TEST_ASSERT_EQUAL(wearer.wear_suit, new_wings, "The new wings aren't worn.")
+	TEST_ASSERT(wearer.is_holding_item(wings), "The old wings weren't swapped into a hand.")
+	TEST_ASSERT(wearer.flying, "You stop flying after swapping the wings for another pair.")
+	new_wings.attack_hand(wearer)
+	TEST_ASSERT(!wearer.flying, "You keep flying after taking the new wings off.")
+
 /datum/unit_test/fairy_wings/taken_off/start()
 	wear_wings()
 	wings.attack_hand(wearer)

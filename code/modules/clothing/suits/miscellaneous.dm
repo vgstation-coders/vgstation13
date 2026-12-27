@@ -844,6 +844,8 @@ var/list/tag_suits_list = list()
 	..()
 	if(from_slot != slot_wear_suit || !user.flying)
 		return
+	if(istype(user.get_item_by_slot(slot_wear_suit), /obj/item/clothing/suit/clownpiece/flying))
+		return // Swapped for another pair, which is already worn by now
 	user.stop_flying()
 	animate(user, pixel_y = pixel_y + 10 * PIXEL_MULTIPLIER, time = 1, loop = 1)
 	animate(user, pixel_y = pixel_y, time = 10, loop = 1, easing = SINE_EASING)
