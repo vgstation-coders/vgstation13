@@ -534,6 +534,9 @@ its easier to just keep the beam vertical.
 		drill.report_drilled(src)
 	return ex_act(severity, child)
 
+/atom/proc/mech_stake_act(damage, mob/living/pilot)
+	return mech_drill_act(MECHDRILL_SEVERITY)
+
 /// How long drilling this takes, as a multiple of the drill's cooldown, or FALSE if the drill can't touch it. Checks only, changes nothing.
 /atom/proc/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
 	return dissolvable() ? MECHDRILL_BASE_DELAY : FALSE

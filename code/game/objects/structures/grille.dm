@@ -66,6 +66,10 @@
 		new grille_material(get_turf(src)) //Drop the second set of rods
 		qdel(src)
 
+/obj/structure/grille/mech_stake_act(damage, mob/living/pilot)
+	health = 0
+	healthcheck(TRUE)
+
 /obj/structure/grille/ex_act(severity)
 	switch(severity)
 		if(1)

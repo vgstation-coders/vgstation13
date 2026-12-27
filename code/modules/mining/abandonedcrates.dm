@@ -110,6 +110,9 @@ var/global/list/valid_abandoned_crate_types = typesof(/obj/structure/closet/crat
 		return
 	..()
 
+/obj/structure/closet/crate/secure/loot/mech_stake_act(damage, mob/living/pilot)
+	return mech_drill_act(MECHDRILL_SEVERITY)
+
 /obj/structure/closet/crate/secure/loot/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
 	if(prob(30))
 		if(drill)

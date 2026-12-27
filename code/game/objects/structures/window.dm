@@ -639,6 +639,9 @@ var/list/one_way_windows
 		update_oneway_nearby_clients()
 	..()
 
+/obj/structure/window/mech_stake_act(damage, mob/living/pilot)
+	shatter()
+
 /obj/structure/window/proc/shatter()
 	if(loc)
 		playsound(src, "shatter", 70, 1)

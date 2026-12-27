@@ -530,8 +530,7 @@
 /turf/simulated/wall/proc/can_dismantle()
 	return !(flags & INVULNERABLE)
 
-/// What a pile bunker stake does to the wall.
-/turf/simulated/wall/proc/mech_stake_act()
+/turf/simulated/wall/mech_stake_act(damage, mob/living/pilot)
 	return dismantle_wall()
 
 /turf/simulated/wall/dissolvable()

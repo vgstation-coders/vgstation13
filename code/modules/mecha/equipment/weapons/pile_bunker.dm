@@ -227,11 +227,8 @@
 		strike_mob(target, pilot, strike_dir, MECHA_PILE_BUNKER_MOB_DAMAGE * multiplier)
 	else if(istype(target, /obj/mecha))
 		strike_mech(target, pilot, MECHA_PILE_BUNKER_MECH_DAMAGE * multiplier)
-	else if(isobj(target))
-		strike_obj(target, pilot, MECHA_PILE_BUNKER_OBJ_DAMAGE * multiplier)
 	else
-		var/turf/simulated/wall/W = target
-		W.mech_stake_act()
+		target.mech_stake_act(MECHA_PILE_BUNKER_OBJ_DAMAGE * multiplier, pilot)
 	update_equip_info()
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_mob(mob/living/L, mob/living/pilot, strike_dir, damage)
@@ -248,38 +245,6 @@
 	M.log_attacked_by(pilot, "staked", src)
 	M.take_flat_damage(damage)
 	M.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL, MECHA_INT_TANK_BREACH, MECHA_INT_CONTROL_LOST))
-
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_obj(obj/O, mob/living/pilot, damage)
-	if(istype(O, /obj/structure/window))
-		var/obj/structure/window/W = O
-		W.shatter()
-	else if(istype(O, /obj/structure/grille))
-		var/obj/structure/grille/G = O
-		G.health = 0
-		G.healthcheck(TRUE)
-	else if(istype(O, /obj/machinery/door/airlock))
-		var/obj/machinery/door/airlock/A = O
-		A.bashed_in(pilot)
-	else if(istype(O, /obj/machinery/door/window))
-		var/obj/machinery/door/window/D = O
-		D.health = 0
-		D.try_break()
-	else if(istype(O, /obj/structure/closet/crate/secure/loot))
-		O.mech_drill_act(MECHDRILL_SEVERITY)
-	else if(istype(O, /obj/structure/closet/statue))
-		var/obj/structure/closet/statue/S = O
-		S.health -= damage
-		if(S.health <= 0)
-			S.shatter(locate(/mob) in S)
-	else if(istype(O, /obj/structure/closet))
-		var/obj/structure/closet/C = O
-		C.health -= damage
-		if(C.health <= 0)
-			C.burst_open()
-	else if(O.breakable_flags & BREAKABLE_WEAPON)
-		O.take_damage(damage)
-	else
-		O.mech_drill_act(MECHDRILL_SEVERITY)
 
 /datum/global_iterator/mecha_pile_bunker
 

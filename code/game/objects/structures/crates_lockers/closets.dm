@@ -131,6 +131,11 @@
 	dump_contents()
 	qdel(src)
 
+/obj/structure/closet/mech_stake_act(damage, mob/living/pilot)
+	health -= damage
+	if(health <= 0)
+		burst_open()
+
 /obj/structure/closet/proc/take_contents()
 	for(var/atom/movable/AM in src.loc)
 		if(insert(AM) == -1) // limit reached

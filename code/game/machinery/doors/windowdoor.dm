@@ -165,6 +165,10 @@
 	else
 		return FALSE
 
+/obj/machinery/door/window/mech_stake_act(damage, mob/living/pilot)
+	health = 0
+	try_break()
+
 /obj/machinery/door/window/bullet_act(var/obj/item/projectile/Proj)
 	if(Proj.destroy)
 		ex_act(1)
