@@ -35,6 +35,7 @@
 #include "fire.dm"
 #include "floor_surface.dm"
 #include "foam_dispenser.dm"
+#include "goliath.dm"
 #include "hailing.dm"
 #include "held_light.dm"
 #include "hexadecimal.dm"
