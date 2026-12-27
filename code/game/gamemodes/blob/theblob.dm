@@ -153,8 +153,8 @@ var/list/blob_overminds = list()
 	update_health()
 	update_icon()
 
-/obj/effect/blob/can_mech_drill()
-	return TRUE
+/obj/effect/blob/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return MECHDRILL_BASE_DELAY
 
 /obj/effect/blob/process()
 	handle_beams()

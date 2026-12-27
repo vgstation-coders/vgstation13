@@ -409,6 +409,55 @@
 // allocate()d, so it is deleted when the test ends, even one that stopped early, and its timers go with it
 // instead of firing during a later test. Deleting the exosuit alone wouldn't do: its wreckage keeps some of it.
 
+/// A wall only becomes another wall type by way of a floor.
+/datum/unit_test/proc/unit_test_mecha_wall(turf/centre, dir, wall_type)
+	get_step(centre, dir).ChangeTurf(/turf/simulated/floor/plating)
+	return get_step(centre, dir).ChangeTurf(wall_type)
+
+/datum/unit_test/proc/unit_test_mecha_finish_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/D, obj/mecha/working/ripley/unit_test_message_sink/M, atom/target, mob/user)
+	M.shown_messages.Cut()
+	D.drill_finished(target, M.loc, target.loc, user)
+	return M.shown_messages.Join(" ")
+
+/datum/unit_test/proc/unit_test_mecha_drill_delay(atom/target, obj/item/mecha_parts/mecha_equipment/tool/drill/D, expected)
+	var/got = target.can_mech_drill(D)
+	if(got != expected)
+		TEST_FAIL("A [D.type] gets [got] for [target.type], not [expected].")
+
+/datum/unit_test/mecha_drill_wall_delays/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	var/list/delays = list("[/turf/simulated/wall]" = MECHDRILL_WALL_DELAY, "[/turf/simulated/wall/r_wall]" = MECHDRILL_RWALL_DELAY)
+	for(var/wall_type in delays)
+		var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, text2path(wall_type))
+		M.equipment_cooldowns.Cut()
+		D.set_ready_state(TRUE)
+		D.action(W)
+		if(M.equipment_cooldowns["[D.type]"] != world.time + D.equip_cooldown * delays[wall_type])
+			TEST_FAIL("Drilling a [wall_type] did not start a cooldown of [delays[wall_type]] times the drill's.")
+	var/turf/simulated/wall/plain = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall)
+	unit_test_mecha_finish_drill(D, M, plain)
+	if(istype(get_step(T, NORTHEAST), /turf/simulated/wall) || !(locate(/obj/structure/girder) in get_step(T, NORTHEAST)))
+		TEST_FAIL("The diamond drill did not take a wall down to a girder.")
+
+/datum/unit_test/mecha_drill_refuses_undismantlable_walls/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	for(var/wall_type in list(/turf/simulated/wall/invulnerable, /turf/simulated/wall/shuttle))
+		var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, wall_type)
+		M.equipment_cooldowns.Cut()
+		D.set_ready_state(TRUE)
+		M.shown_messages.Cut()
+		D.action(W)
+		if(!findtext(M.shown_messages.Join(" "), "too durable to drill through") || get_step(T, NORTHEAST).type != wall_type)
+			TEST_FAIL("The diamond drill did not refuse a [wall_type] at once.")
+	var/turf/simulated/wall/panel = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall/shuttle/panel)
+	unit_test_mecha_finish_drill(D, M, panel)
+	if(istype(get_step(T, NORTHEAST), /turf/simulated/wall))
+		TEST_FAIL("The diamond drill did not take down a shuttle panel wall.")
+
 /datum/unit_test/mecha_drill_timer/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
@@ -420,8 +469,7 @@
 	if(D.is_ready())
 		TEST_FAIL("The drill is ready while it is drilling.")
 	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	D.drill_undrillable_finished(W, M.loc)
-	if(!findtext(M.shown_messages.Join(" "), "too durable to drill through"))
+	if(!findtext(unit_test_mecha_finish_drill(D, M, W), "too durable to drill through"))
 		TEST_FAIL("The drill did not report the durable wall after its cooldown.")
 	if(!D.is_ready())
 		TEST_FAIL("The drill is not ready after its cooldown.")
@@ -430,7 +478,7 @@
 	qdel(K)
 	M.equipment_cooldowns["[D.type]"] = world.time - 1
 	var/before = M.shown_messages.len
-	D.drill_target_finished(K, M.loc, M.loc)
+	D.drill_finished(K, M.loc, null)
 	if(M.shown_messages.len != before)
 		TEST_FAIL("The drill reported for a target that went away.")
 	if(!D.is_ready())
@@ -837,36 +885,78 @@
 	if(P.probing)
 		TEST_FAIL("The prober left its probing flag set after the occupant went away.")
 
-/datum/unit_test/mecha_drill_callbacks/start()
+/datum/unit_test/mecha_drill_delay_matrix/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/basic = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/diamond = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	var/list/targets = list(
+		"[/turf/simulated/wall]" = list(MECHDRILL_BASE_DELAY, MECHDRILL_WALL_DELAY),
+		"[/turf/simulated/wall/r_wall]" = list(MECHDRILL_BASE_DELAY, MECHDRILL_RWALL_DELAY),
+		"[/turf/simulated/wall/shuttle/panel]" = list(MECHDRILL_BASE_DELAY, MECHDRILL_WALL_DELAY),
+		"[/turf/simulated/wall/shuttle]" = list(FALSE, FALSE),
+		"[/turf/simulated/wall/invulnerable]" = list(FALSE, FALSE),
+		"[/turf/unsimulated/mineral]" = list(1 / MECHDRILL_ROCK_SPEED, 1 / MECHDRILL_ROCK_SPEED),
+		"[/turf/unsimulated/floor/asteroid]" = list(1 / MECHDRILL_SAND_SPEED, 1 / MECHDRILL_SAND_SPEED),
+		"[/turf/simulated/floor/plating]" = list(MECHDRILL_BASE_DELAY, MECHDRILL_BASE_DELAY))
+	for(var/target_type in targets)
+		var/turf/target = unit_test_mecha_wall(T, NORTHEAST, text2path(target_type))
+		var/list/expected = targets[target_type]
+		unit_test_mecha_drill_delay(target, basic, expected[1])
+		unit_test_mecha_drill_delay(target, diamond, expected[2])
+	var/obj/structure/girder/G = allocate(/obj/structure/girder, get_step(T, NORTH))
+	var/mob/living/carbon/monkey/K = allocate(/mob/living/carbon/monkey, get_step(T, SOUTH))
+	var/obj/mecha/working/ripley/other = allocate(/obj/mecha/working/ripley, get_step(T, WEST))
+	for(var/atom/A in list(G, K))
+		unit_test_mecha_drill_delay(A, basic, MECHDRILL_BASE_DELAY)
+		unit_test_mecha_drill_delay(A, diamond, MECHDRILL_BASE_DELAY)
+	unit_test_mecha_drill_delay(other, basic, FALSE)
+	unit_test_mecha_drill_delay(other, diamond, FALSE)
+
+/datum/unit_test/mecha_drill_basic_finishes/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall)
+	if(!findtext(unit_test_mecha_finish_drill(D, M, W), "too durable to drill through") || get_step(T, NORTHEAST) != W)
+		TEST_FAIL("The basic drill did not leave a wall standing with a word about it.")
+	var/obj/structure/girder/G = allocate(/obj/structure/girder, get_step(T, NORTH))
+	if(!findtext(unit_test_mecha_finish_drill(D, M, G), "Your drill destroys") || !(locate(/obj/item/stack/sheet/metal) in get_step(T, NORTH)))
+		TEST_FAIL("The basic drill did not break a girder down to metal.")
+	var/obj/structure/girder/moved = allocate(/obj/structure/girder, get_step(T, NORTH))
+	moved.forceMove(get_step(T, NORTHWEST))
+	D.drill_finished(moved, M.loc, get_step(T, NORTH))
+	if(QDELETED(moved))
+		TEST_FAIL("The basic drill broke a girder that was moved away while it drilled.")
+	var/turf/MT = unit_test_mecha_wall(T, SOUTH, /turf/unsimulated/mineral)
+	M.dir = SOUTH
+	unit_test_mecha_finish_drill(D, M, MT)
+	if(istype(get_step(T, SOUTH), /turf/unsimulated/mineral))
+		TEST_FAIL("The basic drill did not dig the rock.")
+	var/turf/unsimulated/floor/asteroid/front = unit_test_mecha_wall(T, WEST, /turf/unsimulated/floor/asteroid)
+	var/turf/unsimulated/floor/asteroid/back = unit_test_mecha_wall(T, EAST, /turf/unsimulated/floor/asteroid)
+	M.dir = WEST
+	unit_test_mecha_finish_drill(D, M, front)
+	if(!front.dug || back.dug)
+		TEST_FAIL("The basic drill did not dig just the sand in front of it.")
+
+/datum/unit_test/mecha_drill_diamond_finishes/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
 	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
-	var/turf/W = get_step(T, NORTH).ChangeTurf(/turf/simulated/wall)
-	D.action(W)
-	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	D.drill_wall_finished(W, M.loc)
-	if(!findtext(M.shown_messages.Join(" "), "tears through the last"))
-		TEST_FAIL("The drill wall callback did not report the wall.")
-	get_step(T, NORTH).ChangeTurf(/turf/simulated/floor)
-	var/obj/structure/girder/G = allocate(/obj/structure/girder, get_step(T, EAST))
-	D.drill_girder_finished(G, M.loc)
-	if(!findtext(M.shown_messages.Join(" "), "Your drill destroys"))
-		TEST_FAIL("The drill girder callback did not report the girder.")
-	qdel(G)
-	var/turf/MT = get_step(T, SOUTH).ChangeTurf(/turf/unsimulated/mineral)
-	M.dir = SOUTH
-	D.action(MT)
-	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	D.drill_mineral_finished(MT, M.loc)
-	if(istype(MT, /turf/unsimulated/mineral))
-		TEST_FAIL("The drill mineral callback did not dig the rock.")
-	var/turf/unsimulated/floor/asteroid/ST = get_step(T, WEST).ChangeTurf(/turf/unsimulated/floor/asteroid)
+	var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall)
+	if(!findtext(unit_test_mecha_finish_drill(D, M, W), "tears through the last") || !(locate(/obj/structure/girder) in get_step(T, NORTHEAST)))
+		TEST_FAIL("The diamond drill did not take a wall down to a girder with a word about it.")
+	var/turf/unsimulated/floor/asteroid/front = unit_test_mecha_wall(T, WEST, /turf/unsimulated/floor/asteroid)
+	var/turf/unsimulated/floor/asteroid/back = unit_test_mecha_wall(T, EAST, /turf/unsimulated/floor/asteroid)
 	M.dir = WEST
-	D.action(ST)
-	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	D.drill_sand_finished(ST, M.loc)
-	if(!ST.dug)
-		TEST_FAIL("The drill sand callback did not dig the sand.")
+	unit_test_mecha_finish_drill(D, M, front)
+	if(!front.dug || !back.dug)
+		TEST_FAIL("The diamond drill did not dig the sand all around it.")
+	var/obj/structure/shuttle/diag_wall/diy/panel = allocate(/obj/structure/shuttle/diag_wall/diy, get_step(T, NORTH))
+	unit_test_mecha_finish_drill(D, M, panel)
+	if(!(locate(/obj/item/stack/shuttle_panel) in get_step(T, NORTH)))
+		TEST_FAIL("The diamond drill did not take a do-it-yourself shuttle wall apart.")
 
 /datum/unit_test/mecha_clamp_unload/start()
 	var/turf/T = get_test_centre()
@@ -1003,7 +1093,7 @@
 	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_step(T, EAST))
 	//The pilot who started drilling has climbed out by the time the drill finishes.
-	D.drill_target_finished(H, M.loc, H.loc, pilot)
+	D.drill_finished(H, M.loc, H.loc, pilot)
 	if(!H.getBruteLoss())
 		TEST_FAIL("The drill did not finish on its target after the pilot left.")
 	if(!length(pilot.attack_log))

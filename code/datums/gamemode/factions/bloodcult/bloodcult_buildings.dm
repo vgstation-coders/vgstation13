@@ -74,11 +74,8 @@
 /obj/structure/cult/dissolvable()
 	return 0
 
-/obj/structure/cult/can_mech_drill()
-	return TRUE
-
-/obj/structure/cult/mech_drill_act(var/severity, var/child=null)
-	return ex_act(severity, child)
+/obj/structure/cult/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return MECHDRILL_BASE_DELAY
 
 /obj/structure/cult/ex_act(var/severity)
 	switch(severity)

@@ -455,7 +455,8 @@
 			return
 	return
 
-/obj/structure/girder/mech_drill_act(severity)
+/obj/structure/girder/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
+	drill.report_drilled(src, "Your drill destroys \the [src]!", "[drill.chassis] destroys \the [src]!")
 	new /obj/item/stack/sheet/metal(get_turf(src))
 	qdel(src)
 	return
@@ -574,7 +575,8 @@
 			return
 	return
 
-/obj/structure/cultgirder/mech_drill_act(severity)
+/obj/structure/cultgirder/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
+	drill.report_drilled(src)
 	new /obj/effect/decal/remains/human(loc)
 	qdel(src)
 	return
