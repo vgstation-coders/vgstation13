@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- tweak: Goliaths now wait about two seconds after spotting you before their first
+    tentacle attack.
