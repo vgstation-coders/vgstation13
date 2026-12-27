@@ -2916,10 +2916,10 @@
 	M.occupant = null
 #undef MECHA_TEST_BEST_PLASMA
 
-/// can_attach() of every equipment type on every exosuit type, with the exosuit emptied, maintenance ready and not a killdozer.
-/// Equipment that allows only one per exosuit refuses everywhere once a copy is fitted.
-/proc/unit_test_mecha_mount_table()
-	return list(
+/datum/unit_test/mecha_equipment_mount_matrix/start()
+	var/turf/T = get_test_centre()
+	//can_attach() of every equipment type on every exosuit type, with the exosuit emptied, maintenance ready and not a killdozer.
+	var/list/table = list(
 		/obj/item/mecha_parts/mecha_equipment = list(
 			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
 			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
@@ -3245,10 +3245,7 @@
 			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
 		)
 	)
-
-/datum/unit_test/mecha_equipment_mount_matrix/start()
-	var/turf/T = get_test_centre()
-	var/list/table = unit_test_mecha_mount_table()
+	//Equipment that allows only one per exosuit refuses everywhere once a copy is fitted.
 	var/list/one_per = list(
 		/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster,
 		/obj/item/mecha_parts/mecha_equipment/booster,
@@ -3354,14 +3351,16 @@
 	var/obj/mecha/working/ripley/R = allocate(/obj/mecha/working/ripley, T)
 	R.equipment.Cut()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/datum/log/refused_log = new //A refusal never reaches the user's hands, so a log stands in for the user.
 	var/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/E = allocate(/obj/item/mecha_parts/mecha_equipment/tool/extinguisher, T)
 
-	user.put_in_hands(E)
-	R.attackby(E, user)
+	R.attackby(E, refused_log)
 	TEST_ASSERT(!(E in R.equipment), "A Ripley took a module it has no mount for.")
+	TEST_ASSERT(findtext(refused_log.log, "has nowhere to mount"), "The refused module did not say why, saw \"[refused_log.log]\".")
 
 	var/obj/item/mecha_parts/mecha_equipment/killdozer = allocate(/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit, T)
 	R.equipment += killdozer
+	user.put_in_hands(E)
 	R.attackby(E, user)
 	TEST_ASSERT(E in R.equipment, "A killdozer did not take a module it has no mount for.")
 
@@ -3370,25 +3369,29 @@
 	while(R.get_remaining_equipment_slots() > 0)
 		R.equipment += allocate(/obj/item/mecha_parts/mecha_equipment/generator, T)
 	E.forceMove(T)
-	user.put_in_hands(E)
-	R.attackby(E, user)
+	refused_log.log = ""
+	R.attackby(E, refused_log)
 	TEST_ASSERT(!(E in R.equipment), "A killdozer with every mount taken still accepted a module.")
+	TEST_ASSERT(findtext(refused_log.log, "has no free equipment mounts"), "The full killdozer did not say it has no free mounts, saw \"[refused_log.log]\".")
 
 	R.equipment.Cut()
 	while(R.get_remaining_equipment_slots() > 0)
 		R.equipment += allocate(/obj/item/mecha_parts/mecha_equipment/generator, T)
 	var/obj/item/mecha_parts/mecha_equipment/generator/G = allocate(/obj/item/mecha_parts/mecha_equipment/generator, T)
-	user.put_in_hands(G)
-	R.attackby(G, user)
+	refused_log.log = ""
+	R.attackby(G, refused_log)
 	TEST_ASSERT(!(G in R.equipment), "A full Ripley took another module.")
+	TEST_ASSERT(findtext(refused_log.log, "has no free equipment mounts"), "The full Ripley did not say it has no free mounts, saw \"[refused_log.log]\".")
 
 /datum/unit_test/mecha_equipment_generated_descriptions/start()
 	var/turf/T = get_test_centre()
 	var/list/expected = list(
 		/obj/item/mecha_parts/mecha_equipment/tool/sleeper = "(Can be attached to: medical exosuits)",
-		/obj/item/mecha_parts/mecha_equipment/tool/drill = "(Can be attached to: industrial or armed exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/tool/drill = "(Can be attached to: working or combat exosuits)",
 		/obj/item/mecha_parts/mecha_equipment/tool/extinguisher = "(Can be attached to: firefighting or engineering exosuits)",
 		/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor = "(Can be attached to: alien exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/tool/safety_clamp = "(Can be attached to: Ripley exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/weapon/honker = "(Can be attached to: H.O.N.K. exosuits)",
 		/obj/item/mecha_parts/mecha_equipment/tool/red = "(Can be attached to: any exosuit)"
 	)
 	for(var/mtype in expected)
