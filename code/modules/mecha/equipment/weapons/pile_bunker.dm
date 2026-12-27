@@ -215,7 +215,6 @@
 	shake_camera(pilot, 3, 1)
 	chassis.visible_message("<span class='danger'>\The [chassis] drives a stake into \the [target]!</span>", "You hear a heavy thud.")
 	occupant_message("<span class='danger'>The stake slams home in \the [target]!</span>")
-	//An exosuit target is logged below.
 	if(!istype(target, /obj/mecha))
 		add_attacklogs(pilot, target, "staked", src, "from [chassis]", isliving(target))
 	if(combo)
@@ -224,7 +223,7 @@
 	var/multiplier = 1 + MECHA_PILE_BUNKER_COMBO_BONUS * combo
 	if(isliving(target))
 		var/mob/living/L = target
-		L.apply_damage(MECHA_PILE_BUNKER_MOB_DAMAGE * multiplier, BRUTE, LIMB_CHEST, 0, sharp = 1, used_weapon = src)
+		L.apply_damage(MECHA_PILE_BUNKER_MOB_DAMAGE * multiplier, BRUTE, LIMB_CHEST, 0, sharp = TRUE, used_weapon = src)
 		shake_camera(L, 5, 1)
 		if(!L.anchored)
 			var/distance = rand(MECHA_PILE_BUNKER_THROW_MIN, MECHA_PILE_BUNKER_THROW_MAX)

@@ -125,7 +125,7 @@
 			M.client.perspective = MOB_PERSPECTIVE
 
 /obj/structure/closet/proc/burst_open()
-	broken = 1
+	broken = TRUE
 	if(has_electronics)
 		dump_electronics()
 	dump_contents()

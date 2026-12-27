@@ -2437,7 +2437,7 @@
 	M.click_action(L, M.occupant)
 	if(P.projectiles != MECHA_PILE_BUNKER_MAGAZINE - 1)
 		TEST_FAIL("A stake on an abandoned crate was not spent ([P.projectiles] left).")
-	//The drill route either sets the anti-tamper bomb off (30%) or leaves the crate untouched. The closet route would wear its health down.
+	//The drill route either sets off the trap (30%) or blasts the crate like an explosion (ex_act), while the closet route would wear its health down.
 	if(!QDELETED(L) && (L.health != health_before || L.broken))
 		TEST_FAIL("A stake on an abandoned crate took the plain closet route (health [L.health] of [health_before], broken [L.broken]) instead of the drill's trap roll.")
 	M.occupant = null
