@@ -188,7 +188,7 @@
 	var/obj/item/mecha_parts/mecha_equipment/E = M.get_equipment(/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster)
 	if(E)
 		if(user)
-			user.show_message("<span class='warning'>\The [src] can't work alongside \the [E].</span>")
+			to_chat(user, "<span class='warning'>\The [src] can't work alongside \the [E].</span>")
 		return FALSE
 	return TRUE
 

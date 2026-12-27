@@ -23,7 +23,7 @@
 		if(!is_killdozer() && !E.can_attach(src, user))
 			return
 		if(!get_remaining_equipment_slots())
-			user.show_message("<span class='warning'>\The [src] has no free equipment mounts.</span>")
+			to_chat(user, "<span class='warning'>\The [src] has no free equipment mounts.</span>")
 			return
 		if(user.drop_item(W))
 			E.attach(src)

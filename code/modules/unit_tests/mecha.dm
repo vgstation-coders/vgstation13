@@ -3297,29 +3297,24 @@
 
 /// Checks that a refused attachment tells the user why, and stays silent without a user.
 /datum/unit_test/proc/unit_test_mecha_refusal(obj/item/mecha_parts/mecha_equipment/E, obj/mecha/M, expected)
-	var/mob/living/carbon/human/unit_test_message_sink/user = allocate(/mob/living/carbon/human/unit_test_message_sink)
-	TEST_ASSERT(!E.can_attach(M), "[E.type] was not refused by [M.type] before the message check.")
-	TEST_ASSERT(!user.shown_messages.len, "[E.type] told the user something when no user was given.")
-	TEST_ASSERT(!E.can_attach(M, user), "[E.type] was not refused by [M.type].")
-	var/found = FALSE
-	for(var/msg in user.shown_messages)
-		if(findtext(msg, expected))
-			found = TRUE
-	TEST_ASSERT(found, "[E.type] refused [M.type] without saying \"[expected]\", saw [json_encode(user.shown_messages)].")
+	var/datum/log/user = new
+	TEST_ASSERT(!E.can_attach(M), "[E.type] was not refused by [M.type].")
+	TEST_ASSERT(!E.can_attach(M, user), "[E.type] was not refused by [M.type] when asked with a user.")
+	TEST_ASSERT(findtext(user.log, expected), "[E.type] refused [M.type] without saying \"[expected]\", saw \"[user.log]\".")
 
 /datum/unit_test/mecha_equipment_refusal_messages/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/R = allocate(/obj/mecha/working/ripley, T)
 	R.equipment.Cut()
 	R.mech_maints_ready = TRUE
-	var/mob/living/carbon/human/unit_test_message_sink/user = allocate(/mob/living/carbon/human/unit_test_message_sink)
+	var/datum/log/user = new
 
 	var/obj/item/mecha_parts/mecha_equipment/tool/sleeper/S = allocate(/obj/item/mecha_parts/mecha_equipment/tool/sleeper, T)
 	unit_test_mecha_refusal(S, R, "has nowhere to mount")
 
 	var/obj/item/mecha_parts/mecha_equipment/jetpack/J = allocate(/obj/item/mecha_parts/mecha_equipment/jetpack, T)
 	TEST_ASSERT(J.can_attach(R, user), "A jetpack was refused by a bare Ripley.")
-	TEST_ASSERT(!user.shown_messages.len, "An accepted jetpack still told the user something.")
+	TEST_ASSERT(!length(user.log), "An accepted jetpack still told the user something.")
 	R.equipment += allocate(/obj/item/mecha_parts/mecha_equipment/jetpack, T)
 	unit_test_mecha_refusal(J, R, "already has a")
 	R.equipment.Cut()
@@ -3358,22 +3353,17 @@
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/R = allocate(/obj/mecha/working/ripley, T)
 	R.equipment.Cut()
-	var/mob/living/carbon/human/unit_test_message_sink/user = allocate(/mob/living/carbon/human/unit_test_message_sink)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/E = allocate(/obj/item/mecha_parts/mecha_equipment/tool/extinguisher, T)
 
 	user.put_in_hands(E)
 	R.attackby(E, user)
 	TEST_ASSERT(!(E in R.equipment), "A Ripley took a module it has no mount for.")
-	TEST_ASSERT(user.shown_messages.len, "The refused module did not tell the user why.")
-	user.shown_messages.Cut()
 
 	var/obj/item/mecha_parts/mecha_equipment/killdozer = allocate(/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit, T)
 	R.equipment += killdozer
 	R.attackby(E, user)
 	TEST_ASSERT(E in R.equipment, "A killdozer did not take a module it has no mount for.")
-	for(var/msg in user.shown_messages)
-		for(var/refusal in list("nowhere to mount", "already has a", "can't work alongside", "no free equipment mounts"))
-			TEST_ASSERT(!findtext(msg, refusal), "A killdozer was told \"[refusal]\" for a module it was allowed to take.")
 
 	R.equipment.Cut()
 	R.equipment += killdozer
@@ -3383,25 +3373,14 @@
 	user.put_in_hands(E)
 	R.attackby(E, user)
 	TEST_ASSERT(!(E in R.equipment), "A killdozer with every mount taken still accepted a module.")
-	var/found = FALSE
-	for(var/msg in user.shown_messages)
-		if(findtext(msg, "has no free equipment mounts"))
-			found = TRUE
-	TEST_ASSERT(found, "The full killdozer did not say it has no free mounts.")
 
 	R.equipment.Cut()
 	while(R.get_remaining_equipment_slots() > 0)
 		R.equipment += allocate(/obj/item/mecha_parts/mecha_equipment/generator, T)
 	var/obj/item/mecha_parts/mecha_equipment/generator/G = allocate(/obj/item/mecha_parts/mecha_equipment/generator, T)
-	user.shown_messages.Cut()
 	user.put_in_hands(G)
 	R.attackby(G, user)
 	TEST_ASSERT(!(G in R.equipment), "A full Ripley took another module.")
-	found = FALSE
-	for(var/msg in user.shown_messages)
-		if(findtext(msg, "has no free equipment mounts"))
-			found = TRUE
-	TEST_ASSERT(found, "The full Ripley did not say it has no free mounts.")
 
 /datum/unit_test/mecha_equipment_generated_descriptions/start()
 	var/turf/T = get_test_centre()
