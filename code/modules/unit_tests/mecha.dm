@@ -2096,11 +2096,18 @@
 
 /datum/unit_test/proc/unit_test_mecha_ram(obj/mecha/M, obj/item/mecha_parts/mecha_equipment/booster/B, turf/T)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_step(T, EAST))
+	var/list/organs = list()
+	for(var/datum/organ/external/O in H.organs)
+		organs[O] = O.internal_organs
+		O.internal_organs = null //damage can hit an organ instead, at random
 	M.dir = EAST
 	B.booster.assault()
 	B.booster.end_boost()
 	M.forceMove(T)
-	return H.getBruteLoss()
+	var/damage = H.getBruteLoss()
+	for(var/datum/organ/external/O in organs)
+		O.internal_organs = organs[O]
+	return damage
 
 /datum/unit_test/mecha_ram_damage_follows_thrust/start()
 	var/turf/T = get_test_centre()
