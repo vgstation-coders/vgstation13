@@ -167,6 +167,8 @@
 				var/obj/location_as_object = loc
 				location_as_object.handle_internal_lifeform(src, 0)
 
+		last_breath_pressure = breath ? breath.pressure : 0
+
 	if(breath && wear_mask && wear_mask.heat_conductivity < 1)
 		var/temp_difference = bodytemperature - breath.temperature
 		var/temp_change = (1 - wear_mask.heat_conductivity) * temp_difference

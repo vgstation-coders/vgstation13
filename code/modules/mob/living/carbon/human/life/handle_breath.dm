@@ -57,7 +57,6 @@
 			var/chance_break = (L.damage / L.min_broken_damage)*100
 			if(prob(chance_break))
 				L.rupture()
-	last_breath_pressure = breath ? breath.pressure : 0
 
 /mob/living/carbon/human/breathe_lungs()
 	var/datum/organ/internal/lungs/L = get_lungs()
