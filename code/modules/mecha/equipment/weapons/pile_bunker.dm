@@ -201,17 +201,11 @@
 	var/obj/item/mecha_parts/mecha_equipment/booster/B = chassis.get_equipment(/obj/item/mecha_parts/mecha_equipment/booster)
 	return B ? B.booster.get_recent_assault_thrust(MECHA_PILE_BUNKER_COMBO_WINDOW) : 0
 
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/get_strike_dir(atom/target)
-	var/strike_dir = get_dir(chassis, target)
-	if(strike_dir & (strike_dir - 1))
-		return chassis.dir
-	return strike_dir
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike(atom/target)
 	var/mob/living/pilot = chassis.occupant
 	var/combo = get_combo_thrust()
 	var/turf/T = get_turf(target)
-	var/strike_dir = get_strike_dir(target)
+	var/strike_dir = to_cardinal_dir(get_dir(chassis, target), chassis.dir)
 	projectiles--
 	update_stake_icon()
 	disarm(TRUE)

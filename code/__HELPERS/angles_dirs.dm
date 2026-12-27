@@ -50,6 +50,10 @@ var/static/list/counterclockwise_perpendicular_dirs = list(EAST,WEST,EAST|WEST,S
 	return get_dir(A, B) & (rand() * (dx+dy) < dy ? 3 : 12)
 
 
+/// A diagonal direction becomes the fallback.
+/proc/to_cardinal_dir(dir, fallback)
+	return (dir & (dir - 1)) ? fallback : dir
+
 /proc/get_dir_cardinal(var/atom/T1,var/atom/T2)
 	if(!T1 || !T2)
 		return null
