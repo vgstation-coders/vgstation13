@@ -2685,6 +2685,49 @@
 		TEST_FAIL("A strike straight after a full-thrust boost did [combo_loss] damage against [plain_loss] without the combo.")
 	M.occupant = null
 
+/datum/unit_test/mecha_pile_bunker_stake_hurts_blobs_by_its_own_damage/start()
+	var/turf/T = get_test_centre()
+	var/turf/E = get_step(T, EAST)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
+	var/obj/mecha/M = P.chassis
+	var/start_health = MECHA_PILE_BUNKER_OBJ_DAMAGE * 2
+	for(var/blob_type in list(/obj/effect/blob/normal, /obj/effect/blob/shield))
+		var/obj/effect/blob/target = allocate(blob_type, E)
+		target.health = start_health
+		M.click_action(target, M.occupant)
+		if(start_health - target.health != MECHA_PILE_BUNKER_OBJ_DAMAGE)
+			TEST_FAIL("A stake did [start_health - target.health] to a [blob_type] instead of [MECHA_PILE_BUNKER_OBJ_DAMAGE].")
+		unit_test_pile_bunker_rearm(P)
+	M.occupant = null
+
+/datum/unit_test/mecha_pile_bunker_combo_hurts_blobs_more/start()
+	var/turf/T = get_test_centre()
+	var/turf/E = get_step(T, EAST)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T, FALSE)
+	var/obj/mecha/M = P.chassis
+	var/obj/item/mecha_parts/mecha_equipment/booster/B = allocate(/obj/item/mecha_parts/mecha_equipment/booster, M)
+	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
+	M.dir = WEST
+	unit_test_mecha_assault(B)
+	B.booster.end_boost()
+	M.forceMove(T)
+	M.dir = EAST
+	P.toggle_arm()
+	P.finish_arming(M.occupant, P.arming_id)
+	var/obj/effect/blob/target = allocate(/obj/effect/blob/shield, E)
+	var/start_health = MECHA_PILE_BUNKER_OBJ_DAMAGE * 4
+	target.health = start_health
+	M.click_action(target, M.occupant)
+	var/combo_loss = start_health - target.health
+	B.booster.last_assault_end = world.time - MECHA_PILE_BUNKER_COMBO_WINDOW - 1
+	unit_test_pile_bunker_rearm(P)
+	target.health = start_health
+	M.click_action(target, M.occupant)
+	var/plain_loss = start_health - target.health
+	if(plain_loss != MECHA_PILE_BUNKER_OBJ_DAMAGE || combo_loss < MECHA_PILE_BUNKER_OBJ_DAMAGE * (1 + MECHA_PILE_BUNKER_COMBO_BONUS * 0.9))
+		TEST_FAIL("A stake straight after a full-thrust boost did [combo_loss] to a blob against [plain_loss] without the combo.")
+	M.occupant = null
+
 /datum/unit_test/proc/unit_test_booster_buttons(turf/T)
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
 	M.occupant = allocate(/mob/living/carbon/human, T)

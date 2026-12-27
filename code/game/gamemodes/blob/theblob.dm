@@ -174,6 +174,11 @@ var/list/blob_overminds = list()
 	update_health()
 	update_icon()
 
+/obj/effect/blob/mech_stake_act(damage, mob/living/pilot)
+	health -= damage
+	update_health()
+	update_icon()
+
 /obj/effect/blob/bullet_act(var/obj/item/projectile/Proj, var/def_zone, var/damage_override = null)
 	. = ..()
 	var/damage = isnull(damage_override) ? Proj.damage : damage_override
