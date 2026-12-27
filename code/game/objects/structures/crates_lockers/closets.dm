@@ -382,11 +382,7 @@
 	health -= Proj.damage
 	. = ..()
 	if(health <= 0)
-		broken = 1
-		if(has_electronics)
-			dump_electronics()
-		dump_contents()
-		qdel(src)
+		burst_open()
 
 	return
 
@@ -408,11 +404,7 @@
 		health -= B.get_damage()
 
 	if(health <= 0)
-		broken = 1
-		if(has_electronics)
-			dump_electronics()
-		dump_contents()
-		qdel(src)
+		burst_open()
 
 // This is broken, see attack_ai.
 /obj/structure/closet/attack_robot(mob/living/silicon/robot/user as mob)
@@ -434,20 +426,12 @@
 		var/mob/living/simple_animal/M=user
 		if(M.environment_smash_flags & SMASH_CONTAINERS)
 			visible_message("<span class='warning'>[user] destroys the [src]. </span>")
-			broken = 1
-			if(has_electronics)
-				dump_electronics()
-			dump_contents()
-			qdel(src)
+			burst_open()
 // this should probably use dump_contents()
 /obj/structure/closet/blob_act()
 	anim(target = loc, a_icon = 'icons/mob/blob/blob.dmi', flick_anim = "blob_act", sleeptime = 15, lay = 12)
 	if(prob(75))
-		broken = 1
-		if(has_electronics)
-			dump_electronics()
-		dump_contents()
-		qdel(src)
+		burst_open()
 
 /obj/structure/closet/attackby(obj/item/weapon/W as obj, mob/user as mob)
 	if(src.opened)

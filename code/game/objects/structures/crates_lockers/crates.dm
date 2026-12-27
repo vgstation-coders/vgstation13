@@ -752,11 +752,7 @@
 			qdel(src)
 		if(3)
 			if(prob(50))
-				broken = TRUE
-				if(has_electronics)
-					dump_electronics()
-				dump_contents()
-				qdel(src)
+				burst_open()
 			else
 				jiggle_all(W_CLASS_MEDIUM)
 
