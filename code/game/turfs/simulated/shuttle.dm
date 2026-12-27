@@ -177,6 +177,9 @@
 /obj/structure/shuttle/diag_wall/ex_act(severity)
 	return
 
+/obj/structure/shuttle/diag_wall/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return FALSE
+
 /obj/structure/shuttle/diag_wall/attack_animal(var/mob/living/simple_animal/M)
 	return
 
@@ -239,6 +242,9 @@
 		if(3.0)
 			if(prob(25))
 				qdel(src)
+
+/obj/structure/shuttle/diag_wall/diy/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return MECHDRILL_DELAY_NORMAL
 
 /obj/structure/shuttle/diag_wall/diy/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
 	if(drill)
