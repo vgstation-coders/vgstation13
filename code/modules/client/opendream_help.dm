@@ -29,7 +29,7 @@ var/savefile/opendream_help_seen
 
 /proc/opendream_help_show(client/C)
 	if(C)
-		C << browse(opendream_help_html(C), "window=opendream_help;size=420x400")
+		C << browse(opendream_help_html(C), "window=opendream_help;size=420x530")
 
 /proc/opendream_help_html(client/C)
 	// The new skin's bug button is under Adminhelp, in a panel players can move anywhere
@@ -47,9 +47,12 @@ kbd { display: inline-block; min-width: 10px; text-align: center; background: #3
 table { border-collapse: collapse; margin: 4px 0; }
 td { padding: 3px 8px 3px 0; }
 .note { color: #a0a4ad; }
+a.b { display: inline-block; background: #30333b; border: 1px solid #6a6f7a; border-radius: 3px; padding: 4px 12px; color: #ffffff; text-decoration: none; }
+a.b:hover { border-color: #9cc3ff; }
 </style></head><body>
 <h1>Welcome to OpenDream</h1>
 <p>This server runs /vg/station13 on OpenDream. It plays like BYOND, with two new features.</p>
+<p><a class='b' href='byond://?_src_=theme;open=1' title='The skin, its colors and fonts, and the chat&#39;s colors'>Theme</a></p>
 <h2>Improved Lighting</h2>
 <p>Lights cast soft, real shadows and spill through doorways. This builds on /vg/'s earlier Europa Lights attempts, which BYOND couldn't draw without lag. OpenDream draws the lights itself, which is what makes them possible now.</p>
 <h2>2.5D View</h2>
