@@ -1223,6 +1223,17 @@
 	module.start_cooldown()
 	check_button(module, "mech_spell_ready", 0, 0, "A module with no cooldown time")
 
+/datum/unit_test/mecha_hud/cooldown_button_total_ignores_float_noise/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	var/spell/mech/S = module.linked_spell
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	//A deadline a hair past the stored length, as the float sum world.time + length can leave it.
+	mech.equipment_cooldowns["[module.type]"] += 0.01
+	master.update_spells(TRUE)
+	if(S.charge_cooldown_max != module.equip_cooldown)
+		TEST_FAIL("A deadline [module.get_cooldown_remaining() - module.equip_cooldown] past the module's cooldown made its button total [S.charge_cooldown_max] instead of [module.equip_cooldown].")
+
 /datum/unit_test/mecha_hud/busy_button/start()
 	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
 	var/spell/mech/S = module.linked_spell

@@ -82,7 +82,8 @@
 		charge_cooldown_max = equipment_busy ? MECHA_BUTTON_BUSY_COOLDOWN : 0
 		return
 	equipment_busy = FALSE
-	var/total = max(linked_equipment.chassis.get_equipment_cooldown_length(linked_equipment.type), remaining)
+	// The stored length, because deadline - world.time can come out a hair over it as a float.
+	var/total = linked_equipment.chassis.get_equipment_cooldown_length(linked_equipment.type) || remaining
 	charge_cooldown_max = total
 	// world.time is a float, so the difference can come out a hair above 0 at the very start of a
 	// cooldown. Keeping it to 0.01 of a decisecond stops that from drawing a fill.
