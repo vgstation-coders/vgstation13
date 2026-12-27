@@ -1,5 +1,5 @@
 /obj/mecha/medical
-	hardpoints = list(MECH_HARDPOINT_MEDICAL, MECH_HARDPOINT_ARMOUR, MECH_HARDPOINT_THRUSTER)
+	hardpoints = list(MECH_HARDPOINT_MEDICAL, MECH_HARDPOINT_ARMOUR)
 
 /obj/mecha/medical/mechturn(direction)
 	dir = direction

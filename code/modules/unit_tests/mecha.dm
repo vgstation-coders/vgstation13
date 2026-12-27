@@ -2957,9 +2957,8 @@
 		),
 		/obj/item/mecha_parts/mecha_equipment/booster = list(
 			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
+			/obj/mecha/combat/phazon, /obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod,
+			/obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
 			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
 		),
 		/obj/item/mecha_parts/mecha_equipment/generator = list(
