@@ -201,7 +201,9 @@
 /obj/structure/closet/statue/mech_stake_act(damage, mob/living/pilot)
 	health -= damage
 	if(health <= 0)
-		shatter(locate(/mob) in src)
+		for(var/mob/M in src)
+			M.gib()
+		shatter()
 
 /obj/structure/closet/statue/proc/shatter(mob/user as mob)
 	if (user)

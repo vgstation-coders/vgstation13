@@ -2391,9 +2391,26 @@
 			break
 		unit_test_pile_bunker_rearm(P)
 		M.click_action(S, M.occupant)
-	//The statue's own shatter() gibs the occupant, as a bullet or a blow that breaks it does.
 	if(!QDELETED(S) || !(QDELETED(H) || H.stat == DEAD))
 		TEST_FAIL("Stakes did not shatter the statue and gib its occupant (statue deleted [QDELETED(S)], mob deleted [QDELETED(H)]).")
+	M.occupant = null
+
+/datum/unit_test/mecha_pile_bunker_statue_gibs_everyone_inside/start()
+	var/turf/T = get_test_centre()
+	var/turf/E = get_step(T, EAST)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
+	var/obj/mecha/M = P.chassis
+	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human, E)
+	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human, E)
+	var/obj/structure/closet/statue/S = new /obj/structure/closet/statue(E, first)
+	second.forceMove(S)
+	S.health = 1
+	M.click_action(S, M.occupant)
+	if(!QDELETED(S))
+		TEST_FAIL("A stake did not shatter a statue with two mobs inside.")
+	for(var/mob/living/carbon/human/H in list(first, second))
+		if(!QDELETED(H) && H.stat != DEAD)
+			TEST_FAIL("A shattered statue left a mob inside alive.")
 	M.occupant = null
 
 /datum/unit_test/mecha_pile_bunker_empty_statue_crumbles/start()
