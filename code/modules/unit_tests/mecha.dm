@@ -2510,6 +2510,25 @@
 		TEST_FAIL("A stake did not bash in a bolted airlock.")
 	M.occupant = null
 
+/datum/unit_test/mecha_pile_bunker_boost_leaves_door_that_opens/start()
+	var/turf/T = get_test_centre()
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_bunker_booster(T)
+	var/obj/machinery/door/airlock/A = allocate(/obj/machinery/door/airlock, get_step(T, EAST))
+	unit_test_boost_into(P)
+	if(P.projectiles != MECHA_PILE_BUNKER_MAGAZINE || QDELETED(A))
+		TEST_FAIL("An Assault Boost into an airlock the pilot can open staked it ([MECHA_PILE_BUNKER_MAGAZINE - P.projectiles] stakes spent, airlock deleted [QDELETED(A)]).")
+	P.chassis.occupant = null
+
+/datum/unit_test/mecha_pile_bunker_boost_stakes_bolted_door/start()
+	var/turf/T = get_test_centre()
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_bunker_booster(T)
+	var/obj/machinery/door/airlock/A = allocate(/obj/machinery/door/airlock, get_step(T, EAST))
+	A.locked = TRUE
+	unit_test_boost_into(P)
+	if(P.projectiles != MECHA_PILE_BUNKER_MAGAZINE - 1 || !QDELETED(A))
+		TEST_FAIL("An Assault Boost into a bolted airlock left it standing (deleted [QDELETED(A)], [MECHA_PILE_BUNKER_MAGAZINE - P.projectiles] stakes spent).")
+	P.chassis.occupant = null
+
 /datum/unit_test/mecha_pile_bunker_breaks_windows_and_grilles/start()
 	var/turf/T = get_test_centre()
 	var/turf/E = get_step(T, EAST)
