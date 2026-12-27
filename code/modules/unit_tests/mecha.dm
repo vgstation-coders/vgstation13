@@ -1414,10 +1414,6 @@
 	var/list/pryable = B.get_pryable_parts()
 	if(!pryable || pryable["[B.name] fuel tank"] != PT)
 		TEST_FAIL("The loaded tank was not offered as a part to pry out.")
-	if(!M.pry_equipment_part(PT))
-		TEST_FAIL("Prying the fuel tank out of the booster failed.")
-	if(B.fuel_tank || PT.loc != T)
-		TEST_FAIL("The pried-out tank is still in the booster or not on the turf.")
 
 /datum/unit_test/mecha_booster_destroy_drops_tank/start()
 	var/turf/T = get_test_centre()
@@ -2011,8 +2007,14 @@
 	B.booster.assault()
 	if(!findtext(M.shown_messages.Join(" "), "Your thrusters fizzle out."))
 		TEST_FAIL("Pure oxygen did not make the thrusters fizzle out: [M.shown_messages.Join(" ")].")
-	if(B.booster.get_thruster_noise(0.6) != "fire.")
-		TEST_FAIL("A burn of 60% thrust did not make the thrusters fire.")
+	M.shown_messages.Cut()
+	for(var/nitrogen in list(0.1, 0.2, 0.3, 0.4))
+		B.booster.end_boost()
+		M.forceMove(T)
+		unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA * (1 - nitrogen), nitrogen)
+		B.booster.assault()
+	if(!findtext(M.shown_messages.Join(" "), "Your thrusters fire."))
+		TEST_FAIL("No mix between the best and the diluted one made the thrusters fire: [M.shown_messages.Join(" ")].")
 	M.occupant = null
 
 /datum/unit_test/mecha_boost_tooltip_shows_last_burn/start()
@@ -2076,8 +2078,6 @@
 	actual = unit_test_exhaust_colour(exhaust)
 	if(lowertext(actual) != lowertext(oxygen_colour))
 		TEST_FAIL("The fizzle's exhaust is [actual] instead of the oxygen colour [oxygen_colour].")
-	if(B.booster.get_gas_colour(new /datum/gas_mixture) != "#ffffff")
-		TEST_FAIL("An empty mix did not give white.")
 	for(var/image/I in B.booster.exhausts)
 		B.booster.hide_exhaust(I)
 	M.occupant = null

@@ -93,8 +93,12 @@
 					mech_parts.Remove(electropack)
 					electropack = null
 				else
-					if(!pry_equipment_part(pryable_parts[remove]))
+					var/obj/part = pryable_parts[remove]
+					var/obj/item/mecha_parts/mecha_equipment/E = part?.loc
+					if(!(E in equipment))
 						return
+					part.forceMove(loc)
+					E.on_part_pried(part)
 			playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
 			to_chat(user, "<span class='notice'>You pry out \the [remove] from \the [src].</span>")
 			src.log_message("Internal component removed - [remove]")
@@ -192,14 +196,6 @@
 			src.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL,MECHA_INT_TANK_BREACH,MECHA_INT_CONTROL_LOST))
 */
 	return
-
-/obj/mecha/proc/pry_equipment_part(obj/part)
-	var/obj/item/mecha_parts/mecha_equipment/E = part?.loc
-	if(!(E in equipment))
-		return FALSE
-	part.forceMove(loc)
-	E.on_part_pried(part)
-	return TRUE
 
 /*
 /obj/mecha/attack_ai(var/mob/living/silicon/ai/user as mob)

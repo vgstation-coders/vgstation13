@@ -44,18 +44,6 @@
 	charge.zburn(null, TRUE)
 	return charge.temperature * charge.heat_capacity() - energy_before
 
-/datum/mecha_booster/proc/get_gas_colour(datum/gas_mixture/mix)
-	var/colour = "#ffffff"
-	var/total = 0
-	for(var/gas_id in mix.gas)
-		var/datum/gas/G = XGM.gases[gas_id]
-		var/moles = mix.gas[gas_id]
-		if(!G || moles <= 0)
-			continue
-		colour = total ? BlendRGB(colour, G.color, moles / (total + moles)) : G.color
-		total += moles
-	return colour
-
 /datum/mecha_booster/proc/show_exhaust(obj/mecha/M, state, direction, duration)
 	var/image/I = image('icons/mecha/mecha_equipment.dmi', icon_state = state, dir = direction)
 	I.color = exhaust_colour
@@ -79,27 +67,6 @@
 	exhausts -= I
 	if(M)
 		M.underlays -= I
-
-/// Scales with the fuel energy the burn itself uses, so tuning ZAS doesn't change it.
-/datum/mecha_booster/proc/get_thrust(released, charge_moles)
-	var/reference = charge_moles * MECHA_BOOST_REFERENCE_ENERGY * ZAS_fuel_energy_release_rate / MECHA_BOOST_REFERENCE_FUEL_RELEASE
-	if(reference <= 0)
-		return 0
-	return clamp(released / reference, 0, 1)
-
-/datum/mecha_booster/proc/get_thruster_noise(thrust)
-	if(thrust >= MECHA_BOOST_ROAR_THRUST)
-		return "roar!"
-	if(thrust >= MECHA_BOOST_CLEAN_THRUST)
-		return "fire."
-	if(thrust >= MECHA_BOOST_FIZZLE_THRUST)
-		return "cough and sputter."
-	return "fizzle out."
-
-/datum/mecha_booster/proc/get_recent_assault_thrust(window)
-	if(isnull(last_assault_end) || world.time - last_assault_end > window)
-		return 0
-	return last_assault_thrust
 
 /datum/mecha_booster/proc/update_fuel_gauge()
 	for(var/spell/mech/booster/S in holder?.extra_spells)
@@ -157,8 +124,19 @@
 	var/datum/gas_mixture/charge = get_fuel().remove(charge_moles)
 	charge.volume = MECHA_BOOST_CHAMBER_VOLUME
 	charge.update_values()
-	exhaust_colour = get_gas_colour(charge)
-	var/thrust = get_thrust(burn(charge), charge_moles)
+	exhaust_colour = "#ffffff"
+	var/total = 0
+	for(var/gas_id in charge.gas)
+		var/datum/gas/G = XGM.gases[gas_id]
+		var/moles = charge.gas[gas_id]
+		if(!G || moles <= 0)
+			continue
+		exhaust_colour = total ? BlendRGB(exhaust_colour, G.color, moles / (total + moles)) : G.color
+		total += moles
+	var/released = burn(charge)
+	//Scales with the fuel energy the burn itself uses, so tuning ZAS doesn't change it.
+	var/reference = charge_moles * MECHA_BOOST_REFERENCE_ENERGY * ZAS_fuel_energy_release_rate / MECHA_BOOST_REFERENCE_FUEL_RELEASE
+	var/thrust = reference > 0 ? clamp(released / reference, 0, 1) : 0
 	var/cooldown = round(mix(max_cooldown, min_cooldown, thrust), 1)
 	for(var/spell/mech/booster/S in holder.extra_spells)
 		if(istype(S, spell_type))
@@ -175,7 +153,13 @@
 	holder.log_message("[boost_name] fired at [round(thrust * 100, 1)]% thrust.")
 	holder.update_equip_info()
 	update_fuel_gauge()
-	var/noise = get_thruster_noise(thrust)
+	var/noise = "fizzle out."
+	if(thrust >= MECHA_BOOST_ROAR_THRUST)
+		noise = "roar!"
+	else if(thrust >= MECHA_BOOST_CLEAN_THRUST)
+		noise = "fire."
+	else if(thrust >= MECHA_BOOST_FIZZLE_THRUST)
+		noise = "cough and sputter."
 	holder.occupant_message("Your thrusters [noise]")
 	for(var/mob/O in viewers(M))
 		if(O != M.occupant)

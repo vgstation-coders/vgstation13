@@ -197,13 +197,12 @@
 	if(assault && armed && chassis.occupant)
 		action(target)
 
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/get_combo_thrust()
-	var/obj/item/mecha_parts/mecha_equipment/booster/B = chassis.get_equipment(/obj/item/mecha_parts/mecha_equipment/booster)
-	return B ? B.booster.get_recent_assault_thrust(MECHA_PILE_BUNKER_COMBO_WINDOW) : 0
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike(atom/target)
 	var/mob/living/pilot = chassis.occupant
-	var/combo = get_combo_thrust()
+	var/combo = 0
+	var/obj/item/mecha_parts/mecha_equipment/booster/B = chassis.get_equipment(/obj/item/mecha_parts/mecha_equipment/booster)
+	if(B && !isnull(B.booster.last_assault_end) && world.time - B.booster.last_assault_end <= MECHA_PILE_BUNKER_COMBO_WINDOW)
+		combo = B.booster.last_assault_thrust
 	var/turf/T = get_turf(target)
 	var/strike_dir = to_cardinal_dir(get_dir(chassis, target), chassis.dir)
 	projectiles--
@@ -216,7 +215,7 @@
 	shake_camera(pilot, 3, 1)
 	chassis.visible_message("<span class='danger'>\The [chassis] drives a stake into \the [target]!</span>", "You hear a heavy thud.")
 	occupant_message("<span class='danger'>The stake slams home in \the [target]!</span>")
-	//An exosuit target is logged in strike_mech.
+	//An exosuit target is logged below.
 	if(!istype(target, /obj/mecha))
 		add_attacklogs(pilot, target, "staked", src, "from [chassis]", isliving(target))
 	if(combo)
@@ -224,27 +223,23 @@
 	log_message("Pile bunker struck [target][combo ? " with a boost combo of [round(combo * 100, 1)]% thrust" : ""].")
 	var/multiplier = 1 + MECHA_PILE_BUNKER_COMBO_BONUS * combo
 	if(isliving(target))
-		strike_mob(target, pilot, strike_dir, MECHA_PILE_BUNKER_MOB_DAMAGE * multiplier)
+		var/mob/living/L = target
+		L.apply_damage(MECHA_PILE_BUNKER_MOB_DAMAGE * multiplier, BRUTE, LIMB_CHEST, 0, sharp = 1, used_weapon = src)
+		shake_camera(L, 5, 1)
+		if(!L.anchored)
+			var/distance = rand(MECHA_PILE_BUNKER_THROW_MIN, MECHA_PILE_BUNKER_THROW_MAX)
+			L.throw_at(get_ranged_target_turf(L, strike_dir, distance), distance, 1)
 	else if(istype(target, /obj/mecha))
-		strike_mech(target, pilot, MECHA_PILE_BUNKER_MECH_DAMAGE * multiplier)
+		var/obj/mecha/M = target
+		if(M.occupant)
+			shake_camera(M.occupant, 5, 1)
+		M.log_message("Staked by [src]. Attacker - [pilot]")
+		M.log_attacked_by(pilot, "staked", src)
+		M.take_flat_damage(MECHA_PILE_BUNKER_MECH_DAMAGE * multiplier)
+		M.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL, MECHA_INT_TANK_BREACH, MECHA_INT_CONTROL_LOST))
 	else
 		target.mech_stake_act(MECHA_PILE_BUNKER_OBJ_DAMAGE * multiplier, pilot)
 	update_equip_info()
-
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_mob(mob/living/L, mob/living/pilot, strike_dir, damage)
-	L.apply_damage(damage, BRUTE, LIMB_CHEST, 0, sharp = 1, used_weapon = src)
-	shake_camera(L, 5, 1)
-	if(!L.anchored)
-		var/distance = rand(MECHA_PILE_BUNKER_THROW_MIN, MECHA_PILE_BUNKER_THROW_MAX)
-		L.throw_at(get_ranged_target_turf(L, strike_dir, distance), distance, 1)
-
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike_mech(obj/mecha/M, mob/living/pilot, damage)
-	if(M.occupant)
-		shake_camera(M.occupant, 5, 1)
-	M.log_message("Staked by [src]. Attacker - [pilot]")
-	M.log_attacked_by(pilot, "staked", src)
-	M.take_flat_damage(damage)
-	M.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL, MECHA_INT_TANK_BREACH, MECHA_INT_CONTROL_LOST))
 
 /datum/global_iterator/mecha_pile_bunker
 
