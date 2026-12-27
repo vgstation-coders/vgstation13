@@ -131,6 +131,9 @@
 	dump_contents()
 	qdel(src)
 
+/obj/structure/closet/can_mech_stake()
+	return TRUE
+
 /obj/structure/closet/mech_stake_act(damage, mob/living/pilot)
 	health -= damage
 	if(health <= 0)

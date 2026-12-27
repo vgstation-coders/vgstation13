@@ -155,16 +155,9 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/can_strike(atom/target)
 	if(target.flags & INVULNERABLE)
 		return FALSE
-	if(istype(target, /turf/simulated/wall))
-		return target.can_mech_drill()
-	if(isliving(target) || istype(target, /obj/mecha))
-		return TRUE
-	if(isobj(target))
-		var/obj/O = target
-		if(!isturf(O.loc))
-			return FALSE
-		return O.can_mech_drill() || (O.breakable_flags & BREAKABLE_WEAPON)
-	return FALSE
+	if(isobj(target) && !isturf(target.loc))
+		return FALSE
+	return target.can_mech_stake()
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/action(atom/target)
 	if(!target || !chassis)

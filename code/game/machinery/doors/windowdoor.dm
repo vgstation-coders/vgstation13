@@ -165,6 +165,9 @@
 	else
 		return FALSE
 
+/obj/machinery/door/window/can_mech_stake()
+	return TRUE
+
 /obj/machinery/door/window/mech_stake_act(damage, mob/living/pilot)
 	health = 0
 	try_break()

@@ -1403,6 +1403,9 @@ About the new airlock wires panel:
 			open(1)
 		operating = -1
 
+/obj/machinery/door/airlock/can_mech_stake()
+	return TRUE
+
 /obj/machinery/door/airlock/mech_stake_act(damage, mob/living/pilot)
 	bashed_in(pilot)
 

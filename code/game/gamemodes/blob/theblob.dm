@@ -174,6 +174,9 @@ var/list/blob_overminds = list()
 	update_health()
 	update_icon()
 
+/obj/effect/blob/can_mech_stake()
+	return TRUE
+
 /obj/effect/blob/mech_stake_act(damage, mob/living/pilot)
 	health -= damage
 	update_health()

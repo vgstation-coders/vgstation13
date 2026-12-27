@@ -530,6 +530,9 @@
 /turf/simulated/wall/proc/can_dismantle()
 	return !(flags & INVULNERABLE)
 
+/turf/simulated/wall/can_mech_stake()
+	return can_mech_drill()
+
 /turf/simulated/wall/mech_stake_act(damage, mob/living/pilot)
 	return dismantle_wall()
 

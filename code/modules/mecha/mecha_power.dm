@@ -32,6 +32,9 @@
 		return 1
 	return 0
 
+/obj/mecha/can_mech_stake()
+	return TRUE
+
 /obj/mecha/dissolvable()
 	return 0
 

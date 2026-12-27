@@ -67,6 +67,13 @@
 	health -= Proj.damage
 	healthcheck()
 
+/obj/effect/spider/can_mech_stake()
+	return TRUE
+
+/obj/effect/spider/mech_stake_act(damage, mob/living/pilot)
+	health -= damage
+	healthcheck()
+
 /obj/effect/spider/proc/healthcheck()
 	if(health <= 0)
 		qdel(src)

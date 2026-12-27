@@ -2168,8 +2168,14 @@
 		TEST_FAIL("An Assault Boost at about 25% thrust rammed for [damage] brute instead of [expected].")
 	M.occupant = null
 
-/datum/unit_test/proc/unit_test_pile_bunker(turf/T, armed = TRUE)
-	var/obj/mecha/combat/gygax/M = allocate(/obj/mecha/combat/gygax, T)
+/obj/mecha/combat/gygax/unit_test_message_sink
+	var/list/shown_messages = list()
+
+/obj/mecha/combat/gygax/unit_test_message_sink/occupant_message(message, prevent_spam = FALSE)
+	shown_messages += message
+
+/datum/unit_test/proc/unit_test_pile_bunker(turf/T, armed = TRUE, chassis_type = /obj/mecha/combat/gygax)
+	var/obj/mecha/combat/gygax/M = allocate(chassis_type, T)
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker, M)
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
@@ -2700,6 +2706,50 @@
 	var/plain_loss = health_before - target.health
 	if(plain_loss != MECHA_PILE_BUNKER_MECH_DAMAGE || combo_loss < MECHA_PILE_BUNKER_MECH_DAMAGE * (1 + MECHA_PILE_BUNKER_COMBO_BONUS * 0.9))
 		TEST_FAIL("A strike straight after a full-thrust boost did [combo_loss] damage against [plain_loss] without the combo.")
+	M.occupant = null
+
+/datum/unit_test/mecha_pile_bunker_refuses_what_it_cannot_bite/start()
+	var/turf/T = get_test_centre()
+	var/turf/E = get_step(T, EAST)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T, TRUE, /obj/mecha/combat/gygax/unit_test_message_sink)
+	var/obj/mecha/combat/gygax/unit_test_message_sink/M = P.chassis
+	var/obj/machinery/field_generator/gen = allocate(/obj/machinery/field_generator, E)
+	gen.active = 2
+	for(var/target_type in list(/obj/machinery/power/supermatter, /obj/machinery/vending/snack, /obj/item/weapon/pen, gen))
+		var/atom/target = ispath(target_type) ? allocate(target_type, E) : target_type
+		M.shown_messages.Cut()
+		M.click_action(target, M.occupant)
+		if(!findtext(M.shown_messages.Join(" "), "nothing it can bite into"))
+			TEST_FAIL("A stake did not refuse a [target.type].")
+		if(QDELETED(target) || P.projectiles != MECHA_PILE_BUNKER_MAGAZINE || !P.armed)
+			TEST_FAIL("A refused [target.type] was hit, or the refusal spent a stake or disarmed the bunker.")
+		if(!ispath(target_type))
+			continue
+		qdel(target)
+	if(gen.active != 2)
+		TEST_FAIL("A stake changed an active field generator.")
+	M.occupant = null
+
+/datum/unit_test/mecha_pile_bunker_stakes_resin_webs_and_pods/start()
+	var/turf/T = get_test_centre()
+	var/turf/E = get_step(T, EAST)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
+	var/obj/mecha/M = P.chassis
+	var/start_health = MECHA_PILE_BUNKER_OBJ_DAMAGE * 5
+	for(var/target_type in list(/obj/effect/alien/resin/wall, /obj/effect/alien/resin/membrane, /obj/effect/alien/egg, /obj/effect/spider/stickyweb, /obj/spacepod))
+		var/obj/target = allocate(target_type, E)
+		target.health = start_health
+		M.click_action(target, M.occupant)
+		if(start_health - target.health != MECHA_PILE_BUNKER_OBJ_DAMAGE)
+			TEST_FAIL("A stake did [start_health - target.health] to a [target_type] instead of [MECHA_PILE_BUNKER_OBJ_DAMAGE].")
+		P.projectiles = MECHA_PILE_BUNKER_MAGAZINE
+		unit_test_pile_bunker_rearm(P)
+		qdel(target)
+	var/obj/machinery/door/mineral/resin/door = allocate(/obj/machinery/door/mineral/resin, E)
+	door.hardness = 100
+	M.click_action(door, M.occupant)
+	if(abs(100 - door.hardness - MECHA_PILE_BUNKER_OBJ_DAMAGE / 100) > 0.001)
+		TEST_FAIL("A stake took [100 - door.hardness] off a resin door's hardness instead of [MECHA_PILE_BUNKER_OBJ_DAMAGE / 100].")
 	M.occupant = null
 
 /datum/unit_test/mecha_pile_bunker_stake_hurts_blobs_by_its_own_damage/start()

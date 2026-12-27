@@ -639,6 +639,9 @@ var/list/one_way_windows
 		update_oneway_nearby_clients()
 	..()
 
+/obj/structure/window/can_mech_stake()
+	return TRUE
+
 /obj/structure/window/mech_stake_act(damage, mob/living/pilot)
 	shatter()
 
