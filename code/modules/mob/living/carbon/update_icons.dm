@@ -92,9 +92,10 @@
 /mob/living/carbon/update_hud()	//TODO: do away with this if possible
 	if(client)
 		client.screen |= contents
-		if(hud_used)
-			update_internals()
-			hud_used.hidden_inventory_update() 	//Updates the screenloc of the items on the 'other' inventory bar
+	if(hud_used)
+		update_internals()
+		hud_used.hidden_inventory_update() 	//Updates the screenloc of the items on the 'other' inventory bar
+		hud_used.persistant_inventory_update()	//The same for the slots that are always there, unless F12 hid them
 
 /mob/living/carbon/proc/update_inv_by_slot(slot_flags)
 	if(slot_flags & SLOT_BACK)

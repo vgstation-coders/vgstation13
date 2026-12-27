@@ -35,7 +35,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	var/obj/abstract/screen/movable/action_button/hide_toggle/hide_actions_toggle
 	var/action_buttons_hidden = FALSE
 
-	var/list/adding
+	var/list/adding = list()
 	var/list/other
 	var/obj/abstract/screen/holomap/holomap_obj
 	var/list/obj/abstract/screen/hotkeybuttons
@@ -120,7 +120,9 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		var/mob/living/carbon/human/H = mymob
 		if(hud_shown)
 			if(H.s_store)
-				H.s_store.screen_loc = ui_sstore1
+				var/x_pixel_offset = initial(H.s_store.pixel_x)
+				var/y_pixel_offset = initial(H.s_store.pixel_y)
+				H.s_store.screen_loc = "WEST+2:[(10+x_pixel_offset)*PIXEL_MULTIPLIER],SOUTH:[(5+y_pixel_offset)*PIXEL_MULTIPLIER]"
 			if(H.wear_id)
 				H.wear_id.screen_loc = ui_id
 			if(H.belt)
@@ -192,9 +194,8 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		qdel(IN)
 
 	if(mymob.client)
-		adding = list()
 		init_hand_icons(new_icon, new_color, new_alpha)
-		mymob.client.screen += adding
+		mymob.client.screen += hand_hud_objects
 
 /datum/hud/proc/instantiate()
 	if(!ismob(mymob))
@@ -313,6 +314,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 				//These ones are not a part of 'adding', 'other' or 'hotkeybuttons' but we want them gone.
 				src.client.screen -= src.zone_sel	//zone_sel is a mob variable for some reason.
 
+				to_chat(src, "<span class='notice'>You hid your HUD. Press F12 to show it again.</span>")
 			else
 				hud_used.hud_shown = TRUE
 				if(src.hud_used.adding)
@@ -328,6 +330,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 
 			hud_used.hidden_inventory_update()
 			hud_used.persistant_inventory_update()
+			hud_used.reorganize_alerts()
 			update_action_buttons(TRUE)
 		else
 			to_chat(usr, "<span class='warning'>Inventory hiding is currently only supported for human mobs, sorry.</span>")
