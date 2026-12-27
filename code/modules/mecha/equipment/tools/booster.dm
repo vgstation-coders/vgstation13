@@ -38,12 +38,6 @@
 	var/oxygen = total ? round(100 * fuel[GAS_OXYGEN] / total) : 0
 	return "\[[holder.fuel_tank.name]: [round(fuel.return_pressure())] kPa, [plasma]% plasma, [oxygen]% oxygen\]"
 
-/// Burns the charge in place, with no turf to feed the fire.
-/datum/mecha_booster/proc/burn(datum/gas_mixture/charge)
-	var/energy_before = charge.temperature * charge.heat_capacity()
-	charge.zburn(null, TRUE)
-	return charge.temperature * charge.heat_capacity() - energy_before
-
 /datum/mecha_booster/proc/show_exhaust(obj/mecha/M, state, direction, duration)
 	var/image/I = image('icons/mecha/mecha_equipment.dmi', icon_state = state, dir = direction)
 	I.color = exhaust_colour
@@ -95,29 +89,6 @@
 		return FALSE
 	return TRUE
 
-/datum/mecha_booster/proc/arm_quick()
-	if(!can_boost(MECHA_QUICK_BOOST_CHARGE))
-		return FALSE
-	quick_armed_until = world.time + MECHA_QUICK_BOOST_ARM_TIME
-	holder.occupant_message("Quick Boost armed. Pick a direction.")
-	return TRUE
-
-/datum/mecha_booster/proc/try_quick(direction)
-	if(!quick_armed_until || world.time > quick_armed_until)
-		quick_armed_until = 0
-		return FALSE
-	quick_armed_until = 0
-	if(!can_boost(MECHA_QUICK_BOOST_CHARGE))
-		return FALSE
-	start_boost(direction, /spell/mech/booster/quick, "Quick Boost", MECHA_QUICK_BOOST_CHARGE, MECHA_QUICK_BOOST_MIN_TILES, MECHA_QUICK_BOOST_EXTRA_TILES, MECHA_QUICK_BOOST_MIN_COOLDOWN, MECHA_QUICK_BOOST_MAX_COOLDOWN)
-	return TRUE
-
-/datum/mecha_booster/proc/assault()
-	if(!can_boost(MECHA_ASSAULT_BOOST_CHARGE))
-		return FALSE
-	start_boost(holder.chassis.dir, /spell/mech/booster/assault, "Assault Boost", MECHA_ASSAULT_BOOST_CHARGE, MECHA_ASSAULT_BOOST_MIN_TILES, MECHA_ASSAULT_BOOST_EXTRA_TILES, MECHA_ASSAULT_BOOST_MIN_COOLDOWN, MECHA_ASSAULT_BOOST_MAX_COOLDOWN)
-	return TRUE
-
 /datum/mecha_booster/proc/start_boost(direction, spell_type, boost_name, charge_moles, min_tiles, extra_tiles, min_cooldown, max_cooldown)
 	var/obj/mecha/M = holder.chassis
 	var/turf/origin = get_turf(M)
@@ -133,14 +104,21 @@
 			continue
 		exhaust_colour = total ? BlendRGB(exhaust_colour, G.color, moles / (total + moles)) : G.color
 		total += moles
-	var/released = burn(charge)
+	var/energy_before = charge.temperature * charge.heat_capacity()
+	charge.zburn(null, TRUE)
+	var/released = charge.temperature * charge.heat_capacity() - energy_before
 	//Scales with the fuel energy the burn itself uses, so tuning ZAS doesn't change it.
 	var/reference = charge_moles * MECHA_BOOST_REFERENCE_ENERGY * ZAS_fuel_energy_release_rate / MECHA_BOOST_REFERENCE_FUEL_RELEASE
 	var/thrust = reference > 0 ? clamp(released / reference, 0, 1) : 0
 	var/cooldown = round(mix(max_cooldown, min_cooldown, thrust), 1)
 	for(var/spell/mech/booster/S in holder.extra_spells)
 		if(istype(S, spell_type))
-			S.start_cooldown(cooldown, thrust)
+			var/recharging = S.charge_counter < S.charge_cooldown_max
+			S.charge_cooldown_max = cooldown
+			S.last_thrust = thrust
+			S.charge_counter = 0
+			if(!recharging)
+				S.process()
 	M.use_power(MECHA_BOOST_IGNITION_POWER)
 	var/exhaust_temperature = charge.temperature
 	origin.assume_air(charge)
@@ -271,14 +249,6 @@
 	var/moles = fuel.total_moles()
 	return list(clamp(moles / MECHA_BOOST_FULL_TANK_MOLES, 0, 1), moles < MECHA_ASSAULT_BOOST_CHARGE ? MECH_READOUT_CRITICAL : MECHA_BOOST_FUEL_COLOUR)
 
-/spell/mech/booster/proc/start_cooldown(duration, thrust)
-	var/recharging = charge_counter < charge_cooldown_max
-	charge_cooldown_max = duration
-	last_thrust = thrust
-	charge_counter = 0
-	if(!recharging)
-		process()
-
 /spell/mech/booster/quick
 	charge_cooldown_max = MECHA_QUICK_BOOST_MAX_COOLDOWN
 
@@ -293,7 +263,8 @@
 	return ..() && booster.can_boost(MECHA_QUICK_BOOST_CHARGE)
 
 /spell/mech/booster/quick/cast(list/targets, mob/user)
-	booster.arm_quick()
+	booster.quick_armed_until = world.time + MECHA_QUICK_BOOST_ARM_TIME
+	booster.holder.occupant_message("Quick Boost armed. Pick a direction.")
 	return TRUE
 
 /spell/mech/booster/assault
@@ -310,7 +281,7 @@
 	return ..() && booster.can_boost(MECHA_ASSAULT_BOOST_CHARGE)
 
 /spell/mech/booster/assault/cast(list/targets, mob/user)
-	booster.assault()
+	booster.start_boost(booster.holder.chassis.dir, /spell/mech/booster/assault, "Assault Boost", MECHA_ASSAULT_BOOST_CHARGE, MECHA_ASSAULT_BOOST_MIN_TILES, MECHA_ASSAULT_BOOST_EXTRA_TILES, MECHA_ASSAULT_BOOST_MIN_COOLDOWN, MECHA_ASSAULT_BOOST_MAX_COOLDOWN)
 	return TRUE
 
 /obj/mecha/verb/quick_boost()
@@ -420,7 +391,14 @@
 	log_message("Fuel tank removed.")
 
 /obj/item/mecha_parts/mecha_equipment/booster/intercept_domove(direction)
-	return booster.try_quick(direction)
+	if(!booster.quick_armed_until || world.time > booster.quick_armed_until)
+		booster.quick_armed_until = 0
+		return FALSE
+	booster.quick_armed_until = 0
+	if(!booster.can_boost(MECHA_QUICK_BOOST_CHARGE))
+		return FALSE
+	booster.start_boost(direction, /spell/mech/booster/quick, "Quick Boost", MECHA_QUICK_BOOST_CHARGE, MECHA_QUICK_BOOST_MIN_TILES, MECHA_QUICK_BOOST_EXTRA_TILES, MECHA_QUICK_BOOST_MIN_COOLDOWN, MECHA_QUICK_BOOST_MAX_COOLDOWN)
+	return TRUE
 
 /obj/item/mecha_parts/mecha_equipment/booster/attackby(obj/item/W, mob/user)
 	if(istype(W, /obj/item/weapon/tank))

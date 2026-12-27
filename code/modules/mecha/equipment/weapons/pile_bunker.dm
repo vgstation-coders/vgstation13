@@ -96,21 +96,18 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/toggle_arm()
 	if(armed || arming)
 		disarm()
-	else
-		arm()
-
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/arm()
+		return
 	if(!chassis || !chassis.occupant || chassis.state || crit_fail)
-		return FALSE
+		return
 	if(projectiles <= 0)
 		empty_click()
-		return FALSE
+		return
 	if(!is_ready())
 		occupant_message("<span class='warning'>The hydraulics are still recharging.</span>", TRUE)
-		return FALSE
+		return
 	if(!chassis.has_charge(MECHA_PILE_BUNKER_ARMED_DRAIN))
 		occupant_message("<span class='warning'>The hydraulics have too little power to cycle.</span>", TRUE)
-		return FALSE
+		return
 	arming = TRUE
 	arming_id++
 	arming_frame = 1
@@ -124,7 +121,6 @@
 		addtimer(new /callback(src, nameof(src::step_arming()), arming_id, frame), frame_starts[frame])
 	addtimer(new /callback(src, nameof(src::finish_arming()), chassis.occupant, arming_id), MECHA_PILE_BUNKER_ARM_TIME)
 	update_equip_info()
-	return TRUE
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/step_arming(id, frame)
 	if(!arming || id != arming_id)
@@ -191,13 +187,6 @@
 	if(!can_strike(target))
 		occupant_message("<span class='warning'>The stake finds nothing it can bite into.</span>", TRUE)
 		return
-	strike(target)
-
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/on_boost_impact(atom/target, thrust, assault)
-	if(assault && armed && chassis.occupant)
-		action(target)
-
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/strike(atom/target)
 	var/mob/living/pilot = chassis.occupant
 	var/combo = 0
 	var/obj/item/mecha_parts/mecha_equipment/booster/B = chassis.get_equipment(/obj/item/mecha_parts/mecha_equipment/booster)
@@ -239,6 +228,10 @@
 	else
 		target.mech_stake_act(MECHA_PILE_BUNKER_OBJ_DAMAGE * multiplier, pilot)
 	update_equip_info()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/on_boost_impact(atom/target, thrust, assault)
+	if(assault && armed && chassis.occupant)
+		action(target)
 
 /datum/global_iterator/mecha_pile_bunker
 

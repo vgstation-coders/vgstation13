@@ -479,7 +479,18 @@
 	else
 		icon_state = "[spell_base]_spell_ready"
 	overlays += spell_icon
-	update_gauge()
+	var/list/gauge = spell.get_button_gauge()
+	var/rows = gauge ? readout_fill_rows(100 * gauge[1]) : null
+	var/gauge_new_state = gauge ? "[rows]|[gauge[2]]" : null
+	if(!gauge_icon || gauge_new_state != gauge_state)
+		if(gauge_icon)
+			overlays -= gauge_icon
+			gauge_icon = null
+		gauge_state = gauge_new_state
+		if(gauge)
+			gauge_icon = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
+			draw_readout_gauge(gauge_icon, MECH_READOUT_CELL_PLATE_X, rows, gauge[2])
+			overlays += gauge_icon
 
 	last_charge = spell.charge_counter
 	last_charge_max = spell.charge_cooldown_max
@@ -487,22 +498,6 @@
 	overlays -= image(icon = icon, icon_state = "silence")
 	if(spell.silenced)
 		overlays += image(icon = icon, icon_state = "silence")
-
-/obj/abstract/screen/spell/proc/update_gauge()
-	var/list/gauge = spell.get_button_gauge()
-	var/rows = gauge ? readout_fill_rows(100 * gauge[1]) : null
-	var/state = gauge ? "[rows]|[gauge[2]]" : null
-	if(gauge_icon && state == gauge_state)
-		return
-	if(gauge_icon)
-		overlays -= gauge_icon
-		gauge_icon = null
-	gauge_state = state
-	if(!gauge)
-		return
-	gauge_icon = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
-	draw_readout_gauge(gauge_icon, MECH_READOUT_CELL_PLATE_X, rows, gauge[2])
-	overlays += gauge_icon
 
 /obj/abstract/screen/spell/Click(location, control, params)
 	if(!usr || !spell)

@@ -1386,7 +1386,7 @@
 	var/obj/item/mecha_parts/mecha_equipment/booster/B = allocate(/obj/item/mecha_parts/mecha_equipment/booster, M)
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
-	if(B.booster.assault())
+	if(unit_test_mecha_assault(B))
 		TEST_FAIL("A booster with no fuel tank fired an Assault Boost.")
 	if(M.loc != T)
 		TEST_FAIL("The exosuit moved without a fuel tank.")
@@ -1436,7 +1436,7 @@
 	M.dir = EAST
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	var/moles_before = B.fuel_tank.air_contents.total_moles()
-	if(!B.booster.assault())
+	if(!unit_test_mecha_assault(B))
 		TEST_FAIL("A fuelled booster refused to fire an Assault Boost.")
 	if(M.loc != get_step(T, EAST))
 		TEST_FAIL("The first boost step did not move the exosuit one tile east.")
@@ -1456,7 +1456,7 @@
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = NORTH
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	if(!B.booster.arm_quick())
+	if(!unit_test_mecha_arm_quick(B))
 		TEST_FAIL("A fuelled booster refused to arm a Quick Boost.")
 	M.domove(EAST)
 	if(M.loc != get_step(T, EAST))
@@ -1510,12 +1510,12 @@
 	M.dir = EAST
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	M.defence = FALSE
-	if(!B.booster.assault())
+	if(!unit_test_mecha_assault(B))
 		TEST_FAIL("A fuelled Durand outside defence mode refused an Assault Boost.")
 	B.booster.end_boost()
 	M.forceMove(T)
 	M.defence = TRUE
-	if(B.booster.assault())
+	if(unit_test_mecha_assault(B))
 		TEST_FAIL("A Durand in defence mode fired an Assault Boost.")
 	if(M.loc != T)
 		TEST_FAIL("A Durand in defence mode moved.")
@@ -1571,7 +1571,7 @@
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(M.loc != get_step(T, EAST))
 		TEST_FAIL("The best mix did not move the exosuit.")
 	var/max_tiles = MECHA_ASSAULT_BOOST_MIN_TILES + MECHA_ASSAULT_BOOST_EXTRA_TILES
@@ -1591,7 +1591,7 @@
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA * 0.5, 0.5)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	var/max_tiles = MECHA_ASSAULT_BOOST_MIN_TILES + MECHA_ASSAULT_BOOST_EXTRA_TILES
 	//Thrust is about 0.254: 5 tiles, 2 ds a step, with the first step taken.
 	if(B.booster.steps_left != 4 || B.booster.step_delay != 2)
@@ -1611,7 +1611,7 @@
 	M.dir = EAST
 	unit_test_mecha_tank(B, 0)
 	var/moles_before = B.fuel_tank.air_contents.total_moles()
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(M.loc != T || M.active_boost)
 		TEST_FAIL("Pure oxygen moved the exosuit.")
 	if(B.booster.steps_left)
@@ -1629,7 +1629,7 @@
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	var/datum/gas_mixture/air = T.return_air()
 	var/carbon_before = air[GAS_CARBON]
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(air[GAS_CARBON] <= carbon_before)
 		TEST_FAIL("The boost's exhaust did not reach the tile the exosuit left.")
 	B.booster.end_boost()
@@ -1643,20 +1643,20 @@
 	M.dir = EAST
 	var/spell/mech/booster/assault/S = locate() in B.extra_spells
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	M.forceMove(T)
 	if(S.charge_cooldown_max != MECHA_ASSAULT_BOOST_MIN_COOLDOWN || S.charge_counter >= S.charge_cooldown_max)
 		TEST_FAIL("The best mix gave a [S.charge_cooldown_max] ds cooldown with [S.charge_counter] elapsed instead of [MECHA_ASSAULT_BOOST_MIN_COOLDOWN].")
 	var/best_cooldown = S.charge_cooldown_max
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA * 0.5, 0.5)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	M.forceMove(T)
 	if(S.charge_cooldown_max <= best_cooldown)
 		TEST_FAIL("A diluted mix did not give a longer cooldown than the best mix.")
 	unit_test_mecha_tank(B, 0)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(S.charge_cooldown_max != MECHA_ASSAULT_BOOST_MAX_COOLDOWN)
 		TEST_FAIL("A fizzle gave a [S.charge_cooldown_max] ds cooldown instead of [MECHA_ASSAULT_BOOST_MAX_COOLDOWN].")
 	M.occupant = null
@@ -1742,7 +1742,7 @@
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_step(T, EAST))
 	M.dir = EAST
-	B.booster.arm_quick()
+	unit_test_mecha_arm_quick(B)
 	M.domove(EAST)
 	B.booster.end_boost()
 	if(H.getBruteLoss() || H.knockdown || H.stunned)
@@ -1760,7 +1760,7 @@
 	var/obj/structure/window/reinforced/W = allocate(/obj/structure/window/reinforced, E)
 	W.dir = WEST
 	M.dir = EAST
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	if(H.getBruteLoss())
 		TEST_FAIL("An Assault Boost rammed a mob through a window on the shared edge ([H.getBruteLoss()] brute).")
@@ -1776,7 +1776,7 @@
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	J.set_active(TRUE)
 	M.dir = EAST
-	B.booster.arm_quick()
+	unit_test_mecha_arm_quick(B)
 	M.domove(EAST)
 	if(M.active_boost != B.booster)
 		TEST_FAIL("A jetpack fitted before the booster swallowed the armed Quick Boost.")
@@ -1791,7 +1791,7 @@
 	M.dir = EAST
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	var/spell/mech/booster/assault/S = locate() in B.extra_spells
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	if(S.charge_counter >= S.charge_cooldown_max)
 		TEST_FAIL("The spell was not cooling down before the module was destroyed.")
@@ -1812,6 +1812,26 @@
 	M.attackby(PT, H)
 	if(B.fuel_tank != PT)
 		TEST_FAIL("A module fitted before the booster swallowed the tank.")
+
+/// Casts the booster's own spell for a boost, as the pilot's button does. Returns whether any fuel was burnt.
+/datum/unit_test/proc/unit_test_mecha_assault(obj/item/mecha_parts/mecha_equipment/booster/B)
+	var/spell/mech/booster/assault/S = locate() in B.extra_spells
+	if(!(S in B.chassis.occupant.spell_list))
+		B.chassis.refresh_spells()
+	var/fuel_before = B.booster.get_fuel()?.total_moles()
+	S.charge_counter = S.charge_cooldown_max
+	S.perform(B.chassis.occupant)
+	return B.booster.get_fuel()?.total_moles() != fuel_before
+
+/// Casts the Quick Boost spell, which arms it for the pilot's next step. Returns whether it is armed.
+/datum/unit_test/proc/unit_test_mecha_arm_quick(obj/item/mecha_parts/mecha_equipment/booster/B)
+	var/spell/mech/booster/quick/S = locate() in B.extra_spells
+	if(!(S in B.chassis.occupant.spell_list))
+		B.chassis.refresh_spells()
+	B.booster.quick_armed_until = 0
+	S.charge_counter = S.charge_cooldown_max
+	S.perform(B.chassis.occupant)
+	return B.booster.quick_armed_until > 0
 
 /datum/unit_test/proc/unit_test_mecha_bump(obj/mecha/M, obj/item/mecha_parts/mecha_equipment/booster/B, atom/expected, label)
 	var/turf/start = M.loc
@@ -1868,12 +1888,12 @@
 	var/datum/gas_mixture/air = T.return_air()
 	air.adjust_multi(GAS_PLASMA, 20, GAS_OXYGEN, 20)
 	unit_test_mecha_tank(B, 0)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(locate(/obj/effect/fire) in T)
 		TEST_FAIL("A fizzled boost set the air on fire.")
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	B.booster.end_boost()
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(!(locate(/obj/effect/fire) in T))
 		TEST_FAIL("The test air did not ignite from a good boost, so the fizzle check proves nothing.")
 	B.booster.end_boost()
@@ -1894,7 +1914,7 @@
 	M.dir = NORTH
 	M.underlays += image('icons/mecha/mecha_equipment.dmi', icon_state = "mecha_equip")
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	var/list/exhaust = unit_test_underlays(M, "mecha_boost_assault")
 	if(exhaust.len != 1)
 		TEST_FAIL("An Assault Boost put [exhaust.len] exhaust underlays on the exosuit instead of one.")
@@ -1919,7 +1939,7 @@
 	M.dir = NORTH
 	M.underlays += image('icons/mecha/mecha_equipment.dmi', icon_state = "mecha_equip")
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	B.booster.arm_quick()
+	unit_test_mecha_arm_quick(B)
 	M.domove(EAST)
 	var/list/exhaust = unit_test_underlays(M, "mecha_boost_quick")
 	if(exhaust.len != 1)
@@ -1944,7 +1964,7 @@
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
 	unit_test_mecha_tank(B, 0)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(M.loc != T)
 		TEST_FAIL("A fizzle moved the exosuit.")
 	var/list/exhaust = unit_test_underlays(M, "mecha_boost_fizzle")
@@ -1965,7 +1985,7 @@
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	qdel(B)
 	if(M.underlays.len)
 		TEST_FAIL("Destroying the booster mid-boost left [M.underlays.len] underlays on the exosuit.")
@@ -1981,7 +2001,7 @@
 	var/spell/mech/booster/assault/S = locate() in B.extra_spells
 	var/original = ZAS_fuel_energy_release_rate
 	ZAS_fuel_energy_release_rate = 550000
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	var/cooldown = S.charge_cooldown_max
 	var/steps = B.booster.steps_left
 	ZAS_fuel_energy_release_rate = original
@@ -1997,21 +2017,21 @@
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	M.forceMove(T)
 	if(!findtext(M.shown_messages.Join(" "), "Your thrusters roar!"))
 		TEST_FAIL("The best mix did not make the thrusters roar: [M.shown_messages.Join(" ")].")
 	M.shown_messages.Cut()
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA * 0.5, 0.5)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	M.forceMove(T)
 	if(!findtext(M.shown_messages.Join(" "), "Your thrusters cough and sputter."))
 		TEST_FAIL("The diluted mix did not make the thrusters cough: [M.shown_messages.Join(" ")].")
 	M.shown_messages.Cut()
 	unit_test_mecha_tank(B, 0)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(!findtext(M.shown_messages.Join(" "), "Your thrusters fizzle out."))
 		TEST_FAIL("Pure oxygen did not make the thrusters fizzle out: [M.shown_messages.Join(" ")].")
 	M.shown_messages.Cut()
@@ -2019,7 +2039,7 @@
 		B.booster.end_boost()
 		M.forceMove(T)
 		unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA * (1 - nitrogen), nitrogen)
-		B.booster.assault()
+		unit_test_mecha_assault(B)
 	if(!findtext(M.shown_messages.Join(" "), "Your thrusters fire."))
 		TEST_FAIL("No mix between the best and the diluted one made the thrusters fire: [M.shown_messages.Join(" ")].")
 	M.occupant = null
@@ -2034,7 +2054,7 @@
 	if(findtext(S.generate_tooltip(), "Last burn"))
 		TEST_FAIL("The tooltip described a burn before any.")
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	var/tooltip = S.generate_tooltip()
 	if(!findtext(tooltip, "Last burn: 100% thrust, [MECHA_ASSAULT_BOOST_MIN_COOLDOWN / (1 SECONDS)] s cooldown."))
@@ -2058,7 +2078,7 @@
 	var/plasma_colour = XGM.gases[GAS_PLASMA].color
 	var/oxygen_colour = XGM.gases[GAS_OXYGEN].color
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	var/list/exhaust = unit_test_underlays(M, "mecha_boost_assault")
 	var/expected = BlendRGB(plasma_colour, oxygen_colour, 1 - MECHA_TEST_BEST_PLASMA)
 	var/actual = unit_test_exhaust_colour(exhaust)
@@ -2070,7 +2090,7 @@
 	B.booster.end_boost()
 	M.forceMove(T)
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA * 0.5, 0.5)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	exhaust = unit_test_underlays(M, "mecha_boost_assault")
 	var/diluted_sum = 0
 	for(var/channel in rgb2num(unit_test_exhaust_colour(exhaust)))
@@ -2080,7 +2100,7 @@
 	B.booster.end_boost()
 	M.forceMove(T)
 	unit_test_mecha_tank(B, 0)
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	exhaust = unit_test_underlays(M, "mecha_boost_fizzle")
 	actual = unit_test_exhaust_colour(exhaust)
 	if(lowertext(actual) != lowertext(oxygen_colour))
@@ -2096,7 +2116,7 @@
 		organs[O] = O.internal_organs
 		O.internal_organs = null //damage can hit an organ instead, at random
 	M.dir = EAST
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	M.forceMove(T)
 	var/damage = H.getBruteLoss()
@@ -2126,14 +2146,15 @@
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
 	if(armed)
-		P.arm()
+		P.toggle_arm()
 		P.finish_arming(M.occupant, P.arming_id)
 	return P
 
 /datum/unit_test/proc/unit_test_pile_bunker_rearm(obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P)
 	P.chassis.equipment_cooldowns.Cut()
 	P.set_ready_state(TRUE)
-	P.arm()
+	if(!P.armed && !P.arming)
+		P.toggle_arm()
 	P.finish_arming(P.chassis.occupant, P.arming_id)
 
 /datum/unit_test/mecha_pile_bunker_combat_only/start()
@@ -2180,7 +2201,7 @@
 	var/turf/T = get_test_centre()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T, FALSE)
 	var/mob/living/pilot = P.chassis.occupant
-	P.arm()
+	P.toggle_arm()
 	P.chassis.occupant = null
 	P.finish_arming(pilot, P.arming_id)
 	if(P.armed)
@@ -2473,11 +2494,13 @@
 	var/obj/mecha/M = P.chassis
 	var/obj/structure/closet/C = allocate(/obj/structure/closet, get_step(T, EAST))
 	M.click_action(C, M.occupant)
-	if(P.arm() || P.arming || P.armed)
+	P.toggle_arm()
+	if(P.arming || P.armed)
 		TEST_FAIL("The bunker armed while still cooling down.")
 	M.equipment_cooldowns.Cut()
 	P.set_ready_state(TRUE)
-	if(!P.arm())
+	P.toggle_arm()
+	if(!P.arming)
 		TEST_FAIL("The bunker would not arm once its cooldown was over.")
 	M.occupant = null
 
@@ -2490,7 +2513,7 @@
 	if(P.armed)
 		TEST_FAIL("The bunker stayed armed with an unconscious pilot.")
 	pilot.stat = CONSCIOUS
-	P.arm()
+	P.toggle_arm()
 	pilot.stat = UNCONSCIOUS
 	P.finish_arming(pilot, P.arming_id)
 	if(P.armed)
@@ -2588,7 +2611,8 @@
 	if(P.icon_state != "mecha_pile_bunker_empty")
 		TEST_FAIL("The empty bunker showed the [P.icon_state] icon.")
 	P.chassis.equipment_cooldowns.Cut()
-	if(P.arm())
+	P.toggle_arm()
+	if(P.arming)
 		TEST_FAIL("An empty bunker armed.")
 	M.cell.charge = 2.5 * MECHA_PILE_BUNKER_STAKE_COST
 	P.rearm()
@@ -2627,13 +2651,13 @@
 	var/obj/item/mecha_parts/mecha_equipment/booster/B = allocate(/obj/item/mecha_parts/mecha_equipment/booster, M)
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	M.dir = WEST
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	B.booster.end_boost()
 	M.forceMove(T)
 	M.dir = EAST
 	if(B.booster.last_assault_end != world.time || B.booster.last_assault_thrust < 0.95)
 		TEST_FAIL("An Assault Boost ending left combo end [B.booster.last_assault_end] and thrust [B.booster.last_assault_thrust].")
-	P.arm()
+	P.toggle_arm()
 	P.finish_arming(M.occupant, P.arming_id)
 	var/obj/mecha/combat/gygax/target = allocate(/obj/mecha/combat/gygax, E)
 	target.deflect_chance = 0
@@ -2696,7 +2720,7 @@
 	var/icon/before = button.gauge_icon
 	if(!before)
 		TEST_FAIL("A fuelled booster drew no fuel gauge on its button.")
-	B.booster.assault()
+	unit_test_mecha_assault(B)
 	if(!button.gauge_icon || button.gauge_icon == before)
 		TEST_FAIL("Burning fuel did not redraw the gauge.")
 	before = button.gauge_icon
@@ -2731,16 +2755,16 @@
 		M.occupant = null
 		return
 	unit_test_pile_bunker_button_is(S, "mecha_pile_bunker_unarmed", "a fresh bunker")
-	P.arm()
+	P.toggle_arm()
 	unit_test_pile_bunker_button_is(S, "mecha_pile_bunker_arming1", "the start of the wind-up")
 	P.finish_arming(M.occupant, P.arming_id)
 	unit_test_pile_bunker_button_is(S, "mecha_pile_bunker_armed", "an armed bunker")
 	P.disarm()
 	unit_test_pile_bunker_button_is(S, "mecha_pile_bunker_unarmed", "a stood-down bunker")
-	P.arm()
+	P.toggle_arm()
 	P.disarm()
 	unit_test_pile_bunker_button_is(S, "mecha_pile_bunker_unarmed", "a wind-up cancelled")
-	P.arm()
+	P.toggle_arm()
 	P.finish_arming(M.occupant, P.arming_id)
 	P.projectiles = 1
 	var/obj/structure/grille/G = allocate(/obj/structure/grille, get_step(T, EAST))
@@ -2773,10 +2797,10 @@
 /datum/unit_test/proc/unit_test_boost_into(obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P, assault = TRUE)
 	var/obj/item/mecha_parts/mecha_equipment/booster/B = P.chassis.get_equipment(/obj/item/mecha_parts/mecha_equipment/booster)
 	if(assault)
-		B.booster.assault()
+		unit_test_mecha_assault(B)
 	else
-		B.booster.arm_quick()
-		B.booster.try_quick(EAST)
+		unit_test_mecha_arm_quick(B)
+		B.chassis.domove(EAST)
 	unit_test_finish_boost(B)
 
 /datum/unit_test/mecha_pile_bunker_boost_strikes_rammed_mob/start()
@@ -2850,10 +2874,10 @@
 	var/turf/T = get_test_centre()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T, FALSE)
 	var/mob/living/pilot = P.chassis.occupant
-	P.arm()
+	P.toggle_arm()
 	var/first = P.arming_id
 	P.disarm()
-	P.arm()
+	P.toggle_arm()
 	P.finish_arming(pilot, first)
 	if(P.armed || !P.arming)
 		TEST_FAIL("A timer from a cancelled wind-up finished the next one (armed [P.armed], arming [P.arming]).")
@@ -2872,7 +2896,7 @@
 		TEST_FAIL("The Arm button was not on the pilot's HUD.")
 		M.occupant = null
 		return
-	P.arm()
+	P.toggle_arm()
 	var/id = P.arming_id
 	unit_test_pile_bunker_button_is(S, "mecha_pile_bunker_arming1", "the first wind-up step")
 	for(var/frame in 2 to 4)
@@ -2881,7 +2905,7 @@
 	P.finish_arming(M.occupant, id)
 	unit_test_pile_bunker_button_is(S, "mecha_pile_bunker_armed", "the end of the wind-up")
 	P.disarm()
-	P.arm()
+	P.toggle_arm()
 	P.step_arming(id, 3)
 	unit_test_pile_bunker_button_is(S, "mecha_pile_bunker_arming1", "a stale wind-up step")
 	P.step_arming(P.arming_id, 2)
