@@ -92,6 +92,7 @@
 #include "rig_radials.dm"
 #include "roulette_revolver.dm"
 #include "ruins.dm"
+#include "santa_bundle.dm"
 #include "sector_modifier.dm"
 #include "set_species.dm"
 #include "ship_command.dm"
