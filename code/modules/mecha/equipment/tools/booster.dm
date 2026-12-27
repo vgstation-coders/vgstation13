@@ -13,6 +13,7 @@
 	var/burn_thrust = 0
 	var/last_assault_end
 	var/last_assault_thrust = 0
+	var/atom/blocker
 
 /datum/mecha_booster/New(obj/item/mecha_parts/mecha_equipment/booster/E)
 	..()
@@ -210,32 +211,18 @@
 			return
 	var/old_dir = boost_chassis.dir
 	var/turf/vacated = get_turf(boost_chassis)
+	blocker = null
 	boost_chassis.set_glide_size(DELAY2GLIDESIZE(step_delay))
 	var/moved = step(boost_chassis, boost_dir)
 	boost_chassis.dir = old_dir
 	if(!moved)
-		hit(get_blocker(next))
+		hit(blocker)
 		return
 	if(boost_chassis.visholder)
 		boost_chassis.handle_vis_offset()
 	anim(vacated, a_icon = 'icons/mecha/mecha_equipment.dmi', a_icon_state = "mecha_boost_wake", sleeptime = MECHA_BOOST_WAKE_TIME, col = exhaust_colour)
 	steps_left--
 	addtimer(new /callback(src, nameof(src::boost_step())), step_delay)
-
-/datum/mecha_booster/proc/get_blocker(turf/next)
-	if(!next)
-		return
-	for(var/obj/O in get_turf(boost_chassis))
-		if(O.density && (O.flow_flags & ON_BORDER) && O.dir == boost_dir)
-			return O
-	if(next.density)
-		return next
-	for(var/obj/O in next)
-		if(O.density && (!(O.flow_flags & ON_BORDER) || O.dir == opposite_dirs[boost_dir]))
-			return O
-	for(var/mob/living/L in next)
-		if(L.density)
-			return L
 
 /datum/mecha_booster/proc/hit(atom/target)
 	var/obj/mecha/M = boost_chassis

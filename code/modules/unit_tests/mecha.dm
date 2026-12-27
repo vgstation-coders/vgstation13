@@ -1810,6 +1810,39 @@
 	if(B.fuel_tank != PT)
 		TEST_FAIL("A module fitted before the booster swallowed the tank.")
 
+/datum/unit_test/proc/unit_test_mecha_bump(obj/mecha/M, obj/item/mecha_parts/mecha_equipment/booster/B, atom/expected, label)
+	var/turf/start = M.loc
+	B.booster.blocker = null
+	M.active_boost = B.booster
+	var/moved = step(M, EAST)
+	M.active_boost = null
+	if(B.booster.blocker != expected)
+		TEST_FAIL("[label] was not what stopped the boost's step ([B.booster.blocker ? B.booster.blocker.type : "nothing"]; step returned [moved], exosuit now at [M.x],[M.y] from [start.x],[start.y]).")
+	M.forceMove(start)
+
+/datum/unit_test/mecha_boost_step_records_blocker/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
+	var/obj/item/mecha_parts/mecha_equipment/booster/B = allocate(/obj/item/mecha_parts/mecha_equipment/booster, M)
+	var/turf/ahead = get_step(T, EAST)
+	var/obj/structure/window/reinforced/leaving = allocate(/obj/structure/window/reinforced, T)
+	leaving.change_dir(EAST)
+	unit_test_mecha_bump(M, B, leaving, "A border window on the exosuit's own tile")
+	qdel(leaving)
+	var/obj/structure/window/reinforced/entering = allocate(/obj/structure/window/reinforced, ahead)
+	entering.change_dir(WEST)
+	unit_test_mecha_bump(M, B, entering, "A border window facing the exosuit")
+	qdel(entering)
+	var/obj/structure/table/table = allocate(/obj/structure/table, ahead)
+	unit_test_mecha_bump(M, B, table, "A table")
+	qdel(table)
+	var/mob/living/carbon/monkey/K = allocate(/mob/living/carbon/monkey, ahead)
+	K.anchored = TRUE
+	unit_test_mecha_bump(M, B, K, "A monkey that stays put")
+	qdel(K)
+	var/turf/wall = unit_test_mecha_wall(T, EAST, /turf/simulated/wall)
+	unit_test_mecha_bump(M, B, wall, "A wall")
+
 /datum/unit_test/mecha_tank_loads_despite_prober/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)

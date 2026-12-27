@@ -109,10 +109,13 @@
 
 /obj/mecha/to_bump(atom/obstacle)
 	.=..()
+	var/atom/obstacle_loc = obstacle.loc
 	if(ismovable(obstacle))
 		var/atom/movable/A = obstacle
 		if(!A.anchored)
 			step(obstacle, src.dir)
+	if(active_boost && obstacle.loc == obstacle_loc)
+		active_boost.blocker = obstacle
 
 /// Returns TRUE if the mob was knocked down.
 /obj/mecha/proc/ram_mob(mob/living/L, damage = 5)
