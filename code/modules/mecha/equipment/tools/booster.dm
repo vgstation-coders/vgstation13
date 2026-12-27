@@ -405,11 +405,12 @@
 		log_message("Fuel tank loaded.")
 		update_equip_info()
 		booster.update_fuel_gauge()
-		return TRUE
-	return FALSE
 
 /obj/item/mecha_parts/mecha_equipment/booster/on_mech_maintenance_attackby(obj/item/W, mob/user)
-	return istype(W, /obj/item/weapon/tank) && load_tank(W, user)
+	if(!istype(W, /obj/item/weapon/tank))
+		return FALSE
+	load_tank(W, user)
+	return TRUE
 
 /obj/item/mecha_parts/mecha_equipment/booster/get_pryable_parts()
 	if(fuel_tank)

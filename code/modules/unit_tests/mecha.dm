@@ -1408,9 +1408,12 @@
 		TEST_FAIL("A tank was not loaded into the booster in maintenance.")
 	var/obj/item/weapon/tank/plasma/PT2 = allocate(/obj/item/weapon/tank/plasma, T)
 	H.put_in_hands(PT2)
+	var/log_before = M.log.len
 	M.attackby(PT2, H)
 	if(B.fuel_tank != PT || PT2.loc == B)
 		TEST_FAIL("A second tank replaced the loaded one.")
+	if(M.log.len != log_before)
+		TEST_FAIL("A second tank went on to hit the exosuit after the booster refused it.")
 	var/list/pryable = B.get_pryable_parts()
 	if(!pryable || pryable["[B.name] fuel tank"] != PT)
 		TEST_FAIL("The loaded tank was not offered as a part to pry out.")
