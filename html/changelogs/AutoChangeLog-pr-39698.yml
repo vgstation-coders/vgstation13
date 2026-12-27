@@ -1,0 +1,7 @@
+author: SECBATON-GRIFFON
+delete-after: true
+changes:
+- tweak: Lung damage now only happens scaled to sudden high changes in pressure, instead
+    of 1 damage at random chance per breath below or above them. The scale happens
+    from a 1/5 atm to 0 atm and from 4 atm to 5 atm. The lung rupture roll still happens
+    after this damage.
