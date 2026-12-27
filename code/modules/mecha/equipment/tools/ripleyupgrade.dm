@@ -22,7 +22,7 @@
 		refusal = "\The [M] needs a power cell."
 	if(refusal)
 		if(user)
-			user.show_message("<span class='warning'>[refusal]</span>")
+			to_chat(user, "<span class='warning'>[refusal]</span>")
 		return FALSE
 	return TRUE
 

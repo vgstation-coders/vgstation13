@@ -184,11 +184,11 @@
 		return FALSE
 	if(required_hardpoints.len && !length(required_hardpoints & M.hardpoints))
 		if(user)
-			user.show_message("<span class='warning'>\The [M] has nowhere to mount \the [src].</span>")
+			to_chat(user, "<span class='warning'>\The [M] has nowhere to mount \the [src].</span>")
 		return FALSE
 	if(!multi_equipment && M.get_equipment(type))
 		if(user)
-			user.show_message("<span class='warning'>\The [M] already has \a [src] fitted.</span>")
+			to_chat(user, "<span class='warning'>\The [M] already has \a [src] fitted.</span>")
 		return FALSE
 	return TRUE
 
