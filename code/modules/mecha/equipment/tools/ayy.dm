@@ -1,14 +1,11 @@
 // Mecha equipment: abductor and carbon prober (split out of tools.dm).
 
-/obj/item/mecha_parts/mecha_equipment/tool/ayy/can_attach(obj/mecha/combat/roswell/R)
-	if(..())
-		if(istype(R))
-			return 1
-	return 0
+/obj/item/mecha_parts/mecha_equipment/tool/ayy
+	required_hardpoints = list(MECH_HARDPOINT_ALIEN)
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor
 	name = "\improper Carbon Abductor"
-	desc = "Carbon Abductor. (Can be attached to: UFOs)"
+	desc = "Carbon Abductor."
 	icon_state = "mecha_abductor"
 	origin_tech = Tc_PROGRAMMING + "=2;" + Tc_ALIEN + "=3"
 	energy_drain = 20
@@ -172,8 +169,9 @@
 	return
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober
+	multi_equipment = FALSE
 	name = "\improper Carbon Prober"
-	desc = "Carbon Prober. (Can be attached to: UFOs)"
+	desc = "Carbon Prober."
 	icon_state = "mecha_prober"
 	origin_tech = Tc_PROGRAMMING + "=2;" + Tc_ALIEN + "=3"
 	energy_drain = 20
@@ -184,11 +182,15 @@
 	var/obj/item/probe_item = null
 	var/probing = 0
 
-/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/can_attach(obj/mecha/M as obj)
-	if(..())
-		if(!M.get_equipment(src.type) && !M.get_equipment(/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster))
-			return 1
-	return 0
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/can_attach(obj/mecha/M, mob/user)
+	if(!..())
+		return FALSE
+	var/obj/item/mecha_parts/mecha_equipment/E = M.get_equipment(/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster)
+	if(E)
+		if(user)
+			user.show_message("<span class='warning'>\The [src] can't work alongside \the [E].</span>")
+		return FALSE
+	return TRUE
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/detach()
 	if(probe_item)

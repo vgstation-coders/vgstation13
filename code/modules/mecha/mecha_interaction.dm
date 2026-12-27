@@ -20,13 +20,15 @@
 
 	if(istype(W, /obj/item/mecha_parts/mecha_equipment))
 		var/obj/item/mecha_parts/mecha_equipment/E = W
-		if((E.can_attach(src) || is_killdozer()) && get_remaining_equipment_slots())
-			if(user.drop_item(W))
-				E.attach(src)
-				user.visible_message("[user] attaches [W] to [src]", "You attach [W] to [src]")
-				playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
-		else
-			to_chat(user, "You were unable to attach [W] to [src]")
+		if(!is_killdozer() && !E.can_attach(src, user))
+			return
+		if(!get_remaining_equipment_slots())
+			user.show_message("<span class='warning'>\The [src] has no free equipment mounts.</span>")
+			return
+		if(user.drop_item(W))
+			E.attach(src)
+			user.visible_message("[user] attaches [W] to [src]", "You attach [W] to [src]")
+			playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
 		return
 	if(istype(W, /obj/item/weapon/card/id)||istype(W, /obj/item/device/pda))
 		if(add_req_access || maint_access)

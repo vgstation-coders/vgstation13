@@ -1,17 +1,12 @@
 // Mecha equipment: honker weapon (split out of weapons.dm).
 
 /obj/item/mecha_parts/mecha_equipment/weapon/honker
+	required_hardpoints = list(MECH_HARDPOINT_CLOWN)
 	name = "\improper HoNkER BlAsT 5000"
 	icon_state = "mecha_honker"
 	energy_drain = 200
 	equip_cooldown = 150
 	range = MELEE|RANGED
-
-/obj/item/mecha_parts/mecha_equipment/weapon/honker/can_attach(obj/mecha/combat/honker/M as obj)
-	if(..())
-		if(istype(M))
-			return 1
-	return 0
 
 /obj/item/mecha_parts/mecha_equipment/weapon/honker/action(target)
 	if(!chassis)

@@ -1,6 +1,7 @@
 // Mecha equipment: hydraulic clamp (split out of tools.dm).
 
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp
+	required_hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Hydraulic Clamp"
 	icon_state = "mecha_clamp"
 	equip_cooldown = 15
@@ -14,12 +15,6 @@
 		lifting.anchored = 0
 	lifting = null
 	..()
-
-/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/can_attach(obj/mecha/working/M as obj)
-	if(..())
-		if(istype(M))
-			return 1
-	return 0
 
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/attach(obj/mecha/M as obj)
 	..()

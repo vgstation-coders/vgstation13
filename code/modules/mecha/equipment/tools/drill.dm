@@ -3,8 +3,9 @@
 #define MECHDRILL_SAND_SPEED 2
 #define MECHDRILL_ROCK_SPEED 3
 /obj/item/mecha_parts/mecha_equipment/tool/drill
+	required_hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_WEAPON)
 	name = "\improper Exosuit-Mounted Drill"
-	desc = "This is the drill that'll pierce the heavens! (Can be attached to: Combat and Mining Exosuits)"
+	desc = "This is the drill that'll pierce the heavens!"
 	icon_state = "mecha_drill"
 	equip_cooldown = 45
 	energy_drain = 10
@@ -168,15 +169,9 @@
 	if(chassis)
 		chassis.use_power(energy_drain)
 
-/obj/item/mecha_parts/mecha_equipment/tool/drill/can_attach(obj/mecha/M as obj)
-	if(..())
-		if((istype(M, /obj/mecha/working) || istype(M, /obj/mecha/combat)) && !istype(M, /obj/mecha/working/clarke))
-			return 1
-	return 0
-
 /obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill
 	name = "\improper Exosuit-Mounted Diamond Drill"
-	desc = "This is an upgraded version of the drill that'll pierce the heavens! (Can be attached to: Combat and Mining Exosuits)"
+	desc = "This is an upgraded version of the drill that'll pierce the heavens!"
 	icon_state = "mecha_diamond_drill"
 	origin_tech = Tc_MATERIALS + "=4;" + Tc_ENGINEERING + "=3"
 	equip_cooldown = 15
