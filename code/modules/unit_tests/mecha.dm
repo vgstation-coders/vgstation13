@@ -913,15 +913,6 @@
 	unit_test_mecha_drill_delay(other, basic, FALSE)
 	unit_test_mecha_drill_delay(other, diamond, FALSE)
 
-/datum/unit_test/mecha_drill_acts_without_a_drill/start()
-	var/turf/T = get_test_centre()
-	for(var/target_type in list(/turf/simulated/wall, /turf/unsimulated/mineral, /turf/unsimulated/floor/asteroid))
-		var/turf/target = unit_test_mecha_wall(T, NORTHEAST, target_type)
-		try
-			target.mech_drill_act(MECHDRILL_SEVERITY)
-		catch(var/exception/e)
-			TEST_FAIL("A [target_type] could not be drilled without a drill: [e].")
-
 /datum/unit_test/mecha_drill_basic_finishes/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)

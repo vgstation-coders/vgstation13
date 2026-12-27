@@ -167,7 +167,7 @@
 	return MECHDRILL_DELAY_NORMAL
 
 /mob/living/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
-	if(drill && user)
+	if(user)
 		attack_log += "\[[time_stamp()]\]<font color='orange'> Mech Drilled by [user.name] ([user.ckey]) with [drill.name]</font>"
 		user.attack_log += "\[[time_stamp()]\]<font color='red'> Mech Drilled [name] ([ckey]) with [drill.name]</font>"
 		log_attack("<font color='red'>[user.name] ([user.ckey]) mech drilled [name] ([ckey]) with [drill.name]</font>")

@@ -203,8 +203,6 @@ var/list/icon_state_to_appearance = list()
 	return 1 / MECHDRILL_ROCK_SPEED
 
 /turf/unsimulated/mineral/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
-	if(!drill)
-		return ..()
 	var/obj/mecha/chassis = drill.chassis
 	var/list/ores = list()
 	for(var/turf/unsimulated/mineral/M in range(chassis, 1))
@@ -576,8 +574,6 @@ var/list/icon_state_to_appearance = list()
 	return 1 / MECHDRILL_SAND_SPEED
 
 /turf/unsimulated/floor/asteroid/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
-	if(!drill)
-		return ..()
 	var/obj/mecha/chassis = drill.chassis
 	var/list/sand = list()
 	for(var/turf/unsimulated/floor/asteroid/M in range(chassis, 1))
