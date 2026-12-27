@@ -179,7 +179,7 @@
 	return 0
 
 /turf/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
-	return MECHDRILL_BASE_DELAY
+	return MECHDRILL_DELAY_NORMAL
 
 /turf/bullet_act(var/obj/item/projectile/Proj)
 	if(istype(Proj ,/obj/item/projectile/bullet/gyro))

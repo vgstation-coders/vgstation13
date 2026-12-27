@@ -891,14 +891,14 @@
 	var/obj/item/mecha_parts/mecha_equipment/tool/drill/basic = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
 	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/diamond = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
 	var/list/targets = list(
-		"[/turf/simulated/wall]" = list(MECHDRILL_BASE_DELAY, MECHDRILL_WALL_DELAY),
-		"[/turf/simulated/wall/r_wall]" = list(MECHDRILL_BASE_DELAY, MECHDRILL_RWALL_DELAY),
-		"[/turf/simulated/wall/shuttle/panel]" = list(MECHDRILL_BASE_DELAY, MECHDRILL_WALL_DELAY),
+		"[/turf/simulated/wall]" = list(MECHDRILL_DELAY_NORMAL, MECHDRILL_WALL_DELAY),
+		"[/turf/simulated/wall/r_wall]" = list(MECHDRILL_DELAY_NORMAL, MECHDRILL_RWALL_DELAY),
+		"[/turf/simulated/wall/shuttle/panel]" = list(MECHDRILL_DELAY_NORMAL, MECHDRILL_WALL_DELAY),
 		"[/turf/simulated/wall/shuttle]" = list(FALSE, FALSE),
 		"[/turf/simulated/wall/invulnerable]" = list(FALSE, FALSE),
 		"[/turf/unsimulated/mineral]" = list(1 / MECHDRILL_ROCK_SPEED, 1 / MECHDRILL_ROCK_SPEED),
 		"[/turf/unsimulated/floor/asteroid]" = list(1 / MECHDRILL_SAND_SPEED, 1 / MECHDRILL_SAND_SPEED),
-		"[/turf/simulated/floor/plating]" = list(MECHDRILL_BASE_DELAY, MECHDRILL_BASE_DELAY))
+		"[/turf/simulated/floor/plating]" = list(MECHDRILL_DELAY_NORMAL, MECHDRILL_DELAY_NORMAL))
 	for(var/target_type in targets)
 		var/turf/target = unit_test_mecha_wall(T, NORTHEAST, text2path(target_type))
 		var/list/expected = targets[target_type]
@@ -908,8 +908,8 @@
 	var/mob/living/carbon/monkey/K = allocate(/mob/living/carbon/monkey, get_step(T, SOUTH))
 	var/obj/mecha/working/ripley/other = allocate(/obj/mecha/working/ripley, get_step(T, WEST))
 	for(var/atom/A in list(G, K))
-		unit_test_mecha_drill_delay(A, basic, MECHDRILL_BASE_DELAY)
-		unit_test_mecha_drill_delay(A, diamond, MECHDRILL_BASE_DELAY)
+		unit_test_mecha_drill_delay(A, basic, MECHDRILL_DELAY_NORMAL)
+		unit_test_mecha_drill_delay(A, diamond, MECHDRILL_DELAY_NORMAL)
 	unit_test_mecha_drill_delay(other, basic, FALSE)
 	unit_test_mecha_drill_delay(other, diamond, FALSE)
 

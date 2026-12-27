@@ -154,7 +154,7 @@ var/list/blob_overminds = list()
 	update_icon()
 
 /obj/effect/blob/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
-	return MECHDRILL_BASE_DELAY
+	return MECHDRILL_DELAY_NORMAL
 
 /obj/effect/blob/process()
 	handle_beams()

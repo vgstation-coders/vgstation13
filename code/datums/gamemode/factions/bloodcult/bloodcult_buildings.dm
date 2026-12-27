@@ -75,7 +75,7 @@
 	return 0
 
 /obj/structure/cult/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
-	return MECHDRILL_BASE_DELAY
+	return MECHDRILL_DELAY_NORMAL
 
 /obj/structure/cult/ex_act(var/severity)
 	switch(severity)
