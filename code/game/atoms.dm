@@ -539,7 +539,7 @@ its easier to just keep the beam vertical.
 
 /// How long drilling this takes, as a multiple of the drill's cooldown, or FALSE if the drill can't touch it. Checks only, changes nothing.
 /atom/proc/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
-	return dissolvable() ? MECHDRILL_BASE_DELAY : FALSE
+	return dissolvable() ? MECHDRILL_DELAY_NORMAL : FALSE
 
 /atom/proc/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
 	return

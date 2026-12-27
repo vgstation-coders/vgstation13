@@ -114,7 +114,7 @@
 /turf/simulated/wall/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
 	if(!can_dismantle())
 		return FALSE
-	return drill && drill.drill_level >= MECHDRILL_LEVEL_DIAMOND ? mech_drill_delay : MECHDRILL_BASE_DELAY
+	return drill && drill.drill_level >= MECHDRILL_LEVEL_DIAMOND ? mech_drill_delay : MECHDRILL_DELAY_NORMAL
 
 /turf/simulated/wall/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
 	drill.occupant_message("<span class='red'>[src] is too durable to drill through.</span>")
