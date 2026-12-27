@@ -1810,6 +1810,19 @@
 	if(B.fuel_tank != PT)
 		TEST_FAIL("A module fitted before the booster swallowed the tank.")
 
+/datum/unit_test/mecha_tank_loads_despite_prober/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
+	allocate(/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober, M)
+	var/obj/item/mecha_parts/mecha_equipment/booster/B = allocate(/obj/item/mecha_parts/mecha_equipment/booster, M)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
+	var/obj/item/weapon/tank/plasma/PT = allocate(/obj/item/weapon/tank/plasma, T)
+	H.put_in_hands(PT)
+	M.state = STATE_BOLTSOPENED
+	M.attackby(PT, H)
+	if(B.fuel_tank != PT)
+		TEST_FAIL("A prober fitted before the booster swallowed the tank.")
+
 /datum/unit_test/mecha_fizzle_vents_without_sparking/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)

@@ -55,8 +55,6 @@
 			to_chat(user, "You tighten the securing bolts.")
 			W.playtoolsound(src, 50)
 		return
-	else if(istype(W, /obj/item/weapon/tank) && state == STATE_BOLTSOPENED && load_fuel_tank(W, user))
-		return
 	else if(iscrowbar(W))
 		if(state==STATE_BOLTSOPENED)
 			var/list/removable_components = list()
@@ -166,6 +164,10 @@
 		return
 
 	else
+		if(state == STATE_BOLTSOPENED)
+			for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
+				if(E.on_mech_maintenance_attackby(W, user))
+					return
 		var/handled = FALSE
 		for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
 			if(E.on_mech_attackby(W, user))

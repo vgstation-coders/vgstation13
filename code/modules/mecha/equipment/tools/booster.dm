@@ -366,13 +366,6 @@
 			return
 	occupant_message("No boosters installed.", TRUE)
 
-/obj/mecha/proc/load_fuel_tank(obj/item/weapon/tank/T, mob/user)
-	var/obj/item/mecha_parts/mecha_equipment/booster/B = get_equipment(/obj/item/mecha_parts/mecha_equipment/booster)
-	if(!B)
-		return FALSE
-	B.load_tank(T, user)
-	return TRUE
-
 /obj/mecha/proc/update_boost_verbs()
 	if(get_equipment(/obj/item/mecha_parts/mecha_equipment/booster))
 		addVerb(/obj/mecha/verb/quick_boost)
@@ -441,6 +434,11 @@
 		log_message("Fuel tank loaded.")
 		update_equip_info()
 		booster.update_fuel_gauge()
+		return TRUE
+	return FALSE
+
+/obj/item/mecha_parts/mecha_equipment/booster/on_mech_maintenance_attackby(obj/item/W, mob/user)
+	return istype(W, /obj/item/weapon/tank) && load_tank(W, user)
 
 /obj/item/mecha_parts/mecha_equipment/booster/get_pryable_parts()
 	if(fuel_tank)

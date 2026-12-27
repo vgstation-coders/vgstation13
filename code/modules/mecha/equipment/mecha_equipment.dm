@@ -252,6 +252,10 @@
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_attackby(obj/item/W, mob/user)
 	return FALSE
 
+/// Before on_mech_attackby while the bolts are open, whatever the fitting order.
+/obj/item/mecha_parts/mecha_equipment/proc/on_mech_maintenance_attackby(obj/item/W, mob/user)
+	return FALSE
+
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_hitby(atom/movable/A)
 	return FALSE
 
