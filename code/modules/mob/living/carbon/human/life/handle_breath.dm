@@ -44,11 +44,11 @@
 	if(breath)
 		current_breath_pressure = breath.pressure
 	var/differential_damage = 0
-	// if the air pressure is below a fifth of average or above five times average
-	// and the differential between the last breath's pressure basically instantly goes to it from average
+	// if the air pressure is below a fifth of average or above four times average
+	// and the differential between the last breath's pressure basically instantly goes to it from average in one breath
 	if(current_breath_pressure < ONE_ATMOSPHERE / 5 && current_breath_pressure - last_breath_pressure < (ONE_ATMOSPHERE * -4) / 5)
 		differential_damage = unmix(current_breath_pressure - last_breath_pressure,-ONE_ATMOSPHERE,(ONE_ATMOSPHERE * -4) / 5)
-	else if(current_breath_pressure > ONE_ATMOSPHERE * 5 && current_breath_pressure - last_breath_pressure > ONE_ATMOSPHERE * 4)
+	else if(current_breath_pressure > ONE_ATMOSPHERE * 4 && current_breath_pressure - last_breath_pressure > ONE_ATMOSPHERE * 3)
 		//has to use 4 and 3 in unmix() here to get a gradient from 4 to 5
 		differential_damage = unmix(current_breath_pressure - last_breath_pressure,ONE_ATMOSPHERE * 4,ONE_ATMOSPHERE * 3)
 	if(differential_damage)
