@@ -186,30 +186,19 @@
 	</div>
 	<script>
 	var done = false;
-	var codes = {
-		ArrowUp: "North", ArrowDown: "South", ArrowLeft: "West", ArrowRight: "East",
-		Home: "Northwest", PageUp: "Northeast", End: "Southwest", PageDown: "Southeast", Clear: "Center",
-		Insert: "Insert", Delete: "Delete", Space: "Space", Enter: "Return", NumpadEnter: "Return",
-		Backspace: "Back", Tab: "Tab", Pause: "Pause", Escape: "Escape",
-		Backquote: "`", Minus: "-", Equal: "=", BracketLeft: "\[", BracketRight: "]", Backslash: "\\\\",
-		Semicolon: ";", Quote: "'", Comma: ",", Period: ".", Slash: "/",
-		NumpadMultiply: "Multiply", NumpadAdd: "Add", NumpadSubtract: "Subtract", NumpadDecimal: "Decimal", NumpadDivide: "Divide",
-		ShiftLeft: "Shift", ShiftRight: "Shift", ControlLeft: "Ctrl", ControlRight: "Ctrl", AltLeft: "Alt", AltRight: "Alt"
+	// The names BYOND's macros use, by keyCode: it follows the keyboard layout and NumLock as they do.
+	var names = {
+		8: "Back", 9: "Tab", 12: "Center", 13: "Return", 16: "Shift", 17: "Ctrl", 18: "Alt", 19: "Pause", 27: "Escape", 32: "Space",
+		33: "Northeast", 34: "Southeast", 35: "Southwest", 36: "Northwest", 37: "West", 38: "North", 39: "East", 40: "South",
+		45: "Insert", 46: "Delete", 106: "Multiply", 107: "Add", 109: "Subtract", 110: "Decimal", 111: "Divide",
+		186: ";", 187: "=", 188: ",", 189: "-", 190: ".", 191: "/", 192: "`", 219: "\[", 220: "\\\\", 221: "]", 222: "'"
 	};
-	var keys = {
-		ArrowUp: "North", ArrowDown: "South", ArrowLeft: "West", ArrowRight: "East",
-		Home: "Northwest", PageUp: "Northeast", End: "Southwest", PageDown: "Southeast", Clear: "Center",
-		Insert: "Insert", Delete: "Delete"
-	};
-	// Names the key the way BYOND's macros do.
 	function byondKey(e) {
-		var code = e.code;
-		if (/^Key\[A-Z]$/.test(code)) return code.substr(3);
-		if (/^Digit\[0-9]$/.test(code)) return code.substr(5);
-		if (/^F\[0-9]+$/.test(code)) return code;
-		// Without num lock, the numpad sends arrows and the like.
-		if (/^Numpad\[0-9]$/.test(code)) return /^\[0-9]$/.test(e.key) ? code : keys\[e.key];
-		return codes\[code];
+		var code = e.keyCode;
+		if ((code >= 48 && code <= 57) || (code >= 65 && code <= 90)) return String.fromCharCode(code);
+		if (code >= 96 && code <= 105) return "Numpad" + (code - 96);
+		if (code >= 112 && code <= 135) return "F" + (code - 111);
+		return names\[code];
 	}
 	document.onkeydown = function(e) {
 		e.preventDefault();
