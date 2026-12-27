@@ -2,16 +2,15 @@
 // leaves the station alone: only the admin verb turns the universe to Christmas.
 
 /datum/unit_test/santa_bundle
+	var/datum/spellbook_artifact/santa_bundle/bundle = new
 	var/bought_before
 
 /datum/unit_test/santa_bundle/New()
 	..()
-	var/datum/spellbook_artifact/santa_bundle/bundle = new
 	bought_before = bundle.bought
 	bundle.bought = FALSE
 
 /datum/unit_test/santa_bundle/Destroy()
-	var/datum/spellbook_artifact/santa_bundle/bundle = new
 	bundle.bought = bought_before
 	..()
 
