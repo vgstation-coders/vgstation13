@@ -1530,12 +1530,16 @@
 		TEST_FAIL("A Durand in defence mode moved.")
 	M.occupant = null
 
-/datum/unit_test/mecha_marauder_rejects_booster/start()
+/datum/unit_test/mecha_marauders_reject_booster/start()
 	var/turf/T = get_test_centre()
-	var/obj/mecha/combat/marauder/M = allocate(/obj/mecha/combat/marauder, T)
 	var/obj/item/mecha_parts/mecha_equipment/booster/B = allocate(/obj/item/mecha_parts/mecha_equipment/booster, T)
-	if(B.can_attach(M))
-		TEST_FAIL("A Marauder accepted a booster module.")
+	for(var/marauder_type in list(/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/mauler))
+		var/obj/mecha/combat/M = allocate(marauder_type, T)
+		if(B.can_attach(M))
+			TEST_FAIL("A [marauder_type] accepted a booster module.")
+	var/obj/mecha/combat/durand/D = allocate(/obj/mecha/combat/durand, T)
+	if(!B.can_attach(D))
+		TEST_FAIL("A Durand refused a booster module.")
 
 /datum/unit_test/mecha_boost_verbs_follow_module/start()
 	var/turf/T = get_test_centre()

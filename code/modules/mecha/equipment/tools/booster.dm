@@ -74,7 +74,7 @@
 
 /datum/mecha_booster/proc/can_boost(charge)
 	var/obj/mecha/M = holder.chassis
-	if(!M || !M.occupant || !M.supports_boosters || !M.can_move || M.active_boost)
+	if(!M || !M.occupant || !M.can_move || M.active_boost)
 		return FALSE
 	if(M.movement_locked())
 		return FALSE
@@ -387,7 +387,7 @@
 		booster?.update_fuel_gauge()
 
 /obj/item/mecha_parts/mecha_equipment/booster/can_attach(obj/mecha/M)
-	if(!M.supports_boosters || M.get_equipment(type))
+	if(istype(M, /obj/mecha/combat/marauder) || M.get_equipment(type))
 		return FALSE
 	return ..()
 

@@ -78,7 +78,6 @@
 
 	var/dash_dir = null
 	var/datum/mecha_booster/active_boost
-	var/supports_boosters = TRUE
 	var/wreckage
 	//Enclosement variables
 	var/enclosed = TRUE
