@@ -7,7 +7,7 @@ var/list/obj/machinery/camera/cyborg_cams = list(
 	)
 
 /obj/machinery/computer/security
-	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
+	ui_act_checks = FALSE
 	name = "Security Cameras"
 	desc = "Used to access the various cameras on the station."
 	icon_state = "cameras"

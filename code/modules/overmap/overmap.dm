@@ -1,5 +1,24 @@
+/// d, the short way along a span whose ends meet: over -span/2 up to span/2. Exactly halfway round, it goes east or north.
+/proc/overmap_short_way(d, span)
+	if(span <= 0)
+		return d
+	d -= span * round(d / span)
+	return d > span / 2 ? d - span : d
+
+/// How far east (b - a) the chart takes you from x a to x b. On a chart whose edges wrap (one that's flown, see
+/// /datum/overmap/var/navigable) that's the short way round.
+/proc/overmap_dx(ax, bx)
+	var/datum/overmap/O = SSovermap?.overmap
+	return O?.navigable ? overmap_short_way(bx - ax, O.width) : bx - ax
+
+/// As overmap_dx(), north from y a to y b
+/proc/overmap_dy(ay, by)
+	var/datum/overmap/O = SSovermap?.overmap
+	return O?.navigable ? overmap_short_way(by - ay, O.height) : by - ay
+
+/// Distance from (ax, ay) to (bx, by), the short way round a chart whose edges wrap
 /proc/overmap_distance(ax, ay, bx, by)
-	return sqrt((ax - bx) ** 2 + (ay - by) ** 2)
+	return sqrt(overmap_dx(ax, bx) ** 2 + overmap_dy(ay, by) ** 2)
 
 /// Length of the path from (fx, fy) through each waypoint (list(x, y)) in order, then to (tx, ty)
 /proc/overmap_path_length(fx, fy, list/waypoints, tx, ty)
@@ -35,6 +54,8 @@
 	 * Whether ships fly across this chart: consoles plot courses on it and trips take time by distance.
 	 * FALSE charts the sector for show only (wall star maps). Shuttles keep their own consoles and timing, and are
 	 * drawn crossing the chart while they're in hyperspace.
+	 * A chart that's flown is a loop: its edges wrap, and every distance and bearing on it takes the short way round
+	 * (overmap_dx()).
 	 */
 	var/navigable = TRUE
 
@@ -59,16 +80,22 @@
 /datum/overmap/proc/place_sites()
 	return
 
-/// Moves travelling ships, and keeps idle engine-driven ships' speed up with their engines. Called every SSovermap fire.
+/// Moves travelling ships, and runs the helm of every ship on engines. Called every SSovermap fire.
 /datum/overmap/proc/tick()
 	for(var/datum/overmap_object/ship/S in ships)
-		if(S.state == OVERMAP_SHIP_TRAVELING)
+		if(S.engine_driven)
+			S.helm_tick()
+		else if(S.state == OVERMAP_SHIP_TRAVELING)
 			S.travel_tick()
-			continue
 		if(S.state == OVERMAP_SHIP_CRUISING)
 			S.cruise_tick()
-		if(S.engine_driven)
-			S.update_speed()
+
+/// Whether a ship flown by hand is in hyperspace, so the chart moves every OVERMAP_FAST_TICK rather than OVERMAP_SLOW_TICK
+/datum/overmap/proc/wants_fast_tick()
+	for(var/datum/overmap_object/ship/S in ships)
+		if(S.moving_under_engines())
+			return TRUE
+	return FALSE
 
 //////////////////////////////
 // Objects
@@ -332,7 +359,8 @@
 		if(D in S.shuttle.docking_ports_aboard)
 			return S
 	var/datum/virtual_z/vz = D.get_virtual_z()
-	if(vz?.overmap_poi)
+	// Only one on this overmap: a unit test's overmap shares vLevels that the map's own overmap has charted
+	if(vz?.overmap_poi?.overmap == src)
 		return vz.overmap_poi
 	// Another port in a ship's parking vLevel, like one made to dock alongside it (code/datums/docking.dm), is in deep space with it
 	var/datum/overmap_object/ship/owner = vz?.linked_shuttle?.overmap_ship

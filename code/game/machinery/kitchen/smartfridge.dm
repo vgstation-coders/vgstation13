@@ -670,6 +670,7 @@
 		var/datum/fridge_pile/thisPile = piles[formatted_name]
 		if(!istype(thisPile)) // Sanity check, there are probably ways to press the button when it shouldn't be possible.
 			return
+		amount = clamp(round(amount), 1, thisPile.amount)
 
 		thisPile.removeAmount(amount)
 

@@ -159,6 +159,8 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 		return 1
 
 	else if(ishuman(M) || iscorgi(M))
+		if(!can_swallow(M, user))
+			return 1
 		user.visible_message("<span class='danger'>[user] attempts to feed [M] \the [src].</span>", "<span class='danger'>You attempt to feed [M] \the [src].</span>")
 
 		if(!do_mob(user, M, 30))
@@ -411,10 +413,19 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 
 	return 1
 
+//Does target have a mouth to put this in? Tells user if not
+/obj/item/weapon/reagent_containers/proc/can_swallow(mob/target, mob/user)
+	if(iscarbon(target))
+		var/mob/living/carbon/C = target
+		if(!C.hasmouth())
+			to_chat(user, "<span class='warning'>[user == target ? "You" : "\The [target]"] can't swallow anything without a mouth!</span>")
+			return FALSE
+	return TRUE
+
 /obj/item/weapon/reagent_containers/proc/can_drink(mob/user)
 	if (ishuman(user))
 		var/mob/living/carbon/human/H = user
-		if(H.species.flags & SPECIES_NO_MOUTH)
+		if(!H.hasmouth())
 			H.visible_message("<span class='warning'>[H] can't drink without a mouth!</span>","<span class='warning'>You can't drink without a mouth!</span>")
 			return 0
 		if(H.species.chem_flags & NO_DRINK)

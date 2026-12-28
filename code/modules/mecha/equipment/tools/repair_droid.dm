@@ -1,5 +1,3 @@
-// Mecha equipment: repair droid (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/repair_droid
 	name = "\improper Repair Droid Module"
 	desc = "Automated repair droid. Scans exosuit for damage and repairs it. Can fix almost all types of external or internal damage."

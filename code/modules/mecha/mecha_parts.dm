@@ -16,38 +16,43 @@
 	name="Mecha Chassis"
 	icon_state = "backbone"
 	var/datum/construction/construct
-	/// Becomes the finished exosuit's cell; without one the exosuit has no cell.
-	var/obj/item/weapon/cell/installed_cell
+	var/obj/item/weapon/cell/installed_cell = null //Becomes the finished exosuit's cell. None installed = the exosuit has no cell
 	flags = FPRINT
 	siemens_coefficient = 1
 
 /obj/item/mecha_parts/chassis/Destroy()
-	QDEL_NULL(construct)
 	if(installed_cell)
 		installed_cell.forceMove(get_turf(src))
 		installed_cell = null
+	QDEL_NULL(construct)
 	return ..()
 
 /obj/item/mecha_parts/chassis/attackby(obj/item/W as obj, mob/user as mob)
 	if(istype(W, /obj/item/weapon/cell))
 		if(installed_cell)
-			to_chat(user, "<span class='warning'>\The [src] already has a power cell.</span>")
+			to_chat(user, "<span class='warning'>There's already a power cell installed in \the [src].</span>")
 		else if(user.drop_item(W, src))
 			installed_cell = W
-			to_chat(user, "<span class='notice'>You install \the [W] into \the [src].</span>")
+			user.visible_message("[user] installs \the [W] into \the [src].", "You install \the [W] into \the [src].")
+			playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
 		return
 	if(!construct || !construct.action(W, user))
 		..()
 	return
 
 /obj/item/mecha_parts/chassis/attack_hand(mob/user)
-	if(installed_cell)
-		to_chat(user, "<span class='notice'>You take \the [installed_cell] out of \the [src][user.put_in_hands(installed_cell) ? "" : ", and it falls to the floor"].</span>")
+	if(installed_cell && user.Adjacent(src))
+		user.put_in_hands(installed_cell)
+		user.visible_message("[user] removes \the [installed_cell] from \the [src].", "You remove \the [installed_cell] from \the [src].")
 		installed_cell = null
+	return
 
 /obj/item/mecha_parts/chassis/examine(mob/user)
 	..()
-	to_chat(user, "<span class='info'>[installed_cell ? "It has \a [installed_cell] installed" : "It has no power cell, so the finished exosuit will have none"].</span>")
+	if(installed_cell)
+		to_chat(user, "<span class='info'>It has \a [installed_cell] installed. It can be removed by hand.</span>")
+	else
+		to_chat(user, "<span class='info'>It has no power cell installed. Without one, it will be finished without a cell.</span>")
 
 /////////// Ripley
 

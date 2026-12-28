@@ -147,7 +147,7 @@
 		to_chat(usr, "<span class='notice'>The machine is processing.</span>")
 		return
 
-	if(href_list["eject"])
+	if(href_list["eject"] && materials.getAmount(href_list["eject"]) >= 1)
 		var/datum/material/ma = materials.getMaterial(href_list["eject"])
 		var/obj/item/stack/sheet/sh = new ma.sheettype(out_T)
 		sh.amount = materials.getAmount(href_list["eject"])

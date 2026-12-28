@@ -997,23 +997,16 @@
 		var/planet_name = planet.planet_name
 
 		var/confirm = alert(usr, "Are you sure you want to delete [planet_name]? This will permanently remove all contents and cannot be undone.", "Confirm Deletion", "Yes", "No")
-		if(confirm != "Yes")
+		if(confirm != "Yes" || QDELETED(vz) || vz.removing)
+			return
+		var/blocker = vz.removal_blocker()
+		if(blocker)
+			to_chat(usr, "<span class='warning'>[planet_name] can't be deleted: [blocker].</span>")
 			return
 
 		message_admins("[key_name_admin(usr)] is deleting planet [planet_name].")
-
-		// Delete all contents in the virtual z's turfs
-		var/list/turf/turfs = vz.get_turfs()
-		for(var/turf/T in turfs)
-			for(var/atom/movable/AM in T.contents)
-				qdel(AM)
-			T.ChangeTurf(/turf/space)
-
-		SSmapping.planets -= planet
-
-		qdel(vz.overmap_poi) // Off the star map too
+		vz.remove() // Also takes it off the scanner and the star map
 		qdel(planet)
-		qdel(vz)
 
 		message_admins("[key_name_admin(usr)] deleted planet [planet_name].")
 		to_chat(usr, "<span class='notice'>Planet [planet_name] has been deleted.</span>")
@@ -1037,13 +1030,13 @@
 
 		var/datum/virtual_z/vz = planet.v
 
-		if(vz.shuttle_landing_zones[/datum/shuttle/exploration])
-			to_chat(usr, "<span class='warning'>This planet already has a landing zone for the exploration shuttle!</span>")
-			procedural_generation_panel()
-			return
-
 		if(!exploration_shuttle)
 			to_chat(usr, "<span class='warning'>Exploration shuttle not found!</span>")
+			return
+
+		if(vz.shuttle_landing_zones[exploration_shuttle])
+			to_chat(usr, "<span class='warning'>This planet already has a landing zone for the exploration shuttle!</span>")
+			procedural_generation_panel()
 			return
 
 		var/list/shuttle_size = exploration_shuttle.get_size()
@@ -6058,8 +6051,8 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 				if (!istype(R, /datum/religion))
 					return FALSE
 
-				var/deity = sanitize(stripped_input(usr, "Which deity addresses this group of believers?", "Deity Name", R.deity_name), 1, MAX_NAME_LEN)
-				var/message = sanitize(stripped_input(usr, "Which message do you want to send?", "Message", ""), 1, MAX_MSG_LENGTH)
+				var/deity = sanitize(copytext_char(stripped_input(usr, "Which deity addresses this group of believers?", "Deity Name", R.deity_name), 1, MAX_NAME_LEN))
+				var/message = sanitize(copytext_char(stripped_input(usr, "Which message do you want to send?", "Message", ""), 1, MAX_MSG_LENGTH))
 
 				if (!deity || !message)
 					to_chat(usr, "<span class='warning'>Error: no deity or message selected.</span>")
@@ -6079,7 +6072,7 @@ access_sec_doors,access_salvage_captain,access_cent_ert,access_syndicate,access_
 					to_chat(usr, "<span class='warning'>Maximum number of religions reached.</span>")
 					return FALSE // Just in case a href exploit allows someone to create a gazillion religions with no purpose.
 
-				var/new_religion = sanitize(stripped_input(usr, "Enter the key to the new religion (leave empty to abort)", "New religion", "Adminbus"), 0, MAX_NAME_LEN)
+				var/new_religion = sanitize(copytext_char(stripped_input(usr, "Enter the key to the new religion (leave empty to abort)", "New religion", "Adminbus"), 1, MAX_NAME_LEN))
 
 				if (!new_religion)
 					return FALSE

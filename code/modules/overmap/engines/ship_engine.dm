@@ -11,6 +11,8 @@ var/list/datum/ship_engine/ship_engines = list()
  */
 /datum/ship_engine
 	var/name = "engine"
+	/// What the bridge panel calls it, before its number
+	var/short_name = "Propulsion"
 	var/kind = SHIP_ENGINE_FREE
 	/// The machine this is the engine of. Null for a free engine.
 	var/obj/machinery/holder
@@ -18,6 +20,8 @@ var/list/datum/ship_engine/ship_engines = list()
 	var/on = TRUE
 	/// Share of its top output it's allowed to give, 0 to 1. Set at its machine.
 	var/thrust_limit = 1
+	/// Share of that the helm asked for on its last burn: the master throttle times the throttle for its kind
+	var/helm_share = 1
 	/// Thrust and fuel per second on the last overmap tick in flight, for the panels
 	var/last_thrust = 0
 	var/last_burn = 0
@@ -89,9 +93,11 @@ var/list/datum/ship_engine/ship_engines = list()
 /datum/ship_engine/proc/thrust_now()
 	return status() == SHIP_ENGINE_OK ? rated_thrust() * thrust_limit : 0
 
-/// Fires for `seconds` of flight: uses the fuel and returns the thrust it gave
-/datum/ship_engine/proc/burn(seconds)
-	last_thrust = thrust_now()
+/// Fires for `seconds` of flight at `share` of what it gives now (the helm's throttle): uses the fuel and returns the
+/// thrust it gave
+/datum/ship_engine/proc/burn(seconds, share = 1)
+	helm_share = share
+	last_thrust = thrust_now() * share
 	last_burn = 0
 	return last_thrust
 
@@ -111,7 +117,7 @@ var/list/datum/ship_engine/ship_engines = list()
 	if(!firing())
 		return 0
 	var/rated = rated_thrust()
-	var/share = rated > 0 ? thrust_now() / rated : 0
+	var/share = rated > 0 ? thrust_now() * helm_share / rated : 0
 	if(share <= 0)
 		return 0
 	return clamp(Ceiling(round(4 * share, 0.01)), 1, 4) // Rounded first, so a hair over a quarter doesn't jump a level
@@ -185,8 +191,8 @@ var/list/datum/ship_engine/ship_engines = list()
 /datum/ship_engine/proc/fuel_capacity()
 	return 0
 
-/// Fuel it would use per second firing now at its limit, in fuel_unit()
-/datum/ship_engine/proc/burn_rate()
+/// Fuel it would use per second firing now at its limit, in fuel_unit(), at `share` of that (the helm's throttle)
+/datum/ship_engine/proc/burn_rate(share = 1)
 	return 0
 
 /datum/ship_engine/proc/fuel_unit()
@@ -196,20 +202,21 @@ var/list/datum/ship_engine/ship_engines = list()
 /datum/ship_engine/proc/fuel_text(amount)
 	return "[round(amount, 0.1)] [fuel_unit()]"
 
-/// This engine's line in the bridge panel's Engines list
+/// This engine's line in the bridge panel's Engines list: what it's doing, or why it can't fire, and its health
 /datum/ship_engine/proc/ui_payload()
-	var/status = status()
-	var/capacity = fuel_capacity()
 	return list(
 		"name" = capitalize(name),
 		"kind" = kind,
-		"ok" = status == SHIP_ENGINE_OK,
-		"status" = status_text(),
-		"thrust" = round(thrust_now()),
-		"rated" = round(rated_thrust()),
-		"fuel" = fuel_source() ? fuel_text(fuel_left()) : null,
-		"fuel_ratio" = capacity > 0 ? clamp(fuel_left() / capacity, 0, 1) : null,
+		"ok" = status() == SHIP_ENGINE_OK,
+		"status" = firing() ? "Firing" : status_text(),
+		"health" = health(),
 	)
+
+/// Its machine's health, 0 to 100: whole unless it's broken. Null for a free engine, which can't be damaged.
+/datum/ship_engine/proc/health()
+	if(!holder)
+		return null
+	return (QDELETED(holder) || (holder.stat & BROKEN)) ? 0 : 100
 
 /// What both engine machines' windows show (ShuttleEngine.tsx). Each machine adds its own numbers.
 /proc/ship_engine_ui_data(obj/machinery/M, datum/ship_engine/E, mob/user)

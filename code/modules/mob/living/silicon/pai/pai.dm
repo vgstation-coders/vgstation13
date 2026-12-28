@@ -45,8 +45,8 @@
 
 	var/atom/hacktarget				// The machine being hacked
 	var/hackprogress = 0				// Possible values: 0 - 100, >= 100 means the hack is complete and will be reset upon next check
-	var/wirejack_timer_id				// The looping timer that runs wirejack_tick()
-	var/mob/wirejack_starter			// Whoever used the card, for the completion message
+	var/wirejack_timer_id
+	var/mob/wirejack_starter
 	var/uninstallprogress = -1			// Same as above. 100 means the uninstall is complete and RAM is refunded. -1 means we're currently not uninstalling anything. 0 or more means an uninstall is in progress.
 	var/charge = 0						// 0 - 15, used for charging up the chem synth and food synth
 
@@ -181,8 +181,7 @@
 	user.reset_view(current)
 	return 1
 
-// The pAI lives inside its card, so check reach from whatever is carrying the card (or the card itself if it's on the floor).
-// Stop at anything that isn't an item or a mob, so a card shut inside a locker or crate can't read through it.
+/// Checks reach from whatever carries the card, stopping at anything that is not an item or mob so a card shut in a locker cannot read through it.
 /mob/living/silicon/pai/can_read_paper(var/atom/A)
 	var/atom/movable/holder = src
 	while(holder && !isturf(holder.loc))
@@ -191,12 +190,7 @@
 			return FALSE
 	return holder && holder.Adjacent(A)
 
-// The mob that can receive carrier-targeted pAI actions (chem injection, food,
-// holomap). A pAI slotted into a mob host is not a carrier: the host is the
-// controlled body, not something to inject, feed, or hang a HUD on. Object
-// hosts keep the parent behaviour: the mob holding or wearing the host is the
-// carrier. Pass require_carbon for actions that need a carbon body, such as
-// chem injection.
+/// The mob that can receive carrier-targeted pAI actions; a pAI slotted into a mob host has none, since the host is the controlled body.
 /mob/living/silicon/pai/proc/get_valid_pai_carrier(var/require_carbon = FALSE)
 	if(gcDestroyed || !loc)
 		return null
@@ -207,6 +201,12 @@
 	if(!M || (require_carbon && !iscarbon(M)))
 		return null
 	return M
+
+/mob/living/silicon/pai/proc/get_slot_host()
+	RETURN_TYPE(/atom/movable)
+	var/atom/movable/host = card?.loc
+	if(istype(host) && host.integratedpai == card)
+		return host
 
 /mob/living/silicon/pai/blob_act()
 	if(flags & INVULNERABLE)
@@ -245,6 +245,8 @@
 	else
 		to_chat(src, "<font color=green>Your redundant threading begins pipelining new processes... communication circuit restored in one quarter minute.</font>")
 		silence_time = world.time + 15 SECONDS
+
+	get_slot_host()?.on_pai_emp(card)
 
 	if(prob(20) && !software.Find("redundant threading"))
 		visible_message("<span class='warning'>A shower of sparks spray from [src]'s inner workings.</span>", 1, "<span class='warning'>You hear and smell the ozone hiss of electrical sparks being expelled violently.</span>", 2)
@@ -309,8 +311,7 @@
 	reset_view(C)
 	return TRUE
 
-// Why the pAI can no longer see through the camera it is watching, or null while the feed is fine.
-// The card can be held, or it can sit in a host, and get_turf() follows either up to a turf.
+/// Why the pAI can no longer see through the camera it is watching, or null while the feed is fine.
 /mob/living/silicon/pai/proc/camera_view_problem()
 	if(!current)
 		return null
@@ -461,3 +462,11 @@
   change_sight(removing = SEE_MOBS|SEE_TURFS|SEE_OBJS)
   see_invisible = initial(see_invisible)
   handle_vision_effect_updates()
+  update_perception()
+
+//Mesons light up everything in view, through the dark plane.
+/mob/living/silicon/pai/update_perception()
+	if(dark_plane)
+		dark_plane.alphas = list()
+		handle_hud_perception_updates()
+	check_dark_vision()

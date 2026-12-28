@@ -1,0 +1,231 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"g" = (
+/obj/structure/ore_box,
+/obj/effect/decal/cleanable/soot,
+/turf/template_noop,
+/area/exposed_ruin)
+"j" = (
+/mob/living/simple_animal/hostile/asteroid/goldgrub,
+/turf/template_noop,
+/area/exposed_ruin)
+"q" = (
+/obj/effect/decal/cleanable/blood/drip,
+/turf/simulated/floor/plating,
+/area/exposed_ruin)
+"r" = (
+/turf/simulated/floor/plating,
+/area/exposed_ruin)
+"t" = (
+/turf/template_noop,
+/area/exposed_ruin)
+"A" = (
+/turf/unsimulated/floor/planetary/lava,
+/area/exposed_ruin)
+"F" = (
+/obj/effect/decal/remains/human,
+/obj/item/weapon/pickaxe,
+/obj/item/device/flashlight/lantern,
+/obj/effect/decal/cleanable/blood,
+/turf/simulated/floor/plating,
+/area/exposed_ruin)
+"G" = (
+/obj/structure/cartrail{
+	dir = 4
+	},
+/obj/structure/closet/crate/miningcar,
+/obj/item/stack/ore/iron{
+	amount = 12
+	},
+/obj/item/stack/ore/plasma{
+	amount = 6
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"H" = (
+/obj/effect/decal/mecha_wreckage/ripley,
+/obj/effect/decal/cleanable/soot,
+/obj/abstract/map/spawner/ruin/rare/sunken_mining_rig,
+/obj/abstract/map/spawner/ruin/very_rare/sunken_mining_rig,
+/turf/template_noop,
+/area/exposed_ruin)
+"J" = (
+/obj/item/stack/ore/gold{
+	amount = 3
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"M" = (
+/obj/item/stack/ore/silver{
+	amount = 4
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"P" = (
+/obj/item/stack/ore/iron{
+	amount = 5
+	},
+/obj/item/stack/ore/silver{
+	amount = 3
+	},
+/obj/item/weapon/pickaxe/drill,
+/turf/template_noop,
+/area/exposed_ruin)
+"Q" = (
+/obj/structure/cartrail{
+	dir = 4
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"R" = (
+/obj/effect/decal/cleanable/soot,
+/obj/item/stack/rods,
+/turf/template_noop,
+/area/exposed_ruin)
+"S" = (
+/obj/item/stack/ore/gold{
+	amount = 2
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"T" = (
+/obj/structure/closet/crate,
+/obj/abstract/map/spawner/ruin/common/sunken_mining_rig,
+/obj/abstract/map/spawner/ruin/uncommon/sunken_mining_rig,
+/turf/simulated/floor/plating,
+/area/exposed_ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+Q
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+t
+r
+Q
+r
+r
+a
+a
+"}
+(3,1,1) = {"
+a
+t
+g
+r
+Q
+T
+F
+t
+a
+"}
+(4,1,1) = {"
+a
+t
+t
+r
+Q
+r
+q
+t
+a
+"}
+(5,1,1) = {"
+t
+t
+t
+r
+Q
+q
+t
+t
+a
+"}
+(6,1,1) = {"
+A
+A
+t
+t
+R
+t
+t
+t
+a
+"}
+(7,1,1) = {"
+A
+A
+A
+A
+A
+A
+t
+t
+a
+"}
+(8,1,1) = {"
+A
+A
+A
+A
+A
+A
+A
+A
+A
+"}
+(9,1,1) = {"
+a
+t
+t
+H
+Q
+t
+A
+A
+A
+"}
+(10,1,1) = {"
+a
+a
+J
+t
+Q
+M
+t
+a
+a
+"}
+(11,1,1) = {"
+a
+a
+P
+j
+Q
+S
+a
+a
+a
+"}
+(12,1,1) = {"
+a
+a
+a
+a
+G
+a
+a
+a
+a
+"}

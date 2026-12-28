@@ -1,0 +1,499 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/obj/effect/decal/syndicate_drop_pod_bootprints{
+	dir = 4
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"d" = (
+/obj/structure/bed/chair/shuttle/red{
+	dir = 1
+	},
+/turf/simulated/floor/shuttle{
+	icon_state = "floor4"
+	},
+/area/ruin)
+"e" = (
+/obj/structure/shuttle/engine/propulsion/burst{
+	dir = 1
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"f" = (
+/obj/item/syndicate_drop_pod_beacon{
+	pixel_x = -3;
+	pixel_y = 4
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"g" = (
+/turf/unsimulated/floor/planetary/lava,
+/area/exposed_ruin)
+"i" = (
+/obj/effect/decal/remains/human{
+	pixel_y = 6
+	},
+/obj/item/weapon/card/id/syndicate_drop_pod{
+	pixel_x = 8;
+	pixel_y = -6
+	},
+/obj/abstract/map/spawner/ruin/common/syndicate_drop_pod,
+/obj/effect/narration/ruin/syndicate_drop_pod,
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"j" = (
+/obj/effect/narration/ruin/syndicate_drop_pod_minefield,
+/obj/effect/decal/syndicate_drop_pod_bootprints{
+	dir = 4
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"k" = (
+/turf/simulated/wall/shuttle/black,
+/area/ruin)
+"p" = (
+/obj/item/weapon/storage/secure/briefcase/syndicate_drop_pod{
+	pixel_y = 4
+	},
+/obj/abstract/map/spawner/ruin/uncommon/syndicate_drop_pod,
+/obj/abstract/map/spawner/ruin/very_rare/syndicate_drop_pod,
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"r" = (
+/obj/structure/shuttle/engine/propulsion/burst/left{
+	dir = 1
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"s" = (
+/turf/unsimulated/floor/planetary/obsidian,
+/area/exposed_ruin)
+"t" = (
+/obj/item/trash/cigbutt/redsuitbutt{
+	pixel_x = 3;
+	pixel_y = 8
+	},
+/obj/item/trash/syndi_cakes{
+	pixel_x = -4;
+	pixel_y = -4
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"v" = (
+/obj/structure/shuttle/engine/propulsion/burst/right{
+	dir = 1
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"y" = (
+/obj/effect/narration/ruin/syndicate_drop_pod_minefield,
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"z" = (
+/obj/machinery/podcomputer/syndicate_drop_pod,
+/turf/simulated/floor/shuttle{
+	icon_state = "floor4"
+	},
+/area/ruin)
+"A" = (
+/turf/template_noop,
+/area/exposed_ruin)
+"D" = (
+/obj/effect/decal/syndicate_drop_pod_bootprints{
+	dir = 1
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"G" = (
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"H" = (
+/turf/simulated/floor/shuttle{
+	icon_state = "floor4"
+	},
+/area/ruin)
+"I" = (
+/obj/effect/decal/cleanable/blood/oil{
+	pixel_y = -6
+	},
+/turf/simulated/floor/shuttle/plating,
+/area/ruin)
+"K" = (
+/obj/structure/closet/syndicate/syndicate_drop_pod,
+/obj/abstract/map/spawner/ruin/rare/syndicate_drop_pod,
+/obj/item/clothing/under/syndicate,
+/turf/simulated/floor/shuttle{
+	icon_state = "floor4"
+	},
+/area/ruin)
+"P" = (
+/obj/effect/decal/cleanable/soot,
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"R" = (
+/obj/item/trash/cigbutt/redsuitbutt{
+	pixel_x = -6;
+	pixel_y = 5
+	},
+/obj/item/trash/cigbutt/redsuitbutt{
+	pixel_x = 7;
+	pixel_y = -2
+	},
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"S" = (
+/obj/effect/mine/syndicate_drop_pod,
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"T" = (
+/obj/effect/decal/syndicate_drop_pod_bootprints{
+	dir = 4
+	},
+/turf/template_noop,
+/area/exposed_ruin)
+"U" = (
+/obj/item/trash/syndi_cakes{
+	pixel_x = 4;
+	pixel_y = -3
+	},
+/turf/simulated/floor/shuttle{
+	icon_state = "floor4"
+	},
+/area/ruin)
+"Y" = (
+/obj/effect/decal/cleanable/ash,
+/turf/unsimulated/floor/planetary/basalt,
+/area/exposed_ruin)
+"Z" = (
+/obj/effect/decal/cleanable/blood/oil,
+/turf/simulated/floor/shuttle{
+	icon_state = "floor4"
+	},
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+g
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+g
+g
+y
+y
+y
+y
+y
+y
+y
+y
+y
+g
+g
+a
+a
+"}
+(4,1,1) = {"
+a
+g
+g
+y
+y
+S
+S
+S
+S
+S
+S
+S
+y
+y
+g
+g
+a
+"}
+(5,1,1) = {"
+a
+g
+y
+y
+S
+S
+G
+G
+G
+Y
+G
+S
+S
+y
+y
+g
+a
+"}
+(6,1,1) = {"
+a
+g
+y
+S
+S
+P
+Y
+P
+P
+G
+P
+G
+S
+S
+y
+g
+a
+"}
+(7,1,1) = {"
+a
+g
+y
+S
+P
+k
+k
+k
+k
+k
+p
+t
+G
+S
+y
+g
+a
+"}
+(8,1,1) = {"
+a
+g
+y
+S
+r
+k
+H
+H
+Z
+k
+i
+R
+Y
+S
+y
+g
+a
+"}
+(9,1,1) = {"
+a
+g
+y
+S
+e
+k
+z
+d
+H
+I
+b
+G
+G
+S
+y
+g
+a
+"}
+(10,1,1) = {"
+a
+g
+y
+S
+v
+k
+K
+H
+U
+k
+b
+f
+G
+S
+y
+g
+a
+"}
+(11,1,1) = {"
+a
+s
+y
+S
+P
+k
+k
+k
+k
+k
+b
+G
+Y
+S
+y
+s
+a
+"}
+(12,1,1) = {"
+a
+A
+y
+S
+S
+P
+P
+Y
+b
+D
+D
+G
+S
+S
+y
+A
+a
+"}
+(13,1,1) = {"
+a
+A
+y
+y
+S
+S
+G
+G
+b
+G
+G
+S
+S
+y
+y
+A
+a
+"}
+(14,1,1) = {"
+a
+A
+A
+y
+y
+S
+S
+S
+b
+S
+S
+S
+y
+y
+A
+A
+a
+"}
+(15,1,1) = {"
+a
+a
+A
+A
+y
+y
+y
+y
+j
+y
+y
+y
+y
+A
+A
+a
+a
+"}
+(16,1,1) = {"
+a
+a
+a
+A
+A
+A
+A
+A
+T
+A
+A
+A
+A
+A
+a
+a
+a
+"}
+(17,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

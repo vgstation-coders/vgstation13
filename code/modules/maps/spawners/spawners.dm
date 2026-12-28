@@ -379,6 +379,8 @@
 		/obj/item/clothing/gloves/knuckles/spiked,
 		/obj/item/clothing/head/bomb_hood,
 		/obj/item/clothing/mask/gas,
+		/obj/item/clothing/mask/gas/respirator,
+		/obj/item/clothing/mask/gas/tactical,
 		/obj/item/clothing/mask/gas/monkeymask,
 		/obj/item/clothing/mask/gas/owl_mask,
 		/obj/item/clothing/mask/gas/plaguedoctor,

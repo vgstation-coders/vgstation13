@@ -134,13 +134,18 @@
 			return
 
 		advance_time()
+		// The weather and turf changes light turfs by their level's time of day
+		for(var/datum/virtual_z/vz in daynight_v_lvls)
+			vz.current_timeOfDay = current_timeOfDay
+			vz.current_light_power = get_light_power(vz) * vz.weather_mod
 #ifdef OPENDREAM_SKY_EXISTS
 		for(var/datum/virtual_z/vz in daynight_v_lvls)
 			update_lighting(vz, immediate = FALSE)
 #else
 		if(!resumed)
 			for(var/datum/virtual_z/vz in daynight_v_lvls)
-				currentrun += vz.daynight_turfs.Copy()
+				for(var/turf/T in vz.daynight_turfs)
+					currentrun += T
 #endif
 
 	while(currentrun.len)
@@ -150,19 +155,18 @@
 		if(!T || T.gcDestroyed)
 			continue
 
-		T.set_light(next_light_range,next_light_power,current_timeOfDay,TRUE)
+		var/datum/virtual_z/vz = T.get_virtual_z()
+		if(!vz)
+			continue
+
+		T.set_light(next_light_range,vz.current_light_power,vz.current_timeOfDay,TRUE)
 
 		if(MC_TICK_CHECK)
 			return
 
-#ifdef OPENDREAM_SKY_EXISTS
-// On OpenDream the jungle's skies take its own cycle's color and light power, not a planet's time of day. The weather
-// calls this too, to dim them.
-/datum/subsystem/daynightcycle/update_lighting(var/datum/virtual_z/vz, var/immediate = TRUE)
-	if(!vz)
-		return
-	vz.update_opendream_sky(immediate ? SKY_WEATHER_FADE_TIME : SKY_FADE_TIME, current_timeOfDay, next_light_power * vz.weather_mod)
-#endif
+// The jungle's light power comes from its own cycle, not from a planet's time of day
+/datum/subsystem/daynightcycle/get_light_power(var/datum/virtual_z/vz)
+	return next_light_power
 
 
 /datum/subsystem/daynightcycle/advance_time()

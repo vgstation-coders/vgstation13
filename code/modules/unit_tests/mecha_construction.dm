@@ -5,9 +5,11 @@
 	var/obj/item/mecha_parts/chassis/frame = new(get_test_centre())
 	frame.installed_cell = frame_cell
 	var/datum/construction/reversible/mecha/C = new construction_type(frame)
-	var/obj/mecha/M = C.spawn_result(null)
-	allocated += M
-	return M
+	C.spawn_result(null)
+	for(var/obj/mecha/M in get_test_centre())
+		if(!(M in allocated))
+			allocated += M
+			return M
 
 /datum/unit_test/mecha_construction_cell/start()
 	for(var/datum/construction/reversible/mecha/construction_type as anything in subtypesof(/datum/construction/reversible/mecha))

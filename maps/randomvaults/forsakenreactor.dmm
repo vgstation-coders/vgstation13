@@ -107,7 +107,7 @@
 "bu" = (
 /turf/simulated/floor/airless{
 	icon_state = "dark";
-	misc_gases = list("radon" = 5000)
+	misc_gases = list("radon" = 500)
 	},
 /area/vault/forsakenreactor)
 "by" = (
@@ -1630,7 +1630,7 @@
 	dir = 8
 	},
 /turf/simulated/floor/plating{
-	misc_gases = list("radon" = 5000)
+	misc_gases = list("radon" = 500)
 	},
 /area/vault/forsakenreactor)
 "wo" = (
@@ -1663,7 +1663,7 @@
 /area/vault/forsakenreactor)
 "wN" = (
 /turf/simulated/floor/plating{
-	misc_gases = list("radon" = 5000)
+	misc_gases = list("radon" = 500)
 	},
 /area/vault/forsakenreactor)
 "wU" = (
@@ -1925,7 +1925,7 @@
 "AA" = (
 /obj/structure/girder/reinforced,
 /turf/simulated/floor/plating{
-	misc_gases = list("radon" = 5000)
+	misc_gases = list("radon" = 500)
 	},
 /area/vault/forsakenreactor)
 "AK" = (
@@ -2888,7 +2888,7 @@
 /obj/item/weapon/shard,
 /obj/item/weapon/shard,
 /turf/simulated/floor/plating{
-	misc_gases = list("radon" = 5000)
+	misc_gases = list("radon" = 500)
 	},
 /area/vault/forsakenreactor)
 "Pm" = (
@@ -3298,7 +3298,7 @@
 	},
 /obj/item/weapon/shard,
 /turf/simulated/floor/plating{
-	misc_gases = list("radon" = 5000)
+	misc_gases = list("radon" = 500)
 	},
 /area/vault/forsakenreactor)
 "XG" = (

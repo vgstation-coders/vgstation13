@@ -18,9 +18,9 @@ var/global/list/atmos_controllers = list()
 	var/list/filter=null
 	var/obj/item/weapon/card/id/log_in_id = null //the ID that's currently logged in
 	var/screen = ACA_SCREEN_DETAILSVIEW //the current screen in the UI
-	var/show_map = FALSE //the current screen is the map view
+	var/show_map = FALSE
 	var/datum/airalarm_configuration/preset/selected_preset = null //stores the preset settings while they're being edited
-	var/map_z_level = 0 //the z level shown by the tracker map, kept on the server like the old NanoUI map config
+	var/map_z_level = 0
 	machine_flags = EMAGGABLE | SCREWTOGGLE | WRENCHMOVE | FIXED2WORK
 
 	light_color = LIGHT_COLOR_CYAN
@@ -210,9 +210,10 @@ var/global/list/atmos_controllers = list()
 			alarm_data["danger"] = max(alarm.local_danger_level, alarm_area.atmosalm-1)
 			alarm_data["name"] = "[alarm]"
 			alarm_data["area"] = get_area(alarm)
-			alarm_data["x"] = pos.vx()
-			alarm_data["y"] = pos.vy()
-			alarm_data["z"] = pos.vz()
+			var/list/alarm_coords = pos.get_display_coords()
+			alarm_data["x"] = alarm_coords[1]
+			alarm_data["y"] = alarm_coords[2]
+			alarm_data["z"] = alarm_coords[3]
 			alarms += list(alarm_data)
 		data["alarms"] = alarms
 
@@ -255,13 +256,13 @@ var/global/list/atmos_controllers = list()
 	for(var/obj/machinery/atmospherics/unary/cap/bluespace/bscap in bspipe_list)
 		var/list/pipe_data = list()
 		pipe_data["name"] = bscap.name
-		pipe_data["x"] = bscap.vx() - get_world_x_offset(bscap.vz())
-		pipe_data["y"] = bscap.vy() - get_world_y_offset(bscap.vz())
-		pipe_data["z"] = bscap.vz()
+		var/list/pipe_coords = bscap.get_display_coords()
+		pipe_data["x"] = pipe_coords?[1]
+		pipe_data["y"] = pipe_coords?[2]
+		pipe_data["z"] = pipe_coords?[3]
 		bspipes += list(pipe_data)
 	data["bspipes"] = bspipes
 
-	// Data for the tgui map view, mirroring the NanoUI map config.
 	data["map_name"] = map.nameShort
 	data["map_zlevels"] = get_nanoui_map_zlevels()
 	data["map_z"] = map_z_level || get_nanoui_default_map_z()
@@ -510,7 +511,6 @@ var/global/list/atmos_controllers = list()
 			var/list/thresholds = list("lower bound", "low warning", "high warning", "upper bound")
 			if(!isnum(index) || index < 1 || index > thresholds.len)
 				return TRUE
-			// Bound the prompt to the same range set_threshold() clamps to.
 			var/threshold_max = AIR_ALARM_THRESHOLD_MAX_GAS
 			if(env == "temperature")
 				threshold_max = AIR_ALARM_THRESHOLD_MAX_TEMPERATURE

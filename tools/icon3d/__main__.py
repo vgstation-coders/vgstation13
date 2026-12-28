@@ -22,7 +22,7 @@ from model import Icon, boxes_of, path_3d
 
 
 def list_states(icon):
-    has = boxes_of(icon.textures().states, icon.width, icon.height)
+    has = boxes_of(icon.textures().states, icon.width, icon.tall)
     print(f"Give one or more of the icon states in {icon.path} (* has 3D textures already):")
     for name in icon.states:
         print(f"  {'*' if name in has else ' '} {name}")

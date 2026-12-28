@@ -338,17 +338,17 @@ var/list/vox_units=list(
 			//sleep(vox_sound_lengths[soundFile] SECONDS)
 			sleep(vox_sound_lengths[soundFile])
 
-/proc/play_vox_sound(var/sound_file, var/z_level, var/mob/only_listener, var/frequency=1)
+/proc/play_vox_sound(var/sound_file, var/z_level, var/mob/only_listener, var/frequency=1, var/datum/virtual_z/only_vlevel)
 	var/sound/voice = sound(sound_file, wait = 1, channel = VOX_CHANNEL)
 	voice.status = SOUND_STREAM
 	voice.frequency = frequency
-	// If there is no single listener, broadcast to everyone in the same z level
+	// If there is no single listener, broadcast to everyone in the same z level, or only to those on one of its vLevels
 	if(!only_listener)
 		// Play voice for all mobs in the z level
 		for(var/mob/M in player_list)
 			if(M.client)
 				var/turf/T = get_turf(M)
-				if(T.z == z_level)
+				if(T.z == z_level && (!only_vlevel || T.get_virtual_z() == only_vlevel))
 					M << voice
 	else
 		only_listener << voice

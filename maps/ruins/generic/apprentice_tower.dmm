@@ -1,0 +1,413 @@
+//MAP CONVERTED BY dmm2tgm.py THIS HEADER COMMENT PREVENTS RECONVERSION, DO NOT REMOVE
+"a" = (
+/turf/template_noop,
+/area/template_noop)
+"b" = (
+/mob/living/simple_animal/hostile/humanoid/wizard/apprentice_tower{
+	dir = 1
+	},
+/obj/effect/landmark/stonefier,
+/turf/simulated/floor/wood,
+/area/ruin)
+"c" = (
+/obj/structure/bed,
+/obj/abstract/map/spawner/ruin/common/apprentice_tower,
+/turf/simulated/floor/wood,
+/area/ruin)
+"d" = (
+/obj/structure/table/woodentable,
+/obj/abstract/map/spawner/ruin/rare/apprentice_tower,
+/obj/item/apprentice_tower_scroll,
+/turf/simulated/floor/wood,
+/area/ruin)
+"f" = (
+/obj/structure/altar/podium/apprentice_tower,
+/obj/item/weapon/spellbook/apprentice_tower,
+/turf/simulated/floor/carpet,
+/area/ruin)
+"g" = (
+/obj/structure/bed/chair/comfy/brown/apprentice_tower{
+	dir = 1
+	},
+/turf/simulated/floor/carpet,
+/area/ruin)
+"j" = (
+/turf/simulated/floor/wood,
+/area/ruin)
+"m" = (
+/obj/structure/bookcase/apprentice_tower,
+/turf/simulated/floor/wood,
+/area/ruin)
+"o" = (
+/obj/structure/window/full/reinforced,
+/turf/simulated/floor/wood,
+/area/ruin)
+"p" = (
+/obj/structure/table/woodentable,
+/obj/item/weapon/paper/ruin/apprentice_chores,
+/obj/item/weapon/reagent_containers/food/drinks/mug{
+	pixel_x = 8;
+	pixel_y = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"r" = (
+/obj/structure/bed/chair/wood/normal{
+	dir = 8
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"t" = (
+/obj/effect/decal/cleanable/dirt,
+/turf/simulated/floor/wood,
+/area/ruin)
+"u" = (
+/obj/structure/reagent_dispensers/cauldron,
+/turf/simulated/floor/wood,
+/area/ruin)
+"v" = (
+/turf/simulated/floor/carpet,
+/area/ruin)
+"w" = (
+/obj/structure/table/woodentable,
+/obj/abstract/map/spawner/ruin/uncommon/apprentice_tower,
+/obj/item/candle{
+	lit = 1;
+	pixel_x = -8;
+	pixel_y = 6
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"x" = (
+/obj/structure/mopbucket,
+/turf/simulated/floor/wood,
+/area/ruin)
+"z" = (
+/obj/structure/closet/cabinet,
+/obj/item/clothing/shoes/sandal,
+/turf/simulated/floor/wood,
+/area/ruin)
+"B" = (
+/obj/structure/table/woodentable,
+/obj/item/candle{
+	lit = 1
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"C" = (
+/obj/structure/falsewall/sandstone/closed,
+/turf/simulated/floor/wood,
+/area/ruin)
+"H" = (
+/obj/effect/decal/cleanable/broken_plate,
+/turf/simulated/floor/wood,
+/area/ruin)
+"I" = (
+/obj/item/weapon/mop/apprentice_tower,
+/turf/simulated/floor/wood,
+/area/ruin)
+"J" = (
+/obj/effect/decal/cleanable/wizrune,
+/mob/living/simple_animal/complex/frog/apprentice_tower,
+/turf/simulated/floor/wood,
+/area/ruin)
+"K" = (
+/obj/structure/bookcase/apprentice_tower_shelf,
+/turf/simulated/floor/wood,
+/area/ruin)
+"N" = (
+/obj/effect/decal/cleanable/dirt,
+/obj/effect/decal/cleanable/cobweb,
+/turf/simulated/floor/wood,
+/area/ruin)
+"O" = (
+/obj/item/weapon/featherduster,
+/turf/simulated/floor/wood,
+/area/ruin)
+"P" = (
+/turf/simulated/wall/mineral/sandstone,
+/area/ruin)
+"Q" = (
+/obj/structure/bed/chair/wood/normal/apprentice_tower{
+	dir = 4
+	},
+/turf/simulated/floor/wood,
+/area/ruin)
+"R" = (
+/obj/effect/decal/cleanable/cobweb,
+/turf/simulated/floor/wood,
+/area/ruin)
+"T" = (
+/obj/abstract/map/spawner/ruin/very_rare/apprentice_tower,
+/obj/effect/decal/cleanable/cobweb2,
+/obj/item/candle,
+/turf/simulated/floor/wood,
+/area/ruin)
+"X" = (
+/obj/effect/narration/ruin/apprentice_tower,
+/turf/simulated/floor/wood,
+/area/ruin)
+"Y" = (
+/obj/item/weapon/staff/broom/apprentice_tower,
+/turf/simulated/floor/wood,
+/area/ruin)
+"Z" = (
+/obj/machinery/door/mineral/wood,
+/turf/simulated/floor/wood,
+/area/ruin)
+
+(1,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}
+(2,1,1) = {"
+a
+a
+a
+a
+P
+P
+P
+P
+o
+P
+P
+a
+a
+a
+a
+"}
+(3,1,1) = {"
+a
+a
+a
+P
+d
+w
+P
+N
+t
+t
+u
+P
+a
+a
+a
+"}
+(4,1,1) = {"
+a
+a
+P
+R
+j
+j
+P
+t
+t
+j
+j
+x
+P
+a
+a
+"}
+(5,1,1) = {"
+a
+P
+c
+j
+j
+j
+P
+j
+j
+Y
+j
+I
+j
+P
+a
+"}
+(6,1,1) = {"
+a
+P
+z
+v
+v
+v
+P
+Y
+j
+j
+j
+j
+j
+P
+a
+"}
+(7,1,1) = {"
+a
+P
+K
+v
+v
+v
+P
+j
+j
+j
+j
+j
+j
+P
+a
+"}
+(8,1,1) = {"
+a
+P
+K
+f
+g
+v
+Z
+j
+j
+J
+j
+b
+X
+Z
+a
+"}
+(9,1,1) = {"
+a
+P
+m
+v
+v
+v
+P
+j
+j
+j
+j
+j
+j
+P
+a
+"}
+(10,1,1) = {"
+a
+P
+K
+v
+v
+v
+P
+j
+j
+j
+j
+j
+j
+P
+a
+"}
+(11,1,1) = {"
+a
+P
+K
+C
+j
+j
+P
+Q
+H
+Y
+j
+j
+j
+P
+a
+"}
+(12,1,1) = {"
+a
+a
+P
+T
+P
+j
+P
+p
+B
+j
+O
+j
+P
+a
+a
+"}
+(13,1,1) = {"
+a
+a
+a
+P
+K
+j
+P
+r
+j
+j
+j
+P
+a
+a
+a
+"}
+(14,1,1) = {"
+a
+a
+a
+a
+P
+P
+P
+P
+o
+P
+P
+a
+a
+a
+a
+"}
+(15,1,1) = {"
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+a
+"}

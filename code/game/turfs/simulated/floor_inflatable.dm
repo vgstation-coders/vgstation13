@@ -18,7 +18,7 @@
 		user.visible_message("<span class = 'warning'>\The [user] bounces \the [I] off of \the [src].</span>")
 
 /turf/simulated/floor/inflatable/proc/pop(mob/user)
-	ChangeTurf(get_base_turf(z))
+	ChangeTurf(get_underlying_turf())
 	playsound(loc, 'sound/machines/hiss.ogg', 75, 1)
 	new /obj/item/inflatable/torn(src)
 

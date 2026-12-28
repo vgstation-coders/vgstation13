@@ -20,10 +20,8 @@
 /// Cell size for spatial bucketing of mobs
 #define SPATIAL_BUCKET_SIZE 15
 
-/// Minimum space turfs between any point of the shuttle and the vlevel's transition zone in encounters.
-/// Must exceed TRANSITIONEDGE so the shuttle (and any crew walking near it) cannot overlap the
-/// outer band that would teleport them to another z-level.
-#define ENCOUNTER_EDGE_BUFFER (TRANSITIONEDGE + 7)
+/// How many fires in a row planet generation may go without getting anywhere before it is given up
+#define MAX_STALLED_FIRES 10
 
 /// Fixed encounter zone size (must be large enough for shuttle + vaults)
 #define ENCOUNTER_ZONE_SIZE 145
@@ -74,6 +72,10 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	var/generation_start_time = 0
 	/// Current processing stage: STAGE_TERRAIN, STAGE_RUIN, STAGE_POPULATION, or STAGE_WEATHER
 	var/current_stage = null
+	/// What the last fire was about to do, to notice a step that fails every time it is tried
+	var/last_progress = null
+	/// How many fires in a row were about to do the same thing
+	var/stalled_fires = 0
 	/// Queue of turfs for terrain generation
 	var/list/terrain_queue = list()
 	/// Queue of turfs for population
@@ -149,10 +151,6 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		set_sector_modifier(roll_sector_modifier())
 		log_startup_progress("Sector modifier: [sector_modifier ? sector_modifier.name : "none"].")
 
-	if (config.enable_roundstart_away_missions)
-		log_startup_progress("Attempting to generate an away mission...")
-		createRandomZlevel()
-
 	if (map.skip_fixedvault_generation)
 		log_startup_progress("Not generating fixed vaults - disabled by the map")
 	else if (config.skip_fixedvault_generation)
@@ -189,6 +187,11 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			map.linkVLevel(z)
 		log_debug("Finished with zLevel [z.z] in [stop_watch(watch_prim)]s.", FALSE)
 	log_debug("Finished calling post on zLevels in [stop_watch(watch)]s.", FALSE)
+
+	// After the map's own z-levels have their vLevels: it would be placed on top of the Odyssey's outpost otherwise
+	if (config.enable_roundstart_away_missions)
+		log_startup_progress("Attempting to generate an away mission...")
+		createRandomZlevel()
 
 	//load all roundstart dungeons
 	for(var/T in map.load_map_elements)
@@ -227,6 +230,11 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		else
 			return
 
+	if(is_stalled())
+		abort_generation()
+		return
+
+	// Every step below is marked as done before it is tried: if one runtimes, the next fire goes on to the one after it
 	var/tick_start = world.tick_usage
 	turfs_processed = 0
 	var/target_turfs = turfs_per_tick
@@ -235,11 +243,15 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 		if(STAGE_TERRAIN)
 			while(queue_index <= terrain_queue.len && turfs_processed < target_turfs)
 				var/turf/T = terrain_queue[queue_index]
+				queue_index++
+				turfs_processed++
 				if(T)
 					current_mapgen.generate_turf(T)
 					T.planet = current_planet
-				queue_index++
-				turfs_processed++
+
+				if(MC_TICK_CHECK) // Goes on in the next tick, rather than after our wait
+					throttle(tick_start, turfs_processed)
+					return
 
 			if(queue_index > terrain_queue.len)
 				current_stage = STAGE_RUIN
@@ -250,8 +262,8 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 		if(STAGE_RUIN)
 			if(!current_mapgen.spawned_story_ruin)
-				current_virtual_z.place_story_ruins()
 				current_mapgen.spawned_story_ruin = TRUE
+				current_virtual_z.place_story_ruins()
 			if(current_planet.ruin_budget <= 0)
 				current_stage = STAGE_POPULATION
 				queue_index = 1
@@ -264,12 +276,15 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 				if(!current_mapgen.weighted_ruin_list.len)
 					var/list/ruins = get_ruin_list(whitelist = current_planet.ruin_whitelist, blacklist = current_planet.ruin_blacklist)
 					current_mapgen.weighted_ruin_list = weighted_ruin_list(ruins, current_planet.preferred_ruin_type)
+				if(!current_mapgen.weighted_ruin_list.len) // No ruin fits this type of planet
+					current_planet.ruin_budget = 0
+					return
 				var/datum/map_element/ruin/used_ruin = pick(current_mapgen.weighted_ruin_list)
 				for(var/ruin_entry in current_mapgen.weighted_ruin_list)
 					if(ruin_entry == used_ruin)
 						current_mapgen.weighted_ruin_list.Remove(ruin_entry)
-				current_virtual_z.place_ruin(used_ruin)
 				current_planet.ruin_budget -= used_ruin.cost
+				current_virtual_z.place_ruin(used_ruin)
 
 		if(STAGE_POPULATION)
 			// Create climate before processing turfs so weather registration works
@@ -278,6 +293,8 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 			while(queue_index <= population_queue.len && turfs_processed < target_turfs)
 				var/turf/T = population_queue[queue_index]
+				queue_index++
+				turfs_processed++
 				if(T)
 					// Populate with flora, features, mobs, loot
 					current_mapgen.populate_turf(T, created_features, created_mobs, current_mapgen.planet_loot, current_planet.mob_faction)
@@ -298,28 +315,26 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 							current_planet.climate.register_weather_turf(T)
 						// Build daynight turf list (sample every other tile)
 						if(!(T.x & 1) && !(T.y & 1))
-							current_virtual_z.daynight_turfs += T
-
-				queue_index++
-				turfs_processed++
+							current_virtual_z.daynight_turfs[T] = TRUE
 
 				if(TICK_CHECK)
 					throttle(tick_start, turfs_processed)
 					return
 
 			if(queue_index > population_queue.len)
+				current_stage = STAGE_WEATHER
+				queue_index = 1
 				// Run post-processing (gas vents etc.) before moving to weather
 				if(current_mapgen)
 					current_mapgen.post_process(current_virtual_z)
-				current_stage = STAGE_WEATHER
-				queue_index = 1
 			else
 				throttle(tick_start, turfs_processed)
 				return
 
 		if(STAGE_WEATHER)
-			if(current_planet.climate)
-				SSweather.fire()
+			// The planet's first weather was never announced by change_weather(), so take its light modifier here
+			if(current_planet.climate?.current_weather)
+				current_virtual_z.weather_mod = current_planet.climate.current_weather.light_modifier
 
 			var/list/possible_times = list(TOD_MORNING, TOD_SUNRISE, TOD_DAYTIME, TOD_AFTERNOON, TOD_SUNSET, TOD_NIGHTTIME)
 			current_virtual_z.current_timeOfDay = pick(possible_times)
@@ -335,7 +350,7 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			daynight_v_lvls |= current_virtual_z
 			current_virtual_z.level_type = VZ_PLANET
 			current_virtual_z.update_settings()
-			SSDayNight.flags = 0
+			update_mind_uis(current_virtual_z.parent_z) // An open map of its z-level shows it as a planet now
 			SSDayNight.update_lighting(current_virtual_z, immediate = TRUE)
 
 			var/total_time = (world.timeofday - generation_start_time) / 10
@@ -343,21 +358,46 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 			generating = FALSE
 			SSovermap?.on_planet_generated(current_planet)
-			current_planet = null
-			current_virtual_z = null
-			current_stage = null
-			current_mapgen = null
-			terrain_queue = list()
-			population_queue = list()
-			queue_index = 1
-			created_features = null
-			created_mobs = null
-			feature_buckets = list()
-			mob_buckets = list()
+			reset_generation()
 
 	// Adjust processing rate based on performance
 	if(turfs_processed > 0)
 		throttle(tick_start, turfs_processed)
+
+/// Clears what was being generated, so the next planet can be
+/datum/subsystem/mapping/proc/reset_generation()
+	generating = FALSE
+	current_planet = null
+	current_virtual_z = null
+	current_stage = null
+	current_mapgen = null
+	terrain_queue = list()
+	population_queue = list()
+	queue_index = 1
+	created_features = null
+	created_mobs = null
+	feature_buckets = list()
+	mob_buckets = list()
+	last_progress = null
+	stalled_fires = 0
+
+/// Called at the start of every fire: whether too many in a row have now been about to do the same thing
+/datum/subsystem/mapping/proc/is_stalled()
+	var/progress = "[current_stage] [queue_index] [current_planet?.ruin_budget] [current_mapgen?.spawned_story_ruin]"
+	if(progress != last_progress)
+		last_progress = progress
+		stalled_fires = 0
+		return FALSE
+	stalled_fires++
+	return stalled_fires >= MAX_STALLED_FIRES
+
+/// Gives up on the planet being generated. It stays unfinished, off the scanners.
+/datum/subsystem/mapping/proc/abort_generation()
+	var/text = "Gave up generating planet '[current_planet?.planet_name]' at v-level [current_virtual_z?.id]: stage [current_stage] kept failing. See the runtime log."
+	planets -= current_planet
+	reset_generation()
+	message_admins(text)
+	log_game(text)
 
 
 // Adjusts the turfs_per_tick based on current tick usage
@@ -485,39 +525,18 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	if(size_x > world.maxx || size_y > world.maxy)
 		CRASH("Tried to find virtual level allocation that cannot possibly fit in a physical level.")
 
-	while(TRUE)
-		var/upper_target_x = target_x + size_x
-		var/upper_target_y = target_y + size_y
-
-		var/out_of_bounds = FALSE
-		if((target_x < 1 || upper_target_x > world.maxx) || (target_y < 1 || upper_target_y > world.maxy))
-			out_of_bounds = TRUE
-
-		if(!out_of_bounds && check_z.is_box_free(target_x, target_y, upper_target_x, upper_target_y))
-			// Found non-overlapping position, now ensure minimum spacing
-			var/min_y = check_z.get_min_valid_y(target_x, upper_target_x, target_y, spacing)
-			var/min_x = check_z.get_min_valid_x(target_y, upper_target_y, target_x, spacing)
-
-			if(min_y > target_y)
-				target_y = min_y
-				continue
-			if(min_x > target_x)
-				target_x = min_x
-				continue
-
-			return list("x" = target_x, "y" = target_y) // Found valid spot with proper spacing
-
-		if(upper_target_x > world.maxx) // If we can't increment x, then the search is over
-			break
-
-		var/increments_y = TRUE
-		if(upper_target_y > world.maxy)
-			target_y = 1
-			increments_y = FALSE
-		if(increments_y)
-			target_y += spacing
-		else
-			target_x += spacing
+	// Go up the column at target_x, past each vLevel in the way. When the column is full, move on to the first x that clears one of them.
+	while(target_x + size_x - 1 <= world.maxx)
+		var/next_x = INFINITY
+		while(target_y + size_y - 1 <= world.maxy)
+			// Padded on every side, corners included, so that the two borders never reach into each other's level
+			var/datum/virtual_z/blocker = check_z.get_vlevel_in_box(target_x - spacing, target_y - spacing, target_x + size_x - 1 + spacing, target_y + size_y - 1 + spacing)
+			if(!blocker)
+				return list("x" = target_x, "y" = target_y)
+			target_y = blocker.y_max + spacing + 1
+			next_x = min(next_x, blocker.x_max + spacing + 1)
+		target_x = next_x
+		target_y = 1
 
 /**
  * Initialize all biomes
@@ -567,6 +586,8 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 
 	// Initialize generation state
 	generation_start_time = world.timeofday
+	last_progress = null
+	stalled_fires = 0
 	current_planet = new planet_datum
 	var/alloc_size = size_override ? size_override : current_planet.allocation_size
 	current_mapgen = new current_planet.mapgen(alloc_size)
@@ -577,12 +598,14 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	current_virtual_z.planet = current_planet
 	current_planet.v = current_virtual_z
 	current_virtual_z.name = current_planet.planet_name
+	current_virtual_z.cache_mineral_replacement(current_mapgen)
 
 	if(hide_from_scanner)
 		current_planet.hidden = TRUE
 
 	// Baseturf
 	if(current_planet.default_baseturf)
+		current_virtual_z.base_turf = current_planet.default_baseturf
 		current_mapgen.primary_area.base_turf_type = current_planet.default_baseturf
 		current_mapgen.cave_area.base_turf_type = current_planet.default_baseturf
 
@@ -611,26 +634,6 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 	return TRUE
 
 /**
- * Checks living mobs with clients are present on a given vLevel and pauses/unpauses it accordingly
- */
-/datum/subsystem/mapping/proc/v_pause_check(var/mob/living/user, var/datum/virtual_z/to_v = null, var/datum/virtual_z/from_v = null)
-	if(!istype(user) || !user.client || !(to_v && from_v))
-		return
-	if(isnum(to_v))
-		to_v = map.getVLevel(to_v)
-	if(isnum(from_v))
-		from_v = map.getVLevel(from_v)
-	if(to_v) // Unpause destination vLevel
-		to_v.set_status(TRUE)
-	if(from_v) // Check if any living mobs with clients remain on source vLevel
-		var/has_living = FALSE
-		for(var/mob/living/M in from_v.get_living_players())
-			if(M.client)
-				has_living = TRUE
-				break
-		from_v.set_status(has_living)
-
-/**
  * Returns the vaults that may be placed in a scanner encounter.
  *
  * Leaves out vaults with encounter_eligible unset, and only_spawn_once vaults that already exist
@@ -655,9 +658,13 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
  * 1-3 vaults in the remaining space. Docking ports are created on demand via
  * [/datum/encounter/proc/get_shuttle_docking_port].
  *
+ * Arguments:
+ * * shuttle - The shuttle to reserve a landing area for
+ * * announce - Whether to announce the discovery to the crew, as when a scanner finds it
+ *
  * Returns the encounter datum, or null on failure
  */
-/datum/subsystem/mapping/proc/generate_scanner_encounter(datum/shuttle/shuttle = null)
+/datum/subsystem/mapping/proc/generate_scanner_encounter(datum/shuttle/shuttle = null, announce = TRUE)
 	var/enc_size = ENCOUNTER_ZONE_SIZE
 
 	var/datum/virtual_z/encounter_vz = map.addVLevel(enc_size, enc_size)
@@ -676,30 +683,15 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 				encounter_vz.transition_channel = parking_vz.transition_channel
 				break
 
-	// Calculate shuttle reservation if shuttle is provided
-	var/list/shuttle_reservation = null // list(x_min, y_min, x_max, y_max) - exclusion zone for vaults
-	if(shuttle?.linked_port && shuttle.linked_area)
-		var/list/shuttle_dims = shuttle.get_size()
-		if(shuttle_dims)
-			var/shuttle_width = shuttle_dims[1]
-			var/shuttle_height = shuttle_dims[2]
-
-			// Pick a random position for the shuttle with ENCOUNTER_EDGE_BUFFER from each edge
-			var/safe_bl_x_min = encounter_vz.x_min + ENCOUNTER_EDGE_BUFFER
-			var/safe_bl_x_max = encounter_vz.x_max - shuttle_width - ENCOUNTER_EDGE_BUFFER + 1
-			var/safe_bl_y_min = encounter_vz.y_min + ENCOUNTER_EDGE_BUFFER
-			var/safe_bl_y_max = encounter_vz.y_max - shuttle_height - ENCOUNTER_EDGE_BUFFER + 1
-
-			if(safe_bl_x_max >= safe_bl_x_min && safe_bl_y_max >= safe_bl_y_min)
-				var/bl_x = rand(safe_bl_x_min, safe_bl_x_max)
-				var/bl_y = rand(safe_bl_y_min, safe_bl_y_max)
-				// Exclusion zone includes a 2-turf buffer around the shuttle
-				shuttle_reservation = list(bl_x - 2, bl_y - 2, bl_x + shuttle_width + 1, bl_y + shuttle_height + 1)
+	var/datum/encounter/enc = new()
+	enc.v = encounter_vz
+	// Reserve the shuttle's spot before the vaults take the space
+	if(shuttle)
+		enc.reserve_shuttle_bounds(shuttle)
 
 	// Spawn 1-3 vaults outside the shuttle reservation
 	var/vault_count = rand(1, 3)
 	var/list/available_vaults = get_encounter_vaults()
-	var/list/placed_bounds = list()
 	var/vaults_placed = 0
 
 	if(available_vaults.len)
@@ -714,44 +706,14 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			if(!vault.width || !vault.height)
 				continue
 
-			var/vault_x_min = encounter_vz.x_min + 1
-			var/vault_x_max = encounter_vz.x_max - vault.width
-			var/vault_y_min = encounter_vz.y_min + 1
-			var/vault_y_max = encounter_vz.y_max - vault.height
-
-			if(vault_x_max < vault_x_min || vault_y_max < vault_y_min)
-				continue
-
-			var/turf/vault_turf = null
-			for(var/attempt = 1 to 30)
-				var/try_x = rand(vault_x_min, vault_x_max)
-				var/try_y = rand(vault_y_min, vault_y_max)
-				var/v_x_max = try_x + vault.width - 1
-				var/v_y_max = try_y + vault.height - 1
-
-				// Must not overlap shuttle reservation
-				if(shuttle_reservation)
-					if(!(v_x_max < shuttle_reservation[1] || try_x > shuttle_reservation[3] || v_y_max < shuttle_reservation[2] || try_y > shuttle_reservation[4]))
-						continue
-
-				// Must not overlap previously placed vaults
-				var/overlaps = FALSE
-				for(var/list/bounds in placed_bounds)
-					if(!(v_x_max < bounds[1] || try_x > bounds[3] || v_y_max < bounds[2] || try_y > bounds[4]))
-						overlaps = TRUE
-						break
-				if(overlaps)
-					continue
-
-				vault_turf = locate(try_x, try_y, encounter_vz.z())
-				break
-
-			if(!vault_turf)
-				continue
-
 			var/vault_rotate = (!config.disable_vault_rotation && vault.can_rotate) ? pick(0, 90, 180, 270) : 0
-			if(vault.load(vault_turf.x - 1, vault_turf.y - 1, encounter_vz.z(), vault_rotate, TRUE))
-				placed_bounds += list(list(vault_turf.x, vault_turf.y, vault_turf.x + vault.width - 1, vault_turf.y + vault.height - 1))
+			var/list/dimensions = vault.get_rotated_dimensions(vault_rotate)
+			var/list/bounds = enc.find_free_bounds(dimensions[1], dimensions[2], TRANSITIONEDGE + 1)
+			if(!bounds)
+				continue
+
+			if(vault.load(bounds[1] - 1, bounds[2] - 1, encounter_vz.z(), vault_rotate, TRUE))
+				enc.placed_bounds += list(bounds)
 				vaults_placed++
 
 	encounter_vz.initialize_turfs()
@@ -764,20 +726,17 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 			continue
 		var/rel_x = T.x - encounter_vz.x_min + 1
 		var/rel_y = T.y - encounter_vz.y_min + 1
-		if(rel_x <= TRANSITIONEDGE || rel_x >= (encounter_vz.size_x - TRANSITIONEDGE) || rel_y <= TRANSITIONEDGE || rel_y >= (encounter_vz.size_y - TRANSITIONEDGE))
+		if(rel_x <= TRANSITIONEDGE + 1 || rel_x >= (encounter_vz.size_x - TRANSITIONEDGE) || rel_y <= TRANSITIONEDGE + 1 || rel_y >= (encounter_vz.size_y - TRANSITIONEDGE))
 			T.overlays += transition_overlay
 
 	encounter_vz.update_settings()
 
-	var/datum/encounter/enc = new()
-	enc.v = encounter_vz
-	enc.placed_bounds = placed_bounds
-	enc.shuttle_reservation = shuttle_reservation
 	encounters += enc
 	SSovermap?.on_encounter_generated(enc)
 
 	message_admins("Generated encounter '[enc.encounter_name]' at v-level [encounter_vz.id] ([enc_size]x[enc_size]) with [vaults_placed] vault(s).")
-	captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")
+	if(announce)
+		captain_announce("Deep space scanners have detected a new anomaly: [enc.encounter_name].")
 
 	return enc
 
@@ -785,6 +744,6 @@ var/skip_turf_init = FALSE //NEVER change this var for anything other than incre
 #undef STAGE_RUIN
 #undef STAGE_POPULATION
 #undef STAGE_WEATHER
+#undef MAX_STALLED_FIRES
 #undef SPATIAL_BUCKET_SIZE
-#undef ENCOUNTER_EDGE_BUFFER
 #undef ENCOUNTER_ZONE_SIZE

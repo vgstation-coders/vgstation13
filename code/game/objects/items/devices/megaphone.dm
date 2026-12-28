@@ -50,7 +50,11 @@ var/list/megaphone_channels = list("DISABLE" = 0) + stationchannels
 	if(mask_voice)
 		clone.name = "A distorted voice"
 		clone.job = ""
-	Broadcast_Message(clone, level = list(map.zMainStation, map.zAsteroid))
+	var/turf/T = get_turf(src)
+	if(map.ship_shuttle && T) // No z-level is the station's here, so it reaches whatever vLevel it's used on
+		Broadcast_Message(clone, level = list(T.z), virtual_z = list(T.get_virtual_z()))
+	else
+		Broadcast_Message(clone, level = list(map.zMainStation, map.zAsteroid))
 	to_chat(speech.speaker, "\The [src] [pick("creaks", "whines", "crackles", "whirrs", 1;"makes an odd static/popping noise that you kind of recognize as similar to a geiger counter", 1;"squeaks")] \
 		as it transmits your voice into the set frequency...") //Since you may not be able to hear your own demands, some feedback that they're getting through
 
