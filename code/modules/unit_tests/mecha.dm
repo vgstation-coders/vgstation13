@@ -1216,7 +1216,10 @@
 	module.start_cooldown(2)
 	check_button(module, "mech_spell_base", 0, 80, "A longer second shot")
 	module.set_ready_state(1)
-	check_button(module, "mech_spell_ready", 0, 0, "A module made ready early")
+	check_button(module, "mech_spell_base", 0, 80, "A module set ready while its cooldown runs")
+	TEST_ASSERT(!module.is_ready(), "A module set ready mid-cooldown could fire before the cooldown ended.")
+	set_remaining(module, 0)
+	check_button(module, "mech_spell_ready", 0, 0, "A module set ready early, after its cooldown")
 	module.equip_cooldown = 0
 	module.start_cooldown()
 	check_button(module, "mech_spell_ready", 0, 0, "A module with no cooldown time")
