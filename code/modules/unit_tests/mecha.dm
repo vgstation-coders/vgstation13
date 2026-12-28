@@ -410,9 +410,9 @@
 // instead of firing during a later test. Deleting the exosuit alone wouldn't do: its wreckage keeps some of it.
 
 /// A wall only becomes another wall type by way of a floor.
-/datum/unit_test/proc/unit_test_mecha_wall(turf/centre, dir, wall_type)
-	get_step(centre, dir).ChangeTurf(/turf/simulated/floor/plating)
-	return get_step(centre, dir).ChangeTurf(wall_type)
+/datum/unit_test/proc/unit_test_mecha_wall(turf/center, dir, wall_type)
+	get_step(center, dir).ChangeTurf(/turf/simulated/floor/plating)
+	return get_step(center, dir).ChangeTurf(wall_type)
 
 /datum/unit_test/proc/unit_test_mecha_finish_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/D, obj/mecha/working/ripley/unit_test_message_sink/M, atom/target, mob/user)
 	M.shown_messages.Cut()
