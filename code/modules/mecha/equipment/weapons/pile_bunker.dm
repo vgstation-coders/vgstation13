@@ -203,6 +203,7 @@
 		var/mob/living/L = target
 		L.apply_damage(MECHA_PILE_BUNKER_MOB_DAMAGE * multiplier, BRUTE, LIMB_CHEST, 0, sharp = TRUE, used_weapon = src)
 		shake_camera(L, 5, 1)
+		L.unlock_from()
 		if(!L.anchored)
 			var/distance = rand(MECHA_PILE_BUNKER_THROW_MIN, MECHA_PILE_BUNKER_THROW_MAX)
 			L.throw_at(get_ranged_target_turf(L, strike_dir, distance), distance, 1)

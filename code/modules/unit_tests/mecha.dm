@@ -2290,6 +2290,23 @@
 		TEST_FAIL("A click with the bunker disarmed used a stake ([P.projectiles] left) or hurt the target ([H.getBruteLoss()] brute).")
 	P.chassis.occupant = null
 
+/datum/unit_test/mecha_pile_bunker_unbuckles_staked_mob/start()
+	var/turf/T = get_test_centre()
+	var/turf/E = get_step(T, EAST)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
+	var/obj/mecha/M = P.chassis
+	var/obj/structure/bed/chair/seat = allocate(/obj/structure/bed/chair, E)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, E)
+	seat.lock_atom(H, /datum/locking_category/buckle)
+	if(H.locked_to != seat)
+		TEST_FAIL("The test could not buckle the human to the chair.")
+	M.click_action(H, M.occupant)
+	if(H.locked_to || seat.is_locking(/datum/locking_category/buckle))
+		TEST_FAIL("A staked mob was still buckled afterwards.")
+	if(!H.getBruteLoss())
+		TEST_FAIL("A stake on a buckled mob did no damage.")
+	M.occupant = null
+
 /datum/unit_test/mecha_pile_bunker_strikes_human/start()
 	var/turf/T = get_test_centre()
 	var/turf/E = get_step(T, EAST)
