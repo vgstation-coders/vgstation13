@@ -1,4 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- tweak: A mining drone's eye now goes dark while its pAI is knocked out by an EMP.
