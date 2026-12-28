@@ -37,6 +37,7 @@
 	set category = "Object"
 	set src in usr
 
+	t = html_encode(copytext_char(t, 1, MAX_NAME_LEN))
 	if (t)
 		src.name = text("Data Disk- '[]'", t)
 	else

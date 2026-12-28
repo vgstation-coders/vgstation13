@@ -1,5 +1,3 @@
-// Mecha subsystem: pilot verbs for lights, ports and internal air (split out of mecha.dm).
-
 /////////////////////////
 ////////  Verbs  ////////
 /////////////////////////
@@ -9,9 +7,9 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(!src.occupant)
+	if(!is_mech_operator(usr))
 		return
-	if(usr!=src.occupant)
+	if(!has_internal_airtank())
 		return
 	var/obj/machinery/atmospherics/unary/portables_connector/possible_port = locate(/obj/machinery/atmospherics/unary/portables_connector/) in loc
 	if(possible_port)
@@ -31,9 +29,7 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(!src.occupant)
-		return
-	if(usr!=src.occupant)
+	if(!is_mech_operator(usr))
 		return
 	if(disconnect())
 		src.occupant_message("<span class='notice'>[name] disconnects from the port.</span>")
@@ -47,7 +43,7 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(usr!=occupant)
+	if(!is_mech_operator(usr))
 		return
 	lights = !lights
 	if(lights)
@@ -65,7 +61,7 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(usr!=src.occupant)
+	if(usr != src.occupant)
 		return
 	cursor_enabled = !cursor_enabled
 	if(cursor_enabled)
@@ -83,9 +79,9 @@
 	set category = "Exosuit Interface"
 	set src = usr.loc
 	set popup_menu = 0
-	if(usr!=src.occupant)
+	if(!is_mech_operator(usr))
 		return
-	if(!internal_tank)
+	if(!has_internal_airtank())
 		return
 	use_internal_tank = !use_internal_tank
 	src.occupant_message("Now taking air from [use_internal_tank?"internal airtank":"environment"].")

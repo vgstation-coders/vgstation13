@@ -114,6 +114,7 @@
 	for(var/atom/movable/AM in multi_tile)
 		if(!QDELETED(AM))
 			AM.forceMove(multi_tile[AM])
+			AM.announce_v_transition(from_vz, to_vz) // It was nowhere in between, so forceMove() can't tell
 
 /datum/shuttle_move/proc/move_areas()
 	for(var/turf/old_turf in turfs)

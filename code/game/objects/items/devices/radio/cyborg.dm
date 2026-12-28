@@ -78,7 +78,7 @@
 	return
 
 /obj/item/device/radio/borg/Topic(href, href_list)
-	if(usr.stat || !on)
+	if(usr.stat || !on || (usr != loc && !isAdminGhost(usr)))
 		return
 	if (href_list["mode"])
 		subspace_transmission = !subspace_transmission

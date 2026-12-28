@@ -386,8 +386,8 @@ var/global/heatmap_snapshot = ""
 	popup.set_content(round_end_info)
 	popup.open()
 
-	winset(client, "rpane.round_end", "is-visible=true")
-	winset(client, "rpane.last_round_end", "is-visible=false")
+	winset(client, "round_end", "is-visible=true")
+	winset(client, "last_round_end", "is-visible=false")
 
 /datum/achievement
 	var/item

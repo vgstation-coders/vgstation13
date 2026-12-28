@@ -8,7 +8,6 @@
 /mob/living/carbon/human/unit_test_message_sink/show_message(msg, type, alt, alt_type, mob/speaker, atom/source)
 	shown_messages += msg
 
-// The shooter is told which projectile came out of the roulette, as the removed afterattack() override did.
 /datum/unit_test/roulette_revolver/shot_names_the_projectile/start()
 	var/turf/target = get_test_turf(0, 3)
 	var/mob/living/carbon/human/unit_test_message_sink/shooter = allocate(/mob/living/carbon/human/unit_test_message_sink)
@@ -26,7 +25,6 @@
 			found = TRUE
 	TEST_ASSERT(found, "the shooter was not told \"[expected]\"")
 
-// Dual-wielded roulettes both fire and stay wielded, instead of clicking once and breaking apart.
 /datum/unit_test/roulette_revolver/akimbo_pair_fires/start()
 	var/turf/target = get_test_turf(0, 3)
 	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human)
@@ -43,7 +41,6 @@
 	TEST_ASSERT_EQUAL(left.shots_left, initial(left.shots_left) - 1, "The left roulette revolver of the pair did not fire once.")
 	TEST_ASSERT_EQUAL(right.shots_left, initial(right.shots_left) - 1, "The right roulette revolver of the pair did not fire once.")
 
-// A shot is spent when it is chambered, once, and an empty or over-drawn cylinder chambers nothing.
 /datum/unit_test/roulette_revolver/chambering_spends_a_shot/start()
 	var/obj/item/weapon/gun/projectile/roulette_revolver/revolver = allocate(/obj/item/weapon/gun/projectile/roulette_revolver)
 	revolver.bullet_type_override = /obj/item/projectile/bullet/weakbullet
@@ -63,7 +60,6 @@
 	TEST_ASSERT_EQUAL(revolver.process_chambered(), FALSE, "An over-drawn roulette revolver chambered a shot.")
 	TEST_ASSERT_NULL(revolver.in_chamber, "an empty roulette revolver has a shot in the chamber")
 
-// On harm intent an adjacent mob gets shot point blank, not pistol-whipped.
 /datum/unit_test/roulette_revolver/shoots_adjacent_mob/start()
 	var/mob/living/carbon/human/shooter = allocate(/mob/living/carbon/human)
 	var/mob/living/carbon/human/victim = allocate(/mob/living/carbon/human, get_test_turf(0, 1))

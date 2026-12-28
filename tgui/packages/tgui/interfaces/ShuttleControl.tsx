@@ -13,12 +13,17 @@ import {
   ProgressBar,
   Section,
   Stack,
-  Table,
 } from 'tgui-core/components';
 
 import { useBackend } from '../backend';
 import { Window } from '../layouts';
-import { type OvermapData, StarMap } from './common/StarMap';
+import {
+  type GaugesData,
+  HelmControls,
+  type HelmData,
+  HelmGauges,
+} from './common/Helm';
+import { type MapPick, type OvermapData, StarMap } from './common/StarMap';
 
 type Destination = {
   ref: string;
@@ -62,45 +67,49 @@ type AdminData = {
   allow_silicons: number;
 };
 
-type ShipEngine = {
-  name: string;
-  kind: 'gas' | 'ion' | 'free';
-  ok: number;
-  status: string;
-  thrust: number;
-  rated: number;
-  fuel: string | null;
-  fuel_ratio: number | null;
-};
-
-type EnginesData = {
-  thrust: number;
-  mass: number;
-  twr: number;
-  min_twr: number;
-  speed: number;
-  top_speed: number;
-  rated_speed: number;
-  engines: ShipEngine[];
-};
-
 type DockRequest = {
   ref: string;
   is_initiator: number;
   other_name: string;
   secs_left: number;
   timeout_seconds: number;
+  /** Where it asks to meet, for a rendezvous request */
+  rendezvous: { x: number; y: number } | null;
+};
+
+/** An agreed rendezvous */
+type DockMeeting = {
+  ref: string;
+  is_initiator: number;
+  other_name: string;
+  x: number;
+  y: number;
+  /** From us to the point, on the overmap */
+  distance: number | null;
+  /** Both stopped close enough to dock now */
+  in_range: number;
 };
 
 type DockTarget = {
   ref: string;
   name: string;
+  /** Chart units away; null off the overmap */
+  distance: number | null;
+  /** Close enough to dock now; farther, it has to be met at a rendezvous */
+  in_range: number;
+  moving: number;
+  /** Answering another request */
+  busy: number;
+  /** Both ships can stop in deep space, so they can meet */
+  can_meet: number;
 };
 
 type Progress = {
   phase:
     | 'ready'
     | 'warmup'
+    /** Engines warm, holding until the helm throttles up */
+    | 'warm'
     | 'transit'
     | 'cooldown'
     | 'lockdown'
@@ -128,14 +137,17 @@ type Data = {
   dock_enabled: number;
   dock_auto_accept: number;
   dock_request: DockRequest | null;
+  dock_meeting?: DockMeeting | null;
   dock_links: string[];
-  dockable_now: number;
   dock_targets: DockTarget[];
   theme: string;
   themes: string[];
   can_change_theme: number;
   overmap: OvermapData | null;
-  engines: EnginesData | null;
+  /** Ships flown on engines: the left of the panel */
+  engines: GaugesData | null;
+  /** Ships flown on engines: the helm */
+  helm: HelmData | null;
 };
 
 export const ShuttleControl = (props) => {
@@ -155,15 +167,40 @@ export const ShuttleControl = (props) => {
     can_change_theme,
     overmap,
     engines,
+    helm,
   } = data;
   const showMap = !!overmap;
   // Lockdown and unlinked shuttles only show why, and the admin controls
   const operable =
     !no_shuttle && status !== 'lockdown' && status !== 'unlinked';
-  const moving = status === 'warmup' || status === 'transit';
+  // Ships flown on engines lay out in three columns around the star map
+  const helmLayout = operable && showMap && !!helm && !!engines;
+  // The ship we're picking a rendezvous point with on the map
+  const [meetWith, setMeetWith] = useState<DockTarget | null>(null);
+  const hasRequest = !!data.dock_request;
+  useEffect(() => {
+    if (hasRequest) {
+      setMeetWith(null);
+    }
+  }, [hasRequest]);
+  const mapPick: MapPick | undefined = meetWith
+    ? {
+        prompt: `Click a rendezvous point with ${meetWith.name}`,
+        onPick: (x, y) => {
+          act('dock_rendezvous_open', { ref: meetWith.ref, x, y });
+          setMeetWith(null);
+        },
+        onCancel: () => setMeetWith(null),
+      }
+    : undefined;
+  const moving =
+    status === 'warmup' || status === 'warm' || status === 'transit';
   const showLocation =
     !no_shuttle &&
-    (status === 'ready' || status === 'cooldown' || status === 'lockdown');
+    (status === 'ready' ||
+      status === 'warm' ||
+      status === 'cooldown' ||
+      status === 'lockdown');
 
   const consoleButtons = (
     <>
@@ -187,6 +224,97 @@ export const ShuttleControl = (props) => {
     </>
   );
 
+  const statusBar = (
+    <StatusBar
+      progress={progress}
+      location={showLocation ? (data.location ?? null) : undefined}
+      buttons={showMap ? consoleButtons : undefined}
+    />
+  );
+
+  const extras = (
+    <>
+      {!!disk.present && disk.kind === 'freemove' && (
+        <Stack.Item>
+          <FreemoveSection disk={disk} act={act} />
+        </Stack.Item>
+      )}
+
+      {!!disk.present && (
+        <Stack.Item>
+          <DiskRow data={data} showSend={showMap} act={act} />
+        </Stack.Item>
+      )}
+    </>
+  );
+
+  const adminControls = !no_shuttle && !!admin.visible && (
+    <Stack.Item>
+      <Collapsible title="Admin Controls" color="bad">
+        <AdminPanel admin={admin} act={act} />
+        {operable && showMap && !!admin.allow_selecting_all && (
+          <Box mt={1}>
+            <DestinationGrid
+              destinations={destinations}
+              selectedRef={selected_ref}
+              procgenSelected={procgen_selected}
+              act={act}
+            />
+            <Box mt={0.5}>
+              <SendButton data={data} act={act} />
+            </Box>
+          </Box>
+        )}
+      </Collapsible>
+    </Stack.Item>
+  );
+
+  if (helmLayout && overmap && helm && engines) {
+    return (
+      <Window
+        title={shuttle_name || 'Shuttle Control'}
+        width={1360}
+        height={900}
+        theme={theme}
+      >
+        <Window.Content>
+          <Stack vertical fill>
+            <Stack.Item>{statusBar}</Stack.Item>
+            <Stack.Item grow>
+              <Stack fill>
+                <Stack.Item width="300px" shrink={0}>
+                  <Box height="100%" style={{ overflowY: 'auto' }}>
+                    <HelmGauges helm={helm} gauges={engines} />
+                  </Box>
+                </Stack.Item>
+                <Stack.Item grow basis={0}>
+                  <Stack vertical fill>
+                    <Stack.Item grow>
+                      <StarMap
+                        overmap={overmap}
+                        status={status}
+                        act={act}
+                        pick={mapPick}
+                      />
+                    </Stack.Item>
+                    {extras}
+                    {adminControls}
+                  </Stack>
+                </Stack.Item>
+                <Stack.Item width="330px" shrink={0}>
+                  <Box height="100%" style={{ overflowY: 'auto' }}>
+                    <HelmControls helm={helm} act={act} />
+                    <DockingPanel data={data} act={act} onMeet={setMeetWith} />
+                  </Box>
+                </Stack.Item>
+              </Stack>
+            </Stack.Item>
+          </Stack>
+        </Window.Content>
+      </Window>
+    );
+  }
+
   return (
     <Window
       title={shuttle_name || 'Shuttle Control'}
@@ -196,13 +324,7 @@ export const ShuttleControl = (props) => {
     >
       <Window.Content>
         <Stack vertical fill>
-          <Stack.Item>
-            <StatusBar
-              progress={progress}
-              location={showLocation ? (data.location ?? null) : undefined}
-              buttons={showMap ? consoleButtons : undefined}
-            />
-          </Stack.Item>
+          <Stack.Item>{statusBar}</Stack.Item>
 
           {!!no_shuttle && (
             <Stack.Item grow>
@@ -252,13 +374,12 @@ export const ShuttleControl = (props) => {
             <>
               {showMap && overmap && (
                 <Stack.Item grow>
-                  <StarMap overmap={overmap} status={status} act={act} />
-                </Stack.Item>
-              )}
-
-              {!!engines && (
-                <Stack.Item>
-                  <EnginesPanel engines={engines} />
+                  <StarMap
+                    overmap={overmap}
+                    status={status}
+                    act={act}
+                    pick={mapPick}
+                  />
                 </Stack.Item>
               )}
 
@@ -280,44 +401,15 @@ export const ShuttleControl = (props) => {
                 </Stack.Item>
               )}
 
-              {!!disk.present && disk.kind === 'freemove' && (
-                <Stack.Item>
-                  <FreemoveSection disk={disk} act={act} />
-                </Stack.Item>
-              )}
-
-              {!!disk.present && (
-                <Stack.Item>
-                  <DiskRow data={data} showSend={showMap} act={act} />
-                </Stack.Item>
-              )}
+              {extras}
 
               <Stack.Item>
-                <DockingProtocols data={data} act={act} />
+                <DockingPanel data={data} act={act} onMeet={setMeetWith} />
               </Stack.Item>
             </>
           )}
 
-          {!no_shuttle && !!admin.visible && (
-            <Stack.Item>
-              <Collapsible title="Admin Controls" color="bad">
-                <AdminPanel admin={admin} act={act} />
-                {operable && showMap && !!admin.allow_selecting_all && (
-                  <Box mt={1}>
-                    <DestinationGrid
-                      destinations={destinations}
-                      selectedRef={selected_ref}
-                      procgenSelected={procgen_selected}
-                      act={act}
-                    />
-                    <Box mt={0.5}>
-                      <SendButton data={data} act={act} />
-                    </Box>
-                  </Box>
-                )}
-              </Collapsible>
-            </Stack.Item>
-          )}
+          {adminControls}
 
           {operable && !showMap && (
             <Stack.Item>
@@ -592,6 +684,7 @@ const SendButton = (props: {
   } else if (
     status === 'cooldown' ||
     status === 'warmup' ||
+    status === 'warm' ||
     status === 'transit'
   ) {
     label = progress.label;
@@ -674,101 +767,101 @@ const AdminPanel = (props: {
   );
 };
 
-// The ship's engines, for ships that fly on them: thrust, mass, thrust-to-weight ratio, speed against top speed,
-// then each engine
-const EnginesPanel = (props: { engines: EnginesData }) => {
-  const { thrust, mass, twr, min_twr, speed, top_speed, engines } =
-    props.engines;
-  const working = engines.filter((engine) => engine.ok).length;
-  const title = `Engines: ${working}/${engines.length} working, ${thrust} thrust, TWR ${twr}, ${top_speed} u/s top`;
-  return (
-    <Collapsible title={title} color={working ? undefined : 'bad'}>
-      <Section>
-        <LabeledList>
-          <LabeledList.Item label="Thrust">{thrust}</LabeledList.Item>
-          <LabeledList.Item label="Mass">{mass} tiles</LabeledList.Item>
-          <LabeledList.Item label="TWR">
-            <Box color={twr >= min_twr ? 'good' : 'bad'}>
-              {twr}
-              {twr < min_twr && (
-                <Box as="span" color="label">
-                  {' '}
-                  (needs {min_twr} to land on or lift off a planet)
-                </Box>
-              )}
-            </Box>
-          </LabeledList.Item>
-          <LabeledList.Item label="Speed">
-            {speed > 0 ? speed : '-'} / {top_speed} u/s
-          </LabeledList.Item>
-        </LabeledList>
-        {engines.length > 0 ? (
-          <Table mt={1}>
-            <Table.Row header>
-              <Table.Cell>Engine</Table.Cell>
-              <Table.Cell>State</Table.Cell>
-              <Table.Cell collapsing textAlign="right">
-                Thrust
-              </Table.Cell>
-              <Table.Cell>Fuel</Table.Cell>
-            </Table.Row>
-            {engines.map((engine, i) => (
-              <Table.Row key={i}>
-                <Table.Cell>{engine.name}</Table.Cell>
-                <Table.Cell color={engine.ok ? 'good' : 'bad'}>
-                  {engine.status}
-                </Table.Cell>
-                <Table.Cell collapsing textAlign="right">
-                  {engine.thrust}/{engine.rated}
-                </Table.Cell>
-                <Table.Cell>
-                  {engine.fuel_ratio !== null ? (
-                    <ProgressBar
-                      value={engine.fuel_ratio}
-                      color={
-                        engine.fuel_ratio < 0.25
-                          ? 'bad'
-                          : engine.fuel_ratio < 0.5
-                            ? 'average'
-                            : 'good'
-                      }
-                    >
-                      {engine.fuel}
-                    </ProgressBar>
-                  ) : (
-                    <Box color="label">{engine.fuel ?? 'None needed'}</Box>
-                  )}
-                </Table.Cell>
-              </Table.Row>
-            ))}
-          </Table>
-        ) : (
-          <Box color="bad" mt={1}>
-            No engines aboard.
-          </Box>
-        )}
-      </Section>
-    </Collapsible>
-  );
+// Icons for the docking buttons: a ship pulling alongside a port, and a ring with a tick
+const DockIcon = () => (
+  <svg
+    width="30"
+    height="30"
+    viewBox="0 0 32 32"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    aria-hidden="true"
+  >
+    <circle cx="20" cy="16" r="7" />
+    <path d="M20 6v3M20 23v3M30 16h-3" />
+    <path d="M2 16h9M8 12l4 4-4 4" />
+  </svg>
+);
+
+const AutoAcceptIcon = () => (
+  <svg
+    width="30"
+    height="30"
+    viewBox="0 0 32 32"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.2"
+    aria-hidden="true"
+  >
+    <circle cx="16" cy="16" r="9" />
+    <path d="M16 3v4M16 25v4M3 16h4M25 16h4" />
+    <path d="M12 16l3 3 5-6" />
+  </svg>
+);
+
+/** A big button: an icon, a label and a line under it */
+const IconButton = (props: {
+  icon: ReactNode;
+  label: string;
+  sub: string;
+  color?: string;
+  disabled?: boolean;
+  tooltip?: string;
+  onClick: () => void;
+}) => (
+  <Button
+    fluid
+    color={props.color}
+    disabled={props.disabled}
+    tooltip={props.tooltip}
+    onClick={props.onClick}
+  >
+    <Box textAlign="center" py={0.5}>
+      {props.icon}
+      <Box mt={0.25} style={{ whiteSpace: 'normal' }}>
+        {props.label}
+      </Box>
+      <Box fontSize="0.85em" opacity={0.7} style={{ whiteSpace: 'normal' }}>
+        {props.sub}
+      </Box>
+    </Box>
+  </Button>
+);
+
+const point = (p: { x: number; y: number }) =>
+  `${p.x.toFixed(1)}, ${p.y.toFixed(1)}`;
+
+/** What a ship in the docking list offers: docking now, a rendezvous, or nothing yet */
+const targetOffer = (t: DockTarget) => {
+  if (t.busy) {
+    return { label: 'Busy', color: 'label', usable: false };
+  }
+  if (t.in_range) {
+    return { label: 'Dock', color: 'good', usable: true };
+  }
+  if (t.can_meet) {
+    return { label: 'Rendezvous', color: 'average', usable: true };
+  }
+  return { label: 'Out of range', color: 'label', usable: false };
 };
 
-// Shuttle-to-shuttle docking panel, for shuttles that allow docking:
-//  - current docks, if any
-//  - a request we received: Accept / Reject
-//  - a request we sent: Cancel
-//  - otherwise: a picker to send one, or why we can't
-//  - always: the auto-accept toggle
-const DockingProtocols = (props: {
+// Shuttle-to-shuttle docking: two buttons, to ask a ship to dock and to accept requests by ourselves, and above them
+// whatever is going on: docks, a request waiting for an answer, an agreed rendezvous.
+// A ship in range is asked to dock at once. One farther off is asked to meet at a point picked on the map (onMeet).
+// At an agreed rendezvous the requester's button docks once both ships are in range.
+const DockingPanel = (props: {
   data: Data;
   act: (action: string, params?: object) => void;
+  onMeet: (target: DockTarget) => void;
 }) => {
-  const { data, act } = props;
+  const { data, act, onMeet } = props;
   const {
     dock_enabled,
     dock_auto_accept,
     dock_request,
+    dock_meeting,
     dock_links,
-    dockable_now,
     dock_targets,
   } = data;
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -776,12 +869,9 @@ const DockingProtocols = (props: {
   const [rejectFor, setRejectFor] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
+  const targets = dock_targets || [];
   // The picker closes once it can't be used, so it doesn't come back by itself later
-  const canRequest =
-    !dock_request &&
-    !!dockable_now &&
-    !!dock_targets &&
-    dock_targets.length > 0;
+  const canRequest = !dock_request && targets.length > 0;
   useEffect(() => {
     if (!canRequest) {
       setPickerOpen(false);
@@ -792,195 +882,293 @@ const DockingProtocols = (props: {
     return null;
   }
 
-  const autoAccept = (
-    <Box mt={0.5}>
-      <Button.Checkbox
-        fluid
-        checked={!!dock_auto_accept}
-        tooltip="Accept incoming docking requests without asking."
-        onClick={() => act('dock_toggle_auto_accept')}
-      >
-        Auto-accept Requests
-      </Button.Checkbox>
-    </Box>
-  );
-
-  const links =
-    dock_links && dock_links.length > 0 ? (
-      <Box mb={1}>
-        {dock_links.map((line) => (
-          <Box key={line} color="good">
-            {line}
-          </Box>
-        ))}
-      </Box>
-    ) : null;
-
-  if (dock_request) {
-    const timer =
-      dock_request.timeout_seconds > 0
-        ? Math.min(dock_request.secs_left / dock_request.timeout_seconds, 1)
-        : 0;
-    const countdown = (
-      <ProgressBar value={timer} minValue={0} maxValue={1} color="average">
-        {dock_request.secs_left}s remaining
-      </ProgressBar>
-    );
-
-    if (dock_request.is_initiator) {
-      return (
-        <Section title="Docking Protocols">
-          {links}
-          <Box mb={0.5}>
-            Awaiting response from{' '}
-            <Box as="span" bold>
-              {dock_request.other_name}
-            </Box>
-          </Box>
-          {countdown}
-          <Box mt={0.5}>
-            <Button
-              fluid
-              icon="ban"
-              color="bad"
-              onClick={() =>
-                act('dock_request_cancel', { ref: dock_request.ref })
-              }
-            >
-              Cancel Request
-            </Button>
-          </Box>
-          {autoAccept}
-        </Section>
-      );
+  // The request button. At a rendezvous we asked for, it docks.
+  let request = {
+    label: 'Request docking',
+    sub: targets.length ? `${targets.length} known` : 'No ships known',
+    disabled: !canRequest,
+    color: undefined as string | undefined,
+    onClick: () => setPickerOpen(true),
+  };
+  if (dock_meeting?.is_initiator) {
+    let sub = 'In range';
+    if (!dock_meeting.in_range) {
+      sub =
+        dock_meeting.distance !== null && dock_meeting.distance > 0.5
+          ? `${dock_meeting.distance} u to the point`
+          : `Waiting for ${dock_meeting.other_name}`;
     }
-
-    return (
-      <Section title="Docking Protocols">
-        {links}
-        <Box mb={0.5}>
-          <Box as="span" bold>
-            {dock_request.other_name}
-          </Box>{' '}
-          is requesting to dock alongside
-        </Box>
-        {countdown}
-        <Flex mt={0.5}>
-          <Flex.Item grow={1} mr={0.5}>
-            <Button
-              fluid
-              icon="check"
-              color="good"
-              onClick={() =>
-                act('dock_request_accept', { ref: dock_request.ref })
-              }
-            >
-              Accept
-            </Button>
-          </Flex.Item>
-          <Flex.Item grow={1}>
-            <Button
-              fluid
-              icon="times"
-              color="bad"
-              onClick={() => {
-                setRejectFor(dock_request.ref);
-                setRejectReason('');
-              }}
-            >
-              Reject
-            </Button>
-          </Flex.Item>
-        </Flex>
-        {autoAccept}
-        {rejectFor === dock_request.ref && (
-          <Modal>
-            <Box bold mb={1}>
-              Reject docking request from {dock_request.other_name}
-            </Box>
-            <Box color="label" mb={0.5}>
-              Reason (optional):
-            </Box>
-            <Input
-              fluid
-              value={rejectReason}
-              onChange={(value) => setRejectReason(value)}
-            />
-            <Flex mt={1}>
-              <Flex.Item grow={1} mr={0.5}>
-                <Button
-                  fluid
-                  color="bad"
-                  onClick={() => {
-                    act('dock_request_reject', {
-                      ref: dock_request.ref,
-                      reason: rejectReason,
-                    });
-                    setRejectFor(null);
-                    setRejectReason('');
-                  }}
-                >
-                  Send Rejection
-                </Button>
-              </Flex.Item>
-              <Flex.Item grow={1}>
-                <Button
-                  fluid
-                  onClick={() => {
-                    setRejectFor(null);
-                    setRejectReason('');
-                  }}
-                >
-                  Back
-                </Button>
-              </Flex.Item>
-            </Flex>
-          </Modal>
-        )}
-      </Section>
-    );
+    request = {
+      label: `Dock with ${dock_meeting.other_name}`,
+      sub,
+      disabled: !dock_meeting.in_range,
+      color: dock_meeting.in_range ? 'good' : undefined,
+      onClick: () => act('dock_rendezvous_dock', { ref: dock_meeting.ref }),
+    };
+  } else if (dock_request) {
+    request.sub = dock_request.is_initiator
+      ? `Awaiting ${dock_request.other_name}`
+      : `Answer ${dock_request.other_name} first`;
   }
 
+  const countdown = dock_request && (
+    <ProgressBar
+      value={
+        dock_request.timeout_seconds > 0
+          ? Math.min(dock_request.secs_left / dock_request.timeout_seconds, 1)
+          : 0
+      }
+      minValue={0}
+      maxValue={1}
+      color="average"
+    >
+      {dock_request.secs_left}s
+    </ProgressBar>
+  );
+
   return (
-    <Section title="Docking Protocols">
-      {links}
-      {!dockable_now ? (
-        <Box color="label">
-          The shuttle must be parked in open space to request docking.
+    <Section title="Docking">
+      {dock_links?.map((line) => (
+        <Box key={line} color="good" mb={0.5}>
+          {line}
         </Box>
-      ) : !canRequest ? (
-        <Box color="label">No other shuttles are available to dock with.</Box>
-      ) : (
-        <Button fluid icon="link" onClick={() => setPickerOpen(true)}>
-          Request Docking...
-        </Button>
+      ))}
+
+      {!!dock_request && !!dock_request.is_initiator && (
+        <Box mb={1}>
+          <Box mb={0.5}>
+            {dock_request.rendezvous
+              ? `Asked ${dock_request.other_name} to meet at ${point(dock_request.rendezvous)}`
+              : `Asked ${dock_request.other_name} to dock`}
+          </Box>
+          {countdown}
+          <Button
+            fluid
+            mt={0.5}
+            icon="ban"
+            color="bad"
+            textAlign="center"
+            onClick={() =>
+              act('dock_request_cancel', { ref: dock_request.ref })
+            }
+          >
+            Cancel request
+          </Button>
+        </Box>
       )}
-      {autoAccept}
+
+      {!!dock_request && !dock_request.is_initiator && (
+        <Box mb={1}>
+          <Box mb={0.5}>
+            <Box as="span" bold>
+              {dock_request.other_name}
+            </Box>{' '}
+            {dock_request.rendezvous
+              ? `asks to meet at ${point(dock_request.rendezvous)} and dock`
+              : 'asks to dock alongside'}
+          </Box>
+          {countdown}
+          <Flex mt={0.5}>
+            <Flex.Item grow basis={0} mr={0.5}>
+              <Button
+                fluid
+                icon="check"
+                color="good"
+                textAlign="center"
+                onClick={() =>
+                  act('dock_request_accept', { ref: dock_request.ref })
+                }
+              >
+                Accept
+              </Button>
+            </Flex.Item>
+            <Flex.Item grow basis={0}>
+              <Button
+                fluid
+                icon="times"
+                color="bad"
+                textAlign="center"
+                onClick={() => {
+                  setRejectFor(dock_request.ref);
+                  setRejectReason('');
+                }}
+              >
+                Decline
+              </Button>
+            </Flex.Item>
+          </Flex>
+        </Box>
+      )}
+
+      {!!dock_meeting && (
+        <Box mb={1}>
+          <Box mb={0.5}>
+            Meeting{' '}
+            <Box as="span" bold>
+              {dock_meeting.other_name}
+            </Box>{' '}
+            at {point(dock_meeting)}
+          </Box>
+          {!dock_meeting.is_initiator && (
+            <Box color="label" mb={0.5}>
+              {dock_meeting.in_range
+                ? `Waiting for ${dock_meeting.other_name} to dock`
+                : 'They dock once both ships are there'}
+            </Box>
+          )}
+          <Flex>
+            <Flex.Item grow basis={0} mr={0.5}>
+              <Button
+                fluid
+                icon="location-arrow"
+                textAlign="center"
+                tooltip="Plot a course to the rendezvous point"
+                onClick={() =>
+                  act('dock_rendezvous_course', { ref: dock_meeting.ref })
+                }
+              >
+                Set course
+              </Button>
+            </Flex.Item>
+            <Flex.Item grow basis={0}>
+              <Button
+                fluid
+                icon="ban"
+                color="bad"
+                textAlign="center"
+                onClick={() =>
+                  act('dock_rendezvous_cancel', { ref: dock_meeting.ref })
+                }
+              >
+                Call off
+              </Button>
+            </Flex.Item>
+          </Flex>
+        </Box>
+      )}
+
+      <Flex>
+        <Flex.Item grow basis={0} mr={0.5}>
+          <IconButton
+            icon={<DockIcon />}
+            label={request.label}
+            sub={request.sub}
+            color={request.color}
+            disabled={request.disabled}
+            onClick={() => request.onClick()}
+          />
+        </Flex.Item>
+        <Flex.Item grow basis={0}>
+          <IconButton
+            icon={<AutoAcceptIcon />}
+            label="Auto-accept"
+            sub={dock_auto_accept ? 'On' : 'Off'}
+            color={dock_auto_accept ? 'good' : undefined}
+            tooltip="Accept docking and rendezvous requests without asking"
+            onClick={() => act('dock_toggle_auto_accept')}
+          />
+        </Flex.Item>
+      </Flex>
+
       {pickerOpen && canRequest && (
         <Modal>
           <Box bold mb={1}>
-            Request docking with...
+            Dock with...
           </Box>
           <Stack vertical>
-            {dock_targets.map((t) => (
-              <Stack.Item key={t.ref}>
-                <Button
-                  fluid
-                  onClick={() => {
-                    act('dock_request_open', { ref: t.ref });
-                    setPickerOpen(false);
-                  }}
-                >
-                  {t.name}
-                </Button>
-              </Stack.Item>
-            ))}
+            {targets.map((t) => {
+              const offer = targetOffer(t);
+              return (
+                <Stack.Item key={t.ref}>
+                  <Button
+                    fluid
+                    disabled={!offer.usable}
+                    onClick={() => {
+                      setPickerOpen(false);
+                      if (t.in_range) {
+                        act('dock_request_open', { ref: t.ref });
+                      } else {
+                        onMeet(t);
+                      }
+                    }}
+                  >
+                    <Flex>
+                      <Flex.Item grow>
+                        {t.name}
+                        {!!t.moving && (
+                          <Box as="span" color="label" ml={1}>
+                            under way
+                          </Box>
+                        )}
+                      </Flex.Item>
+                      {t.distance !== null && (
+                        <Flex.Item color="label" ml={1}>
+                          {t.distance} u
+                        </Flex.Item>
+                      )}
+                      <Flex.Item color={offer.color} ml={1} bold>
+                        {offer.label}
+                      </Flex.Item>
+                    </Flex>
+                  </Button>
+                </Stack.Item>
+              );
+            })}
             <Stack.Item>
-              <Button fluid onClick={() => setPickerOpen(false)}>
+              <Button
+                fluid
+                textAlign="center"
+                onClick={() => setPickerOpen(false)}
+              >
                 Cancel
               </Button>
             </Stack.Item>
           </Stack>
+        </Modal>
+      )}
+
+      {!!dock_request && rejectFor === dock_request.ref && (
+        <Modal>
+          <Box bold mb={1}>
+            Decline {dock_request.other_name}
+          </Box>
+          <Box color="label" mb={0.5}>
+            Reason (optional):
+          </Box>
+          <Input
+            fluid
+            value={rejectReason}
+            onChange={(value) => setRejectReason(value)}
+          />
+          <Flex mt={1}>
+            <Flex.Item grow={1} mr={0.5}>
+              <Button
+                fluid
+                color="bad"
+                onClick={() => {
+                  act('dock_request_reject', {
+                    ref: dock_request.ref,
+                    reason: rejectReason,
+                  });
+                  setRejectFor(null);
+                  setRejectReason('');
+                }}
+              >
+                Send
+              </Button>
+            </Flex.Item>
+            <Flex.Item grow={1}>
+              <Button
+                fluid
+                onClick={() => {
+                  setRejectFor(null);
+                  setRejectReason('');
+                }}
+              >
+                Back
+              </Button>
+            </Flex.Item>
+          </Flex>
         </Modal>
       )}
     </Section>

@@ -86,7 +86,7 @@ Contains documentation related to the code. Currently only contains a diagram ex
 
 **Type:** Resources. Contains most `.dmi` icons used in the game.
 
-- `*.3d.dmi`: 3D textures for OpenDream's 3D view, beside the icon they belong to. BYOND doesn't use them. See `icons/3d_textures.md`.
+- `*.3d.dmi`: 3D textures for OpenDream's 3D view, beside the icon they belong to. BYOND doesn't use them. See `icons/3d_textures.md`. `tools/icon3d` makes, draws and checks them.
 
 ##### interface
 

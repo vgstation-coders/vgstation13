@@ -1,10 +1,11 @@
-// Mecha subsystem: item interaction, component installation and maintenance (split out of mecha.dm).
-
 //////////////////////
 ////// AttackBy //////
 //////////////////////
 
 /obj/mecha/attackby(obj/item/weapon/W as obj, mob/user as mob)
+	if(istype(W, /obj/item/device/paicard))
+		try_insert_pai(W, user)
+		return
 	if(istype(W, /obj/item/device/mmi))
 		var/device_name = "MMI"
 		if(istype(W, /obj/item/device/mmi/posibrain))

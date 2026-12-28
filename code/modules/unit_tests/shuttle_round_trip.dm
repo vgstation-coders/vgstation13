@@ -215,6 +215,15 @@
 		if(problem)
 			reasons += "[D.areaname]: [problem]"
 			continue
+		var/list/carried = carried_shuttles(S)
+		var/datum/shuttle/left_behind
+		for(var/datum/shuttle/C in carried)
+			if(!S.docked_shuttle_can_follow(C, carried[C], D))
+				left_behind = C
+				break
+		if(left_behind)
+			reasons += "[D.areaname]: [left_behind.name] can't come along"
+			continue
 		var/list/pick_from = clear
 		for(var/turf/T in landing)
 			for(var/atom/movable/AM in T)

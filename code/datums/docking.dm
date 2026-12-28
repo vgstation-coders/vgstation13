@@ -1,13 +1,21 @@
 /* Shuttle-to-shuttle docking
 
 A shuttle whose dockability isn't SHUTTLE_DOCKING_PROHIBITED can ask another such shuttle to let it dock alongside.
-Both have to be parked in open space (a VZ_PARKING or VZ_SPACE vLevel). The initiator flies into the target's
-vLevel and parks with one of its dynamic ports against one of the target's, so the two airlocks meet.
+Both have to be parked in open space (a VZ_PARKING or VZ_SPACE vLevel), and on the overmap both stopped within
+SHIP_DOCK_RANGE of each other (see in_docking_range()). The initiator flies into the target's vLevel and parks with one
+of its dynamic ports against one of the target's, so the two airlocks meet.
+
+Ships on the overmap that are farther apart agree on a rendezvous point first: request_rendezvous() asks the target to
+meet there. Once it's accepted, both crews fly to the point, and when they're in range the initiator docks without
+asking again (dock_at_rendezvous()).
 
 A /datum/shuttle_dock_request goes through these states:
-	PENDING: request_docking() found a usable pair of ports and asked the target. The target accepts or
-		rejects, the initiator cancels, or the request expires after SDR_REQUEST_TIMEOUT.
-	INBOUND: accept() checked everything again, placed a temporary destination port where the initiator's
+	PENDING: request_docking() found a usable pair of ports and asked the target, or request_rendezvous() asked it
+		to meet. The target accepts or rejects, the initiator cancels, or the request expires after
+		SDR_REQUEST_TIMEOUT.
+	MEETING: a rendezvous was accepted. Both ships fly to the point. The initiator docks once they're in range, or
+		either crew calls it off.
+	INBOUND: begin_approach() checked everything again, placed a temporary destination port where the initiator's
 		docking port will land, reserved both dynamic ports and the turfs the initiator's hull will cover,
 		and sent the initiator on its way. If the target leaves while the initiator is in transit and has nowhere
 		to turn back to, the request lets the target go but stays INBOUND, keeping the footprint reserved, until the
@@ -36,6 +44,8 @@ where it is. A target that departs calls off any approach still under way.
 	var/list/footprint // Turfs the initiator's hull and the shuttles it carries along will cover. Reserved while INBOUND, so nobody else plans to dock there.
 	var/state = SDR_STATE_PENDING
 	var/expires_at = 0
+	var/list/rendezvous // list(x, y) on the overmap where the ships meet, for a rendezvous. Null for a request to dock now.
+	var/forced = FALSE // An admin sent it: the approach starts however far apart the ships are
 	var/target_left = FALSE // INBOUND only: the target left while the initiator was in transit with nowhere to turn back to, so it's only flying to the empty spot
 
 // The temporary destination port of an accepted request
@@ -54,21 +64,74 @@ where it is. A target that departs calls off any approach still under way.
 	if(target.pending_request == src)
 		target.pending_request = null
 
+// Clears the rendezvous from both shuttles
+/datum/shuttle_dock_request/proc/clear_meeting()
+	if(initiator.rendezvous_request == src)
+		initiator.rendezvous_request = null
+	if(target.rendezvous_request == src)
+		target.rendezvous_request = null
+
 /datum/shuttle_dock_request/proc/dock_location()
 	var/area/A = get_area(pb)
 	return A ? A.name : target.name
 
-// Answers a pending request with yes. Everything is checked again and the port pair is picked again, since
-// either shuttle may have moved or been docked to since the request was made.
+// The rendezvous point as the crews read it
+/datum/shuttle_dock_request/proc/point_text()
+	return rendezvous ? "[round(rendezvous[1], 0.1)], [round(rendezvous[2], 0.1)]" : ""
+
+// The other shuttle in this request, from S's side
+/datum/shuttle_dock_request/proc/other(datum/shuttle/S)
+	RETURN_TYPE(/datum/shuttle)
+	return S == initiator ? target : initiator
+
+// Answers a pending request with yes. A rendezvous is agreed: both ships fly to the point. A request to dock now
+// starts the approach (see begin_approach()).
 // instant moves the initiator straight into place instead of flying it over (admins, unit tests).
 // Returns SDR_OK_ACCEPTED, or the SDR_ERR_* code that made it fail.
 /datum/shuttle_dock_request/proc/accept(instant = FALSE)
 	if(state != SDR_STATE_PENDING)
 		return SDR_ERR_FAILED
 	clear_pending()
+	if(rendezvous && !instant)
+		return meet()
+	return begin_approach(instant)
+
+// A rendezvous was accepted. Both ships fly to the point, and once they're in range the initiator docks.
+/datum/shuttle_dock_request/proc/meet()
+	state = SDR_STATE_ENDED // Until it's agreed
+	var/code = initiator.check_rendezvous_with(target)
+	if(code)
+		fail(code)
+		return code
+	state = SDR_STATE_MEETING
+	initiator.rendezvous_request = src
+	target.rendezvous_request = src
+	initiator.docking_announce("[target.name] agreed to meet at [point_text()]. Dock with them once both ships are there.")
+	target.docking_announce("Meeting [initiator.name] at [point_text()]. They'll dock once both ships are there.")
+	return SDR_OK_ACCEPTED
+
+// The initiator docks at the agreed rendezvous, without asking the target again. Returns SDR_OK_ACCEPTED or an SDR_ERR_* code.
+// Out of range, or if the approach can't start, the rendezvous stands, to try again from there.
+/datum/shuttle_dock_request/proc/dock_at_rendezvous()
+	if(state != SDR_STATE_MEETING)
+		return SDR_ERR_FAILED
+	if(!initiator.in_docking_range(target))
+		return SDR_ERR_OUT_OF_RANGE
+	clear_meeting()
+	. = begin_approach()
+	if(state == SDR_STATE_ENDED)
+		state = SDR_STATE_MEETING
+		initiator.rendezvous_request = src
+		target.rendezvous_request = src
+
+// Starts the approach of an accepted request. Everything is checked again and the port pair is picked again, since
+// either shuttle may have moved or been docked to since the request was made.
+/datum/shuttle_dock_request/proc/begin_approach(instant = FALSE)
 	state = SDR_STATE_ENDED // Until the approach is under way
 
 	var/code = initiator.check_docking_with(target, instant)
+	if(!code && !instant && !forced && !initiator.in_docking_range(target))
+		code = SDR_ERR_OUT_OF_RANGE
 	if(code)
 		fail(code)
 		return code
@@ -117,6 +180,10 @@ where it is. A target that departs calls off any approach still under way.
 	initiator.docking_announce("Docking with [target.name] failed: [reason]")
 	target.docking_announce("Docking with [initiator.name] failed: [reason]")
 
+// What the crews call this request
+/datum/shuttle_dock_request/proc/kind_text()
+	return rendezvous ? "Rendezvous request" : "Docking request"
+
 /datum/shuttle_dock_request/proc/reject(reason)
 	if(state != SDR_STATE_PENDING)
 		return FALSE
@@ -126,8 +193,8 @@ where it is. A target that departs calls off any approach still under way.
 		reason = trim(strip_html(reason, 140))
 	else
 		reason = null
-	initiator.docking_announce("Docking request denied by [target.name][reason ? ": [reason]" : "."]")
-	target.docking_announce("Docking request from [initiator.name] denied.")
+	initiator.docking_announce("[kind_text()] denied by [target.name][reason ? ": [reason]" : "."]")
+	target.docking_announce("[kind_text()] from [initiator.name] denied.")
 	return TRUE
 
 /datum/shuttle_dock_request/proc/cancel()
@@ -135,8 +202,18 @@ where it is. A target that departs calls off any approach still under way.
 		return FALSE
 	state = SDR_STATE_ENDED
 	clear_pending()
-	initiator.docking_announce("Docking request to [target.name] withdrawn.")
-	target.docking_announce("Docking request from [initiator.name] withdrawn.")
+	initiator.docking_announce("[kind_text()] to [target.name] withdrawn.")
+	target.docking_announce("[kind_text()] from [initiator.name] withdrawn.")
+	return TRUE
+
+// Either crew calls off an agreed rendezvous
+/datum/shuttle_dock_request/proc/call_off(datum/shuttle/by)
+	if(state != SDR_STATE_MEETING)
+		return FALSE
+	var/datum/shuttle/other = other(by)
+	end(null, null)
+	by.docking_announce("Rendezvous with [other.name] called off.")
+	other.docking_announce("[by.name] called off the rendezvous.")
 	return TRUE
 
 /datum/shuttle_dock_request/proc/expire()
@@ -144,8 +221,8 @@ where it is. A target that departs calls off any approach still under way.
 		return FALSE
 	state = SDR_STATE_ENDED
 	clear_pending()
-	initiator.docking_announce("Docking request to [target.name] timed out.")
-	target.docking_announce("Docking request from [initiator.name] timed out.")
+	initiator.docking_announce("[kind_text()] to [target.name] timed out.")
+	target.docking_announce("[kind_text()] from [initiator.name] timed out.")
 	return TRUE
 
 // The initiator reached its temporary port
@@ -166,6 +243,7 @@ where it is. A target that departs calls off any approach still under way.
 		return
 	if(state == SDR_STATE_PENDING)
 		clear_pending()
+	clear_meeting()
 	state = SDR_STATE_ENDED
 	if(pa?.reserved_by == src)
 		pa.reserved_by = null
@@ -301,7 +379,65 @@ where it is. A target that departs calls off any approach still under way.
 		return SDR_ERR_CANT_MOVE
 	return 0
 
-// Asks target to let src dock alongside it. force skips the target's answer (admins).
+// Whether src and target are close enough on the overmap to dock now: both stopped within SHIP_DOCK_RANGE of each other.
+// Shuttles that aren't both on the same chart are in range, as there's no distance between them, and so are shuttles on
+// a chart nobody flies (a station map's), where their trips are only drawn.
+/datum/shuttle/proc/in_docking_range(datum/shuttle/target)
+	var/datum/overmap_object/ship/A = overmap_ship
+	var/datum/overmap_object/ship/B = target?.overmap_ship
+	if(!A?.overmap || A.overmap != B?.overmap || !A.overmap.navigable)
+		return TRUE
+	if(A.state != OVERMAP_SHIP_IDLE || B.state != OVERMAP_SHIP_IDLE)
+		return FALSE
+	return overmap_distance(A.get_x(), A.get_y(), B.get_x(), B.get_y()) <= SHIP_DOCK_RANGE
+
+// The checks request_rendezvous() and meet() share. Returns 0 if src may ask target to meet, or an SDR_ERR_* code.
+/datum/shuttle/proc/check_rendezvous_with(datum/shuttle/target)
+	if(!target || target == src)
+		return SDR_ERR_SELF
+	if(dockability == SHUTTLE_DOCKING_PROHIBITED || target.dockability == SHUTTLE_DOCKING_PROHIBITED)
+		return SDR_ERR_PROHIBITED
+	if(!linked_port || !dynamic_ports.len || !target.dynamic_ports.len)
+		return SDR_ERR_NO_COMPATIBLE_PORT
+	if(lockdown)
+		return SDR_ERR_CANT_MOVE
+	if((rendezvous_request && rendezvous_request.other(src) != target) || (target.rendezvous_request && target.rendezvous_request.other(target) != src))
+		return SDR_ERR_BUSY
+	var/datum/overmap_object/ship/A = overmap_ship
+	var/datum/overmap_object/ship/B = target.overmap_ship
+	if(!A?.overmap || A.overmap != B?.overmap || !A.overmap.navigable || !A.parking_port || !B.parking_port || A.state == OVERMAP_SHIP_OFFMAP || B.state == OVERMAP_SHIP_OFFMAP)
+		return SDR_ERR_CANT_MEET
+	return 0
+
+// Asks target to meet src at (px, py) on the overmap, where src docks once both ships are there.
+// Returns an SDR_OK_* or SDR_ERR_* code.
+/datum/shuttle/proc/request_rendezvous(datum/shuttle/target, px, py, mob/requester)
+	if(pending_request || target?.pending_request)
+		return SDR_ERR_BUSY
+	var/code = check_rendezvous_with(target)
+	if(code)
+		return code
+	var/datum/overmap/OM = overmap_ship.overmap
+	if(requester)
+		log_game("[key_name(requester)] asked [target.name] ([target.type]) to meet [name] ([type]) at [round(px, 0.1)],[round(py, 0.1)]")
+	// One rendezvous at a time between the two: a new point replaces the agreed one
+	rendezvous_request?.end(null, null)
+	var/datum/shuttle_dock_request/req = new(src, target)
+	req.rendezvous = list(round(clamp(px, 0, OM.width), 0.1), round(clamp(py, 0, OM.height), 0.1))
+	if(target.auto_accept_requests)
+		docking_announce("[target.name] automatically accepted our rendezvous request.")
+		target.docking_announce("Automatically accepted a rendezvous request from [name].")
+		return req.accept()
+
+	pending_request = req
+	target.pending_request = req
+	docking_announce("Rendezvous request sent. Awaiting a response from [target.name].")
+	target.docking_announce("[name] asks to meet at [req.point_text()] and dock.")
+	spawn(SDR_REQUEST_TIMEOUT)
+		req.expire()
+	return SDR_OK_PENDING
+
+// Asks target to let src dock alongside it. force skips the target's answer and the overmap range (admins).
 // instant also skips the flight and docks src straight away (admins, unit tests).
 // Returns an SDR_OK_* or SDR_ERR_* code.
 /datum/shuttle/proc/request_docking(datum/shuttle/target, mob/requester, force = FALSE, instant = FALSE)
@@ -310,6 +446,8 @@ where it is. A target that departs calls off any approach still under way.
 	var/code = check_docking_with(target, instant)
 	if(code)
 		return code
+	if(!force && !instant && !in_docking_range(target))
+		return SDR_ERR_OUT_OF_RANGE
 	var/list/errors = list(SDR_ERR_NO_COMPATIBLE_PORT)
 	if(!find_dock_pair(target, errors))
 		return errors[1]
@@ -317,6 +455,7 @@ where it is. A target that departs calls off any approach still under way.
 	if(requester)
 		log_game("[key_name(requester)] requested docking of [name] ([type]) with [target.name] ([target.type])")
 	var/datum/shuttle_dock_request/req = new(src, target)
+	req.forced = force
 	if(force || instant || target.auto_accept_requests)
 		if(!force && !instant)
 			docking_announce("[target.name] automatically accepted our docking request.")
@@ -351,6 +490,10 @@ where it is. A target that departs calls off any approach still under way.
 			return "The shuttle is locked down or its engines are still cooling down."
 		if(SDR_ERR_FAILED)
 			return "The docking approach couldn't be started."
+		if(SDR_ERR_OUT_OF_RANGE)
+			return "The ships must both be stopped within [SHIP_DOCK_RANGE] units of each other."
+		if(SDR_ERR_CANT_MEET)
+			return "Both ships must be able to stop in deep space to meet."
 	return "Unknown error ([code])."
 
 // Every turf in the shuttle's areas, ie everything move_area_to() moves
@@ -638,6 +781,7 @@ where it is. A target that departs calls off any approach still under way.
 // Ends every request src is part of
 /datum/shuttle/proc/end_all_docking(reason)
 	pending_request?.end("Docking request ended: [reason]", "Docking request ended: [reason]")
+	rendezvous_request?.end("Rendezvous ended: [reason]", "Rendezvous ended: [reason]")
 	active_dock?.end("Docking ended: [reason]", "Docking ended: [reason]")
 	for(var/datum/shuttle_dock_request/V in visiting_requests.Copy())
 		V.end("Docking ended: [reason]", "Docking ended: [reason]")

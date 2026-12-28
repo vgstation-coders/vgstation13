@@ -454,6 +454,14 @@
 	body_parts_covered =  EARS|HEAD|HIDEHEADHAIR
 	species_fit = list(VOX_SHAPED)
 
+/obj/item/clothing/head/skullhelmet
+	name = "skull helmet"
+	desc = "A skull worn over the head. It offers some protection."
+	icon_state = "skullhelmet"
+	item_state = "kobskull"
+	armor = list(melee = 20, bullet = 5, laser = 10, energy = 10, bomb = 10, bio = 0, rad = 0)
+	species_fit = list(VOX_SHAPED, GREY_SHAPED, INSECT_SHAPED)
+
 
 /obj/item/clothing/head/xenos
 	name = "xenos helmet"

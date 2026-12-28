@@ -154,6 +154,8 @@ Status: []<BR>"},
 
 /obj/machinery/turret/portable/power_change()
 
+	if(is_wreck())
+		return
 	if(!anchored)
 		icon_state = "turretCover"
 		return
@@ -171,7 +173,8 @@ Status: []<BR>"},
 			stat &= ~NOPOWER
 		else
 			spawn(rand(0, 15))
-				src.icon_state = "[lasercolor]grey_target_prism"
+				if(!is_wreck())
+					src.icon_state = "[lasercolor]grey_target_prism"
 				stat |= NOPOWER
 
 /obj/machinery/turret/portable/emag_act(mob/user)
@@ -439,7 +442,8 @@ Status: []<BR>"},
 	if(!enabled)
 		return
 	..()
-	icon_state="[lasercolor]grey_target_prism"
+	if(!is_wreck())
+		icon_state="[lasercolor]grey_target_prism"
 
 
 /obj/machinery/turret/portable/proc/assess_perp(mob/living/carbon/human/perp as mob)
@@ -514,7 +518,7 @@ Status: []<BR>"},
 
 
 /obj/machinery/turret/portable/shootAt(var/atom/movable/target) // shoots at a target
-	if(!enabled)
+	if(!enabled || (stat & BROKEN))
 		return
 
 	if(lasercolor && (istype(target,/mob/living/carbon/human)))

@@ -298,122 +298,163 @@ var/highest_player_entry = 0
 			return
 		if(v.movementJammed)
 			return
-		if(v.size_x < TRANSITIONEDGE * 2 || v.size_y < TRANSITIONEDGE * 2)
+		if(!v.can_be_drifted_across())
 			v.movementJammed = TRUE // Too small to use any transitioning; fix incorrectly-set param
 			return
 		if(istype(A, /obj/item/projectile/meteor)) // Odyssey's micrometeors spawn from the edge of the map; without this they will immediately transition to a random v-level before striking the shuttle.
 			return
+		if(A.locked_to) // Goes where that goes
+			return
 		if (src.x <= v.x_min + TRANSITIONEDGE || src.x >= v.x_max - TRANSITIONEDGE || src.y <= v.y_min + TRANSITIONEDGE || src.y >= v.y_max - TRANSITIONEDGE)
-			var/list/contents_brought = list()
-			contents_brought += recursive_type_check(A)
-
-			if(istype(A, /obj/structure/bed/chair/vehicle))
-				var/obj/structure/bed/chair/vehicle/B = A
-				if(B.is_locking(B.mob_lock_type))
-					contents_brought += recursive_type_check(B)
-
-			var/locked_to_current_v = FALSE//To prevent the moveable atom from leaving this V, examples are DAT DISK and derelict MoMMIs.
-			var/randomize_drift_position = TRUE // if true, randomizes where you'll end up on the new V-level
-
-			if(v.transitionLoops)
-				locked_to_current_v = TRUE
-
-			var/obj/item/weapon/disk/nuclear/nuclear = locate() in contents_brought
-			if(nuclear)
-				qdel(nuclear)
-
-			//Check if it's a mob pulling an object
-			var/obj/was_pulling = null
-			var/mob/living/MOB = null
-			if(isliving(A))
-				MOB = A
-				if(MOB.pulling)
-					was_pulling = MOB.pulling //Store the object to transition later
-
-			var/datum/virtual_z/move_to_v = v
-			if(v.transition_crosswrap_v && v.transition_crosswrap_v.len==4)
-				locked_to_current_v=TRUE //prevent shuffling z-level later in the code.
-				randomize_drift_position=FALSE
-				if(src.y >= v.y_max - TRANSITIONEDGE) // NORTH
-					move_to_v=v.transition_crosswrap_v[1]
-				else if(src.y <= v.y_min + TRANSITIONEDGE) // SOUTH
-					move_to_v=v.transition_crosswrap_v[2]
-				else if(src.x >= v.x_max - TRANSITIONEDGE) // EAST
-					move_to_v=v.transition_crosswrap_v[3]
-				else if(src.x <= v.x_min + TRANSITIONEDGE) // WEST
-					move_to_v=v.transition_crosswrap_v[4]
-
-			// Prevent MoMMIs from leaving the derelict and to ensure Exile Implants work properly.
-			for(var/mob/living/L in contents_brought)
-				if(L.locked_to_v)
-					if(src.v == L.locked_to_v)
-						locked_to_current_v = TRUE
-					else
-						to_chat(L, "<span class='warning'>You find your way back.</span>")
-						move_to_v = L.locked_to_v
-			var/safety = 1
-
-			if(!locked_to_current_v)
-				while(move_to_v == src.v)
-					var/picked = pickweight(accessable_v_levels[v.transition_channel])
-					var/datum/virtual_z/vz_to_use = map.getVLevel(text2num(picked))
-					if(istype(vz_to_use))
-						move_to_v = vz_to_use
-					safety++
-					if(safety > 10)
-						break
-
-
-			if(!move_to_v)
-				return
-
-			if(isnum(move_to_v)) //DEBUG
-				move_to_v = map.getVLevel(move_to_v)
-
-			var/datum/virtual_z/old_v = src.v
-			INVOKE_EVENT(A, /event/v_transition, "user" = A, "from_v" = old_v, "to_v" = move_to_v)
-			for(var/atom/movable/AA in contents_brought)
-				INVOKE_EVENT(AA, /event/v_transition, "user" = AA, "from_v" = old_v, "to_v" = move_to_v)
-			A.z = move_to_v.z()
-
-			if(src.x <= v.x_min + TRANSITIONEDGE) // entered from src's WEST edge -> appear on dest's EAST edge
-				A.x = move_to_v.x_max - TRANSITIONEDGE - 2
-				if(randomize_drift_position)
-					A.y = rand(move_to_v.y_min + TRANSITIONEDGE + 2, move_to_v.y_max - TRANSITIONEDGE - 2)
-
-			else if(src.x >= v.x_max - TRANSITIONEDGE) // EAST -> WEST
-				A.x = move_to_v.x_min + TRANSITIONEDGE + 1
-				if(randomize_drift_position)
-					A.y = rand(move_to_v.y_min + TRANSITIONEDGE + 2, move_to_v.y_max - TRANSITIONEDGE - 2)
-
-			else if(src.y <= v.y_min + TRANSITIONEDGE) // SOUTH -> NORTH
-				A.y = move_to_v.y_max - TRANSITIONEDGE - 2
-				if(randomize_drift_position)
-					A.x = rand(move_to_v.x_min + TRANSITIONEDGE + 2, move_to_v.x_max - TRANSITIONEDGE - 2)
-
-			else if(src.y >= v.y_max - TRANSITIONEDGE) // NORTH -> SOUTH
-				A.y = move_to_v.y_min + TRANSITIONEDGE + 1
-				if(randomize_drift_position)
-					A.x = rand(move_to_v.x_min + TRANSITIONEDGE + 2, move_to_v.x_max - TRANSITIONEDGE - 2)
-
-			spawn (0)
-				if(was_pulling && MOB) //Carry the object they were pulling over when they transition
-					was_pulling.forceMove(MOB.loc)
-					MOB.pulling = was_pulling
-					was_pulling.pulledby = MOB
-				if ((A && A.loc))
-					A.loc.Entered(A, OldLoc)
-				if (istype(A,/obj/item/projectile))
-					var/obj/item/projectile/P = A
-					P.reset()//fixing linear projectile movement
-
-			INVOKE_EVENT(A, /event/post_v_transition, "user" = A, "from_v" = old_v, "to_v" = move_to_v)
-			for(var/atom/movable/AA in contents_brought)
-				INVOKE_EVENT(AA, /event/post_v_transition, "user" = AA, "from_v" = old_v, "to_v" = move_to_v)
+			drift_off_edge(A)
 
 	if(A && A.opacity)
 		has_opaque_atom = TRUE // Make sure to do this before reconsider_lights(), incase we're on instant updates. Guaranteed to be on in this case.
 		reconsider_lights()
+
+// A has reached the edge of this turf's vLevel. Takes it to the opposite edge of the vLevel it leads to, along with what
+// it's pulling and whoever they're cuffed to.
+/turf/proc/drift_off_edge(atom/movable/A)
+	var/edge
+	if(src.x <= v.x_min + TRANSITIONEDGE)
+		edge = WEST
+	else if(src.x >= v.x_max - TRANSITIONEDGE)
+		edge = EAST
+	else if(src.y <= v.y_min + TRANSITIONEDGE)
+		edge = SOUTH
+	else
+		edge = NORTH
+
+	var/list/contents_brought = get_drifting_contents(A)
+	for(var/obj/item/weapon/disk/nuclear/nuclear in contents_brought)
+		qdel(nuclear)
+	if(QDELETED(A))
+		return
+
+	var/datum/virtual_z/move_to_v = v.get_crosswrap(edge)
+	var/randomize_drift_position = !move_to_v // if true, randomizes where you'll end up on the new V-level
+	if(!move_to_v)
+		move_to_v = v.transitionLoops ? v : v.pick_drift_destination()
+
+	// Prevent MoMMIs from leaving the derelict and to ensure Exile Implants work properly.
+	for(var/mob/living/L in contents_brought)
+		if(L.locked_to_v)
+			if(v != L.locked_to_v)
+				to_chat(L, "<span class='warning'>You find your way back.</span>")
+			if(move_to_v != L.locked_to_v)
+				move_to_v = L.locked_to_v
+				randomize_drift_position = TRUE
+
+	var/turf/destination = move_to_v.get_drift_landing(edge, randomize_drift_position ? null : src)
+	if(!destination)
+		return
+
+	var/list/companions = list()
+	for(var/atom/movable/AM in get_drift_companions(A))
+		if(can_drift_along(AM, move_to_v))
+			companions += AM
+
+	// Cuffs break when one of the two is suddenly far from the other, which they would be until both have moved
+	for(var/mob/living/carbon/C in companions + A)
+		C.mutual_cuffs_drifting = TRUE
+
+	var/heading = A.last_move
+	A.forceMove(destination)
+	A.last_move = heading // Not the direction of the jump
+	for(var/atom/movable/AM in companions)
+		if(!QDELETED(AM))
+			AM.forceMove(destination)
+
+	for(var/mob/living/carbon/C in companions + A)
+		C.mutual_cuffs_drifting = FALSE
+
+	spawn(0) // Once the move that got A here is over
+		if(!QDELETED(A) && A.loc == destination)
+			if(!destination.has_gravity())
+				destination.inertial_drift(A)
+			if(istype(A, /obj/item/projectile))
+				var/obj/item/projectile/P = A
+				P.reset()//fixing linear projectile movement
+
+// A, everything in it, and the same for whatever is locked to it, such as a vehicle's riders
+/turf/proc/get_drifting_contents(atom/movable/A)
+	. = recursive_type_check(A)
+	for(var/atom/movable/AM in A.locked_atoms)
+		. |= recursive_type_check(AM)
+
+// What A is pulling, and whoever either of them is cuffed to
+/turf/proc/get_drift_companions(atom/movable/A)
+	. = list()
+	var/mob/living/puller = A
+	if(istype(puller) && puller.pulling && !puller.pulling.anchored && get_dist(A, puller.pulling) <= 2) // They're a step behind
+		. += puller.pulling
+	for(var/mob/living/carbon/C in list(A) + .)
+		var/mob/living/carbon/partner = C.mutual_handcuffed_to
+		if(partner && partner != A && get_dist(C, partner) <= 3) // As far as the cuffs stretch
+			. |= partner
+
+// Whether a companion can come along to this vLevel. The nuclear disk is lost in space either way.
+/turf/proc/can_drift_along(atom/movable/AM, datum/virtual_z/move_to_v)
+	if(!isturf(AM.loc) || AM.locked_to)
+		return FALSE
+	var/list/contents_brought = get_drifting_contents(AM)
+	for(var/mob/living/L in contents_brought)
+		if(L.locked_to_v && L.locked_to_v != move_to_v)
+			return FALSE
+	for(var/obj/item/weapon/disk/nuclear/nuclear in contents_brought)
+		qdel(nuclear)
+	return !QDELETED(AM)
+
+// Whether there's any room between the vLevel's edges for something to land clear of them
+/datum/virtual_z/proc/can_be_drifted_across()
+	return size_x >= TRANSITIONEDGE * 2 + 5 && size_y >= TRANSITIONEDGE * 2 + 5
+
+// The vLevel this edge was set to lead to, if any
+/datum/virtual_z/proc/get_crosswrap(edge)
+	if(transition_crosswrap_v?.len != 4)
+		return null
+	var/datum/virtual_z/crosswrap = transition_crosswrap_v[list(NORTH, SOUTH, EAST, WEST).Find(edge)]
+	if(isnum(crosswrap))
+		crosswrap = map.getVLevel(crosswrap)
+	if(istype(crosswrap) && crosswrap.can_be_drifted_across())
+		return crosswrap
+	return null
+
+// Another vLevel in the same channel, or this one if there are none
+/datum/virtual_z/proc/pick_drift_destination()
+	var/list/destinations = list()
+	var/list/listed = accessable_v_levels[transition_channel]
+	for(var/key in listed)
+		var/datum/virtual_z/vz = map.getVLevel(text2num(key))
+		if(vz && vz != src && !vz.movementJammed && vz.can_be_drifted_across())
+			destinations[vz] = listed[key]
+	return pickweight(destinations) || src
+
+// Where something that left another vLevel by this edge appears: just inside the opposite one. If it came straight
+// across from a turf, that's level with it, otherwise anywhere along the edge, on open ground if there is any.
+/datum/virtual_z/proc/get_drift_landing(edge, turf/across_from)
+	if(!can_be_drifted_across())
+		return null
+	var/turf/landing
+	for(var/i in 1 to 20)
+		var/landing_x = rand(x_min + TRANSITIONEDGE + 2, x_max - TRANSITIONEDGE - 2)
+		var/landing_y = rand(y_min + TRANSITIONEDGE + 2, y_max - TRANSITIONEDGE - 2)
+		if(across_from)
+			landing_x = clamp(x_min + across_from.x - across_from.v.x_min, x_min + TRANSITIONEDGE + 1, x_max - TRANSITIONEDGE - 1)
+			landing_y = clamp(y_min + across_from.y - across_from.v.y_min, y_min + TRANSITIONEDGE + 1, y_max - TRANSITIONEDGE - 1)
+		switch(edge)
+			if(WEST)
+				landing_x = x_max - TRANSITIONEDGE - 2
+			if(EAST)
+				landing_x = x_min + TRANSITIONEDGE + 1
+			if(SOUTH)
+				landing_y = y_max - TRANSITIONEDGE - 2
+			if(NORTH)
+				landing_y = y_min + TRANSITIONEDGE + 1
+		landing = locate(landing_x, landing_y, z())
+		if(across_from || !landing || !is_blocked_turf(landing))
+			break
+	return landing
 
 /turf/proc/is_plating()
 	return 0
@@ -516,6 +557,9 @@ var/highest_player_entry = 0
 
 //Creates a new turf
 /turf/proc/ChangeTurf(var/turf/N, var/tell_universe=1, var/force_lighting_update = 0, var/allow = 1,var/defer_edges = FALSE)
+	if (!N || !allow)
+		return
+
 	var/area/original_area = loc
 	if(loc)
 		var/area/A = loc
@@ -524,9 +568,6 @@ var/highest_player_entry = 0
 			turf_flags |= SHUTTLE_TURF
 
 	var/preserved_shuttle_flag = turf_flags & SHUTTLE_TURF
-
-	if (!N || !allow)
-		return
 
 	if(istype(src, /turf/simulated/floor))
 		original_area.total_floors--
@@ -780,7 +821,8 @@ var/highest_player_entry = 0
 	if(area_base)
 		return area_base
 
-	return get_base_turf(z)
+	var/datum/virtual_z/vz = get_virtual_z()
+	return vz?.base_turf || get_base_turf(z)
 
 /turf/proc/ReplaceWithLattice()
 	src.ChangeTurf(get_underlying_turf())
@@ -850,7 +892,7 @@ var/highest_player_entry = 0
 /turf/proc/cultify()
 	if(istype(src, get_underlying_turf())) //Don't cultify the base turf, ever
 		return
-	ChangeTurf(get_base_turf(src.z))
+	ChangeTurf(get_underlying_turf())
 
 /turf/proc/decultify()
 	update_icon()
@@ -955,11 +997,8 @@ var/highest_player_entry = 0
 
 /turf/proc/set_area(area/A)
 	if(ispath(A))
-		var/path = A
-		A = locate(path)
-		if(!A)
-			A = new path
-	else if(!isarea(A))
+		A = get_area_of_type(A)
+	if(!isarea(A))
 		return FALSE
 
 	var/area/old_area = loc
@@ -974,8 +1013,23 @@ var/highest_player_entry = 0
 		A.total_floors++
 	if(old_area)
 		change_area(old_area, A)
+		if(isopensurface(old_area) != isopensurface(A))
+			update_open_sky()
 		for(var/atom/AM in contents)
 			AM.change_area(old_area, A)
+
+// The turf moved between an outdoor area and an indoor one (a room drawn on blueprints, say): give it its level's
+// weather and daylight, or take them away
+/turf/proc/update_open_sky()
+	if(!v)
+		return
+	var/datum/climate/climate = SSweather.get_climate(v)
+	climate?.register_weather_turf(src) // Drops the turf if it's indoors
+	if(isopensurface(loc))
+		v.add_daylight_turfs(list(src))
+	else if(v.daynight_turfs[src])
+		v.daynight_turfs -= src
+		set_light(0, 0)
 
 /turf/spawned_by_map_element(datum/map_element/ME, list/objects)
 	.=..()

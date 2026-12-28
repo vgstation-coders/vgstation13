@@ -97,6 +97,9 @@
 		return
 	if (!s_active) // No box to pick from
 		return
+	if (!is_holder_of(src, s_active) && !s_active.Adjacent(src, MAX_ITEM_DEPTH)) // They were carried away from it with it still open
+		s_active.close(src)
+		return
 
 	// attack if no held item
 	var/obj/item/holding = src.get_active_hand()

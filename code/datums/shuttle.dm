@@ -29,6 +29,7 @@
 	var/auto_accept_requests = FALSE
 	var/datum/shuttle_dock_request/pending_request = null // Request awaiting an answer, sent or received
 	var/datum/shuttle_dock_request/active_dock = null // Our accepted request to dock at another shuttle, while on the way or docked
+	var/datum/shuttle_dock_request/rendezvous_request = null // An agreed rendezvous with another shuttle, sent or received, while both fly to the point
 	var/list/visiting_requests = list() // Accepted requests of shuttles on their way to us or docked with us
 	var/list/dynamic_ports = list() // Dynamic docking ports aboard. Set up by initialize().
 	var/list/temporary_destinations = list() // Destination ports made for our docks. Each is deleted once we leave it.
@@ -200,7 +201,8 @@
 	. = INIT_SUCCESS
 	src.docking_ports = list()
 	src.docking_ports_aboard = list()
-	src.transit_port = null
+	if(parking_port)
+		add_dock(parking_port)
 
 	if(!linked_area || !istype(linked_area))
 		//No linked area - the shuttle doesn't exist (very bad)
@@ -239,6 +241,9 @@
 		//No docking port - the shuttle can't be moved (bad but fixable with admin intervention)
 		. = INIT_NO_PORT
 
+	if(transit_port && !fits_own_vlevel(transit_port, get_transit_buffer())) // Its own transit vLevel stays its own, unless it outgrew it
+		remove_own_vlevel(transit_port)
+		transit_port = null
 
 	dynamic_ports = list()
 	for(var/obj/docking_port/D in shuttle_contents())
@@ -285,10 +290,43 @@
 
 /datum/shuttle/Destroy()
 	end_all_docking("[name] no longer exists.")
+	for(var/datum/encounter/encounter in SSmapping.encounters)
+		encounter.forget_shuttle(src)
 	shuttles -= src
 	all_shuttle_datums -= src
 	QDEL_NULL(overmap_ship)
+	for(var/datum/virtual_z/vz in map.getAllVLevels())
+		vz.remove_landing_zone(src)
+		if(vz.linked_shuttle != src)
+			continue
+		vz.linked_shuttle = null
+		if(vz.level_type == VZ_TRANSIT && linked_port?.get_virtual_z() != vz && !vz.removal_blocker())
+			spawn()
+				vz.remove()
 	..()
+
+//Whether D is a port in this shuttle's own transit or parking vLevel, and the shuttle still fits there when docked to it
+/datum/shuttle/proc/fits_own_vlevel(var/obj/docking_port/destination/D, var/buffer)
+	var/datum/virtual_z/vz = D?.get_virtual_z()
+	if(!linked_port || vz?.linked_shuttle != src)
+		return FALSE
+	var/list/dims = get_size()
+	var/list/offsets = get_docking_port_offset()
+	var/turf/T = get_step(D, D.dir) // Where linked_port goes, see move_to_dock()
+	var/angle = can_rotate ? dir2angle(turn(D.dir, 180)) - dir2angle(linked_port.dir) : 0
+	for(var/list/corner in list(list(-offsets[1], -offsets[2]), list(dims[1] - 1 - offsets[1], dims[2] - 1 - offsets[2])))
+		var/x = T.x + round(corner[1] * cos(angle) + corner[2] * sin(angle), 1)
+		var/y = T.y + round(corner[2] * cos(angle) - corner[1] * sin(angle), 1)
+		if(x - buffer < vz.x_min || x + buffer > vz.x_max || y - buffer < vz.y_min || y + buffer > vz.y_max)
+			return FALSE
+	return TRUE
+
+//Removes this shuttle's vLevel around D, a port that has been replaced, unless it is in use
+/datum/shuttle/proc/remove_own_vlevel(var/obj/docking_port/destination/D)
+	var/datum/virtual_z/vz = D?.get_virtual_z()
+	if(vz?.linked_shuttle == src && !vz.removal_blocker())
+		spawn()
+			vz.remove()
 
 /datum/shuttle/proc/get_transit_delay()
 	return transit_delay
@@ -297,6 +335,8 @@
 	return isnull(transit_buffer) ? world.view : transit_buffer
 
 /datum/shuttle/proc/get_pre_flight_delay()
+	if(overmap_ship?.spooling) // Throttled up from a stop in deep space: see code/modules/overmap/engines/helm.dm
+		return SHIP_HELM_SPOOL_TIME
 	return pre_flight_delay
 
 /datum/shuttle/proc/get_cooldown()
@@ -350,6 +390,23 @@
 		transit_port = D
 	return D
 
+//Swaps the transit area we were given for a bigger one if we've since grown by more than the empty space around us in it
+/datum/shuttle/proc/refit_transit_area()
+	var/datum/virtual_z/vz = transit_port?.get_virtual_z()
+	if(!vz || vz.linked_shuttle != src || moving || current_port == transit_port)
+		return
+	var/list/size = get_size()
+	if(!size)
+		return
+	var/turned = transit_port.dir != linked_port.dir && transit_port.dir != turn(linked_port.dir, 180) //We'd turn sideways to fit it
+	var/room_x = (turned ? vz.size_y : vz.size_x) - get_transit_buffer()
+	var/room_y = (turned ? vz.size_x : vz.size_y) - get_transit_buffer()
+	if(size[1] <= room_x && size[2] <= room_y)
+		return
+	var/obj/docking_port/destination/transit/old_port = transit_port
+	set_transit_dock(generate_transit_area(src))
+	qdel(old_port)
+
 /datum/shuttle/proc/can_move()
 	if(lockdown)
 		return 0
@@ -357,7 +414,11 @@
 		return 1
 
 //Checks the shuttle for any offending atoms
-/datum/shuttle/proc/forbid_movement()
+//Something aboard that mustn't leave our vlevel, if we'd leave it by going to D
+/datum/shuttle/proc/forbid_movement(obj/docking_port/D)
+	var/datum/virtual_z/destination_port_vz = D.get_virtual_z()
+	if(destination_port_vz == linked_port.get_virtual_z())
+		return 0
 	var/atom/A
 	for(var/area/shuttle_area in linked_areas)
 		A = shuttle_area.contains_atom_from_list(cant_leave_zlevel) //code/game/atoms.dm, 243
@@ -365,7 +426,6 @@
 			return A
 	for(var/area/shuttle_area in linked_areas)
 		for(var/mob/living/M in get_contents_in_object(shuttle_area, /mob/living))
-			var/datum/virtual_z/destination_port_vz = destination_port.get_virtual_z()
 			if(M.locked_to_v && M.locked_to_v != destination_port_vz)
 				return M
 	return 0
@@ -432,8 +492,8 @@
 	if(overmap_ship && !overmap_ship.engines_allow_travel(broadcast, user, D))
 		return 0
 
-	// A ship parked in deep space can fly to another point and park on the same port there
-	var/reparking = overmap_ship && D == overmap_ship.parking_port && D.docked_with == linked_port && overmap_ship.planned_point
+	// A ship parked in deep space can fly to another point and park on the same port there, or spool up and fly free
+	var/reparking = overmap_ship && D == overmap_ship.parking_port && D.docked_with == linked_port && (overmap_ship.planned_point || overmap_ship.spooling)
 	if(D.docked_with && !reparking)
 		if(broadcast)
 			broadcast.announce( "[capitalize(D.areaname)] is currently used by another shuttle. Please wait until the docking port is free, or select another destination." )
@@ -458,7 +518,7 @@
 /datum/shuttle/proc/actually_travel_to(var/obj/docking_port/D, var/obj/machinery/computer/shuttle_control/broadcast = null, var/mob/user, var/eject = FALSE)
 	//Handle the message
 	var/time = "as soon as possible"
-	switch(pre_flight_delay)
+	switch(get_pre_flight_delay())
 		if(0)
 			time = "immediately"
 		if(1 to 30)
@@ -468,7 +528,7 @@
 		if(51 to 80)
 			time = "after a short delay"
 		if(81 to INFINITY)
-			time = "in [max(round((pre_flight_delay) / 10, 1), 0)] seconds"
+			time = "in [max(round(get_pre_flight_delay() / 10, 1), 0)] seconds"
 	if(broadcast)
 		broadcast.announce("The shuttle has received your message and will be sent [time].")
 
@@ -478,7 +538,11 @@
 			spawn()
 				rosa.retract()
 
-	animate_liftoff()
+	// A ship on engines warms them up over the countdown and lifts off once thrust is applied (see depart())
+	if(overmap_ship?.engine_driven)
+		overmap_ship.schedule_warm_up(D)
+	else
+		animate_liftoff()
 	if(eject)
 		eject_mobs()
 
@@ -490,7 +554,7 @@
 
 	log_game("[usr ? key_name(usr) : "Something"] sent [name] ([type]) to [D.areaname]")
 
-	if(get_pre_flight_delay())
+	if(get_pre_flight_delay() && !overmap_ship?.engine_driven)
 		spawn(max(1,get_pre_flight_delay()-5))
 			for(var/obj/structure/shuttle/engine/propulsion/P in firing_nozzles())
 				spawn()
@@ -502,64 +566,64 @@
 	spawn(get_pre_flight_delay())
 		if(destination_port != D)
 			return // The flight was called off during the countdown (see cancel_flight())
-		if(eject)
-			eject_mobs(TRUE) //Make sure there aren't any stowaways
-		if(current_port)
-			current_port.stop_warning_lights()
-		if(destination_port)
-			destination_port.stop_warning_lights()
-		//Things can change during the countdown, e.g. the Odyssey's Recall Jump starts, or a ship loses its engines
-		if(refuse_flight(D, broadcast, user) || (overmap_ship && !overmap_ship.engines_allow_travel(broadcast, user, D)))
-			cancel_flight()
-			docking_flight_aborted(D)
+		// A ship on engines warmed up at 0% throttle waits, its engines warm, until the helm throttles up
+		if(overmap_ship?.hold_departure(D, broadcast, user, eject))
 			return
-		//If moving to another zlevel, check for items which can't leave the zlevel (nuke disk, primarily)
-		if(linked_port.z != D.z)
-			var/atom/A = forbid_movement()
-			if( A )
-				if(cant_leave_zlevel[A.type])
-					if(broadcast)
-						broadcast.announce("ERROR: [cant_leave_zlevel[A.type]]")
-					else if(user)
-						to_chat(user, cant_leave_zlevel[A.type])
-				else
-					if(broadcast)
-						broadcast.announce("ERROR: [A.name] is preventing the shuttle from departing.")
-					else if(user)
-						to_chat(user, "[A.name] is preventing the shuttle from departing.")
-				moving = 0
-				destination_port = null
-				reset_visuals()
-				docking_flight_aborted(D)
-				return
-			for(var/atom/movable/AA in shuttle_contents())
-				INVOKE_EVENT(AA, /event/v_transition, "user" = AA, "to_v" = D.get_virtual_z(), "from_v" = linked_port.get_virtual_z())
-		if(D.get_virtual_z() != linked_port.get_virtual_z())
-			var/datum/virtual_z/to_v = D.get_virtual_z()
-			var/datum/virtual_z/from_v = linked_port.get_virtual_z()
-			for(var/atom/movable/AA in shuttle_contents())
-				if(!istype(AA, /mob/living))
-					continue
-				var/mob/living/LL = AA
-				to_v.mob_entered(LL)
-				from_v.mob_exited(LL)
-
-		docking_departure_committed(D)
-
-		if(transit_port && get_transit_delay())
-			if(broadcast)
-				broadcast.announce( "The shuttle has departed and is now moving towards [D.areaname]." )
-			else if(user)
-				to_chat(user, "The shuttle has departed towards [D.areaname]")
-		else
-			if(broadcast)
-				broadcast.announce( "The shuttle has arrived at [D.areaname]." )
-			else if(user)
-				to_chat(user, "The shuttle has arrived at [D.areaname]")
-
-		pre_flight()
+		depart(D, broadcast, user, eject)
 
 	return 1
+
+// The countdown to D is over: the shuttle leaves, unless the flight is refused (see refuse_flight()), its engines can't
+// make it (see engines_allow_travel()) or something aboard can't leave the vlevel
+/datum/shuttle/proc/depart(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast = null, mob/user, eject = FALSE)
+	if(eject)
+		eject_mobs(TRUE) //Make sure there aren't any stowaways
+	if(current_port)
+		current_port.stop_warning_lights()
+	if(destination_port)
+		destination_port.stop_warning_lights()
+	//Things can change during the countdown, or while a ship on engines waits for thrust, e.g. the Odyssey's Recall Jump
+	//starts, or a ship loses its engines
+	if(refuse_flight(D, broadcast, user) || (overmap_ship && !overmap_ship.engines_allow_travel(broadcast, user, D)))
+		cancel_flight()
+		docking_flight_aborted(D)
+		return
+	//If moving to another vlevel, check for items which can't leave this one (nuke disk, primarily)
+	if(D.get_virtual_z() != linked_port.get_virtual_z())
+		var/atom/A = forbid_movement(D)
+		if( A )
+			if(cant_leave_zlevel[A.type])
+				if(broadcast)
+					broadcast.announce("ERROR: [cant_leave_zlevel[A.type]]")
+				else if(user)
+					to_chat(user, cant_leave_zlevel[A.type])
+			else
+				if(broadcast)
+					broadcast.announce("ERROR: [A.name] is preventing the shuttle from departing.")
+				else if(user)
+					to_chat(user, "[A.name] is preventing the shuttle from departing.")
+			moving = 0
+			destination_port = null
+			reset_visuals()
+			docking_flight_aborted(D)
+			return
+
+	docking_departure_committed(D)
+
+	if(transit_port && get_transit_delay())
+		if(broadcast)
+			broadcast.announce( "The shuttle has departed and is now moving towards [D.areaname]." )
+		else if(user)
+			to_chat(user, "The shuttle has departed towards [D.areaname]")
+	else
+		if(broadcast)
+			broadcast.announce( "The shuttle has arrived at [D.areaname]." )
+		else if(user)
+			to_chat(user, "The shuttle has arrived at [D.areaname]")
+
+	if(overmap_ship?.engine_driven)
+		overmap_ship.lift_off() // Thrust is applied now
+	pre_flight()
 
 /datum/shuttle/proc/pre_flight()
 	if(!destination_port)
@@ -615,6 +679,8 @@
 	complete_flight()
 
 /datum/shuttle/proc/complete_flight()
+	if(overmap_ship?.engine_driven)
+		overmap_ship.cool_engines() // Its engines fade as it lands, with its heaters
 	if(destination_port)
 		var/obj/docking_port/destination/D = destination_port
 		var/landed = move_to_dock(D)
@@ -962,9 +1028,12 @@
 
 //Shakes cameras for mobs
 /datum/shuttle/proc/after_flight()
+	overmap_ship?.update_hyperspace_band() // Entering its hyperspace, the streaks start at the throttle's speed
 	var/datum/virtual_z/vz = current_port.get_virtual_z()
 	if(vz.planet)
 		vz.clear_lz_warnings(src)
+	// Ships flown on engines jolt people when their speed changes instead (code/modules/overmap/engines/jolts.dm)
+	var/jolts = rides_on_engines()
 	for(var/atom/movable/AM in shuttle_contents())
 		if(AM.anchored)
 			continue
@@ -975,7 +1044,7 @@
 			if(!M.locked_to)
 				shake_camera(M, 10, 1) // unbuckled, HOLY SHIT SHAKE THE ROOM
 
-				if(!src.stable)
+				if(!src.stable && !jolts)
 					if(istype(M, /mob/living/carbon))
 						M.Knockdown(3)
 			else
@@ -1069,7 +1138,7 @@
 
 /proc/get_refill_area(var/obj/docking_port/destination/D)
 	if(ispath(D?.refill_area))
-		return locate(D.refill_area)
+		return get_area_of_type(D.refill_area)
 	else
 		return get_space_area()
 
@@ -1127,6 +1196,10 @@
 			return
 		if(!destroy_everything && !A.shuttle_can_crush) //Breaking blueprint areas and space is fine, breaking the station is not. Breaking randomly generated vaults is fine, in case they spawn in a bad spot!
 			message_admins("<span class='notice'>WARNING: [src.name] ([src.type]) attempted to destroy [A] ([A.type]).</span> If you want [src.name] to be able to move freely and destroy areas, change its \"destroy_everything\" variable to 1.")
+			return
+		//A hull that has grown (see the blueprints' extend_shuttle()) can stick out of the vlevel it was given, into the one next to it
+		if(new_turf.v && new_center.v && new_turf.v != new_center.v)
+			message_admins("<span class='notice'>WARNING: [src.name] ([src.type]) doesn't fit in [new_center.v.name] and would run into [new_turf.v.name]. It will not be moved.</span>")
 			return
 		//If any of the new turfs are in the moved shuttle's current area, EMERGENCY ABORT (this leads to the shuttle destroying itself & potentially gibbing everybody inside)
 		if(our_own_turfs["[new_x];[new_y];[new_center.z]"])
@@ -1414,7 +1487,6 @@
 //Planetary landing zone datum
 /datum/landing_zone
 	var/list/turf/turf_list = list()
-	var/list/saved_turf_data = list() // Saves original turf types/appearance for restoration on departure
 	var/datum/weakref/shuttle_ref
 	var/datum/weakref/planet_ref
 	var/datum/virtual_z/vz
@@ -1481,11 +1553,10 @@
 	if(planet.default_baseturf)
 		docking_port.base_turf_type = planet.default_baseturf
 
-	// Save original turf data so we can restore it when the shuttle departs
-	for(var/turf/T in turf_list)
-		saved_turf_data["[T.x],[T.y]"] = list("type" = T.type, "icon" = T.icon, "icon_state" = T.icon_state, "dir" = T.dir)
-
 /datum/landing_zone/proc/update_turfs()
+	if(!vz || !min_x) // New() failed before it had a spot
+		turf_list = list()
+		return
 	turf_list = block(locate(min_x, min_y, vz.z()), locate(max_x, max_y, vz.z()))
 
 //Picks a spot for the shuttle's bottom left corner, at least LANDING_ZONE_EDGE_BUFFER turfs from the vlevel's edges (fewer on a
@@ -1686,29 +1757,17 @@
 	vz?.add_daylight_turfs(turf_list)
 
 /datum/landing_zone/proc/is_corner_turf(var/turf/T)
-	if(!turf_list.len || !T)
+	if(!T)
 		return FALSE
-
-	var/min_x = world.maxx
-	var/max_x = 0
-	var/min_y = world.maxy
-	var/max_y = 0
-
-	for(var/turf/check in turf_list)
-		if(check.x < min_x) min_x = check.x
-		if(check.x > max_x) max_x = check.x
-		if(check.y < min_y) min_y = check.y
-		if(check.y > max_y) max_y = check.y
-
 	return (T.x == min_x || T.x == max_x) && (T.y == min_y || T.y == max_y)
 
 /datum/landing_zone/Destroy()
-	clear_warnings()
+	if(vz) // New() can give up before it has one
+		clear_warnings()
 	if(docking_port)
 		qdel(docking_port)
 		docking_port = null
 	turf_list = null
-	saved_turf_data = null
 	shuttle_ref = null
 	planet_ref = null
 	return ..()

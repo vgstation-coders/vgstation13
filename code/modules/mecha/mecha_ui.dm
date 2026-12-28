@@ -1,10 +1,8 @@
-// Mecha subsystem: HTML status window, equipment menu and Topic handling (split out of mecha.dm).
-
 ////////////////////////////////////
 ///// Rendering stats window ///////
 ////////////////////////////////////
 
-/obj/mecha/proc/get_stats_html()
+/obj/mecha/proc/get_stats_html(mob/viewer = occupant)
 	var/output = {"<html>
 						<head><title>[src.name] data</title>
 						<style>
@@ -42,7 +40,7 @@
 						</div>
 						<hr>
 						<div id='commands'>
-						[src.get_commands()]
+						[src.get_commands(viewer)]
 						</div>
 						</body>
 						</html>
@@ -87,7 +85,26 @@
 					"}
 	return output
 
-/obj/mecha/proc/get_commands()
+/obj/mecha/proc/get_commands(mob/viewer = occupant)
+	if(viewer && viewer != occupant && pai_role(viewer) == MECH_PAI_COPILOT)
+		var/airtank_section = ""
+		if(has_internal_airtank())
+			airtank_section = {"<div class='wr'>
+						<div class='header'>Airtank</div>
+						<div class='links'>
+						[(/obj/mecha/verb/toggle_internal_tank in src.verbs)?"<a href='?src=\ref[src];toggle_airtank=1'>Toggle Internal Airtank Usage</a><br>":null]
+						[(/obj/mecha/verb/disconnect_from_port in src.verbs)?"<a href='?src=\ref[src];port_disconnect=1'>Disconnect from port</a><br>":null]
+						[(/obj/mecha/verb/connect_to_port in src.verbs)?"<a href='?src=\ref[src];port_connect=1'>Connect to port</a><br>":null]
+						</div>
+						</div>"}
+		return {"<div class='wr'>
+						<div class='header'>Electronics</div>
+						<div class='links'>
+						<a href='?src=\ref[src];toggle_lights=1'>Toggle Lights</a><br>
+						</div>
+						</div>
+						[airtank_section]"}
+	var/dna_link = ispAI(occupant) ? null : "<a href='?src=\ref[src];dna_lock=1'>DNA-lock</a><br>"
 	var/output = {"<div class='wr'>
 						<div class='header'>Electronics</div>
 						<div class='links'>
@@ -118,7 +135,7 @@
 						<div class='links'>
 						<a href='?src=\ref[src];toggle_id_upload=1'><span id='t_id_upload'>[add_req_access?"L":"Unl"]ock ID upload panel</span></a><br>
 						<a href='?src=\ref[src];toggle_maint_access=1'><span id='t_maint_access'>[maint_access?"Forbid":"Permit"] maintenance protocols</span></a><br>
-						<a href='?src=\ref[src];dna_lock=1'>DNA-lock</a><br>
+						[dna_link]
 						<a href='?src=\ref[src];view_log=1'>View internal log</a><br>
 						<a href='?src=\ref[src];change_name=1'>Change exosuit name</a><br>
 						</div>
@@ -126,6 +143,7 @@
 						<div id='equipment_menu'>[get_equipment_menu()]</div>
 						<hr>
 						[(/obj/mecha/verb/eject in src.verbs)?"<a href='?src=\ref[src];eject=1'>Eject</a><br>":null]
+						[(integratedpai && occupant && !ispAI(occupant))?"<a href='?src=\ref[src];eject_pai=1'>Eject pAI card</a><br>":null]
 						"}
 	return output
 
@@ -196,7 +214,7 @@
 
 	output += "<a href='?src=\ref[src];add_all_req_access=1;user=\ref[user];id_card=\ref[id_card]'><br><b>Add All</b></a><br>"
 
-	output += {"<hr><a href='?src=\ref[src];finish_req_access=1;user=\ref[user]'>Finish</a> <font color='red'>(Warning! The ID upload panel will be locked. It can be unlocked only through Exosuit Interface.)</font>
+	output += {"<hr><a href='?src=\ref[src];finish_req_access=1;user=\ref[user];id_card=\ref[id_card]'>Finish</a> <font color='red'>(Warning! The ID upload panel will be locked. It can be unlocked only through Exosuit Interface.)</font>
 		</body></html>"}
 	user << browse(output, "window=exosuit_add_access")
 	onclose(user, "exosuit_add_access")
@@ -215,13 +233,26 @@
 						<body>
 						[add_req_access?"<a href='?src=\ref[src];req_access=1;id_card=\ref[id_card];user=\ref[user]'>Edit operation keycodes</a>":null]
 						[maint_access?"<a href='?src=\ref[src];maint_access=1;id_card=\ref[id_card];user=\ref[user]'>[state ? "Terminate" : "Initiate"] maintenance protocol</a>":null]
-						[(state>0) ?"<a href='?src=\ref[src];set_internal_tank_valve=1;user=\ref[user]'>Set Cabin Air Pressure</a>\
+						[(state>0) ?"<a href='?src=\ref[src];set_internal_tank_valve=1;id_card=\ref[id_card];user=\ref[user]'>Set Cabin Air Pressure</a>\
 						<a href='?src=\ref[src];eject=1'>Eject Occupant</a>":null]
 						</body>
 						</html>"}
 	user << browse(output, "window=exosuit_maint_console")
 	onclose(user, "exosuit_maint_console")
 	return
+
+// Whether a mob can use the maintenance and ID windows, which open when it swipes a card.
+// It must still have that card, in any hand or pocket. As when swiping, the access can also come from the ID it wears.
+/obj/mecha/proc/can_use_maintenance(mob/user, obj/item/weapon/card/id/id_card)
+	if(!in_range(src, user) || user.incapacitated())
+		return FALSE
+	if(!id_card || !is_holder_of(user, id_card))
+		to_chat(user, "<span class='warning'>You no longer have the ID you swiped.</span>")
+		return FALSE
+	if(!check_access(id_card, internals_req_access) && !internals_access_allowed(user))
+		to_chat(user, "<span class='warning'>Invalid ID: Access denied.</span>")
+		return FALSE
+	return TRUE
 
 /////////////////
 ///// Topic /////
@@ -230,19 +261,22 @@
 /obj/mecha/Topic(href, href_list)
 	..()
 	if(href_list["update_content"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
-		send_byjax(src.occupant,"exosuit.browser","content",src.get_stats_part())
+		send_byjax(usr,"exosuit.browser","content",src.get_stats_part())
 		return
 	if(href_list["close"])
 		return
 	if(usr.isUnconscious())
 		return
 	var/datum/topic_input/topic_filter = new /datum/topic_input(href,href_list)
+	var/obj/item/weapon/card/id/id_card = locate(href_list["id_card"])
+	if(!istype(id_card))
+		id_card = null
 	if(href_list["select_equip"])
 		if(usr != src.occupant)
 			return
-		var/obj/item/mecha_parts/mecha_equipment/equip = topic_filter.getObj("select_equip")
+		var/obj/item/mecha_parts/mecha_equipment/equip = locate(href_list["select_equip"]) in equipment
 		if(equip)
 			src.selected = equip
 			src.occupant_message("You switch to [equip]")
@@ -250,11 +284,16 @@
 			send_byjax(src.occupant,"exosuit.browser","eq_list",src.get_equipment_list())
 		return
 	if(href_list["eject"])
-		if(usr != src.occupant && (get_dist(usr, src) > 1 || state != STATE_BOLTSEXPOSED))
+		if(usr != src.occupant && (ispAI(usr) || get_dist(usr, src) > 1 || state != STATE_BOLTSEXPOSED))
 			return
 		go_out()
+	if(href_list["eject_pai"])
+		if(usr != src.occupant || ispAI(usr) || !integratedpai)
+			return
+		src.pai_release(src.pai_exit_turf())
+		return
 	if(href_list["toggle_lights"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
 		src.toggle_lights()
 		return
@@ -264,7 +303,7 @@
 		src.toggle_cursor()
 		return
 	if(href_list["toggle_airtank"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
 		src.toggle_internal_tank()
 		return
@@ -296,12 +335,12 @@
 		send_byjax(src.occupant,"exosuit.browser","substate",(radio.subspace_transmission?"Enabled":"Disabled"))
 		return
 	if(href_list["port_disconnect"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
 		src.disconnect_from_port()
 		return
 	if (href_list["port_connect"])
-		if(usr != src.occupant)
+		if(!is_mech_operator(usr))
 			return
 		src.connect_to_port()
 		return
@@ -336,14 +375,14 @@
 		send_byjax(src.occupant,"exosuit.browser","t_maint_access","[maint_access?"Forbid":"Permit"] maintenance protocols")
 		return
 	if(href_list["req_access"] && add_req_access)
-		if(!in_range(src, usr))
+		if(!can_use_maintenance(usr, id_card))
 			return
-		output_access_dialog(topic_filter.getObj("id_card"),topic_filter.getMob("user"))
+		output_access_dialog(id_card, usr)
 		return
 	if(href_list["maint_access"] && maint_access)
-		if(!in_range(src, usr))
+		if(!can_use_maintenance(usr, id_card))
 			return
-		var/mob/user = topic_filter.getMob("user")
+		var/mob/user = usr
 		if(user)
 			if(state==STATE_BOLTSHIDDEN)
 				state = STATE_BOLTSEXPOSED
@@ -361,53 +400,57 @@
 					occupant << sound('sound/mecha/mechentry.ogg',wait=0)
 			else
 				to_chat(user, "You can't toggle maintenance mode with the securing bolts unfastened.")
-			output_maintenance_dialog(topic_filter.getObj("id_card"),user)
+			output_maintenance_dialog(id_card, user)
 		return
 	if(href_list["set_internal_tank_valve"] && state >=STATE_BOLTSEXPOSED)
-		if(!in_range(src, usr))
+		if(!can_use_maintenance(usr, id_card))
 			return
-		var/mob/user = topic_filter.getMob("user")
+		var/mob/user = usr
 		if(user)
 			var/new_pressure = input(user,"Input new output pressure","Pressure setting",internal_tank_valve) as num
-			if(new_pressure)
+			if(new_pressure > 0 && state >= STATE_BOLTSEXPOSED && can_use_maintenance(user, id_card))
 				internal_tank_valve = new_pressure
 				to_chat(user, "The internal pressure valve has been set to [internal_tank_valve]kPa.")
-	if(href_list["add_req_access"] && add_req_access && topic_filter.getObj("id_card"))
-		if(!in_range(src, usr))
+	if(href_list["add_req_access"] && add_req_access && id_card)
+		if(!can_use_maintenance(usr, id_card))
 			return
-		operation_req_access += topic_filter.getNum("add_req_access")
-		output_access_dialog(topic_filter.getObj("id_card"),topic_filter.getMob("user"))
+		var/new_access = topic_filter.getNum("add_req_access")
+		if(new_access in id_card.access)
+			operation_req_access |= new_access
+		output_access_dialog(id_card, usr)
 		return
-	if(href_list["add_all_req_access"] && add_req_access && topic_filter.getObj("id_card"))
-		if(!in_range(src, usr))
+	if(href_list["add_all_req_access"] && add_req_access && id_card)
+		if(!can_use_maintenance(usr, id_card))
 			return
-		var/obj/item/weapon/card/id/mycard = topic_filter.getObj("id_card")
-		var/list/myaccess = mycard.access
+		var/list/myaccess = id_card.access
 		for(var/a in myaccess)
-			operation_req_access += a
-		output_access_dialog(topic_filter.getObj("id_card"),topic_filter.getMob("user"))
+			operation_req_access |= a
+		output_access_dialog(id_card, usr)
 		return
-	if(href_list["del_req_access"] && add_req_access && topic_filter.getObj("id_card"))
-		if(!in_range(src, usr))
+	if(href_list["del_req_access"] && add_req_access && id_card)
+		if(!can_use_maintenance(usr, id_card))
 			return
 		operation_req_access -= topic_filter.getNum("del_req_access")
-		output_access_dialog(topic_filter.getObj("id_card"),topic_filter.getMob("user"))
+		output_access_dialog(id_card, usr)
 		return
-	if(href_list["del_all_req_access"] && add_req_access && topic_filter.getObj("id_card"))
-		if(!in_range(src, usr))
+	if(href_list["del_all_req_access"] && add_req_access && id_card)
+		if(!can_use_maintenance(usr, id_card))
 			return
 		operation_req_access = list()
-		output_access_dialog(topic_filter.getObj("id_card"),topic_filter.getMob("user"))
+		output_access_dialog(id_card, usr)
 		return
 	if(href_list["finish_req_access"])
-		if(!in_range(src, usr))
+		if(!can_use_maintenance(usr, id_card))
 			return
 		add_req_access = 0
-		var/mob/user = topic_filter.getMob("user")
-		user << browse(null,"window=exosuit_add_access")
+		usr << browse(null,"window=exosuit_add_access")
 		return
 	if(href_list["dna_lock"])
 		if(usr != src.occupant)
+			return
+		// A pAI's DNA is its master's or none, so no sample is taken from it.
+		if(!src.occupant || ispAI(src.occupant) || !src.occupant.dna)
+			src.occupant_message("<span class='warning'>The DNA-lock cannot take a sample from this pilot.</span>")
 			return
 		if(src.occupant && (!istype(src.occupant, /obj/item/device/mmi/posibrain) || !istype(src.occupant, /obj/item/device/mmi)))
 			src.dna = src.occupant.dna.unique_enzymes

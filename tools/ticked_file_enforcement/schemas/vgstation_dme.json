@@ -30,6 +30,8 @@
 		"code/modules/tgui/states/language_menu.dm",
 		"code/modules/tgui/states/standing.dm",
 		"code/modules/virus2/curer.dm",
+		"interface/opendream/skin.dmf",
+		"interface/skin.dmf",
 		"maps/bagelstation.dm",
 		"maps/cubestation.dm",
 		"maps/defficiency.dm",

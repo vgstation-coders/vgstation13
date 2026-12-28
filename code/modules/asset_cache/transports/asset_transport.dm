@@ -83,9 +83,7 @@
 	return url_encode("asset.[asset_cache_item.hash][asset_cache_item.ext]")
 
 
-/// The name an asset is stored under on the client, which is also the key of
-/// client.sent_assets: the plain name for assets that keep it, the hashed
-/// `asset.<hash><ext>` name otherwise.
+/// The name an asset is stored under on the client, which is also its client.sent_assets key.
 /datum/asset_transport/proc/get_client_asset_name(asset_name, datum/asset_cache_item/ACI)
 	var/keep_local_name = dont_mutate_filenames \
 		|| ACI.legacy \
@@ -95,11 +93,7 @@
 		return asset_name
 	return "asset.[ACI.hash][ACI.ext]"
 
-/// Forget that these assets were sent to the client, so the next send_assets()
-/// call sends them again. Used by explicit "resend everything" paths; normal
-/// sends must keep relying on sent_assets to skip files the client has.
-/// client - a client
-/// asset_list - same format as send_assets()
+/// Forgets that these assets were sent, so the next send_assets() sends them again.
 /datum/asset_transport/proc/forget_sent_assets(client/client, list/asset_list)
 	for (var/asset_name in asset_list)
 		var/datum/asset_cache_item/ACI = asset_list[asset_name]

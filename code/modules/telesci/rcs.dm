@@ -178,7 +178,10 @@
 		teleport_target = get_turf(telepad)
 
 	else if (mode == MODE_RANDOM)
-		teleport_target = locate(rand(50, 450), rand(50, 450), 6)
+		teleport_target = get_random_target()
+		if (!teleport_target)
+			to_chat(user, "<span class='warning'>The telepad locator can't find anywhere to send \the [target].</span>")
+			return 1
 
 	var/obj/item/weapon/paper/P
 
@@ -191,7 +194,7 @@
 
 	//After inputs to prevent process-pause exploitation
 	var/area/A = get_area(target)
-	if(A.jammed || A.flags & (NO_TELEPORT|NO_PORTALS))
+	if(teleport_jam_level(target, TRUE) || A.flags & (NO_TELEPORT|NO_PORTALS))
 		to_chat(user, "<span class='warning'>You can not teleport \the [target] from here, due to bluespace interference.</span>")
 		return
 
@@ -212,6 +215,23 @@
 	cell.use(send_cost)
 	to_chat(user, "<span class='notice'>Teleport successful. [send_cost ? "[round(cell.charge / send_cost)] charge\s left." : "Caw."]</span>")
 	return 1
+
+// A random turf in deep space, or on another space level if the map has no z-level for that
+/obj/item/weapon/rcs/proc/get_random_target()
+	var/list/candidates = list()
+	for(var/datum/virtual_z/vz in map.vLevels)
+		if(vz.level_type != VZ_SPACE || vz.planet || vz.teleJammed == VZ_TELEPORTATION_FORBIDDEN) // A planet counts as VZ_SPACE until it's generated
+			continue
+		if(vz.z() == map.zDeepSpace && !istype(vz.parent_z, /datum/zLevel/dynamic))
+			candidates = list(vz)
+			break
+		candidates += vz
+	if(!candidates.len)
+		return null
+	var/datum/virtual_z/destination = pick(candidates)
+	var/margin_x = round(destination.size_x / 10)
+	var/margin_y = round(destination.size_y / 10)
+	return locate(rand(destination.x_min + margin_x, destination.x_max - margin_x), rand(destination.y_min + margin_y, destination.y_max - margin_y), destination.z())
 
 /obj/item/weapon/rcs/salvage
 	name = "salvage-crate-sender (SCS)"

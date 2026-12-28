@@ -180,6 +180,8 @@
 	if(.)
 		return
 
+	if(!authenticated && !(href_list["operation"] in list("login", "clear")))
+		return
 	switch(href_list["operation"])
 		if("login")
 			var/mob/M = usr
@@ -190,6 +192,8 @@
 				authenticated = 1
 		if("logout")
 			authenticated = 0
+			temp = null // A dossier has no link back to the login
+			canclear = 1
 		if("clear")
 			if(canclear)
 				temp = null

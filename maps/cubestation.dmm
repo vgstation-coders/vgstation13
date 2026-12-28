@@ -1025,6 +1025,10 @@
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
 	},
+/obj/machinery/conveyor{
+	dir = 4;
+	id_tag = "garbage"
+	},
 /turf/simulated/floor/plating,
 /area/maintenance/disposal)
 "agW" = (
@@ -5075,6 +5079,16 @@
 	general_area_name = "Off-Station";
 	name = "Yantar Lab"
 	})
+"aGx" = (
+/obj/structure/cable{
+	d1 = 4;
+	d2 = 8;
+	icon_state = "4-8"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/engineering/antimatter_room)
 "aGI" = (
 /turf/unsimulated/floor{
 	icon_state = "carpetside"
@@ -18371,6 +18385,19 @@
 	name = "plating"
 	},
 /area/centcom)
+"crQ" = (
+/obj/machinery/door/airlock/glass_engineering{
+	name = "AME Room";
+	req_one_access_txt = "11;24";
+	desc = "Lazy, piece of shit engineers go in here."
+	},
+/obj/machinery/door/firedoor/border_only{
+	name = "Firelock South"
+	},
+/turf/simulated/floor{
+	icon_state = "dark"
+	},
+/area/engineering/antimatter_room)
 "crR" = (
 /obj/structure/disposalpipe/segment{
 	name = "corpse pipe";
@@ -24608,6 +24635,14 @@
 	icon_state = "bar"
 	},
 /area/crew_quarters/bar)
+"ddr" = (
+/obj/machinery/media/receiver/boombox/wallmount/muzak{
+	pixel_y = -22
+	},
+/turf/simulated/floor{
+	icon_state = "dark vault corner"
+	},
+/area/engineering/antimatter_room)
 "dds" = (
 /obj/structure/cable/yellow{
 	d1 = 2;
@@ -30780,6 +30815,15 @@
 /area/crew_quarters/fitness{
 	name = "\improper John Madden Memorial Gym"
 	})
+"dPe" = (
+/obj/machinery/atmospherics/pipe/simple/supply/hidden{
+	dir = 4
+	},
+/turf/simulated/floor{
+	icon_state = "dark floor stripe";
+	tag = "icon-dark floor stripe"
+	},
+/area/engineering/engine)
 "dPh" = (
 /obj/machinery/artifact_scanpad,
 /obj/effect/decal/warning_stripes{
@@ -32106,10 +32150,6 @@
 	icon_state = "carpetside"
 	},
 /area/centcom/living)
-"dWO" = (
-/mob/living/simple_animal/cockroach,
-/turf/simulated/floor/plating,
-/area/maintenance/port)
 "dWW" = (
 /obj/structure/cable/yellow{
 	d1 = 1;
@@ -35105,7 +35145,8 @@
 /area/maintenance/fore)
 "epu" = (
 /mob/living/simple_animal/complex/crocodile/schnapps{
-	desc = "Definitely the coolest croc on the station. Looks like he's on vacation."
+	desc = "Definitely the coolest croc on the station. Looks like he's on vacation.";
+	gender = "male"
 	},
 /obj/machinery/space_heater,
 /turf/simulated/floor/asteroid/air{
@@ -37433,15 +37474,13 @@
 /turf/simulated/floor/vox,
 /area/vox_trading_post/trade_processing)
 "eGQ" = (
-/obj/machinery/alarm{
-	pixel_y = 23
-	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
 	},
 /turf/simulated/floor{
-	dir = 1;
-	icon_state = "yellow"
+	dir = 10;
+	icon_state = "dark floor stripe";
+	tag = "icon-dark floor stripe (SOUTHWEST)"
 	},
 /area/engineering/engine)
 "eHc" = (
@@ -37599,24 +37638,6 @@
 	},
 /area/shuttle/nuclearops)
 "eIb" = (
-/obj/structure/closet/crate{
-	name = "AME Shielding Crate"
-	},
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/item/device/am_shielding_container,
-/obj/machinery/media/receiver/boombox/wallmount/muzak{
-	pixel_x = 28
-	},
 /turf/simulated/floor{
 	dir = 4;
 	icon_state = "dark vault stripe"
@@ -46058,6 +46079,11 @@
 	},
 /area/science/xenobiology)
 "fLH" = (
+/obj/structure/closet/secure_closet/engineering_general,
+/obj/item/weapon/am_containment,
+/obj/item/weapon/am_containment,
+/obj/item/weapon/am_containment,
+/obj/item/weapon/am_containment,
 /turf/simulated/floor{
 	dir = 10;
 	icon_state = "dark vault stripe"
@@ -51539,6 +51565,11 @@
 	d2 = 2;
 	icon_state = "1-2"
 	},
+/obj/structure/cable{
+	d1 = 1;
+	d2 = 8;
+	icon_state = "1-8"
+	},
 /turf/simulated/floor{
 	dir = 4;
 	icon_state = "dark vault stripe"
@@ -52484,7 +52515,6 @@
 	icon_state = "4-8"
 	},
 /obj/machinery/atmospherics/pipe/simple/supply/hidden,
-/obj/structure/fence/west,
 /turf/simulated/floor,
 /area/hallway/primary/fore)
 "gDK" = (
@@ -53240,6 +53270,13 @@
 	listening = 0;
 	name = "Custom Channel";
 	pixel_y = -26
+	},
+/obj/machinery/door/window/brigdoor{
+	name = "AI Core Access";
+	req_access_txt = "16";
+	dir = 8;
+	icon_state = "rightsecure";
+	base_state = "rightsecure"
 	},
 /turf/simulated/floor{
 	dir = 1;
@@ -58111,6 +58148,10 @@
 	freerange = 1;
 	frequency = 1447;
 	pixel_y = -26
+	},
+/obj/machinery/door/window/brigdoor{
+	name = "AI Core Access";
+	req_access_txt = "16"
 	},
 /turf/simulated/floor{
 	dir = 1;
@@ -78091,8 +78132,7 @@
 	dir = 4
 	},
 /turf/simulated/floor{
-	dir = 5;
-	icon_state = "yellow"
+	icon_state = "yellowcorner"
 	},
 /area/engineering/engine)
 "jYR" = (
@@ -78394,6 +78434,7 @@
 /obj/item/device/analyzer/plant_analyzer,
 /obj/item/floral_somatoray,
 /obj/machinery/light/he,
+/obj/item/weapon/storage/lockbox/diskettebox/open/botanydisk,
 /turf/simulated/floor/vox{
 	icon_state = "greenbluefull"
 	},
@@ -95557,6 +95598,8 @@
 /obj/structure/closet/wardrobe/robotics_black,
 /obj/item/weapon/storage/belt/utility,
 /obj/item/weapon/storage/belt/utility,
+/obj/item/clothing/head/welding,
+/obj/item/clothing/head/welding,
 /turf/simulated/floor{
 	icon_state = "white"
 	},
@@ -111443,13 +111486,12 @@
 /area/maintenance/fsmaint)
 "ojH" = (
 /obj/machinery/power/am_control_unit,
-/obj/machinery/alarm{
-	dir = 8;
-	pixel_x = 24
+/obj/machinery/light_switch{
+	pixel_y = -28
 	},
 /turf/simulated/floor{
-	dir = 4;
-	icon_state = "dark vault stripe"
+	dir = 8;
+	icon_state = "dark vault corner"
 	},
 /area/engineering/antimatter_room)
 "ojK" = (
@@ -113141,6 +113183,7 @@
 	dir = 4
 	},
 /obj/effect/decal/cleanable/dirt,
+/mob/living/simple_animal/cockroach,
 /turf/simulated/floor{
 	icon_state = "floorgrime"
 	},
@@ -113598,9 +113641,12 @@
 /obj/machinery/atmospherics/pipe/simple/supply/hidden{
 	dir = 4
 	},
+/obj/machinery/alarm{
+	pixel_y = 23
+	},
 /turf/simulated/floor{
-	dir = 1;
-	icon_state = "yellow"
+	icon_state = "yellowcorner";
+	dir = 1
 	},
 /area/engineering/engine)
 "ovh" = (
@@ -131473,14 +131519,6 @@
 	},
 /area/maintenance/disposal)
 "qHA" = (
-/obj/structure/closet/secure_closet/engineering_general,
-/obj/item/weapon/am_containment,
-/obj/item/weapon/am_containment,
-/obj/item/weapon/am_containment,
-/obj/item/weapon/am_containment,
-/obj/item/device/radio/intercom/engineering{
-	pixel_x = 30
-	},
 /turf/simulated/floor{
 	dir = 5;
 	icon_state = "dark vault stripe"
@@ -135889,6 +135927,7 @@
 	pixel_y = -28
 	},
 /obj/structure/mopbucket,
+/obj/item/weapon/mop,
 /turf/simulated/floor{
 	icon_state = "darkpurple"
 	},
@@ -136133,9 +136172,6 @@
 	},
 /area/medical/storage)
 "rmp" = (
-/obj/structure/extinguisher_cabinet{
-	pixel_x = -26
-	},
 /obj/structure/disposalpipe/segment,
 /turf/simulated/floor,
 /area/hallway/primary/starboard)
@@ -139587,6 +139623,30 @@
 	},
 /turf/simulated/floor,
 /area/storage/primary)
+"rKP" = (
+/obj/structure/closet/crate{
+	name = "AME Shielding Crate"
+	},
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/item/device/am_shielding_container,
+/obj/machinery/media/receiver/boombox/wallmount/muzak{
+	pixel_x = 28
+	},
+/obj/machinery/light,
+/turf/simulated/floor{
+	icon_state = "dark vault stripe"
+	},
+/area/engineering/antimatter_room)
 "rKQ" = (
 /obj/machinery/turret{
 	dir = 4
@@ -140811,6 +140871,7 @@
 /obj/structure/disposalpipe/segment{
 	dir = 4
 	},
+/obj/item/weapon/storage/lockbox/diskettebox/open/botanydisk,
 /turf/simulated/floor/vox,
 /area/vox_trading_post/docking)
 "rTJ" = (
@@ -149303,6 +149364,14 @@
 /obj/effect/decal/cleanable/dirt,
 /turf/simulated/floor/wood,
 /area/security/vacantoffice)
+"sXJ" = (
+/obj/item/device/radio/intercom/engineering{
+	pixel_y = -27
+	},
+/turf/simulated/floor{
+	icon_state = "dark vault stripe"
+	},
+/area/engineering/antimatter_room)
 "sXN" = (
 /obj/structure/table,
 /turf/simulated/floor/vox{
@@ -159779,11 +159848,6 @@
 /area/science/breakroom)
 "unB" = (
 /obj/structure/cable{
-	d1 = 4;
-	d2 = 8;
-	icon_state = "4-8"
-	},
-/obj/structure/cable{
 	d1 = 2;
 	d2 = 4;
 	icon_state = "2-4"
@@ -170126,12 +170190,6 @@
 	icon_state = "cafeteria"
 	},
 /area/crew_quarters/kitchen)
-"vCl" = (
-/obj/structure/shuttle/diag_wall/smooth{
-	dir = 8
-	},
-/turf/space,
-/area)
 "vCp" = (
 /obj/machinery/door/airlock/external{
 	req_access_txt = "13";
@@ -176667,8 +176725,9 @@
 	dir = 1
 	},
 /turf/simulated/floor{
-	dir = 1;
-	icon_state = "yellow"
+	dir = 6;
+	icon_state = "dark floor stripe";
+	tag = "icon-dark floor stripe (SOUTHEAST)"
 	},
 /area/engineering/engine)
 "woq" = (
@@ -191152,7 +191211,6 @@
 	dir = 8
 	},
 /turf/simulated/floor{
-	dir = 6;
 	icon_state = "bluecorner"
 	},
 /area/engineering/break_room{
@@ -269389,7 +269447,7 @@ kBG
 kBG
 kBG
 kBG
-vCl
+lDk
 uNa
 hPA
 eji
@@ -283069,7 +283127,7 @@ qlw
 qlw
 qlw
 qlw
-cCq
+rKP
 tep
 ouW
 mRZ
@@ -283571,7 +283629,7 @@ qlw
 qlw
 qlw
 qlw
-auU
+ojH
 tep
 eGQ
 mRZ
@@ -284073,9 +284131,9 @@ qlw
 qlw
 qlw
 qlw
-auU
-tep
-ouW
+qlw
+crQ
+dPe
 cPD
 iIu
 tDJ
@@ -284574,8 +284632,8 @@ qlw
 mtM
 qlw
 vjl
-qlw
-auU
+evE
+ddr
 tep
 woo
 dTt
@@ -285076,7 +285134,7 @@ qlw
 knb
 qlw
 lmQ
-qlw
+aGx
 auU
 tep
 jYN
@@ -285578,8 +285636,8 @@ qlw
 knb
 qlw
 lmQ
-qlw
-auU
+aGx
+sXJ
 tep
 jzp
 wKO
@@ -286078,9 +286136,9 @@ wAR
 qlw
 qlw
 knb
-evE
-lmQ
 qlw
+lmQ
+aGx
 cCq
 tep
 qdJ
@@ -286578,7 +286636,7 @@ xWI
 gYH
 qHA
 eIb
-ojH
+eIb
 pAI
 unB
 pNw
@@ -291023,7 +291081,7 @@ xIx
 qiD
 sCl
 qwx
-dWO
+lCf
 lCf
 ozs
 ktA

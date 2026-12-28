@@ -274,14 +274,14 @@
 			speech.name = "Supermatter [short_name] Monitor"
 			speech.job = "Automated Announcement"
 			speech.as_name = "Supermatter [short_name] Monitor"
-			Broadcast_Message(speech, level = list(current_zlevel))
+			Broadcast_Message(speech, level = list(current_zlevel), virtual_z = list(L.get_virtual_z()))
 			qdel(speech)
 
 			lastwarning = world.timeofday - offset
 
 		if(play_alert && (world.timeofday - lastaudiowarning) / 10 >= AUDIO_WARNING_DELAY)
 			for(var/sf in audio_sounds)
-				play_vox_sound(sf,current_zlevel,null)
+				play_vox_sound(sf,current_zlevel,null,only_vlevel=L.get_virtual_z())
 			lastaudiowarning = world.timeofday - audio_offset
 
 		if(damage > explosion_point)
