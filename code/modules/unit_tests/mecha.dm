@@ -2635,6 +2635,11 @@
 	var/turf/E = get_step(T, EAST)
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
 	var/obj/mecha/M = P.chassis
+	var/obj/structure/grille/invulnerable/G = allocate(/obj/structure/grille/invulnerable, E)
+	M.click_action(G, M.occupant)
+	if(P.projectiles != MECHA_PILE_BUNKER_MAGAZINE || !P.armed)
+		TEST_FAIL("Refusing an invulnerable grille used a stake or disarmed the bunker ([P.projectiles] stakes, armed [P.armed]).")
+	qdel(G)
 	M.click_action(E.ChangeTurf(/turf/simulated/wall/invulnerable), M.occupant)
 	if(!istype(get_step(T, EAST), /turf/simulated/wall/invulnerable))
 		TEST_FAIL("A stake dismantled an invulnerable wall.")

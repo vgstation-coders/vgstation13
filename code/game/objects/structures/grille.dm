@@ -385,6 +385,9 @@
 /obj/structure/grille/invulnerable/ex_act()
 	return
 
+/obj/structure/grille/invulnerable/can_mech_stake()
+	return FALSE
+
 /obj/structure/grille/invulnerable/attackby()
 	return
 
