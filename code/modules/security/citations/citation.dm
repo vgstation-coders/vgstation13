@@ -11,13 +11,10 @@ var/global/list/datum/citation/all_citations = list()
 		return istype(R.module, /obj/item/weapon/robot_module/security)
 	return FALSE
 
-// ';' and '=' would inject browse() options via the paper's window id.
 /proc/citation_clean_text(var/t, var/allow_newlines = FALSE)
 	t = trim(strip_html_simple(t))
 	if(!allow_newlines)
 		t = replacetext(t, "\n", " ")
-	t = replacetext(t, ";", "")
-	t = replacetext(t, "=", "")
 	return t
 
 /proc/citation_log_line(var/t)

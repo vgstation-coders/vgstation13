@@ -136,6 +136,21 @@
 	TEST_ASSERT(!findtext(P.name, "&#39;"), "the paper's name is not html_encode()d: that would double-encode the item name's own quote marks")
 	TEST_ASSERT_EQUAL(P.window_title, "Official Caution - O&#39;Malley", "the browse window title is still html_encode()d, unlike the item name")
 
+/datum/unit_test/citations/clean_text_keeps_semicolon_and_equals/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+
+	var/recipient = citation_clean_text("Perp; size=1x1")
+	var/reason = citation_clean_text("Said 2+2=5; refused to recount", allow_newlines = TRUE)
+	TEST_ASSERT_EQUAL(recipient, "Perp; size=1x1", "a recipient name keeps ; and =")
+	TEST_ASSERT_EQUAL(reason, "Said 2+2=5; refused to recount", "a reason keeps ; and =")
+
+	var/datum/citation/C = allocate(/datum/citation, officer, officer_id, recipient, reason)
+	var/obj/item/weapon/paper/citation/P = C.print_copy(run_loc_bottom_left)
+	allocated += P
+	TEST_ASSERT(findtext(P.name, "Perp; size=1x1"), "the printed paper's name keeps ; and =")
+	TEST_ASSERT(findtext(P.info, "Said 2+2=5; refused to recount"), "the printed paper shows the reason with ; and =")
+
 /datum/unit_test/citations/access_denial/start()
 	var/mob/living/carbon/human/bystander = parity_human()
 	TEST_ASSERT(!has_citation_access(bystander, null), "no ID and no admin access is refused")
