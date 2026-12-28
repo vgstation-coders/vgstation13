@@ -129,7 +129,7 @@
 	if(!istype(active_citation, /datum/citation/fine))
 		return
 	var/datum/citation/fine/F = active_citation
-	if((F.fine_status != FINE_STATUS_PENDING && F.fine_status != FINE_STATUS_UNPAID) || F.appeal_denied)
+	if(!F.can_be_appealed())
 		to_chat(U, "<span class='warning'>This fine's status has changed.</span>")
 		return
 	if(!F.can_file_appeal(pda_device.id, U))
@@ -138,7 +138,7 @@
 	var/appeal_reason = copytext(citation_clean_text(input(U, "Reason for appeal:", "Citations", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
 	if(!pda_device.can_use(U) || !length(trim(appeal_reason)))
 		return
-	if((F.fine_status != FINE_STATUS_PENDING && F.fine_status != FINE_STATUS_UNPAID) || F.appeal_denied)
+	if(!F.can_be_appealed())
 		to_chat(U, "<span class='warning'>This fine's status has changed.</span>")
 		return
 	if(!F.can_file_appeal(pda_device.id, U))

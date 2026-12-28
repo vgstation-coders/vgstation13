@@ -192,11 +192,14 @@
 		notify_recipient_pda("Your fine #[id] has been voided; $[refund_paid] refunded, $[refund_owed()] more to follow.")
 	return TRUE
 
-// Pending or Unpaid only, once per fine.
-/datum/citation/fine/proc/can_file_appeal(var/obj/item/weapon/card/id/filer_id, var/mob/filer)
-	if(fine_status != FINE_STATUS_PENDING && fine_status != FINE_STATUS_UNPAID)
-		return FALSE
+// Once per fine.
+/datum/citation/fine/proc/can_be_appealed()
 	if(appeal_denied)
+		return FALSE
+	return fine_status == FINE_STATUS_PENDING || fine_status == FINE_STATUS_UNPAID || fine_status == FINE_STATUS_PAID
+
+/datum/citation/fine/proc/can_file_appeal(var/obj/item/weapon/card/id/filer_id, var/mob/filer)
+	if(!can_be_appealed())
 		return FALSE
 	if(issilicon(filer))
 		return FALSE

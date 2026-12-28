@@ -454,7 +454,7 @@ What a mess.*/
 				if(!istype(active_citation, /datum/citation/fine))
 					return
 				var/datum/citation/fine/F = active_citation
-				if((F.fine_status != FINE_STATUS_PENDING && F.fine_status != FINE_STATUS_UNPAID) || F.appeal_denied)
+				if(!F.can_be_appealed())
 					alert(usr, "This fine's status has changed.")
 					return
 				if(!F.can_file_appeal(scan, usr))
@@ -463,7 +463,7 @@ What a mess.*/
 				var/appeal_reason = copytext(citation_clean_text(input(usr, "Reason for appeal:", "Secure. records", "") as message, allow_newlines = TRUE),1,MAX_MESSAGE_LEN)
 				if(!length(trim(appeal_reason)) || !authenticated || usr.stat || usr.restrained() || (!in_range(src, usr) && !istype(usr, /mob/living/silicon)))
 					return
-				if((F.fine_status != FINE_STATUS_PENDING && F.fine_status != FINE_STATUS_UNPAID) || F.appeal_denied)
+				if(!F.can_be_appealed())
 					alert(usr, "This fine's status has changed.")
 					return
 				if(!F.can_file_appeal(scan, usr))
