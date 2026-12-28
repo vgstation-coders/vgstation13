@@ -187,12 +187,8 @@ var/global/stuck_sticker_count = 0
 		if(!user.drop_item(src, null, force_drop = FALSE, failmsg = TRUE))
 			cant_drop = prior_cant_drop
 			return
-	stuck_to = target
 	forceMove(null)
-	LAZYADD(target.stuck_stickers, src)
-	target.register_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
-	stuck_sticker_count++
-	attach_visual(px, py)
+	attach_to_host(target, px, py)
 	if(user)
 		add_fingerprint(user)
 	playsound(target, 'sound/items/poster_being_created.ogg', 25, 1)
@@ -202,7 +198,11 @@ var/global/stuck_sticker_count = 0
 
 // vis_contents rather than overlays, since many update_icon() procs wipe overlays.
 // FLOAT_LAYER keeps it above the host even when the host's layer changes.
-/obj/item/weapon/proc/attach_visual(px, py)
+/obj/item/weapon/proc/attach_to_host(atom/target, px, py)
+	stuck_to = target
+	LAZYADD(target.stuck_stickers, src)
+	target.register_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
+	stuck_sticker_count++
 	pixel_x = px
 	pixel_y = py
 	mouse_opacity = stuck_is_clickable() ? initial(mouse_opacity) : 0

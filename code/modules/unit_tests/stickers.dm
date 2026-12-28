@@ -601,3 +601,27 @@
 
 	TEST_ASSERT_EQUAL(threat, PERP_LEVEL_ARREST, "A securitron no longer finds the arrest record of someone wearing a ribbon.")
 	TEST_ASSERT_NULL(alt_name, "Someone wearing a ribbon speaks under another name ([alt_name]).")
+
+/datum/unit_test/stickers/shuttle_carries_turf_stickers/start()
+	var/turf/old_turf = get_test_turf(0, 0)
+	var/turf/new_turf = get_test_turf(1, 0)
+	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
+	paper.current_glue_state = GLUE_STATE_PERMA
+	sticker.stick_to(old_turf, null, "icon-x=20;icon-y=12")
+	paper.stick_to(old_turf, null)
+	var/sticker_x = sticker.pixel_x
+	var/sticker_y = sticker.pixel_y
+
+	// What /datum/shuttle_move/proc/move_turfs() does to each turf, then the ground put back where the shuttle was.
+	new_turf.ChangeTurf(old_turf.type)
+	old_turf.transfer_to(new_turf)
+	old_turf.ChangeTurf(old_turf.type)
+
+	TEST_ASSERT(!QDELETED(sticker), "A sticker on a shuttle's turf was destroyed when the shuttle moved.")
+	TEST_ASSERT_EQUAL(sticker.stuck_to, new_turf, "A sticker on a shuttle's turf did not move with the shuttle.")
+	TEST_ASSERT(sticker in new_turf.vis_contents, "A sticker carried by a shuttle is not shown on its new turf.")
+	TEST_ASSERT(sticker.pixel_x == sticker_x && sticker.pixel_y == sticker_y, "A sticker carried by a shuttle moved from where it was stuck.")
+	TEST_ASSERT_EQUAL(paper.stuck_to, new_turf, "Glued paper on a shuttle's turf did not move with the shuttle.")
+	TEST_ASSERT_EQUAL(paper.current_glue_state, GLUE_STATE_PERMA, "Glued paper on a shuttle's turf lost its glue when the shuttle moved.")
+	TEST_ASSERT(!length(old_turf.stuck_stickers), "The ground a shuttle left behind kept the shuttle's stickers.")

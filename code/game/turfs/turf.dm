@@ -795,6 +795,12 @@ var/highest_player_entry = 0
 	ClearDecals()
 	overlays.len = 0
 
+	for(var/obj/item/weapon/S in stuck_stickers?.Copy())
+		var/px = S.pixel_x
+		var/py = S.pixel_y
+		S.detach_from_host()
+		S.attach_to_host(new_turf, px, py)
+
 // Space picks its own look when it's made
 /turf/space/transfer_to(turf/new_turf)
 	new_turf.pixel_y = pixel_y
