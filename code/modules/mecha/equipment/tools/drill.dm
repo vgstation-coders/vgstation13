@@ -50,7 +50,7 @@
 	if(!own_text)
 		own_text = "You drill into \the [target]."
 	if(!others_text)
-		others_text = "[chassis] drills into \the [target]!"
+		others_text = "\The [chassis] drills into \the [target]!"
 	if(!heard_text)
 		heard_text = "You hear a drill breaking something."
 	log_message("Drilled through [target]")
@@ -70,7 +70,7 @@
 			qdel(ore)
 			count += ore.amount
 	if(count)
-		occupant_message("<span class='notice'>[count] [noun] successfully loaded into cargo compartment.</span>")
+		occupant_message("<span class='notice'>[count] [noun] successfully loaded into the cargo compartment.</span>")
 
 /obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill
 	name = "\improper Exosuit-Mounted Diamond Drill"

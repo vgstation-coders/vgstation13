@@ -117,12 +117,12 @@
 	return drill && drill.drill_level >= MECHDRILL_LEVEL_DIAMOND ? mech_drill_delay : MECHDRILL_DELAY_NORMAL
 
 /turf/simulated/wall/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
-	drill.occupant_message("<span class='red'>[src] is too durable to drill through.</span>")
+	drill.occupant_message("<span class='red'>\The [src] is too durable to drill through.</span>")
 
 /turf/simulated/wall/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
 	if(drill.drill_level < MECHDRILL_LEVEL_DIAMOND)
 		return mech_drill_refused(drill)
-	drill.report_drilled(src, "Your powerful drill screeches as it tears through the last of \the [src], leaving nothing but a girder!", "[drill.chassis] drills through \the [src]!", "You hear a drill tearing through plating.")
+	drill.report_drilled(src, "Your powerful drill screeches as it tears through the last of \the [src], leaving nothing but a girder!", "\The [drill.chassis] drills through \the [src]!", "You hear a drill tearing through plating.")
 	return dismantle_wall()
 
 /turf/simulated/wall/blob_act(var/destroy = 0)
