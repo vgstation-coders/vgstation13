@@ -1,3 +1,5 @@
+#define STICKY_NOTE_MAX_LENGTH 128
+
 /obj/item/weapon/sticker/note
 	name = "sticky note"
 	desc = "A small yellow sticky note."
@@ -37,7 +39,7 @@
 
 /obj/item/weapon/sticker/note/attackby(obj/item/W, mob/user)
 	if(istype(W, /obj/item/weapon/pen))
-		write_note(user)
+		write_note(user, W)
 		return
 	if(istype(W, /obj/item/weapon/stamp))
 		stamp_note(W, user)
@@ -46,22 +48,23 @@
 		return stuck_to.attackby(W, user)
 	return ..()
 
-/obj/item/weapon/sticker/note/proc/write_note(mob/user)
+/obj/item/weapon/sticker/note/proc/write_note(mob/user, obj/item/weapon/pen/pen)
 	if(!user.Adjacent(stuck_to || src))
 		return
 	if(!user.can_read())
 		to_chat(user, "<span class='warning'>You can't make out how to write anything coherent!</span>")
 		return
-	var/new_text = stripped_input(user, "Write a note:", "Sticky note", html_decode(info), 128)
-	if(isnull(new_text) || !user.Adjacent(stuck_to || src))
+	// Not stripped_input(): it turns a cancelled prompt into "", which would wipe the note.
+	var/new_text = input(user, "Write a note:", "Sticky note", html_decode(info)) as null|text
+	if(isnull(new_text) || user.incapacitated() || !user.is_holding_item(pen) || !user.Adjacent(stuck_to || src))
 		return
-	set_note_text(new_text)
+	set_note_text(strip_html_simple(new_text, STICKY_NOTE_MAX_LENGTH))
 	to_chat(user, "<span class='notice'>You write on \the [src].</span>")
 	add_fingerprint(user)
 
 /obj/item/weapon/sticker/note/proc/set_note_text(text)
 	// Truncate before encoding so the cut can't split an HTML entity.
-	info = sanitize(copytext(text, 1, 129))
+	info = sanitize(copytext(text, 1, STICKY_NOTE_MAX_LENGTH + 1))
 	update_note_icon()
 
 /obj/item/weapon/sticker/note/proc/update_note_icon()
@@ -111,3 +114,5 @@
 	for(var/i in 1 to storage_slots)
 		new /obj/item/weapon/sticker/note(src)
 	update_icon()
+
+#undef STICKY_NOTE_MAX_LENGTH
