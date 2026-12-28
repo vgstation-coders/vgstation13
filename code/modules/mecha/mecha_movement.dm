@@ -114,7 +114,7 @@
 		var/atom/movable/A = obstacle
 		if(!A.anchored)
 			step(obstacle, src.dir)
-	if(active_boost && obstacle.loc == obstacle_loc)
+	if(active_boost && obstacle.density && obstacle.loc == obstacle_loc)
 		active_boost.blocker = obstacle
 
 /obj/mecha/proc/ram_mob(mob/living/L, damage = 5)
