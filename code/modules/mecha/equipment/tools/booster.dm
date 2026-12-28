@@ -75,17 +75,17 @@
 	if(holder.crit_fail)
 		return FALSE
 	if(M.hasInternalDamage(MECHA_INT_CONTROL_LOST))
-		holder.occupant_message("Thruster control lost.", TRUE)
+		holder.occupant_message("The exosuit has lost control of its thrusters.", TRUE)
 		return FALSE
 	if(!M.has_charge(MECHA_BOOST_IGNITION_POWER))
-		holder.occupant_message("Not enough power to ignite the thrusters.", TRUE)
+		holder.occupant_message("There is not enough power to ignite the thrusters.", TRUE)
 		return FALSE
 	var/datum/gas_mixture/fuel = get_fuel()
 	if(!fuel)
-		holder.occupant_message("No fuel tank loaded.", TRUE)
+		holder.occupant_message("There is no fuel tank loaded.", TRUE)
 		return FALSE
 	if(fuel.total_moles() < charge)
-		holder.occupant_message("Not enough fuel to boost.", TRUE)
+		holder.occupant_message("There is not enough fuel to boost.", TRUE)
 		return FALSE
 	return TRUE
 
@@ -306,7 +306,7 @@
 		if(istype(S, spell_type))
 			S.perform(user)
 			return
-	occupant_message("No boosters installed.", TRUE)
+	occupant_message("There is no booster installed.", TRUE)
 
 /obj/mecha/proc/update_boost_verbs()
 	if(get_equipment(/obj/item/mecha_parts/mecha_equipment/booster))
@@ -324,7 +324,7 @@
 	required_hardpoints = list(MECH_HARDPOINT_THRUSTER)
 	multi_equipment = FALSE
 	name = "\improper Exosuit Booster Module"
-	desc = "Plasma-fed thrusters for sudden bursts of speed: a short Quick Boost in any direction, or a long Assault Boost forward. Burns the mix in a gas tank fitted into it, either before it is mounted or through the exosuit's open maintenance bolts: a richer burn carries it further, faster, and cools down sooner."
+	desc = "Plasma-fed thrusters for sudden bursts of speed: a short Quick Boost in any direction, or a long Assault Boost forward. They burn the mix in a gas tank fitted into the module, either before it is mounted or through the exosuit's open maintenance bolts. A richer burn carries the exosuit further and faster, and the thrusters cool down sooner."
 	icon_state = "mecha_booster"
 	origin_tech = Tc_MATERIALS + "=4;" + Tc_ENGINEERING + "=4;" + Tc_PLASMATECH + "=3"
 	is_activateable = FALSE

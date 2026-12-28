@@ -3,7 +3,7 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker
 	required_hardpoints = list(MECH_HARDPOINT_HEAVY_WEAPON)
 	name = "\improper PB-4 \"Hammerfall\" Pile Bunker"
-	desc = "A hydraulic breech that drives an armour-piercing stake into whatever the exosuit is facing, walls and bulkheads included. The pilot arms it, the next blow lands instantly, and it must be armed again after every strike. An Assault Boost that has only just ended lends the stake its momentum. Holds four stakes, refilled from the exosuit's cell."
+	desc = "A hydraulic breech that drives an armor-piercing stake into whatever the exosuit is facing, walls and bulkheads included. Once the pilot arms it, the next blow lands instantly, and it must be armed again after every strike. An Assault Boost that has only just ended lends the stake its momentum. It holds a magazine of stakes, refilled from the exosuit's cell."
 	icon_state = "mecha_pile_bunker"
 	range = MELEE
 	equip_cooldown = MECHA_PILE_BUNKER_COOLDOWN
@@ -137,7 +137,7 @@
 	update_arm_button()
 	pr_pile_bunker.start()
 	chassis.visible_message("<span class='warning'>\The [chassis]'s pile bunker locks with a heavy clunk.</span>")
-	occupant_message("The bunker locks shut, a stake chambered.")
+	occupant_message("The bunker locks shut with a stake chambered.")
 	update_equip_info()
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/disarm(silent = FALSE)
@@ -243,7 +243,7 @@
 	..()
 	update_state()
 	name = "Arm Pile Bunker"
-	desc = "Cycles the pile bunker's breech; the next melee blow lands instantly. Press again to stand it down. Draws [MECHA_PILE_BUNKER_ARMED_DRAIN] charge a second while armed. Stake: [MECHA_PILE_BUNKER_MOB_DAMAGE] brute to a living target, [MECHA_PILE_BUNKER_MECH_DAMAGE] to an exosuit, [MECHA_PILE_BUNKER_COOLDOWN / (1 SECONDS)]s before the next."
+	desc = "Cycles the pile bunker's breech so that the next melee blow lands instantly. Press again to stand it down. Draws [MECHA_PILE_BUNKER_ARMED_DRAIN] charge per second while armed. Each stake does [MECHA_PILE_BUNKER_MOB_DAMAGE] brute damage to a living target or [MECHA_PILE_BUNKER_MECH_DAMAGE] damage to an exosuit, and the next needs [MECHA_PILE_BUNKER_COOLDOWN / (1 SECONDS)]s to cycle."
 
 /spell/mech/pile_bunker/arm/cast(list/targets, mob/user)
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = linked_equipment
