@@ -1416,11 +1416,11 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	desc = "They taste like... burning."
 	plantname=null
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/berries/jungle/New(var/loc,var/mob/berry_picker=null)
+/obj/item/weapon/reagent_containers/food/snacks/grown/berries/jungle/New(atom/loc, custom_plantname, mob/harvester)
 	..(loc)
 	icon_state = "produce2" //the icon state is set in ..()
 	reagents.add_reagent(NUTRIMENT,1) //we want 3 total. there's already 2 from ..()
 	bitesize=3 //consume it in 1 bite.
-	if(berry_picker ? (berry_picker.lucky_prob_rand() < 0.3333) : prob(33) ) //33% base chance to be poison, improved by luck
+	if(harvester ? (harvester.lucky_prob_rand() < 0.3333) : prob(33) ) //33% base chance to be poison, improved by luck
 		reagents.add_reagent(TOXIN,1)
 		bitesize=4

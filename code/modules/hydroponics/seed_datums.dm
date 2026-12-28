@@ -250,6 +250,8 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 
 /datum/seed/proc/remember_product_looks(list/spliced_products)
 	for(var/product in spliced_products)
+		if(product in products)
+			continue
 		if(!ispath(product, /obj/item/weapon/reagent_containers/food/snacks/grown))
 			continue
 		var/obj/item/weapon/reagent_containers/food/snacks/grown/fruit = product
@@ -307,7 +309,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 					products = list()
 				if(mode == GENEGUN_MODE_PURGE)
 					spliced_product_looks = list()
-				remember_product_looks(gene.values[1] - products)
+				remember_product_looks(gene.values[1])
 				products |= gene.values[1]
 			switch(mode)
 				if(GENEGUN_MODE_PURGE)
