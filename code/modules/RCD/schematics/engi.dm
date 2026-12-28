@@ -350,6 +350,9 @@
 	master.update_options_menu()
 
 /datum/rcd_schematic/con_airlock/Topic(var/href, var/href_list)
+	if(!master.can_use_menu(usr))
+		return 1
+
 	if(href_list["set_selected"])
 		var/idx = clamp(text2num(href_list["set_selected"]), 1, schematics.len)
 		var/datum/selection_schematic/airlock_schematic/C = schematics[idx]
@@ -510,6 +513,9 @@
 	master.update_options_menu()
 
 /datum/rcd_schematic/con_window/Topic(var/href, var/href_list)
+	if(!master.can_use_menu(usr))
+		return 1
+
 	if(href_list["set_selected"])
 		var/idx = clamp(text2num(href_list["set_selected"]), 1, schematics.len)
 		var/datum/selection_schematic/window_schematic/C = schematics[idx]
@@ -606,6 +612,7 @@
 	for(var/client/C in clients)
 		C.screen.Remove(ourobj)
 	QDEL_NULL(ourobj)
+	master = null
 	..()
 
 /datum/selection_schematic/access_schematic

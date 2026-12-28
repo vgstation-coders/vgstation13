@@ -97,6 +97,7 @@
 		else
 			if(!repeat)
 				timing = 0
+				update_icon()
 			timer_end()
 			time = default_time
 			if(repeat && time > 0)

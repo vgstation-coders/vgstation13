@@ -1555,6 +1555,7 @@
 #include "code\modules\client\od_layout.dm"
 #include "code\modules\client\opendream_accounts.dm"
 #include "code\modules\client\opendream_help.dm"
+#include "code\modules\client\opendream_link_codes.dm"
 #include "code\modules\client\secret_hwaccel_check.dm"
 #include "code\modules\client\edge_sliding\move_loop.dm"
 #include "code\modules\client\preferences\pref_datums.dm"

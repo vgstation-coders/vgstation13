@@ -57,6 +57,13 @@
 
 	stored_in_organ = LIMB_HEAD //Cutting a LIMB_HEAD off will transfer teeth to the head object
 
+/datum/butchering_product/teeth/can_harvest(mob/parent)
+	if(ishuman(parent))
+		var/mob/living/carbon/human/H = parent
+		if(!H.hasmouth())
+			return FALSE
+	return ..()
+
 /datum/butchering_product/teeth/desc_modifier(mob/parent, mob/user)
 	if(amount == initial_amount)
 		return
@@ -67,9 +74,8 @@
 
 	if(ishuman(L))
 		var/mob/living/carbon/human/H = L
-		var/datum/organ/external/head = H.get_organ(LIMB_HEAD)
-		if((head.status & ORGAN_DESTROYED) || !head)
-			return //If he has no head, you can't see whether he has teeth or not!
+		if(!H.hasmouth())
+			return //If he has no head or no mouth, you can't see whether he has teeth or not!
 
 		var/obj/item/clothing/mask/M = H.wear_mask
 		if(istype(M) && is_slot_hidden(M.body_parts_covered,MOUTH))
@@ -91,7 +97,7 @@
 
 #define ALL_TEETH -1
 /datum/butchering_product/teeth/spawn_result(location, mob/parent, drop_amount = ALL_TEETH)
-	if(amount <= 0)
+	if(!can_harvest(parent))
 		return
 
 	var/obj/item/stack/teeth/T = new(location)

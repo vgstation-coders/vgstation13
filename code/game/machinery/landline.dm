@@ -368,7 +368,7 @@
 		return
 	if(broken)
 		return
-	var/msg = text("[speech.name]: [speech.message]<BR>")
+	var/msg = text("[speech.name]: [html_encode(speech.message)]<BR>")
 	linked_landline.last_call_log += msg
 	linked_landline.attached_to.updateUsrDialog()
 	lastmsg = speech.clone()
@@ -408,7 +408,7 @@
 		return
 	if(broken)
 		return
-	var/msg = text("[speech.name]: [speech.message]<BR>")
+	var/msg = text("[speech.name]: [html_encode(speech.message)]<BR>")
 	lastmsg = speech.clone()
 	lastmsg.name += " (Telephone operator)"
 	lastmsg.wrapper_classes["spoken_into_telephone"] += 1

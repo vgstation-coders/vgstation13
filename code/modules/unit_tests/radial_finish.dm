@@ -1,10 +1,4 @@
-// The client can disappear while a radial menu is open (its /client datum is
-// deleted on disconnect, so current_user silently becomes null). wait() then
-// returns because current_user is null, and show_radial_menu() calls finish()
-// on the still-alive menu. finish() and the Destroy() it triggers must both
-// tolerate a null current_user. A unit test cannot create a /client, so this
-// subtype skips New()'s client bookkeeping to leave a menu in the state it is
-// in after the client is gone.
+// A menu whose client disappeared must tolerate a null current_user in finish() and Destroy(); this subtype skips New()'s client bookkeeping to reach that state.
 
 /datum/radial_menu/no_current_user
 

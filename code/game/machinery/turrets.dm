@@ -58,7 +58,13 @@
 	density = 0
 	var/obj/machinery/turret/host = null
 
+// A turret can be BROKEN without having been destroyed. That one still has its health.
+/obj/machinery/turret/proc/is_wreck()
+	return (stat & BROKEN) && health <= 0
+
 /obj/machinery/turret/power_change()
+	if(is_wreck())
+		return
 	if(stat & BROKEN)
 		icon_state = "grey_target_prism"
 	else
@@ -79,7 +85,8 @@
 			stat &= ~NOPOWER
 		else
 			spawn(rand(0, 15))
-				src.icon_state = "grey_target_prism"
+				if(!is_wreck())
+					src.icon_state = "grey_target_prism"
 				stat |= NOPOWER
 
 /obj/machinery/turret/proc/setState(var/enabled, var/lethal)
@@ -357,13 +364,15 @@
 		src.die()
 
 /obj/machinery/turret/proc/die() // called when the turret dies, ie, health <= 0
+	var/was_broken = stat & BROKEN // Every hit on the wreck ends up here again
 	src.health = 0
 	setDensity(FALSE)
 	src.stat |= BROKEN // enables the BROKEN bit
 	src.icon_state = "destroyed_target_prism"
 	invisibility = 0
 	spawn(3)
-		flick("explosion", src)
+		if(!was_broken)
+			anim(target = src, a_icon = 'icons/effects/effects.dmi', flick_anim = "explosion")
 		src.setDensity(TRUE)
 		if (cover!=null) // deletes the cover - no need on keeping it there!
 			QDEL_NULL(cover)
@@ -688,6 +697,10 @@
 	return
 
 /obj/structure/turret/gun_turret/Topic(href, href_list)
+	if(!isAdminGhost(usr) && (usr.incapacitated() || (!in_range(src, usr) && !issilicon(usr))))
+		return
+	if(admin_only && !check_rights(R_ADMIN))
+		return
 	if(href_list["power"])
 		src.on = !src.on
 		if(src.on)

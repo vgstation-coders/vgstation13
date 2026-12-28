@@ -150,7 +150,7 @@
 			continue
 
 		if(istext(A.vars[V]))
-			attributes_text += "[V] = \"[A.vars[V]]\""
+			attributes_text += "[V] = [write_quoted_text(A.vars[V])]"
 
 		else if(isnum(A.vars[V]) || ispath(A.vars[V]))
 			attributes_text += "[V] = [A.vars[V]]"
@@ -187,3 +187,14 @@
 		key = "[key][letter_digits[place_value + 1]]"
 
 	. = key
+
+//the reverse of read_quoted_text(): turn text into a string for a map file, with its quotes
+/proc/write_quoted_text(var/text as text)
+	text = replacetext(text,"\\","\\\\")//has to come first, as the others add backslashes
+	text = replacetext(text,quote,"\\[quote]")
+	text = replacetext(text,"\[","\\\[")
+	text = replacetext(text,"\n","\\n")
+	text = replacetext(text,"\t","\\t")
+	text = replacetext(text,"\improper","\\improper ")//a macro here, which files can't hold
+	text = replacetext(text,"\proper","\\proper ")
+	return "[quote][text][quote]"

@@ -391,7 +391,7 @@
 		var/mob/living/carbon/human/H = M
 		if(holder.has_any_reagents(COLDDRINKS) & prob(25))
 			var/datum/butchering_product/teeth/J = locate(/datum/butchering_product/teeth) in H.butchering_drops
-			if(J.amount == 0)
+			if(!J?.amount || !H.hasmouth())
 				return
 			else
 				H.custom_pain(pick("AHHH YOUR TEETH HURT!","You didn't know you had a cavity. You do now.","DAMN YOUR TEETH HURT"),5)
@@ -402,7 +402,7 @@
 			chillcounter--
 			if(holder.has_any_reagents(HOTDRINKS) & prob(30))
 				var/datum/butchering_product/teeth/J = locate(/datum/butchering_product/teeth) in H.butchering_drops
-				if(J.amount == 0)
+				if(!J?.amount || !H.hasmouth())
 					return
 				else
 					J.amount = 0
