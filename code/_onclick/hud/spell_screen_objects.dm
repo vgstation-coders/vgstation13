@@ -19,7 +19,7 @@
 #define MECH_READOUT_HEALTH "#339900"
 #define MECH_READOUT_CELL "#10679e"
 
-#define SPELL_MASTER_DRAG_TOOLTIP "Click and drag while closed to move this around the screen"
+#define SPELL_MASTER_DRAG_TOOLTIP "Click and drag while it is closed to move it around the screen."
 
 /obj/abstract/screen/movable/spell_master
 	name = "Spells"
