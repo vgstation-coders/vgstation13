@@ -1,7 +1,7 @@
 //Items worn in the slots F12 hides have to stay hidden when they're redrawn, and come back with the rest of the HUD.
 /datum/unit_test/hidden_hud/start()
 	var/mob/living/carbon/human/wearer = EASY_ALLOCATE()
-	wearer.hud_used = new /datum/hud(wearer) //Login() makes it, and nobody is connected.
+	wearer.hud_used = new /datum/hud/human(wearer) //Login() makes it, and nobody is connected.
 	var/list/outfit = list(
 		list(slot_back, /obj/item/weapon/storage/backpack, ui_back),
 		list(slot_belt, /obj/item/weapon/storage/belt/utility, ui_belt),
