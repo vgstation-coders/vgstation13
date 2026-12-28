@@ -10,6 +10,10 @@
 	update_perception()
 	check_camera_view()
 
+	if(spell_masters && spell_masters.len)
+		for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
+			spell_master.update_spells(0, src)
+
 	if(silence_time)
 		if(world.time >= silence_time)
 			silence_time = null
