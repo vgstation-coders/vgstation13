@@ -56,6 +56,9 @@
 	occupant_message("<span class='red'><b>[own_text]</b></span>")
 	chassis.visible_message("<span class='red'><b>[others_text]</b></span>", heard_text)
 
+/obj/item/mecha_parts/mecha_equipment/tool/drill/proc/report_too_durable(atom/target)
+	occupant_message("<span class='red'>\The [target] is too durable to drill through.</span>")
+
 /obj/item/mecha_parts/mecha_equipment/tool/drill/proc/load_ore(list/ores, noun)
 	if(!istype(chassis, /obj/mecha/working))
 		return
