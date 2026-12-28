@@ -110,6 +110,8 @@ Some things aren't box-shaped, such as chairs and plants. One box can't look rig
 # Ways to make them
 
 - **The tool, then a DMI editor**, as above. This is best for one machine.
+- **[Flatpack](../tools/icon3d/editor/README.md)**, an editor for 3D DMIs that runs in your browser, with nothing to install. This is best
+  for moving boxes and painting while you look at the model.
 - **Only a DMI editor.** Add the icon states yourself, named and placed as the [reference](#reference) says.
 - **A script**, for models of many boxes, or many machines that look alike. [tools/icon3d/README.md](../tools/icon3d/README.md) shows how,
   with three examples.

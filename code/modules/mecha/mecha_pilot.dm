@@ -1,5 +1,3 @@
-// Mecha subsystem: entering, exiting, ejecting and pilot state (split out of mecha.dm).
-
 /obj/mecha/MouseDropTo(mob/M as mob, mob/user as mob)
 	if(M != user)
 		return

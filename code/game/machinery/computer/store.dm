@@ -3,7 +3,7 @@
 	build_path = /obj/machinery/computer/merch
 
 /obj/machinery/computer/merch
-	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
+	ui_act_checks = FALSE
 	name = "Merch Computer"
 	icon = 'icons/obj/computer.dmi'
 	icon_state = "store"

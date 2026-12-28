@@ -1,5 +1,3 @@
-// Mecha equipment: mech drill (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/drill
 	name = "\improper Exosuit-Mounted Drill"
 	desc = "This is the drill that'll pierce the heavens! (Can be attached to: Combat and Mining Exosuits)"

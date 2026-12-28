@@ -68,6 +68,8 @@ var/list/od_layout_map_places = list("left" = "Left", "centre" = "Centre", "righ
 		return
 	if(!layout)
 		layout = od_layout_from_text(winget(src, "layout_store", "text"))
+		// The client keeps whether quick settings is collapsed, but not the size its button (qs_toggle) gave it
+		winset(src, null, "command=\".winset qs_toggle.is-checked=true?qspane.size=380x46\"")
 	od_layout = layout
 
 	// The window can change size before the panels are placed in it, such as when a player maximizes it as they join.

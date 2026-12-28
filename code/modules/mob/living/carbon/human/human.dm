@@ -956,16 +956,7 @@
 	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
 	return L && L.is_ruptured()
 
-/mob/living/carbon/proc/rupture_lung()
-	return
-
-/mob/living/carbon/human/rupture_lung()
-	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
-	if(L)
-		L.rupture()
-
-/*
-/mob/living/carbon/human/verb/simulate()
+/*/mob/living/carbon/human/verb/simulate()
 	set name = "sim"
 	//set background = 1
 	var/damage = input("Wound damage","Wound damage") as num
@@ -1695,10 +1686,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 		if(dark_plane_alpha_override)
 			dark_plane.alphas["override"] = dark_plane_alpha_override
 
-	for(var/datum/visioneffect/V in huds)
-		V.process_update_perception(src)
-		if (dark_plane && V.my_dark_plane_alpha_override && V.my_dark_plane_alpha_override_value)
-			dark_plane.alphas["[V.my_dark_plane_alpha_override]"] = V.my_dark_plane_alpha_override_value
+	handle_hud_perception_updates()
 
 	if (istype(glasses))
 		glasses.update_perception(src)

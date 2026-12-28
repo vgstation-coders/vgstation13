@@ -39,11 +39,13 @@
 
 /datum/cachedbook/proc/LoadFromRow(var/list/row)
 	id = row["id"]
-	author = row["author"]
-	title = row["title"]
+	// These three are printed into the catalog as they are, and rows saved before the
+	// bookbinder checked its input can hold markup, so tags are dropped on the way in.
+	author = strip_html_simple(row["author"], 0)
+	title = strip_html_simple(row["title"], 0)
 	category = row["category"]
 	ckey = row["ckey"]
-	description = row["description"]
+	description = strip_html_simple(row["description"], 0)
 	if("content" in row)
 		content = row["content"]
 	programmatic=0
@@ -296,9 +298,18 @@ var/global/datum/library_catalog/library_catalog = new()
 		return
 
 	if(href_list["name"])
-		book_name = input(usr,"Set a book name","Book name",book_name)
+		// Same rules as retitling a book with a pen.
+		var/new_name = reject_bad_text(stripped_input(usr, "Set a book name", "Book name", book_name, MAX_NAME_LEN))
+		if(!new_name)
+			to_chat(usr, "The title is invalid.")
+			return
+		book_name = new_name
 	else if(href_list["author"])
-		book_author = input(usr,"Set a book author","Book author",book_author)
+		var/new_author = stripped_input(usr, "Set a book author", "Book author", book_author, MAX_NAME_LEN)
+		if(!new_author)
+			to_chat(usr, "The name is invalid.")
+			return
+		book_author = new_author
 	else if(href_list["icon"])
 		book_state = "book[href_list["icon"]]"
 		var/icon_num = text2num(href_list["icon"])

@@ -20,11 +20,24 @@
 	appearance_flags = NO_CLIENT_COLOR
 	plane = HUD_PLANE
 
-	var/pointer_to_list
-	var/pointer_to_secondary_list
+	// Set by /datum/hud/proc/add_screen_object()
+	var/datum/hud/registered_hud
+	var/hud_key
+	var/hud_group
+
+	// For the status displays that F12 hides even though they are not in a hidden group
+	var/hides_with_hud = FALSE
+
+	// A pointer (&mob.var) to the var that holds this object, set to null when the object is deleted
 	var/pointer_to_var
 
 /obj/abstract/screen/Destroy()
+	// Unregistering clears pointer_to_var, so read it first
+	var/pointer = pointer_to_var
+
+	if(registered_hud)
+		registered_hud.remove_screen_object(src)
+
 	// Screens live in many places, in many lists, and many vars.
 	// Ideally, you should want to null the screen vars when the parent object is qdeleted.
 	// However, this cannot always be possible due to either technical debt, or in some cases the screen object being deleted without its parent being deleted.
@@ -41,22 +54,12 @@
 
 	// This block is wrapped in try/catch because if you use pointers wrong it throws a runtime and could crash the entire Destroy() proc. Better be safe than sorry.
 	try
-		if (pointer_to_var)
-			*pointer_to_var = null
-		if (pointer_to_list)
-			var/list/L = *pointer_to_list
-			if (islist(L))
-				L -= src
-		if (pointer_to_secondary_list)
-			var/list/L = *pointer_to_secondary_list
-			if (islist(L))
-				L -= src
+		if (pointer)
+			*pointer = null
 	catch (var/exception/E)
 		log_debug("Error in handling screen objects pointers. [E.name] at file [E.file] and [E.line]")
 
 	pointer_to_var = null
-	pointer_to_list = null
-	pointer_to_secondary_list = null
 
 	animate(src)
 	master = null
@@ -261,6 +264,7 @@
 	name = "damage zone"
 	icon_state = "zone_sel"
 	screen_loc = ui_zonesel
+	hides_with_hud = TRUE
 	var/selecting = LIMB_CHEST
 
 /obj/abstract/screen/zone_sel/Click(location, control,params)
@@ -362,313 +366,8 @@
 	if(map.special_ui(src,usr))
 		return 1 //exit early, we found our UI on map
 
-	switch(name)
-		if("toggle")
-			if(usr.hud_used.inventory_shown)
-				usr.hud_used.inventory_shown = 0
-				usr.client.screen -= usr.hud_used.other
-			else
-				usr.hud_used.inventory_shown = 1
-				usr.client.screen += usr.hud_used.other
-
-			usr.hud_used.hidden_inventory_update()
-
-		if("equip")
-			if (istype(usr.loc,/obj/mecha)) // stops inventory actions in a mech
-				return 1
-			if(iscarbon(usr))
-				var/mob/living/carbon/H = usr
-				H.quick_equip()
-
-		if("resist")
-			if(isliving(usr))
-				var/mob/living/L = usr
-				L.resist()
-
-		if("rest")
-			if(isliving(usr))
-				var/mob/living/L = usr
-				L.lay_down()
-
-		if("mov_intent")
-			if (iscarbon(usr))
-				var/mob/living/carbon/C = usr
-				C.toggle_move_intent()
-
-		if("m_intent")
-			if(!usr.m_int)
-				switch(usr.m_intent)
-					if("run")
-						usr.m_int = "13,14"
-					if("walk")
-						usr.m_int = "14,14"
-					if("face")
-						usr.m_int = "15,14"
-			else
-				usr.m_int = null
-		if("walk")
-			usr.m_intent = "walk"
-			usr.m_int = "14,14"
-		if("face")
-			usr.m_intent = "face"
-			usr.m_int = "15,14"
-		if("run")
-			usr.m_intent = "run"
-			usr.m_int = "13,14"
-		if("Reset Machine")
-			usr.unset_machine()
-		if("internal")
-			if(iscarbon(usr))
-				var/mob/living/carbon/C = usr
-				C.toggle_internals(usr)
-		if("act_intent")
-			usr.a_intent_change("right")
-		if("help")
-			usr.a_intent = I_HELP
-			usr.hud_used.action_intent.icon_state = "intent_help"
-		if("harm")
-			usr.a_intent = I_HURT
-			usr.hud_used.action_intent.icon_state = "intent_hurt"
-		if("grab")
-			usr.a_intent = I_GRAB
-			usr.hud_used.action_intent.icon_state = "intent_grab"
-		if("disarm")
-			usr.a_intent = I_DISARM
-			usr.hud_used.action_intent.icon_state = "intent_disarm"
-
-		if("pull")
-			usr.stop_pulling()
-		if("throw")
-			if(!usr.stat && isturf(usr.loc) && !usr.restrained())
-				usr:toggle_throw_mode()
-
-		if("kick")
-			if(ishuman(usr))
-				var/mob/living/carbon/human/H = usr
-
-				var/list/modifiers = params2list(params)
-				if(modifiers["middle"] || modifiers["right"] || modifiers["ctrl"] || modifiers["shift"] || modifiers["alt"])
-					H.set_attack_type() //Reset
-				else
-					H.set_attack_type(ATTACK_KICK)
-		if("bite")
-			if(ishuman(usr))
-				var/mob/living/carbon/human/H = usr
-
-				var/list/modifiers = params2list(params)
-				if(modifiers["middle"] || modifiers["right"] || modifiers["ctrl"] || modifiers["shift"] || modifiers["alt"])
-					H.set_attack_type() //Reset
-				else
-					H.set_attack_type(ATTACK_BITE)
-
-		if("drop")
-			usr.drop_item_v()
-
-		if("module")
-			if(isrobot(usr))
-				var/mob/living/silicon/robot/R = usr
-				if(R.module)
-					R.hud_used.toggle_show_robot_modules()
-					return 1
-				R:pick_module()
-
-		if("radio")
-			if(issilicon(usr))
-				usr:radio_menu()
-		if("panel")
-			if(issilicon(usr))
-				usr:installed_modules()
-
-		if("store")
-			if(isrobot(usr))
-				var/mob/living/silicon/robot/R = usr
-				R.uneq_active()
-
-		if(INV_SLOT_TOOL)
-			if(istype(usr, /mob/living/silicon/robot/mommi))
-				usr:toggle_module(INV_SLOT_TOOL)
-
-		if(INV_SLOT_SIGHT)
-			if(isrobot(usr))
-				var/mob/living/silicon/robot/person = usr
-				person.sensor_mode()
-				person.update_sight_hud()
-
-		if("module1")
-			if(istype(usr, /mob/living/silicon/robot))
-				usr:toggle_module(1)
-
-		if("module2")
-			if(istype(usr, /mob/living/silicon/robot))
-				usr:toggle_module(2)
-
-		if("module3")
-			if(istype(usr, /mob/living/silicon/robot))
-				usr:toggle_module(3)
-
-		if("AI Core")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.view_core()
-
-		if("Show Camera List")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				var/camera = input(AI, "Choose which camera you want to view", "Cameras") as null|anything in AI.get_camera_list()
-				AI.ai_camera_list(camera)
-
-		if("Track With Camera")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				var/target_name = input(AI, "Choose what you want to track", "Tracking") as null|anything in AI.trackable_atoms()
-				AI.ai_camera_track(target_name)
-
-		if("Toggle Camera Light")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.toggle_camera_light()
-
-		if("Show Crew Manifest")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.ai_roster()
-
-		if("Show Alerts")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.ai_alerts()
-
-		if("Announcement")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.make_announcement()
-
-		if("(Re)Call Emergency Shuttle")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.ai_call_or_recall_shuttle()
-
-		if("State Laws")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.state_laws()
-
-		if("PDA - Send Message")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.cmd_send_pdamesg()
-
-		if("PDA - Show Message Log")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.cmd_show_message_log()
-
-		if("Take Image")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.aicamera.toggle_camera_mode(AI)
-			else if(isrobot(usr))
-				var/mob/living/silicon/robot/R = usr
-				R.aicamera.toggle_camera_mode(R)
-
-		if("View Images")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.aicamera.viewpictures(AI)
-			else if(isrobot(usr))
-				var/mob/living/silicon/robot/R = usr
-				R.aicamera.viewpictures(R)
-
-		if("Configure Radio")
-			if(isAI(usr))
-				var/mob/living/silicon/ai/AI = usr
-				AI.radio_interact()
-
-		if("Allow Walking")
-			if(gun_click_time > world.time - 30)	//give them 3 seconds between mode changes.
-				return
-			if(!istype(usr.get_active_hand(),/obj/item/weapon/gun))
-				to_chat(usr, "You need your gun in your active hand to do that!")
-				return
-			usr.client.AllowTargetMove()
-			gun_click_time = world.time
-
-		if("Disallow Walking")
-			if(gun_click_time > world.time - 30)	//give them 3 seconds between mode changes.
-				return
-			if(!istype(usr.get_active_hand(),/obj/item/weapon/gun))
-				to_chat(usr, "You need your gun in your active hand to do that!")
-				return
-			usr.client.AllowTargetMove()
-			gun_click_time = world.time
-
-		if("Allow Running")
-			if(gun_click_time > world.time - 30)	//give them 3 seconds between mode changes.
-				return
-			if(!istype(usr.get_active_hand(),/obj/item/weapon/gun))
-				to_chat(usr, "You need your gun in your active hand to do that!")
-				return
-			usr.client.AllowTargetRun()
-			gun_click_time = world.time
-
-		if("Disallow Running")
-			if(gun_click_time > world.time - 30)	//give them 3 seconds between mode changes.
-				return
-			if(!istype(usr.get_active_hand(),/obj/item/weapon/gun))
-				to_chat(usr, "You need your gun in your active hand to do that!")
-				return
-			usr.client.AllowTargetRun()
-			gun_click_time = world.time
-
-		if("Allow Item Use")
-			if(gun_click_time > world.time - 30)	//give them 3 seconds between mode changes.
-				return
-			if(!istype(usr.get_active_hand(),/obj/item/weapon/gun))
-				to_chat(usr, "You need your gun in your active hand to do that!")
-				return
-			usr.client.AllowTargetClick()
-			gun_click_time = world.time
-
-
-		if("Disallow Item Use")
-			if(gun_click_time > world.time - 30)	//give them 3 seconds between mode changes.
-				return
-			if(!istype(usr.get_active_hand(),/obj/item/weapon/gun))
-				to_chat(usr, "You need your gun in your active hand to do that!")
-				return
-			usr.client.AllowTargetClick()
-			gun_click_time = world.time
-
-		if("Toggle Gun Mode")
-			usr.client.ToggleGunMode()
-
-		else
-			return 0
-	return 1
-
-/obj/abstract/screen/inventory/Click()
-	// At this point in client Click() code we have passed the 1/10 sec check and little else
-	// We don't even know if it's a middle click
-	if(usr.attack_delayer.blocked())
-		return
-	if(usr.incapacitated())
-		return 1
-	if (istype(usr.loc,/obj/mecha)) // stops inventory actions in a mech
-		return 1
-
-	if(hand_index)
-		usr.activate_hand(hand_index)
-
-	switch(name)
-		if("swap")
-			usr:swap_hand()
-		if("hand")
-			usr:swap_hand()
-		else
-			if(usr.attack_ui(slot_id))
-				usr.update_inv_hands()
-				usr.delayNextAttack(6)
-	return 1
+	// The buttons in screen_buttons.dm call this first and stop when it returns TRUE
+	return 0
 
 /client/proc/reset_screen()
 	for(var/obj/abstract/screen/objects in src.screen)
