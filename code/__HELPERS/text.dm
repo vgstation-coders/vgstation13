@@ -4,18 +4,6 @@
 
 #define PREVENT_CHARACTER_TRIM_LOSS(length) ((length) ? (length) + 1 : 0) // 0 is no limit
 
-/**
- * Escape text for a single-quoted HTML attribute, deterministically.
- *
- * html_encode() is not usable for this: BYOND does not document whether it
- * re-escapes text that already looks like an entity, and the quote handling
- * differs between versions. Escaping in this fixed order (ampersand first)
- * decodes back to the exact original text, literal entity sequences included.
- *
- * @param input_text any value; null becomes an empty string
- * @return escaped text safe inside a '...' attribute
- */
-
 /*
  * Holds procs designed to help with filtering text
  * Contains groups:
@@ -149,7 +137,7 @@ var/list/whitelist_name_diacritics_min = list(
 	if(no_trim)
 		return copytext_char(html_encode(user_input), 1, max_length)
 	else
-		return trim(html_encode(user_input), max_length)
+		return trim(copytext_char(html_encode(user_input), 1, max_length))
 
 /proc/reject_bad_name(var/t_in, var/allow_numbers=0, var/max_length=MAX_NAME_LEN)
 	if(!t_in || length(t_in) > max_length)
