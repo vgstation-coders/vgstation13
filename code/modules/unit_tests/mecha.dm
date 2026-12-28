@@ -2773,7 +2773,7 @@
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
 	var/obj/mecha/M = P.chassis
 	var/start_health = MECHA_PILE_BUNKER_OBJ_DAMAGE * 5
-	for(var/target_type in list(/obj/effect/alien/resin/wall, /obj/effect/alien/resin/membrane, /obj/effect/alien/egg, /obj/effect/spider/stickyweb, /obj/spacepod))
+	for(var/target_type in list(/obj/effect/alien/resin/wall, /obj/effect/alien/resin/membrane, /obj/effect/alien/egg, /obj/effect/spider/stickyweb, /obj/effect/spider/eggcluster, /obj/spacepod))
 		var/obj/target = allocate(target_type, E)
 		target.health = start_health
 		M.click_action(target, M.occupant)
