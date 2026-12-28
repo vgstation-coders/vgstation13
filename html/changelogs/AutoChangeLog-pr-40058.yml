@@ -1,0 +1,7 @@
+author: Eneocho
+delete-after: true
+changes:
+- rscadd: Rumors of a pressurized cave in the asteroid have surfaced. Seems the homeless
+    insectoids and free mushrooms have built a small cave shack there.
+- tweak: Tweaked the numbers for the gray hobospawner, currently only affects the
+    hackerpod hoboshack.
