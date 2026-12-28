@@ -42,7 +42,7 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/start_cooldown(delay_mult = 1)
 	..()
 	for(var/spell/mech/S in extra_spells)
-		S.start_equipment_cooldown()
+		S.refresh_equipment_cooldown()
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/refresh_ready_state()
 	..()
@@ -52,7 +52,7 @@
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/set_ready_state(state)
 	..()
 	for(var/spell/mech/S in extra_spells)
-		S.refresh_equipment_cooldown(state)
+		S.refresh_equipment_cooldown()
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/update_stake_icon()
 	icon_state = projectiles ? initial(icon_state) : "[initial(icon_state)]_empty"
