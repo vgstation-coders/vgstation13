@@ -105,7 +105,7 @@
 		candidates = magazine.stored_ammo
 	else if(istype(W, /obj/item/weapon/storage))
 		var/obj/item/weapon/storage/box = W
-		if(!box.storage_locked)
+		if(!box.storage_locked && box.can_use())
 			candidates = box.contents
 	for(var/obj/item/ammo_casing/AC in candidates)
 		if(AC.BB && feed_calibers[AC.caliber])

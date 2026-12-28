@@ -462,6 +462,12 @@
 	TEST_ASSERT_EQUAL(G.feed_insert(shells), 0, "Shells loaded from a locked container")
 	TEST_ASSERT_EQUAL(shells.contents.len, in_box, "Shells left in the locked container")
 
+	var/obj/item/weapon/storage/lockbox/lockbox = allocate(/obj/item/weapon/storage/lockbox, T)
+	new /obj/item/ammo_casing/shotgun/stunshell(lockbox)
+	TEST_ASSERT_EQUAL(G.feed_insert(lockbox), 0, "Shells loaded from a locked lockbox")
+	lockbox.locked = FALSE
+	TEST_ASSERT_EQUAL(G.feed_insert(lockbox), 1, "Shells loaded from an unlocked lockbox")
+
 /datum/unit_test/mecha_feed/detached_mid_burst/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg)
 	var/turf/T = get_turf(G.chassis)
