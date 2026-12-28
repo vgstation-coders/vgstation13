@@ -1244,7 +1244,7 @@
 	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human)
 	var/obj/item/weapon/cell/cell = mech.cell
 	cell.maxcharge = 30000
-	var/hint = "<br>Click and drag while closed to move this around the screen"
+	var/hint = "<br>[SPELL_MASTER_DRAG_TOOLTIP]"
 	var/list/cases = list(
 		list(health = 100, charge = 100, text = "Left bar: integrity 100%<br>Right bar: power 100%"),
 		list(health = 60, charge = 60, text = "Left bar: integrity 60%<br>Right bar: power 60%"),
