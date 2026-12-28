@@ -1,5 +1,3 @@
-// Mecha equipment: tesla energy relay (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tesla_energy_relay
 	name = "\improper Energy Relay Module"
 	desc = "Wirelessly drains energy from any available power channel in area. The performance index is quite low."
@@ -42,7 +40,7 @@
 	return 0
 
 /obj/item/mecha_parts/mecha_equipment/tesla_energy_relay/get_mecha_charge()
-	if(!active) //disabled
+	if(!active)
 		return null
 	var/area/A = get_area(chassis)
 	if(get_power_channel(A))

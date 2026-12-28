@@ -1579,7 +1579,7 @@ Thanks.
 		to_chat(src, "<span class='warning'>As such, throwing items is also forbidden outside of maintenance areas.</span>")
 		return FAILED_THROW
 
-	if(target.type == /obj/abstract/screen)
+	if(istype(target, /obj/abstract/screen))
 		return FAILED_THROW
 
 	var/atom/movable/item = src.get_active_hand()

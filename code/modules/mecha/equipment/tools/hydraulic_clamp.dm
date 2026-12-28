@@ -1,18 +1,16 @@
-// Mecha equipment: hydraulic clamp (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp
 	name = "\improper Hydraulic Clamp"
 	icon_state = "mecha_clamp"
 	equip_cooldown = 15
 	energy_drain = 10
 	var/dam_force = 20
-	var/obj/lifting //the object held anchored while the loading cooldown runs
+	var/obj/lifted_object
 
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/Destroy()
 	//The loading timer dies with the clamp, so let go of the object here.
-	if(lifting && !lifting.gcDestroyed)
-		lifting.anchored = 0
-	lifting = null
+	if(lifted_object && !lifted_object.gcDestroyed)
+		lifted_object.anchored = 0
+	lifted_object = null
 	..()
 
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/can_attach(obj/mecha/working/M as obj)
@@ -80,7 +78,7 @@
 				set_ready_state(0)
 				chassis.use_power(energy_drain)
 				O.anchored = 1 //Why
-				lifting = O
+				lifted_object = O
 				var/T = chassis.loc
 				start_cooldown()
 				addtimer(new /callback(src, nameof(src::clamp_load_finished()), O, T), equip_cooldown)
@@ -153,11 +151,10 @@
 		start_cooldown()
 	return 1
 
-/// Finishes loading an object into the cargo compartment after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/proc/clamp_load_finished(obj/O, turf/chassis_loc)
 	set_ready_state(1)
-	if(lifting == O)
-		lifting = null
+	if(lifted_object == O)
+		lifted_object = null
 	if(QDELETED(O))
 		return
 	//The clamp only lifts loose objects, so loose is what a failed lift puts back.
@@ -185,7 +182,6 @@
 		occupant_message("<span class='red'>You must hold still while handling objects.</span>")
 		O.anchored = 0
 
-/// Finishes unloading a crate onto a crate shelf after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp/proc/clamp_unload_finished(atom/target, obj/crate_to_load)
 	set_ready_state(1)
 	if(!chassis || QDELETED(target) || QDELETED(crate_to_load))

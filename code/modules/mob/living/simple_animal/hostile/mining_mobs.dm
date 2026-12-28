@@ -606,6 +606,11 @@
 	icon_aggro = "Goliathwhite_alert"
 	icon_dead = "Goliathwhite_dead"
 
+/mob/living/simple_animal/hostile/asteroid/goliath/GiveTarget(var/new_target)
+	if(new_target && stance == HOSTILE_STANCE_IDLE && !client)
+		ranged_cooldown = max(ranged_cooldown, 1) //Hold the tentacles until the next life() tick, so whoever we just noticed can react
+	..()
+
 /mob/living/simple_animal/hostile/asteroid/goliath/OpenFire(atom/ttarget)
 	var/tturf = get_turf(ttarget)
 	if(!istype(tturf, /turf/space) && istype(ttarget))

@@ -1,5 +1,3 @@
-// Mecha equipment: close-combat and projectile armor boosters (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster //what is that noise? A BAWWW from TK mutants.
 	name = "\improper Armor Booster Module (Close Combat Weaponry)"
 	desc = "Boosts exosuit armor against armed melee attacks. Requires energy to operate."

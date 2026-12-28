@@ -534,8 +534,7 @@ var/static/list/sharing_lookup_table = list(0.30, 0.40, 0.48, 0.54, 0.60, 0.66)
 			if(reaction.reaction_is_possible(src))
 				possible_reactions += reaction
 
-// Scales independent groups of reactions separately. Two reactions that share a reactant are treated as
-// interfering and scaled together; reactions that do not share any reactant are left alone.
+/// Scales independent groups of reactions separately; reactions that share a reactant are scaled together.
 /datum/gas_mixture/proc/scale_reaction_requests(list/reaction_to_requested, list/reactions)
 	if(reactions.len <= 1)
 		return

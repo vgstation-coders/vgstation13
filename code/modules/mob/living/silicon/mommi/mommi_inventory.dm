@@ -46,8 +46,7 @@
 	update_items()
 	return TRUE
 
-// We couldn't take W into the claw: put it on the floor, as /mob/put_in_hands() does, instead of leaving it
-// wherever it was (often inside us, for items created in our contents). Module items stay in the module.
+/// We couldn't take W into the claw: put it on the floor instead of leaving it wherever it was.
 /mob/living/silicon/robot/mommi/proc/refuse_item(obj/item/W)
 	if(!is_in_modules(W))
 		W.forceMove(W.loc ? get_turf(W) : get_turf(src))
