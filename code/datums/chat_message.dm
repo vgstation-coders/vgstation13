@@ -243,7 +243,7 @@ var/runechat_icon = null
 	new /datum/chatmessage(raw_message, speaker, src, extra_classes)
 
 /mob/proc/runechat_to_viewers(msg)
-	// The blurb is drawn on the mob, so nobody would see it on one inside a locker or a mech.
+	// The blurb is drawn on the mob, so nobody would see it on one inside a locker.
 	if(isinvisible(src) || !isturf(loc))
 		return
 	for(var/z0 in GetOpenConnectedZlevels(src))

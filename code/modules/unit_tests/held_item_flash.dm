@@ -36,8 +36,10 @@
 /datum/unit_test/held_item_flash/id_hands/start()
 	for(var/item_type in list(/obj/item/weapon/card/id, /obj/item/weapon/card/emag))
 		hold_item(item_type)
+		holder.dir = NORTH
 		shown_item.attack_self(holder)
 		TEST_ASSERT((shown_item in holder.vis_contents) && !holder.object_flash_copy, "Using [shown_item] in hand lost its flash with the hand sprite.")
+		TEST_ASSERT_EQUAL(holder.dir, SOUTH, "Using [shown_item] in hand no longer turns the user south.")
 		hold_item(item_type)
 		shown_item.showoff(holder)
 		TEST_ASSERT(holder.object_flash_copy && !(shown_item in holder.vis_contents), "Showing off [shown_item] used the flash with hands.")
@@ -118,8 +120,7 @@
 	shown_item.showoff(holder)
 	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "A refused flash still sent a blurb.")
 	end_flash_object_animation(holder, shown_item, null, 0, 0, 0, holder.object_flash_copy)
-	// A hand labeler stores the name HTML-encoded
-	shown_item.name = html_encode("Captain's R&D pen")
+	shown_item.name = sanitize("Captain's R&D pen")
 	shown_item.showoff(holder)
 	TEST_ASSERT_EQUAL(viewer.runechats[2], "holds up Captain's R&D pen", "A proper noun got an article, or a labelled name kept its HTML codes.")
 	holder.invisibility = INVISIBILITY_MAXIMUM

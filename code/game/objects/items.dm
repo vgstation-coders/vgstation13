@@ -1422,7 +1422,7 @@ var/global/objects_thrown_when_explode = FALSE
 
 	// No hands: the hand sprites are shaped for IDs and badges and look wrong on other items.
 	if(flash_object_animation(user, src, show_hands = FALSE))
-		// Labelled names are stored HTML-encoded, and the blurb encodes its text again.
+		// Names set by players go through sanitize(), which HTML-encodes them, and the blurb encodes its text again.
 		user.runechat_to_viewers(html_decode("holds up [src]"))
 
 /obj/item/proc/hidden_showoff_line(mob/user, include_name = TRUE)

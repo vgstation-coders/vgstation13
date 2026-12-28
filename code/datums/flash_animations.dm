@@ -99,7 +99,6 @@ var/flash_pixel_offsets = list(
 		user.vis_contents += target
 		user.overlays += hand_image
 	else
-		// A copy, so an item that leaves the hand mid-flash isn't left drawn on the user.
 		item_copy = new /mutable_appearance(target.appearance)
 		item_copy.plane = FLOAT_PLANE
 		item_copy.layer = MOB_LAYER + 1
