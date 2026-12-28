@@ -39,7 +39,7 @@
 	set_ready_state(0)
 	if(delay > 0)
 		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.get_equipment_of_exact_type(type))
-			E.linked_spell?.start_equipment_cooldown()
+			E.linked_spell?.refresh_equipment_cooldown()
 
 /obj/item/mecha_parts/mecha_equipment/proc/refresh_ready_state()
 	if(chassis)
@@ -238,7 +238,7 @@
 	equip_ready = state
 	if(state)
 		cooldown_active = FALSE
-	linked_spell?.refresh_equipment_cooldown(state)
+	linked_spell?.refresh_equipment_cooldown()
 	if(chassis)
 		send_byjax(chassis.occupant,"exosuit.browser","\ref[src]",src.get_equip_info())
 	return

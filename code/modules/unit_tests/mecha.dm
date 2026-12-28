@@ -1278,6 +1278,24 @@
 	mech.go_out(get_step(get_test_centre(), SOUTH))
 	TEST_ASSERT_NULL(master.mech_readout_icon, "Leaving the mech left the gauges behind.")
 
+/datum/unit_test/mecha_hud/pai_pilot_life/start()
+	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
+	var/obj/item/device/paicard/card = allocate(/obj/item/device/paicard, mech)
+	var/mob/living/silicon/pai/pai = allocate(/mob/living/silicon/pai, card)
+	mech.occupant = pai
+	var/obj/item/mecha_parts/mecha_equipment/module = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
+	master = locate(/obj/abstract/screen/movable/spell_master/mech) in pai.spell_masters
+	var/icon/entry = master.mech_readout_icon
+	mech.health = initial(mech.health) * 0.25
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	set_remaining(module, 30)
+	pai.Life()
+	TEST_ASSERT_NOTEQUAL(master.mech_readout_icon, entry, "A pAI pilot's Life tick did not draw the damage on the gauges.")
+	if(abs(module.linked_spell.charge_counter - 10) > 0.05)
+		TEST_FAIL("A pAI pilot's Life tick left a module button at [module.linked_spell.charge_counter] of 40 instead of 10.")
+	mech.Exited(pai)
+
 /datum/unit_test/mecha_hud/deleted_chassis_timer/start()
 	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
 	var/obj/item/mecha_parts/mecha_equipment/module = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
@@ -1305,7 +1323,10 @@
 	module.start_cooldown(2)
 	check_button(module, "mech_spell_base", 0, 80, "A longer second shot")
 	module.set_ready_state(1)
-	check_button(module, "mech_spell_ready", 0, 0, "A module made ready early")
+	check_button(module, "mech_spell_base", 0, 80, "A module set ready while its cooldown runs")
+	TEST_ASSERT(!module.is_ready(), "A module set ready mid-cooldown could fire before the cooldown ended.")
+	set_remaining(module, 0)
+	check_button(module, "mech_spell_ready", 0, 0, "A module set ready early, after its cooldown")
 	module.equip_cooldown = 0
 	module.start_cooldown()
 	check_button(module, "mech_spell_ready", 0, 0, "A module with no cooldown time")
