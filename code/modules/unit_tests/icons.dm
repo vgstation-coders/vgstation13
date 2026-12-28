@@ -27,3 +27,19 @@
 		if(!has_icon(seed.icon, seed.icon_state))
 			TEST_FAIL("FAILED FOR [type] :: \"[seed.name]\" with icon: \"[seed.icon]\" and icon_state: \"[seed.icon_state]\"")
 		qdel(seed)
+
+/datum/unit_test/icons/monkey_masks/start()
+	var/mob/living/carbon/monkey/wearer = allocate(/mob/living/carbon/monkey)
+	for(var/type in list(/obj/item/clothing/mask/gas/respirator, /obj/item/clothing/mask/gas/tactical, /obj/item/clothing/mask/bandana/skull))
+		var/obj/item/clothing/mask/mask = allocate(type)
+		wearer.equip_to_slot(mask, slot_wear_mask)
+		var/list/worn_states = list(mask.icon_state)
+		if(mask.can_flip)
+			worn_states += "[mask.icon_state]_up"
+		for(var/state in worn_states)
+			mask.icon_state = state
+			wearer.update_inv_wear_mask()
+			var/mutable_appearance/worn = wearer.overlays_standing[FACEMASK_LAYER]
+			if(!worn || !has_icon(worn.icon, worn.icon_state))
+				TEST_FAIL("A monkey wearing [type] has no \"[state]\" sprite to draw")
+		wearer.drop_from_inventory(mask)
