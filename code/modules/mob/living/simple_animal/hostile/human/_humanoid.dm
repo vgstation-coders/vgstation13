@@ -48,7 +48,6 @@
 
 	for(var/I in visible_items)
 		var/image/new_img = image(I, icon_state = visible_items[I], layer = MOB_LAYER)
-		new_img.plane = MOB_PLANE
 		overlays.Add(new_img)
 
 /mob/living/simple_animal/hostile/humanoid/proc/use_humanoid_tree()
@@ -60,6 +59,8 @@
 	return armor[type]
 
 /mob/living/simple_animal/hostile/humanoid/death(var/gibbed = FALSE)
+	if(stat == DEAD)//a blast kills it and then gibs it
+		return
 	..(gibbed)
 	if(corpse)
 		new corpse(loc)

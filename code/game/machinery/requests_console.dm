@@ -360,7 +360,7 @@ var/list/requests_consoles_categorised = list("Command" = list(),"Engineering" =
 				dat += text("  Ringer:<A href='?src=\ref[src];toggleRinger=1'>[landline.ringer ? "ON" : "OFF"]</A>")
 
 		user << browse("[dat]", "window=request_console")
-		onclose(user, "req_console")
+		onclose(user, "request_console")
 	return
 
 /obj/machinery/requests_console/Topic(href, href_list)
@@ -403,7 +403,7 @@ var/list/requests_consoles_categorised = list("Command" = list(),"Engineering" =
 			announceAuth = 0
 			screen = 0
 
-	if(href_list["sendAnnouncement"])
+	if(href_list["sendAnnouncement"] && (announceAuth && screen == 10 || is_malf_owner(usr)))
 		make_announcement(message)
 
 	if( href_list["department"] && message )
@@ -473,6 +473,8 @@ var/list/requests_consoles_categorised = list("Command" = list(),"Engineering" =
 
 
 	//Handle screen switching
+	if(href_list["setScreen"])
+		announceAuth = 0 // Announcements and the configure panel each take their own access
 	switch(text2num(href_list["setScreen"]))
 		if(null)	//skip
 		if(1)		//req. assistance
@@ -514,7 +516,7 @@ var/list/requests_consoles_categorised = list("Command" = list(),"Engineering" =
 		silent = !silent
 	if(href_list["toggleRinger"] )
 		landline.ringer = !landline.ringer
-	if(href_list["setDepartment"] )
+	if(href_list["setDepartment"] && announceAuth && screen == 5)
 		var/name = reject_bad_text(input(usr,"Name:","Name this department.","Public") as null|text)
 		set_department(name,text2num(href_list["setDepartment"]))
 	if(href_list["dialDepartment"] )

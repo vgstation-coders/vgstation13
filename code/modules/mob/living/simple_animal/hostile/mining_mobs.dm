@@ -595,6 +595,10 @@
 	icon_aggro = "Goliathwhite_alert"
 	icon_dead = "Goliathwhite_dead"
 
+/mob/living/simple_animal/hostile/asteroid/goliath/ai_target_acquired(atom/target)
+	if(!client)
+		ranged_cooldown = max(ranged_cooldown, 1) //Hold the tentacles until the next life() tick, so whoever we just noticed can react
+
 /mob/living/simple_animal/hostile/asteroid/goliath/OpenFire(atom/ttarget)
 	var/tturf = get_turf(ttarget)
 	if(!istype(tturf, /turf/space) && istype(ttarget))
@@ -718,7 +722,7 @@
 		switch(M.a_intent)
 			if(I_HELP)
 				var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-				heart.plane = ABOVE_HUMAN_PLANE
+				heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 				flick_overlay(heart, list(M.client), 2 SECONDS)
 				emote("me", EMOTE_AUDIBLE, pick(responses_good))
 				//calm down when petted.

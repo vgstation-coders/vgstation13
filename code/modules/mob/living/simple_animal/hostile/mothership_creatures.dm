@@ -56,7 +56,7 @@
 
 /mob/living/simple_animal/hostile/mothership_saucerdrone/death(var/gibbed = FALSE)
 	..(TRUE)
-	playsound(src, "sound/effects/explosion_small1.ogg", 50, 1)
+	playsound(src, 'sound/effects/Explosion_Small1.ogg', 50, 1)
 	visible_message("<span class='warning'>\The [src] loses altitude and crash lands!</span>")
 	qdel(src)
 
@@ -326,7 +326,7 @@
 				playsound(src, 'sound/items/eatfood.ogg', rand(10,50), 1)
 				visible_message("<span class='notice'>[user] feeds \the [O] to [src]. It burbles contentedly, and drops something in [user]'s hand.</span>")
 				var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-				heart.plane = ABOVE_HUMAN_PLANE
+				heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 				flick_overlay(heart, list(user.client), 20)
 				qdel(O)
 				user.put_in_hands(new /obj/item/weapon/coin/iron(loc))
@@ -339,7 +339,7 @@
 			playsound(src, 'sound/items/eatfood.ogg', rand(10,50), 1)
 			visible_message("<span class='notice'>[user] feeds \the [O] to [src]. It burbles contentedly.</span>")
 			var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-			heart.plane = ABOVE_HUMAN_PLANE
+			heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 			flick_overlay(heart, list(user.client), 20)
 			qdel(O)
 		else

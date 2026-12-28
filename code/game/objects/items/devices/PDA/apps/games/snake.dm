@@ -189,11 +189,11 @@
 		pause(usr)
 
 	if(href_list["snakeLabyrinth"])
-		labyrinth = text2num(href_list["lType"])
-		snake_game.set_labyrinth(text2num(href_list["lType"]))
+		labyrinth = clamp(round(text2num(href_list["lType"])), 0, 7)
+		snake_game.set_labyrinth(labyrinth)
 
 	if(href_list["snakeLevel"])
-		snake_game.level = text2num(href_list["snakeLevel"])
+		snake_game.level = clamp(round(text2num(href_list["snakeLevel"])), 1, 9)
 
 	if(href_list["snakeGyro"])
 		snake_game.gyroscope = !snake_game.gyroscope

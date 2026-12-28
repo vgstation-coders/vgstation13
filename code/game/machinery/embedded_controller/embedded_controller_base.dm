@@ -204,7 +204,7 @@
 /obj/machinery/embedded_controller/radio/post_signal(datum/signal/signal)
 	signal.transmission_method = TRANSMISSION_RADIO
 	if(radio_connection)
-		return radio_connection.post_signal(src, signal)
+		return radio_connection.post_signal(src, signal, range = AIRLOCK_CONTROL_RANGE)
 	else
 		QDEL_NULL(signal)
 

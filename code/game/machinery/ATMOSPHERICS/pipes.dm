@@ -479,12 +479,12 @@
 
 
 /obj/machinery/atmospherics/pipe/manifold/New()
+	..() // Has to come first: this is where the map loader sets dir and color
 	icon_state = "manifold"
 	update_dir()
 	centre_overlay = manifold_centre
 	centre_overlay.color = color
 	overlays += centre_overlay
-	..()
 
 /obj/machinery/atmospherics/pipe/manifold/update_dir()
 	switch(dir)
@@ -965,6 +965,7 @@
 	var/static/image/centre_image = image(icon = 'icons/obj/atmospherics/pipe_manifold.dmi', icon_state = "layer_center")
 
 /obj/machinery/atmospherics/pipe/layer_manifold/New()
+	..() // Has to come first: this is where the map loader sets dir and color
 	for(var/pipelayer = PIPING_LAYER_MIN; pipelayer <= PIPING_LAYER_MAX; pipelayer += PIPING_LAYER_INCREMENT)
 		layer_nodes.Add(null)
 	update_dir()
@@ -972,7 +973,6 @@
 	centre_overlay.color = color
 	overlays += centre_overlay
 	icon_state = ""
-	..()
 
 /obj/machinery/atmospherics/pipe/layer_manifold/update_dir()
 	..()

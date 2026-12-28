@@ -17,6 +17,9 @@
 	movespeed=7
 	
 
+/mob/living/simple_animal/complex/dinosaur/stuffed //the taxidermist's, placed dead
+	animal_flags = ANIMAL_FLAG_NEVER_ROT
+
 /mob/living/simple_animal/complex/dinosaur/complex_idle_action(seconds_per_tick)
 	..()
 	if(!ai_action_due(seconds_per_tick))

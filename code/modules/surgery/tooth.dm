@@ -14,7 +14,7 @@
 	var/datum/organ/external/affected = target.get_organ(target_zone)
 	if (!affected)
 		return 0
-	return target_zone == TARGET_MOUTH
+	return target_zone == TARGET_MOUTH && target.hasmouth()
 
 
 ///////MEND ROOTS///////
@@ -108,7 +108,7 @@
 	var/datum/organ/external/affected = target.get_organ(target_zone)
 	if (!affected)
 		return 0
-	return target_zone == TARGET_MOUTH
+	return target_zone == TARGET_MOUTH && target.hasmouth()
 
 
 ///////SET JAWS///////

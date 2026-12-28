@@ -118,6 +118,7 @@
 
 /obj/effect/overlay/heal/New(var/mob/M)
 	..()
+	plane = relative_plane_to_plane(ABOVE_HUMAN_PLANE, M.plane)
 	animate(src, alpha = 0, time = 10)
 	spawn(10)
 		M.vis_contents -= src
