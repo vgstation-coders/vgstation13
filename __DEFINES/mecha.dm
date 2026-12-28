@@ -28,7 +28,7 @@
 #define MECH_HARDPOINT_WEAPON "combat"
 #define MECH_HARDPOINT_CLOWN "H.O.N.K."
 #define MECH_HARDPOINT_ALIEN "alien"
-#define MECH_HARDPOINT_ARMOUR "armored"
+#define MECH_HARDPOINT_ARMOR "armored"
 #define MECH_HARDPOINT_HEAVY_WEAPON "heavy combat"
 #define MECH_HARDPOINT_THRUSTER "thruster-equipped"
 

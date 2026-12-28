@@ -1,5 +1,5 @@
 /obj/mecha/working/ripley
-	hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_LOADER, MECH_HARDPOINT_ARMOUR, MECH_HARDPOINT_THRUSTER)
+	hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_LOADER, MECH_HARDPOINT_ARMOR, MECH_HARDPOINT_THRUSTER)
 	desc = "Autonomous Power Loader Unit. The workhorse of the exosuit world."
 	name = "APLU MK-I \"Ripley\""
 	icon_state = "ripley"
@@ -83,7 +83,7 @@
 	paintable = 1
 
 /obj/mecha/working/ripley/mk2/firefighter
-	hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_LOADER, MECH_HARDPOINT_FIREFIGHTING, MECH_HARDPOINT_ARMOUR, MECH_HARDPOINT_THRUSTER)
+	hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_LOADER, MECH_HARDPOINT_FIREFIGHTING, MECH_HARDPOINT_ARMOR, MECH_HARDPOINT_THRUSTER)
 	desc = "Standard APLU MK-II chassis, refitted with additional thermal protection and cistern."
 	name = "APLU \"Firefighter\""
 	icon_state = "firefighter"

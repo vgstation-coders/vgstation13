@@ -1,7 +1,7 @@
 // Mecha equipment: close-combat and projectile armor boosters (split out of tools.dm).
 
 /obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster //what is that noise? A BAWWW from TK mutants.
-	required_hardpoints = list(MECH_HARDPOINT_ARMOUR)
+	required_hardpoints = list(MECH_HARDPOINT_ARMOR)
 	multi_equipment = FALSE
 	name = "\improper Armor Booster Module (Close Combat Weaponry)"
 	desc = "Boosts exosuit armor against armed melee attacks. Requires energy to operate."
@@ -48,7 +48,7 @@
 	return TRUE
 
 /obj/item/mecha_parts/mecha_equipment/antiproj_armor_booster
-	required_hardpoints = list(MECH_HARDPOINT_ARMOUR)
+	required_hardpoints = list(MECH_HARDPOINT_ARMOR)
 	multi_equipment = FALSE
 	name = "\improper Armor Booster Module (Ranged Weaponry)"
 	desc = "Boosts exosuit armor against ranged attacks. Completely blocks taser shots. Requires energy to operate."

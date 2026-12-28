@@ -54,7 +54,7 @@
 
 //A adminspawn only syndicate variant with slightly more armor, health and a pre-loaded laser gun. Yeah this is the most uncreative shit ever but it's a starting point if someone wants to expand on this.
 /obj/mecha/medical/odysseus/murdysseus
-	hardpoints = list(MECH_HARDPOINT_MEDICAL, MECH_HARDPOINT_ARMOUR, MECH_HARDPOINT_THRUSTER)
+	hardpoints = list(MECH_HARDPOINT_MEDICAL, MECH_HARDPOINT_ARMOR, MECH_HARDPOINT_THRUSTER)
 	name = "MURDYSSEUS"
 	desc = "A terrifying combat-modified Medical Exosuit. You doubt this thing has ever heard of the Hippocratic Oath."
 	icon_state = "murdysseus"
