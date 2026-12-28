@@ -2182,14 +2182,8 @@
 		TEST_FAIL("An Assault Boost at about 25% thrust rammed for [damage] brute instead of [expected].")
 	M.occupant = null
 
-/obj/mecha/combat/gygax/unit_test_message_sink
-	var/list/shown_messages = list()
-
-/obj/mecha/combat/gygax/unit_test_message_sink/occupant_message(message, prevent_spam = FALSE)
-	shown_messages += message
-
-/datum/unit_test/proc/unit_test_pile_bunker(turf/T, armed = TRUE, chassis_type = /obj/mecha/combat/gygax)
-	var/obj/mecha/combat/gygax/M = allocate(chassis_type, T)
+/datum/unit_test/proc/unit_test_pile_bunker(turf/T, armed = TRUE)
+	var/obj/mecha/combat/gygax/M = allocate(/obj/mecha/combat/gygax, T)
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker, M)
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
@@ -2748,8 +2742,19 @@
 /datum/unit_test/mecha_pile_bunker_refuses_what_it_cannot_bite/start()
 	var/turf/T = get_test_centre()
 	var/turf/E = get_step(T, EAST)
-	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T, TRUE, /obj/mecha/combat/gygax/unit_test_message_sink)
-	var/obj/mecha/combat/gygax/unit_test_message_sink/M = P.chassis
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
+	var/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit/kit = allocate(/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit, T)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker, T)
+	for(var/obj/item/module in list(kit, P))
+		pilot.put_in_hands(module)
+		M.attackby(module, pilot)
+	TEST_ASSERT(P in M.equipment, "A killdozer did not take the pile bunker through the normal attach path.")
+	M.selected = P
+	M.occupant = pilot
+	M.dir = EAST
+	P.toggle_arm()
+	P.finish_arming(pilot, P.arming_id)
 	var/obj/machinery/field_generator/gen = allocate(/obj/machinery/field_generator, E)
 	gen.active = 2
 	for(var/target_type in list(/obj/machinery/power/supermatter, /obj/machinery/vending/snack, /obj/item/weapon/pen, gen))
