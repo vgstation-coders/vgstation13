@@ -750,10 +750,7 @@
 			src.UnarmedAttack(A, TRUE)
 			add_attacklogs(user, A, "melee attacked")
 		else if(src.ranged && src.ranged_cooldown <= 0)
-			// The slotted pAI can use the old possessed-drone capability: fire
-			// the mining kinetic projectile at a distant target. Keep the target
-			// only around the call: the AI is paused while linked, so a stale
-			// target would block welder repairs and pin a deleted mob.
+			// Hold the target only around the call: the AI is paused while linked, so a stale target would block welder repairs.
 			src.delayNextAttack(1 SECONDS)
 			src.target = A
 			add_attacklogs(user, A, "shot")

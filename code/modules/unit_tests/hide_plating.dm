@@ -1,17 +1,9 @@
-// Monster hide reinforcement parity.
-//
-// A hide is used on a piece of clothing exactly like a player does it: the
-// clothing gets first refusal through attackby(), and only an unresolved click
-// falls through to the item's afterattack(). That is the order in
-// /mob/ClickOn() (code/_onclick/click.dm), so these tests keep passing whether
-// the armour work lives in the hide's afterattack() or in the clothing's
-// attackby().
+// A hide is used on clothing the way a player does it: attackby() first, afterattack() only for an unresolved click, as in /mob/ClickOn().
 
 /datum/unit_test/hide_plating
 	abstract_type = /datum/unit_test/hide_plating
 
-// Spy for the generic /atom/movable/attackby hit (attack animation plus the
-// bystander "has been hit by" message).
+/// Spy for the generic /atom/movable/attackby hit.
 /mob/living/carbon/human/hide_plating_test_user
 	var/attack_animation_played = FALSE
 
@@ -83,8 +75,6 @@
 /datum/unit_test/hide_plating/proc/expects_sprite_change(var/obj/item/clothing/clothing, var/hide_type)
 	return has_icon(clothing.icon, "[initial(clothing.item_state)]_[hide_suffix(hide_type)]1")
 
-// The sprite family a plated item's _color is named after: rigs keep their own
-// variant, everything else uses the mining sprites.
 /datum/unit_test/hide_plating/proc/expected_color_family(var/obj/item/clothing/clothing)
 	if(istype(clothing, /obj/item/clothing/suit/space/rig))
 		return copytext(initial(clothing.icon_state), length("rig-") + 1)
@@ -118,8 +108,6 @@
 		/obj/item/asteroid/basilisk_hide,
 	)
 
-// Every hide on a representative of every flagged family: armour, flags,
-// hidecount, consumption and the has_icon()-gated sprite rename.
 /datum/unit_test/hide_plating/every_hide_on_every_flagged_family/start()
 	var/mob/user = new_user()
 	var/list/families = all_flagged_families()
@@ -161,10 +149,7 @@
 
 			qdel(clothing)
 
-// The cap branch: armour already at the hide's cap is not changed and the hide
-// is not consumed, but hidecount still rises and the sprite still follows
-// hidecount exactly like today. A headless world has no client to read to_chat
-// from, so the branch itself is what is pinned here.
+/// The cap branch: armour already at the hide's cap is unchanged and the hide is not consumed, but hidecount still rises.
 /datum/unit_test/hide_plating/capped_armor_takes_no_hide/start()
 	var/mob/user = new_user()
 	for(var/hide_type in all_hides())
@@ -192,9 +177,7 @@
 		check(clothing.icon_state, "rig-mining_[hide_suffix(hide_type)]1", "[context] sprite still follows hidecount")
 		qdel(clothing)
 
-// A hivelord core keeps the legacy min() behaviour: if either stat is below its
-// cap the core is consumed and every hivelord stat is clamped, even one that is
-// temporarily above its cap (the rig rad shield sets rad to 100).
+/// A hivelord core keeps the legacy min() behaviour: if either stat is below its cap the core is consumed and every stat is clamped.
 /datum/unit_test/hide_plating/hivelord_clamps_above_cap/start()
 	var/mob/user = new_user()
 	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)
@@ -207,8 +190,6 @@
 	check(!!QDELETED(hide), TRUE, "hivelord above-cap consumed")
 	qdel(clothing)
 
-// One point below the goliath cap still improves and consumes the hide, and the
-// result lands exactly on 90.
 /datum/unit_test/hide_plating/goliath_lands_on_ninety/start()
 	var/mob/user = new_user()
 	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)
@@ -219,9 +200,7 @@
 	check(!!QDELETED(hide), TRUE, "goliath from 85 consumed")
 	qdel(clothing)
 
-// The mining rigs have hide sprites at 1 and 3 but not 2. Missing states leave
-// name/sprite alone; present ones rename to the current hidecount. `_color`
-// follows the same gate.
+/// The mining rigs have hide sprites at 1 and 3 but not 2; missing states leave the name and sprite alone.
 /datum/unit_test/hide_plating/mining_rig_sprites_follow_hidecount/start()
 	var/mob/user = new_user()
 	var/list/families = list(
@@ -256,7 +235,6 @@
 		check(clothing._color, "mining_goliath3", "[family_name] _color 3")
 		qdel(clothing)
 
-// An unflagged piece of clothing ignores hides completely.
 /datum/unit_test/hide_plating/unflagged_clothing_ignores_hides/start()
 	var/mob/user = new_user()
 	for(var/hide_type in all_hides())
@@ -283,7 +261,6 @@
 		check(clothing._color, color_before, "[context] _color")
 		qdel(clothing)
 
-// A hide used on something that is not clothing still does nothing.
 /datum/unit_test/hide_plating/hide_on_non_clothing_does_nothing/start()
 	var/mob/user = new_user()
 	var/obj/target = allocate(/obj)
@@ -293,8 +270,6 @@
 		check(!!QDELETED(hide), FALSE, "[hide_suffix(hide_type)] on non-clothing not consumed")
 		qdel(hide)
 
-// The wearer's icons are regenerated after a worn suit is plated, so the worn
-// overlay picks the new icon_state.
 /datum/unit_test/hide_plating/worn_rig_updates_wearer_icons/start()
 	var/mob/living/carbon/human/user = new_user()
 	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)
@@ -306,11 +281,7 @@
 	var/mutable_appearance/worn_overlay = user.overlays_standing[SUIT_LAYER]
 	check(worn_overlay && worn_overlay.icon_state, "rig-mining_goliath1", "worn overlay sprite")
 
-// Plating a suit or a helmet plays no attack animation on the plater. That is what
-// this test pins, and it is not something the plating refactor changed: on
-// Bleeding-Edge the same clicks are silent too, because /obj/attackby (objs.dm:170)
-// never reaches the /atom/movable attackby that runs the animation and prints
-// "has been hit by" to bystanders.
+/// Plating plays no attack animation on the plater, as on Bleeding-Edge, because /obj/attackby never reaches /atom/movable/attackby.
 /datum/unit_test/hide_plating/plating_does_not_run_the_generic_hit/start()
 	var/mob/living/carbon/human/hide_plating_test_user/user = allocate(/mob/living/carbon/human/hide_plating_test_user)
 	var/obj/item/clothing/suit/space/rig/mining/clothing = new_clothing(/obj/item/clothing/suit/space/rig/mining)
@@ -324,8 +295,6 @@
 	check(!!QDELETED(helmet_hide), TRUE, "helmet still plated")
 	check(user.attack_animation_played, FALSE, "helmet plating plays no attack animation")
 
-// Plating a lit helmet resolves the same unlit rig0- hide key as an unlit one,
-// and the helmet keeps its lit sprite.
 /datum/unit_test/hide_plating/lit_rig_helmet_uses_unlit_hide_key/start()
 	var/mob/user = new_user()
 	var/obj/item/clothing/head/helmet/space/rig/mining/helmet = new_clothing(/obj/item/clothing/head/helmet/space/rig/mining)

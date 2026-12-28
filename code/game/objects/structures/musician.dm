@@ -20,7 +20,7 @@
 	var/recording = FALSE			// if recording keyboard notes to play back
 	var/recorded_line = ""			// if recording, put this into the last line at the end
 	var/time_since_last_note = 0	// for chords
-	var/datum/ui_state/instrument/instrument_state = null	// cached ui_state, see ui_state()
+	var/datum/ui_state/instrument/instrument_state = null
 
 /datum/song/New(dir, obj)
 	tempo = sanitize_tempo(tempo)
@@ -150,7 +150,6 @@
 						else
 							cur_oct[cur_note] = text2num(ni)
 					playnote(cur_note, cur_acc[cur_note], cur_oct[cur_note],user)
-				// Highlight the chord that is currently playing, like the NanoUI window did.
 				var/datum/tgui/ui = SStgui.get_open_ui(user, src)
 				if(ui && ui.window)
 					ui.window.send_message("activeChord", list("line" = line_count, "chord" = chord_count))
@@ -184,7 +183,6 @@
  * the window closes.
  */
 /datum/ui_state/instrument
-	/// The song whose instrument this state guards.
 	var/datum/song/song
 
 /datum/ui_state/instrument/New(datum/song/song)

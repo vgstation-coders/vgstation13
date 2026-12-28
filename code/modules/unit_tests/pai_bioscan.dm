@@ -1,5 +1,3 @@
-// The pAI Host Bioscan must walk up to the living host without crashing.
-
 /datum/unit_test/pai_bioscan
 	abstract_type = /datum/unit_test/pai_bioscan
 
@@ -34,7 +32,6 @@
 	TEST_ASSERT_EQUAL(count_text(html, "Update Scan"), 1, "The bioscan of a pAI carried by a human did not offer to scan the host exactly once.")
 	delete_pai(pai)
 
-// The card sits in a container the host carries: the scan must be offered once, for the host only.
 /datum/unit_test/pai_bioscan/host_found_through_container/start()
 	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
 	var/obj/item/weapon/storage/backpack/pack = allocate(/obj/item/weapon/storage/backpack, host)
@@ -50,7 +47,6 @@
 	TEST_ASSERT_EQUAL(pai.subscreen, 0, "The bioscan of a pAI on the floor did not go back to the main screen.")
 	delete_pai(pai)
 
-// A pAI that is in nullspace has no holder to walk up from: report no host instead of runtiming.
 /datum/unit_test/pai_bioscan/no_host_in_nullspace/start()
 	var/mob/living/silicon/pai/pai = make_pai(null)
 	pai.loc = null
