@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- tweak: In OpenDream's 2.5D view, bare plating, pipes and cables are lower than the
+    finished floor.
