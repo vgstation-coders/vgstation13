@@ -456,7 +456,6 @@ its easier to just keep the beam vertical.
 					//I've found that 3 ticks provided a nice balance for my use.
 	for(var/obj/effect/overlay/beam/O in orange(10,src)) if(O.BeamSource==src) qdel(O)
 
-// What the Examine verb measures its distance to.
 /atom/proc/get_examine_spot()
 	return src
 
