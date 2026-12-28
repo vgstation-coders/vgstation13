@@ -57,6 +57,8 @@
 		panic = 0
 
 	if(!hook && !rewinding && !clockwerk && !check_tether())//if there is no projectile already, and we aren't currently rewinding the chain, or reeling in toward a target,
+		to_be_dropped = null	//what happened to the last swing's item doesn't matter to this one
+		item_overlay = null
 		hook = new/obj/item/projectile/hookshot/flesh(src, parent_borer)		//and that the hookshot isn't currently sustaining a tether, then we can fire.
 		in_chamber = hook
 		firer = loc
@@ -89,7 +91,17 @@
 	if(i > end_of_chain)
 		end_of_chain = i
 
+//stops showing the swung item once it's gone from the host's hand, such as when they threw it
+/obj/item/weapon/gun/hookshot/flesh/proc/check_item_overlay()
+	if(!item_overlay || !parent_borer || !ishuman(parent_borer.host))
+		return
+	var/mob/living/carbon/human/H = parent_borer.host
+	var/datum/organ/external/OE = H.get_organ(parent_borer.hostlimb)
+	if(!OE || !OE.grasp_id || !H.get_held_item_by_index(OE.grasp_id))
+		item_overlay = null
+
 /obj/item/weapon/gun/hookshot/flesh/apply_item_overlay()	//The item overlay fails to appear when retracting only when fired at specific angles and I don't know why.
+	check_item_overlay()
 	var/obj/effect/overlay/hookchain/chain_end = links["[end_of_chain]"]
 	if(chain_end && chain_end.loc != src)
 		chain_end.overlays += item_overlay
@@ -129,10 +141,10 @@
 			var/datum/organ/external/OE = H.get_organ(parent_borer.hostlimb)
 
 			//Check if the arm that the borer is occupying is holding anything
-			//If it's empty, put the item into the hand
+			//If it's empty and the owner could pick the item up, put the item into the hand
 			//Otherwise make the owner pull the item
 			if(OE.grasp_id)
-				if(!H.get_held_item_by_index(OE.grasp_id))
+				if(!H.get_held_item_by_index(OE.grasp_id) && I.can_pickup(H, TRUE, TRUE))
 					H.put_in_hand(OE.grasp_id, I)
 				else
 					I.CtrlClick(H)
@@ -195,6 +207,7 @@
 
 /obj/item/projectile/hookshot/flesh/drop_item()
 	var/obj/item/weapon/gun/hookshot/flesh/hookshot = shot_from
+	hookshot.check_item_overlay()
 	if(!hookshot.item_overlay)
 		item_overlay = null
 		update_icon()

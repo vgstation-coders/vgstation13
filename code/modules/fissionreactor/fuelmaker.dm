@@ -154,11 +154,11 @@ the machine which makes fuel reservoirs have things in them.
 					
 	if(href_list["reagent"])
 		if(href_list["dir"]=="to_fuel")
-			var/error=transfer_to_fuelrod( href_list["reagent"] , text2num(href_list["amount"]) || 0 )
+			var/error=transfer_to_fuelrod( href_list["reagent"] , max(0, text2num(href_list["amount"])) )
 			if(error)
 				to_chat(hclient.client,"could not transfer reagent: [error]!")
 		else if(href_list["dir"]=="from_fuel")
-			var/error=transfer_from_fuelrod( href_list["reagent"] , text2num(href_list["amount"]) || 0 )
+			var/error=transfer_from_fuelrod( href_list["reagent"] , max(0, text2num(href_list["amount"])) )
 			if(error)
 				to_chat(hclient.client,"could not transfer reagent: [error]!")
 		else if(href_list["dir"]=="goto_wiki")

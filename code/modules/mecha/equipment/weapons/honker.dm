@@ -1,5 +1,3 @@
-// Mecha equipment: honker weapon (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/honker
 	name = "\improper HoNkER BlAsT 5000"
 	icon_state = "mecha_honker"

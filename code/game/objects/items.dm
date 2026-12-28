@@ -253,7 +253,7 @@ var/global/objects_thrown_when_explode = FALSE
 
 /obj/item/Topic(href, href_list)
 	.=..()
-	if(href_list["close"])
+	if(is_close_link(href_list))
 		return
 
 	if(usr.incapacitated())
@@ -268,8 +268,7 @@ var/global/objects_thrown_when_explode = FALSE
 	add_hiddenprint(usr)
 	return FALSE
 
-// The old /obj/item/Topic recorded the user of every accepted act; the tgui windows on items
-// keep that through one shared gate.
+/// Records the user of every accepted act, as the old /obj/item/Topic did.
 /obj/item/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -600,23 +599,17 @@ var/global/objects_thrown_when_explode = FALSE
 		A.Remove(user)
 	return
 
-//Would this item keep fitting the mob if it changed species? This is the
-//side-effect-free part of mob_can_equip(): only the rules that depend on the
-//species belong here. It must never message, sleep or care about slot occupancy,
-//wielding, cant_drop or per-item override rules, because it also runs on items
-//that are already worn. Subtypes that know about species override it.
+/// Whether this item keeps fitting the mob after a species change; it also runs on worn items, so it must not message, sleep, or check slot occupancy, wielding or cant_drop.
 /obj/item/proc/fits_species(var/mob/living/carbon/human/H, var/slot)
 	if(!mouth_fits_species(H, slot))
 		return FALSE
 	return TRUE
 
-//TRUE when an in-mouth item fits the mob. Its own helper because it also applies
-//to items that are not clothing.
+/// Whether an in-mouth item fits the mob; separate because it also applies to non-clothing.
 /obj/item/proc/mouth_fits_species(var/mob/living/carbon/human/H, var/slot)
 	return !(slot == slot_wear_mask && goes_in_mouth && H && H.species && !H.hasmouth())
 
-//TRUE when any body part the slot wraps belongs to a species with a bulky build,
-//so only a one-size item can cover it.
+/// Whether any body part the slot wraps belongs to a bulky species, so only a one-size item can cover it.
 /obj/item/proc/slot_covers_bulky_organ(var/mob/living/carbon/human/H, var/slot)
 	for(var/datum/organ/external/OE in get_organs_by_slot(slot, H))
 		var/datum/species/covered_species = OE.species || H.species
@@ -1404,8 +1397,34 @@ var/global/objects_thrown_when_explode = FALSE
 	if(abstract)
 		return
 
+	var/hidden_item = isinvisible(src)
 	for (var/mob/M in view(user))
-		M.show_message("[user] holds up [src]. <a HREF='?src=\ref[M];lookitem=\ref[src]'>Take a closer look.</a>",1)
+		if(hidden_item)
+			M.show_message(hidden_showoff_line(user), 1)
+		else
+			M.show_message("[user] holds up [src]. <a HREF='?src=\ref[M];lookitem=\ref[src]'>Take a closer look.</a>",1)
+
+	// Borgs and MoMMIs count module slots as held, so only items in real hands are shown.
+	if(user.incapacitated() || isinvisible(user) || !(src in user.held_items))
+		return
+
+	// An invisible item would flash as nothing, so it only gets the blurb
+	if(hidden_item)
+		user.runechat_to_viewers(hidden_showoff_line(user, include_name = FALSE))
+		return
+
+	// No hands: the hand sprites are shaped for IDs and badges and look wrong on other items.
+	if(flash_object_animation(user, src, show_hands = FALSE))
+		// Names set by players go through sanitize(), which HTML-encodes them, and the blurb encodes its text again.
+		user.runechat_to_viewers(html_decode("holds up [src]"))
+
+/obj/item/proc/hidden_showoff_line(mob/user, include_name = TRUE)
+	var/datum/gender/user_gender = genders[user.gender]
+	var/their = user_gender ? user_gender.getHis() : "their"
+	var/tail = "holds up [their] empty hand with great confidence."
+	if(include_name)
+		return "[user] [tail]"
+	return tail
 
 /mob/living/carbon/verb/showoff()
 	set name = "Show Held Item"
@@ -1832,26 +1851,23 @@ var/global/objects_thrown_when_explode = FALSE
 		L.apply_damage(10,BURN,(pick(LIMB_LEFT_HAND, LIMB_RIGHT_HAND)))
 		L.visible_message("[user] snuffs out the burning [src].","You snuff out the burning [src], burning your hand in the process.")
 
-/obj/item/checkburn()
-	if(!flammable)
-		CRASH("[src] tried to burn despite not being flammable!")
-	if(on_fire)
-		return
-	if(!smoking)
-		checksmoke()
+/obj/item/checkburn(datum/gas_mixture/air)
+	if(!smoking && !on_fire && air.temperature >= autoignition_temperature * SMOULDER_TEMPERATURE_RATIO)
+		smoking = TRUE
+		SSburnable.smouldering += src
+		smoulder()
 	..()
 
-/obj/item/proc/checksmoke()
-	var/datum/gas_mixture/G = return_air()
-	if(!G)
+// Smokes more the closer the air is to setting src on fire, until that is too cold or src burns.
+// SSburnable calls this for everything in its smouldering list.
+/obj/item/proc/smoulder()
+	var/datum/gas_mixture/air = return_air()
+	var/smoke_temperature = autoignition_temperature * SMOULDER_TEMPERATURE_RATIO
+	if(gcDestroyed || on_fire || !air || air.temperature < smoke_temperature)
+		remove_particles(PS_SMOKE)
+		smoking = FALSE
+		SSburnable.smouldering -= src
 		return
-	while(G && G.temperature >= (autoignition_temperature * 0.75))
-		if(!smoking)
-			add_particles(PS_SMOKE)
-			smoking = TRUE
-		var/rate = clamp(lerp_generic(G.temperature,autoignition_temperature * 0.75,autoignition_temperature,0.1,1),0.1,1)
-		adjust_particles(PVAR_SPAWNING,rate,PS_SMOKE)
-		sleep(10 SECONDS)
-		G = return_air()
-	remove_particles(PS_SMOKE)
-	smoking = FALSE
+	add_particles(PS_SMOKE)
+	var/rate = clamp(lerp_generic(air.temperature,smoke_temperature,autoignition_temperature,0.1,1),0.1,1)
+	adjust_particles(PVAR_SPAWNING,rate,PS_SMOKE)

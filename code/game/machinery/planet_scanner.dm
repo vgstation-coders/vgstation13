@@ -145,7 +145,7 @@
 #define POWER_T4 1250000 // 1.25 MW
 
 /obj/machinery/planet_scanner
-	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
+	ui_act_checks = FALSE
 	name = "deep space scanner"
 	desc = "A sophisticated scanning array capable of detecting suitable planets for exploration. Each scan requires exponentially more power as space becomes more thoroughly explored."
 	icon = 'icons/obj/machines/research.dmi'

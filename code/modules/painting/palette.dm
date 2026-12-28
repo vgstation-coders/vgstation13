@@ -89,6 +89,36 @@ interactions:
 		to_chat(user, "<span class='notice'>You add a new color to \the [src].</span>")
 		update_icon()
 
+/obj/item/palette/update_icon()
+	..()
+	overlays.len = 0
+	var/i = 0
+	var/image/paintleft = image(inhand_states["left_hand"], src, "palette-color")//blank
+	var/image/paintright = image(inhand_states["right_hand"], src, "palette-color")
+	//once every spot is taken, further colours go back over the first ones
+	for (var/C_tag in stored_colours)
+		var/image/I = image(icon, src, "palette-color[(i % 12)+1]")
+		I.color = stored_colours[C_tag]
+		overlays += I
+
+		//dynamic in-hand overlay
+		var/image/paintcolorleft = image(inhand_states["left_hand"], src, "palette-color[(i % 4)+1]")
+		var/image/paintcolorright = image(inhand_states["right_hand"], src, "palette-color[(i % 4)+1]")
+		paintcolorleft.color = stored_colours[C_tag]
+		paintcolorright.color = stored_colours[C_tag]
+		paintleft.overlays += paintcolorleft
+		paintright.overlays += paintcolorright
+
+		i++
+
+	dynamic_overlay["[HAND_LAYER]-[GRASP_LEFT_HAND]"] = paintleft
+	dynamic_overlay["[HAND_LAYER]-[GRASP_RIGHT_HAND]"] = paintright
+
+	set_blood_overlay()
+	if(ismob(loc))
+		var/mob/M = loc
+		M.update_inv_hands()
+
 /obj/item/palette/tgui_interact(mob/user, datum/tgui/ui)
 	. = ..()
 	ui = SStgui.try_update_ui(user, src, ui)

@@ -40,9 +40,19 @@
 	var/datum/organ/internal/lungs/L = get_lungs()
 	if(!L)
 		return
-	if(!breath || breath.total_moles < BREATH_MOLES / 5 || breath.total_moles > BREATH_MOLES * 5)
-		if(prob(20))
-			L.take_damage(1,1)
+	var/current_breath_pressure = 0
+	if(breath)
+		current_breath_pressure = breath.pressure
+	var/differential_damage = 0
+	// if the air pressure is below a fifth of average or above four times average
+	// and the differential between the last breath's pressure basically instantly goes to it from average in one breath
+	if(current_breath_pressure < ONE_ATMOSPHERE / 5 && current_breath_pressure - last_breath_pressure < (ONE_ATMOSPHERE * -4) / 5)
+		differential_damage = unmix(current_breath_pressure - last_breath_pressure,-ONE_ATMOSPHERE,(ONE_ATMOSPHERE * -4) / 5)
+	else if(current_breath_pressure > ONE_ATMOSPHERE * 4 && current_breath_pressure - last_breath_pressure > ONE_ATMOSPHERE * 3)
+		//has to use 4 and 3 in unmix() here to get a gradient from 4 to 5
+		differential_damage = unmix(current_breath_pressure - last_breath_pressure,ONE_ATMOSPHERE * 4,ONE_ATMOSPHERE * 3)
+	if(differential_damage)
+		L.take_damage(differential_damage,TRUE)
 		if(!L.is_ruptured() && L.damage > 2)
 			var/chance_break = (L.damage / L.min_broken_damage)*100
 			if(prob(chance_break))
