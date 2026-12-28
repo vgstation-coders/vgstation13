@@ -740,6 +740,22 @@
 		allocated += P
 	TEST_ASSERT(found, "the printed caution paper ends up in the user's hands")
 
+/datum/unit_test/citations/ticket_writer_new_holder_takes_over_prompts/start()
+	var/mob/living/carbon/human/first = make_officer()
+	var/mob/living/carbon/human/second = make_officer()
+	var/obj/item/device/ticket_writer/TW = allocate(/obj/item/device/ticket_writer)
+
+	first.put_in_hands(TW)
+	TW.prompting_user = makeweakref(first) //As if the first officer's prompts were still open.
+	TW.attack_self(first)
+	TEST_ASSERT_EQUAL(TW.prompting_user?.get(), first, "the same officer can't stack a second set of prompts")
+
+	first.drop_item(TW, force_drop = TRUE)
+	second.put_in_hands(TW)
+	TW.attack_self(second) //No client, so the prompts come back empty at once.
+	TEST_ASSERT_NULL(TW.prompting_user, "a new holder isn't locked out by the first officer's open prompts")
+	TEST_ASSERT(!TW.printing, "nothing is left printing after an abandoned prompt")
+
 /datum/unit_test/citations/ticket_writer_qdeleted_during_print/start()
 	var/mob/living/carbon/human/officer = make_officer()
 	var/obj/item/device/ticket_writer/TW = allocate(/obj/item/device/ticket_writer)

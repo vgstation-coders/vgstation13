@@ -13,6 +13,7 @@
 	var/authority = "Nanotrasen Corporate Security"
 	var/citation_paper_type = /obj/item/weapon/paper/citation
 	var/printing = FALSE
+	var/datum/weakref/prompting_user
 	var/citation_label_override
 	var/required_access = access_security
 	var/requires_admin = FALSE
@@ -43,26 +44,31 @@
 		to_chat(user, "<span class='warning'>\The [src] flashes a denial light. You lack the required access.</span>")
 		return
 
-	//Blocks stacked dialogs while these are open.
-	printing = TRUE
+	//Blocks stacked dialogs for one user; a new holder takes over, and answers to the old prompts are dropped.
+	if(prompting_user?.get() == user)
+		return
+	prompting_user = makeweakref(user)
 
 	var/recipient = copytext(citation_clean_text(input(user, "Recipient name:", "TicketWriter", "") as text), 1, MAX_NAME_LEN)
+	if(prompting_user?.get() != user)
+		return
 	if(!still_usable(user))
-		printing = FALSE
+		prompting_user = null
 		return
 	if(!length(recipient))
 		to_chat(user, "<span class='warning'>You need to specify a recipient.</span>")
-		printing = FALSE
+		prompting_user = null
 		return
 
 	var/reason = copytext(citation_clean_text(input(user, "Reason for the caution:", "TicketWriter", "") as message, allow_newlines = TRUE), 1, MAX_MESSAGE_LEN)
+	if(prompting_user?.get() != user)
+		return
+	prompting_user = null
 	if(!still_usable(user) || !has_access(user))
 		to_chat(user, "<span class='warning'>You can no longer issue this citation.</span>")
-		printing = FALSE
 		return
 	if(!length(trim(reason)))
 		to_chat(user, "<span class='warning'>You need to give a reason.</span>")
-		printing = FALSE
 		return
 
 	write_citation(user, recipient, reason)
