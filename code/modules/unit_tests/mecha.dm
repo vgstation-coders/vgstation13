@@ -1855,7 +1855,6 @@
 	if(B.fuel_tank != PT)
 		TEST_FAIL("A module fitted before the booster swallowed the tank.")
 
-/// Casts the booster's own spell for a boost, as the pilot's button does. Returns whether any fuel was burnt.
 /datum/unit_test/proc/unit_test_mecha_assault(obj/item/mecha_parts/mecha_equipment/booster/B)
 	var/spell/mech/booster/assault/S = locate() in B.extra_spells
 	if(!(S in B.chassis.occupant.spell_list))
@@ -1865,7 +1864,6 @@
 	S.perform(B.chassis.occupant)
 	return B.booster.get_fuel()?.total_moles() != fuel_before
 
-/// Casts the Quick Boost spell, which arms it for the pilot's next step. Returns whether it is armed.
 /datum/unit_test/proc/unit_test_mecha_arm_quick(obj/item/mecha_parts/mecha_equipment/booster/B)
 	var/spell/mech/booster/quick/S = locate() in B.extra_spells
 	if(!(S in B.chassis.occupant.spell_list))
@@ -2523,7 +2521,7 @@
 	M.click_action(L, M.occupant)
 	if(P.projectiles != MECHA_PILE_BUNKER_MAGAZINE - 1)
 		TEST_FAIL("A stake on an abandoned crate was not spent ([P.projectiles] left).")
-	//The drill route either sets off the trap (30%) or blasts the crate like an explosion (ex_act), while the closet route would wear its health down.
+	//Through the drill route the trap would go off or the crate would be blasted.
 	if(!QDELETED(L) && (L.health != health_before || L.broken))
 		TEST_FAIL("A stake on an abandoned crate took the plain closet route (health [L.health] of [health_before], broken [L.broken]) instead of the drill's trap roll.")
 	M.occupant = null

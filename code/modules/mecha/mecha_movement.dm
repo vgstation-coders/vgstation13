@@ -117,7 +117,6 @@
 	if(active_boost && obstacle.loc == obstacle_loc)
 		active_boost.blocker = obstacle
 
-/// Returns TRUE if the mob was knocked down.
 /obj/mecha/proc/ram_mob(mob/living/L, damage = 5)
 	if(L.flags & INVULNERABLE)
 		return FALSE
@@ -126,7 +125,6 @@
 	L.take_overall_damage(damage,0)
 	if(L.locked_to)
 		L.locked_to.unlock_atom(L)
-	//Can't be knocked down? You'll still take the damage.
 	if(!(L.status_flags & CANKNOCKDOWN) || (M_HULK in L.mutations) || istype(L,/mob/living/silicon))
 		return FALSE
 	L.Stun(5)
