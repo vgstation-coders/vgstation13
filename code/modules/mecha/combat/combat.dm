@@ -1,7 +1,7 @@
 
 
 /obj/mecha/combat
-	hardpoints = list(MECH_HARDPOINT_WEAPON, MECH_HARDPOINT_ARMOUR)
+	hardpoints = list(MECH_HARDPOINT_WEAPON, MECH_HARDPOINT_ARMOR)
 	force = MECHA_FORCE_COMBAT
 	mecha_punch_sound = 'sound/mecha/mechsmash.ogg'
 	internal_damage_threshold = 50
