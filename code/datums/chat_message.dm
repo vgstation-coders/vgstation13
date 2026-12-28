@@ -242,15 +242,12 @@ var/runechat_icon = null
 	// Display visual above source
 	new /datum/chatmessage(raw_message, speaker, src, extra_classes)
 
-// Viewers are counted from the turf, since a mob inside a locker or a mech has no x and y of its own.
 /mob/proc/runechat_to_viewers(msg)
-	if(isinvisible(src))
+	// The blurb is drawn on the mob, so nobody would see it on one inside a locker or a mech.
+	if(isinvisible(src) || !isturf(loc))
 		return
-	var/turf/T = get_turf(src)
-	if(!T)
-		return
-	for(var/z0 in GetOpenConnectedZlevels(T))
-		for(var/mob/O in viewers(world.view, locate(T.x, T.y, z0)))
+	for(var/z0 in GetOpenConnectedZlevels(src))
+		for(var/mob/O in viewers(world.view, locate(x, y, z0)))
 			if(O.wants_runechat_on_map())
 				O.create_chat_message(src, null, msg, "", list("italics"))
 

@@ -87,7 +87,7 @@ var/flash_pixel_offsets = list(
 		hand_image.color = hand_color
 		hand_image.pixel_x += pixel_x_offset
 		hand_image.pixel_y += pixel_y_offset
-	user.dir = SOUTH
+		user.dir = SOUTH
 
 	var/cached_vis_flags = target.vis_flags
 	var/mutable_appearance/item_copy = null
@@ -99,19 +99,18 @@ var/flash_pixel_offsets = list(
 		user.vis_contents += target
 		user.overlays += hand_image
 	else
-		// Held items are HUD objects, which vis_contents doesn't draw, so draw a copy.
+		// A copy, so an item that leaves the hand mid-flash isn't left drawn on the user.
 		item_copy = new /mutable_appearance(target.appearance)
 		item_copy.plane = FLOAT_PLANE
 		item_copy.layer = MOB_LAYER + 1
 		user.overlays += item_copy
 		user.object_flash_copy = item_copy
 
-	// Scheduled first, so an error below can't leave the copy stuck.
 	spawn(5)
 		end_flash_object_animation(user, target, hand_image, cached_vis_flags, pixel_x_offset, pixel_y_offset, item_copy)
 
-	user.delayNextMove(0.5 SECONDS)
 	if(show_hands)
+		user.delayNextMove(0.5 SECONDS)
 		playsound(user, 'sound/weapons/whip_crack.ogg', 40, 1)
 	return TRUE
 

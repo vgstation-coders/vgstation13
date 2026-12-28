@@ -19,10 +19,11 @@
 
 /datum/unit_test/held_item_flash/plain_flash/start()
 	hold_item()
+	holder.dir = NORTH
 	shown_item.showoff(holder)
 	var/mutable_appearance/copy = holder.object_flash_copy
 	TEST_ASSERT_NOTNULL(copy, "A held item that was shown off isn't flashed.")
-	// A held item is a HUD object, which isn't drawn from vis_contents, so the flash is a copy on the overlays
+	TEST_ASSERT_EQUAL(holder.dir, NORTH, "The plain flash turned the user.")
 	TEST_ASSERT(on_overlays(copy) && !(shown_item in holder.vis_contents), "The plain flash isn't a copy on the user's overlays.")
 	TEST_ASSERT(copy.plane == FLOAT_PLANE && copy.layer > holder.layer, "The copy isn't drawn above the user's body.")
 	shown_item.showoff(holder)
@@ -117,14 +118,14 @@
 	shown_item.showoff(holder)
 	TEST_ASSERT_EQUAL(viewer.runechats.len, 1, "A refused flash still sent a blurb.")
 	end_flash_object_animation(holder, shown_item, null, 0, 0, 0, holder.object_flash_copy)
-	shown_item.name = "Captain's pen"
+	// A hand labeler stores the name HTML-encoded
+	shown_item.name = html_encode("Captain's R&D pen")
 	shown_item.showoff(holder)
-	TEST_ASSERT_EQUAL(viewer.runechats[2], "holds up Captain's pen", "A proper noun got an article.")
+	TEST_ASSERT_EQUAL(viewer.runechats[2], "holds up Captain's R&D pen", "A proper noun got an article, or a labelled name kept its HTML codes.")
 	holder.invisibility = INVISIBILITY_MAXIMUM
 	holder.runechat_to_viewers("test")
 	TEST_ASSERT_EQUAL(viewer.runechats.len, 2, "An invisible user sent a blurb.")
 	holder.invisibility = 0
-	// A mob inside a locker has no x and y of its own
 	holder.forceMove(allocate(/obj/structure/closet))
 	holder.runechat_to_viewers("test")
-	TEST_ASSERT_EQUAL(viewer.runechats.len, 3, "A user in a locker sent no blurb.")
+	TEST_ASSERT_EQUAL(viewer.runechats.len, 2, "A user in a locker sent a blurb nobody can see.")
