@@ -2789,6 +2789,44 @@
 		TEST_FAIL("A stake took [100 - door.hardness] off a resin door's hardness instead of [MECHA_PILE_BUNKER_OBJ_DAMAGE / 100].")
 	M.occupant = null
 
+/datum/unit_test/mecha_pile_bunker_knocks_down_girders/start()
+	var/turf/T = get_test_centre()
+	var/turf/E = get_step(T, EAST)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
+	var/obj/mecha/M = P.chassis
+	var/obj/structure/girder/plain = allocate(/obj/structure/girder, E)
+	M.click_action(plain, M.occupant)
+	var/obj/item/stack/sheet/metal/sheets = locate() in E
+	if(!QDELETED(plain) || !sheets || sheets.amount != /obj/structure/girder::sheet_amt)
+		TEST_FAIL("A stake did not knock a girder down into [/obj/structure/girder::sheet_amt] metal sheets.")
+	qdel(sheets)
+	P.projectiles = MECHA_PILE_BUNKER_MAGAZINE
+	unit_test_pile_bunker_rearm(P)
+	var/obj/structure/girder/reinforced/strong = allocate(/obj/structure/girder/reinforced, E)
+	M.click_action(strong, M.occupant)
+	var/obj/item/stack/rods/rods = locate() in E
+	if(QDELETED(strong) || strong.state || !rods || rods.amount != 2)
+		TEST_FAIL("A stake did not strip a reinforced girder of its struts and leave the girder standing.")
+	qdel(rods)
+	P.projectiles = MECHA_PILE_BUNKER_MAGAZINE
+	unit_test_pile_bunker_rearm(P)
+	M.click_action(strong, M.occupant)
+	if(!QDELETED(strong) || !(locate(/obj/item/stack/sheet/metal) in E))
+		TEST_FAIL("A second stake did not knock the stripped girder down.")
+	var/obj/structure/girder/wood/wooden = allocate(/obj/structure/girder/wood, E)
+	P.projectiles = MECHA_PILE_BUNKER_MAGAZINE
+	unit_test_pile_bunker_rearm(P)
+	M.click_action(wooden, M.occupant)
+	if(!QDELETED(wooden) || !(locate(/obj/item/stack/sheet/wood) in E))
+		TEST_FAIL("A stake did not knock a wooden girder down into wood.")
+	var/obj/structure/cultgirder/cult = allocate(/obj/structure/cultgirder, E)
+	P.projectiles = MECHA_PILE_BUNKER_MAGAZINE
+	unit_test_pile_bunker_rearm(P)
+	M.click_action(cult, M.occupant)
+	if(!QDELETED(cult) || !(locate(/obj/effect/decal/remains/human) in E))
+		TEST_FAIL("A stake did not knock a cult girder down into remains.")
+	M.occupant = null
+
 /datum/unit_test/mecha_pile_bunker_stake_hurts_blobs_by_its_own_damage/start()
 	var/turf/T = get_test_centre()
 	var/turf/E = get_step(T, EAST)
