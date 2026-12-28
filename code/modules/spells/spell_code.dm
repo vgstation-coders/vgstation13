@@ -779,7 +779,7 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 /spell/proc/show_cooldown_in_tooltip()
 	return TRUE
 
-/// A gauge on the button: list(fill from 0 to 1, colour), or null for none.
+/// A gauge on the button: list(fill from 0 to 1, color), or null for none.
 /spell/proc/get_button_gauge()
 	return null
 

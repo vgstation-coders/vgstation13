@@ -2104,25 +2104,25 @@
 		TEST_FAIL("The tooltip's cooldown line does not match the spell's cooldown: [tooltip].")
 	M.occupant = null
 
-/datum/unit_test/proc/unit_test_exhaust_colour(list/exhaust)
+/datum/unit_test/proc/unit_test_exhaust_color(list/exhaust)
 	if(!exhaust.len)
 		return "missing"
 	var/exhaust_underlay = exhaust[1]
 	return exhaust_underlay:color
 
-/datum/unit_test/mecha_exhaust_takes_the_gas_colour/start()
+/datum/unit_test/mecha_exhaust_takes_the_gas_color/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
 	var/obj/item/mecha_parts/mecha_equipment/booster/B = allocate(/obj/item/mecha_parts/mecha_equipment/booster, M)
 	M.occupant = allocate(/mob/living/carbon/human, T)
 	M.dir = EAST
-	var/plasma_colour = XGM.gases[GAS_PLASMA].color
-	var/oxygen_colour = XGM.gases[GAS_OXYGEN].color
+	var/plasma_color = XGM.gases[GAS_PLASMA].color
+	var/oxygen_color = XGM.gases[GAS_OXYGEN].color
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA)
 	unit_test_mecha_assault(B)
 	var/list/exhaust = unit_test_underlays(M, "mecha_boost_assault")
-	var/expected = BlendRGB(plasma_colour, oxygen_colour, 1 - MECHA_TEST_BEST_PLASMA)
-	var/actual = unit_test_exhaust_colour(exhaust)
+	var/expected = BlendRGB(plasma_color, oxygen_color, 1 - MECHA_TEST_BEST_PLASMA)
+	var/actual = unit_test_exhaust_color(exhaust)
 	if(lowertext(actual) != lowertext(expected))
 		TEST_FAIL("The best mix's exhaust is [actual] instead of [expected].")
 	var/best_sum = 0
@@ -2134,7 +2134,7 @@
 	unit_test_mecha_assault(B)
 	exhaust = unit_test_underlays(M, "mecha_boost_assault")
 	var/diluted_sum = 0
-	for(var/channel in rgb2num(unit_test_exhaust_colour(exhaust)))
+	for(var/channel in rgb2num(unit_test_exhaust_color(exhaust)))
 		diluted_sum += channel
 	if(diluted_sum <= best_sum)
 		TEST_FAIL("The nitrogen-diluted exhaust is not lighter than the best mix's (brightness [diluted_sum] against [best_sum]).")
@@ -2143,9 +2143,9 @@
 	unit_test_mecha_tank(B, 0)
 	unit_test_mecha_assault(B)
 	exhaust = unit_test_underlays(M, "mecha_boost_fizzle")
-	actual = unit_test_exhaust_colour(exhaust)
-	if(lowertext(actual) != lowertext(oxygen_colour))
-		TEST_FAIL("The fizzle's exhaust is [actual] instead of the oxygen colour [oxygen_colour].")
+	actual = unit_test_exhaust_color(exhaust)
+	if(lowertext(actual) != lowertext(oxygen_color))
+		TEST_FAIL("The fizzle's exhaust is [actual] instead of the oxygen color [oxygen_color].")
 	for(var/image/I in B.booster.exhausts)
 		B.booster.hide_exhaust(I)
 	M.occupant = null
@@ -2314,7 +2314,7 @@
 	M.click_action(H, M.occupant)
 	chest.internal_organs = organs
 	if(chest.brute_dam != MECHA_PILE_BUNKER_MOB_DAMAGE)
-		TEST_FAIL("The stake did [chest.brute_dam] to an armoured chest instead of [MECHA_PILE_BUNKER_MOB_DAMAGE].")
+		TEST_FAIL("The stake did [chest.brute_dam] to an armored chest instead of [MECHA_PILE_BUNKER_MOB_DAMAGE].")
 	if(!(locate(/datum/wound/cut) in chest.wounds))
 		TEST_FAIL("The stake did not cut the chest.")
 	if(P.projectiles != MECHA_PILE_BUNKER_MAGAZINE - 1 || P.armed)
@@ -2338,7 +2338,7 @@
 		TEST_FAIL("A full-thrust combo did [chest.brute_dam] to the chest instead of [expected].")
 	P.chassis.occupant = null
 
-/datum/unit_test/mecha_pile_bunker_ignores_mech_armour/start()
+/datum/unit_test/mecha_pile_bunker_ignores_mech_armor/start()
 	var/turf/T = get_test_centre()
 	var/turf/E = get_step(T, EAST)
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
@@ -2350,7 +2350,7 @@
 	var/health_before = target.health
 	M.click_action(target, M.occupant)
 	if(health_before - target.health != MECHA_PILE_BUNKER_MECH_DAMAGE)
-		TEST_FAIL("The stake took [health_before - target.health] from an armoured exosuit instead of [MECHA_PILE_BUNKER_MECH_DAMAGE].")
+		TEST_FAIL("The stake took [health_before - target.health] from an armored exosuit instead of [MECHA_PILE_BUNKER_MECH_DAMAGE].")
 	if(P.projectiles != MECHA_PILE_BUNKER_MAGAZINE - 1)
 		TEST_FAIL("The stake was not spent.")
 	M.occupant = null
@@ -2916,7 +2916,7 @@
 	for(var/list/C in cases)
 		unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA, 0, C[1])
 		gauge = S.get_button_gauge()
-		if(abs(gauge[1] - C[2]) > 0.01 || gauge[2] != MECHA_BOOST_FUEL_COLOUR)
+		if(abs(gauge[1] - C[2]) > 0.01 || gauge[2] != MECHA_BOOST_FUEL_COLOR)
 			TEST_FAIL("[C[1]] moles showed a fuel fill of [gauge[1]] in [gauge[2]] instead of [C[2]].")
 	B.chassis.occupant = null
 
@@ -2925,7 +2925,7 @@
 	var/spell/mech/booster/S = B.extra_spells[2]
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA, 0, MECHA_ASSAULT_BOOST_CHARGE)
 	var/list/gauge = S.get_button_gauge()
-	if(gauge[2] != MECHA_BOOST_FUEL_COLOUR)
+	if(gauge[2] != MECHA_BOOST_FUEL_COLOR)
 		TEST_FAIL("Exactly one Assault Boost of fuel was already red.")
 	unit_test_mecha_tank(B, MECHA_TEST_BEST_PLASMA, 0, MECHA_ASSAULT_BOOST_CHARGE - 0.5)
 	gauge = S.get_button_gauge()

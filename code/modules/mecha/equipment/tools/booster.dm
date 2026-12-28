@@ -9,7 +9,7 @@
 	var/step_delay = MECHA_BOOST_SLOWEST_STEP
 	var/list/exhausts = list()
 	var/image/assault_exhaust
-	var/exhaust_colour = "#ffffff"
+	var/exhaust_color = "#ffffff"
 	var/burn_thrust = 0
 	var/last_assault_end
 	var/last_assault_thrust = 0
@@ -40,7 +40,7 @@
 
 /datum/mecha_booster/proc/show_exhaust(obj/mecha/M, state, direction, duration)
 	var/image/I = image('icons/mecha/mecha_equipment.dmi', icon_state = state, dir = direction)
-	I.color = exhaust_colour
+	I.color = exhaust_color
 	switch(direction)
 		if(SOUTH)
 			I.pixel_y = MECHA_BOOST_EXHAUST_END
@@ -95,14 +95,14 @@
 	var/datum/gas_mixture/charge = get_fuel().remove(charge_moles)
 	charge.volume = MECHA_BOOST_CHAMBER_VOLUME
 	charge.update_values()
-	exhaust_colour = "#ffffff"
+	exhaust_color = "#ffffff"
 	var/total = 0
 	for(var/gas_id in charge.gas)
 		var/datum/gas/G = XGM.gases[gas_id]
 		var/moles = charge.gas[gas_id]
 		if(!G || moles <= 0)
 			continue
-		exhaust_colour = total ? BlendRGB(exhaust_colour, G.color, moles / (total + moles)) : G.color
+		exhaust_color = total ? BlendRGB(exhaust_color, G.color, moles / (total + moles)) : G.color
 		total += moles
 	var/energy_before = charge.temperature * charge.heat_capacity()
 	charge.zburn(null, TRUE)
@@ -182,7 +182,7 @@
 		return
 	if(boost_chassis.visholder)
 		boost_chassis.handle_vis_offset()
-	anim(vacated, a_icon = 'icons/mecha/mecha_equipment.dmi', a_icon_state = "mecha_boost_wake", sleeptime = MECHA_BOOST_WAKE_TIME, col = exhaust_colour)
+	anim(vacated, a_icon = 'icons/mecha/mecha_equipment.dmi', a_icon_state = "mecha_boost_wake", sleeptime = MECHA_BOOST_WAKE_TIME, col = exhaust_color)
 	steps_left--
 	addtimer(new /callback(src, nameof(src::boost_step())), step_delay)
 
@@ -245,9 +245,9 @@
 /spell/mech/booster/get_button_gauge()
 	var/datum/gas_mixture/fuel = booster?.get_fuel()
 	if(!fuel)
-		return list(0, MECHA_BOOST_FUEL_COLOUR)
+		return list(0, MECHA_BOOST_FUEL_COLOR)
 	var/moles = fuel.total_moles()
-	return list(clamp(moles / MECHA_BOOST_FULL_TANK_MOLES, 0, 1), moles < MECHA_ASSAULT_BOOST_CHARGE ? MECH_READOUT_CRITICAL : MECHA_BOOST_FUEL_COLOUR)
+	return list(clamp(moles / MECHA_BOOST_FULL_TANK_MOLES, 0, 1), moles < MECHA_ASSAULT_BOOST_CHARGE ? MECH_READOUT_CRITICAL : MECHA_BOOST_FUEL_COLOR)
 
 /spell/mech/booster/quick
 	charge_cooldown_max = MECHA_QUICK_BOOST_MAX_COOLDOWN
