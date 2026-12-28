@@ -1,5 +1,3 @@
-// Mecha equipment: abductor and carbon prober (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/ayy
 	required_hardpoints = list(MECH_HARDPOINT_ALIEN)
 
@@ -15,7 +13,7 @@
 	equip_cooldown = 50
 	var/datum/global_iterator/pr_mech_abductor
 	var/mob/living/occupant = null
-	var/mob/living/abducting //the mob held in the beam while the abduction cooldown runs
+	var/mob/living/abducting
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/New()
 	..()
@@ -85,7 +83,6 @@
 	log_message("[target] loaded.")
 	abductor_reset_anim(target)
 
-/// Puts the abductor and its target back on the floor visually.
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/proc/abductor_reset_anim(atom/target)
 	if(chassis)
 		chassis.underlays.Cut()
@@ -258,7 +255,6 @@
 		start_cooldown()
 		addtimer(new /callback(src, nameof(src::probe_cattle_finished()), abd.occupant, abd), equip_cooldown)
 
-/// Finishes probing a human after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/proc/probe_human_finished(mob/living/carbon/human/H, datum/organ/external/chest/affected, obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/abd)
 	set_ready_state(1)
 	if(!chassis)
@@ -287,7 +283,6 @@
 	abd.go_out()
 	probing = 0
 
-/// Finishes probing cattle after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/proc/probe_cattle_finished(mob/living/target, obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/abd)
 	set_ready_state(1)
 	if(!chassis)

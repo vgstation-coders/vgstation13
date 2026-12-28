@@ -1,5 +1,3 @@
-// Hand-written links must only do what the pAI menus offer.
-
 /datum/unit_test/pai_href
 	abstract_type = /datum/unit_test/pai_href
 	var/turf/near_loc
@@ -19,7 +17,6 @@
 	added_players = null
 	return ..()
 
-// A pAI inside a card, with the toggle-able universal translator installed.
 /datum/unit_test/pai_href/proc/make_pai(turf/where)
 	var/obj/item/device/paicard/card = allocate(/obj/item/device/paicard, where)
 	var/mob/living/silicon/pai/pai = allocate(/mob/living/silicon/pai, card)
@@ -70,7 +67,6 @@
 	usr = pai
 	pai.Topic("", list("software" = SOFT_BY, "sub" = "1", "buy" = target))
 	usr = null
-	// Already installed in make_pai(): no RAM spent, no duplicate entry.
 	TEST_ASSERT_EQUAL(pai.ram, cost, "Buying software the pAI already has spent RAM.")
 	var/copies = 0
 	for(var/installed in pai.software)
@@ -108,18 +104,15 @@
 	var/obj/item/device/paicard/card = allocate(/obj/item/device/paicard, near_loc)
 	card.looking_for_personality = TRUE
 
-	// Not ready.
 	var/datum/paiCandidate/candidate = make_candidate("pai_ut_unready", ready = FALSE)
 	download(card, candidate, user)
 	TEST_ASSERT_NULL(card.pai, "a candidate who is not ready was downloaded")
 
-	// Candidate that is no longer in the list.
 	candidate = make_candidate("pai_ut_unlisted")
 	controller.pai_candidates -= candidate
 	download(card, candidate, user)
 	TEST_ASSERT_NULL(card.pai, "a candidate who is no longer listed was downloaded")
 
-	// Player now in a living mob, not a connected observer (the stale link case).
 	candidate = make_candidate("pai_ut_living", observer = FALSE)
 	var/mob/living/carbon/human/living_player = allocate(/mob/living/carbon/human, near_loc)
 	living_player.key = candidate.key
@@ -127,19 +120,16 @@
 	TEST_ASSERT_NULL(card.pai, "a candidate who is now alive in a body was downloaded")
 	TEST_ASSERT_EQUAL(living_player.key, candidate.key, "A download took a living player out of their body.")
 
-	// Card that is not looking for a personality.
 	candidate = make_candidate("pai_ut_not_looking")
 	card.looking_for_personality = FALSE
 	download(card, candidate, user)
 	TEST_ASSERT_NULL(card.pai, "a candidate was downloaded into a card that is not looking for a personality")
 	card.looking_for_personality = TRUE
 
-	// Clicker out of reach of the card.
 	var/mob/living/carbon/human/far_user = allocate(/mob/living/carbon/human, far_loc)
 	download(card, candidate, far_user)
 	TEST_ASSERT_NULL(card.pai, "a candidate was downloaded by someone out of reach of the card")
 
-	// Control: everything valid.
 	download(card, candidate, user)
 	if(card.pai)
 		allocated += card.pai // Made by the download

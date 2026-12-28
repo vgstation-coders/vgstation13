@@ -17,7 +17,7 @@
 	origin_tech = Tc_PROGRAMMING + "=2;" + Tc_EXPLORATION + "=1"
 
 /obj/machinery/computer/gas_extraction
-	ui_act_checks = FALSE // Already TGUI before the NanoUI conversion, never ran the shared act gate
+	ui_act_checks = FALSE
 	name = "gas extractor control console"
 	desc = "A console for monitoring and controlling surface gas extractors. Links to a surface gas receiver to manage connected extractors."
 	icon = 'icons/obj/computer.dmi'

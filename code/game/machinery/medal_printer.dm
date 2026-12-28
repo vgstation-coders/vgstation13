@@ -57,7 +57,7 @@
 	if(issilicon(user))
 		return
 	if(istype(O, /obj/item/clothing/accessory/medal) && ((allowed(user) || emagged)))
-		O.name = sanitize((input(user, "What would you like to label \the [O]?", "Medal Labelling", null)  as text), 1, MAX_NAME_LEN)
+		O.name = sanitize(copytext_char((input(user, "What would you like to label \the [O]?", "Medal Labelling", null)  as text), 1, MAX_NAME_LEN))
 		if((loc == user && user.isUnconscious()))
 			O.name = "medal"
 		add_fingerprint(user)

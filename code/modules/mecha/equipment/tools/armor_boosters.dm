@@ -1,5 +1,3 @@
-// Mecha equipment: close-combat and projectile armor boosters (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster //what is that noise? A BAWWW from TK mutants.
 	required_hardpoints = list(MECH_HARDPOINT_ARMOR)
 	multi_equipment = FALSE

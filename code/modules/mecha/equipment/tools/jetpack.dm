@@ -1,5 +1,3 @@
-// Mecha equipment: exosuit jetpack (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/jetpack
 	multi_equipment = FALSE
 	name = "\improper Exosuit-Mounted Jetpack"
@@ -71,7 +69,6 @@
 		return 1
 	return TRUE
 
-/// Clears the movement debounce once the jetpack cooldown has elapsed.
 /obj/item/mecha_parts/mecha_equipment/jetpack/proc/jetpack_thrust_finished()
 	wait = 0
 

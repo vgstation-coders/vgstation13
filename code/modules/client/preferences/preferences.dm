@@ -606,7 +606,6 @@ var/const/MAX_SAVE_SLOTS = 16
 /datum/preferences/proc/species_can_be_fbp(var/species_name)
 	return species_supports_fbp(all_species[species_name])
 
-// The shortcut is on only when every limb and core part is a prosthesis.
 /datum/preferences/proc/is_full_body_prosthesis_pref()
 	var/list/all_parts = list(
 		LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
@@ -638,15 +637,13 @@ var/const/MAX_SAVE_SLOTS = 16
 	update_preview_icon()
 	return TRUE
 
-// A species change only has to drop the core parts; the 8 limb choices stay.
 /datum/preferences/proc/clear_fbp_core()
 	for(var/name in list(LIMB_CHEST, LIMB_GROIN, LIMB_HEAD))
 		organ_data[name] = null
 		change_pref_datum_limb(name, null)
 	update_preview_icon()
 
-// Called on a species change: a species without robotic body sprites keeps no robotic core
-// part, whether the core is complete or partial.
+/// Drops the robotic core on a species change if the species has no robotic body sprites.
 /datum/preferences/proc/drop_unsupported_fbp_core(var/species_name)
 	if(!species_can_be_fbp(species_name))
 		clear_fbp_core()

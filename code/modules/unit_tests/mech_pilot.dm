@@ -1,9 +1,7 @@
 /datum/unit_test/mech_pilot
 	abstract_type = /datum/unit_test/mech_pilot
 
-// Mech movement is relayed through the pilot, so the pilot's canmove decides
-// whether the exosuit can walk. A pilot with no usable legs is still the one
-// driving, because the exosuit does the walking.
+// Mech movement is relayed through the pilot, so a legless pilot still drives: the exosuit does the walking.
 
 /datum/unit_test/mech_pilot/proc/make_human(turf/location, amputate_legs)
 	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, location)
@@ -69,7 +67,6 @@
 	pilot.update_canmove()
 	TEST_ASSERT_EQUAL(pilot.canmove, TRUE, "A pilot with legs cannot move after leaving the exosuit.")
 
-// Leaving the exosuit must hand the pilot's legless crawl state back.
 /datum/unit_test/mech_pilot/legless_pilot_out_of_mech_cannot_walk/start()
 	var/obj/mecha/working/ripley/mk2/mech = allocate(/obj/mecha/working/ripley/mk2)
 	var/mob/living/carbon/human/pilot = make_human(run_loc_bottom_left, TRUE)

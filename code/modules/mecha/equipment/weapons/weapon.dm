@@ -1,5 +1,3 @@
-// Mecha equipment: weapon base type (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon
 	required_hardpoints = list(MECH_HARDPOINT_WEAPON)
 	name = "mecha weapon"

@@ -1,0 +1,7 @@
+author: jknpj
+delete-after: true
+changes:
+- rscadd: Pointing at an item you hold, or using Show Held Item, now briefly flashes
+    the item on you, and viewers with chat on map see a short "holds up" line over
+    you.
+- tweak: Holding up an invisible item no longer names it; it gives a joke line instead.

@@ -1,5 +1,3 @@
-// Mecha equipment: ripley MK-II conversion kit (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/ripleyupgrade
 	required_hardpoints = list(MECH_HARDPOINT_LOADER)
 	name = "Ripley MK-II Conversion Kit"

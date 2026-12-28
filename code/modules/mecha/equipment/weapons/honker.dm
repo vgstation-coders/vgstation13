@@ -1,5 +1,3 @@
-// Mecha equipment: honker weapon (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/honker
 	required_hardpoints = list(MECH_HARDPOINT_CLOWN)
 	name = "\improper HoNkER BlAsT 5000"

@@ -1,5 +1,3 @@
-// Mecha equipment: clarke switchtool (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/switchtool
 	required_hardpoints = list(MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Exosuit-Mounted Engineering Switchtool"
