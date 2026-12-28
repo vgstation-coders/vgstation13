@@ -1298,7 +1298,7 @@ var/list/strange_seed_product_blacklist = subtypesof(/obj/item/weapon/reagent_co
 	desc = "A bunch of bright yellow flowers, unrelated to the gas."
 	potency = 10
 	filling_color = "#DFE88B"
-	plantname = "mustardplant"
+	plantname = "mustardplants"
 	fragrance = INCENSE_MUSTARDPLANT
 
 //Clovers
