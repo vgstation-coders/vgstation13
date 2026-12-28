@@ -64,8 +64,8 @@
 			switch(mutation_type)
 				if(PLANT_PRODUCTS)
 					var/new_product = pick(subtypesof(/obj/item/weapon/reagent_containers/food/snacks/grown))
+					seed.remember_product_looks(list(new_product) - seed.products)
 					seed.products += new_product
-					seed.remember_product_looks(list(new_product))
 					visible_message("<span class='notice'>\The [seed.display_name] seems to be growing something weird.</span>")
 				if(PLANT_THORNY)
 					seed.thorny = !seed.thorny

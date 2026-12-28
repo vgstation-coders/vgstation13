@@ -255,7 +255,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		var/obj/item/weapon/reagent_containers/food/snacks/grown/fruit = product
 		var/datum/seed/native_seed = SSplant.seeds[initial(fruit.plantname)]
 		if(native_seed)
-			spliced_product_looks[product] = list(native_seed.plant_dmi, native_seed.plant_icon_state)
+			spliced_product_looks[product] = list(native_seed.plant_dmi, initial(native_seed.plant_icon_state))
 
 //Random mutations moved to hydroponics_mutations.dm!
 
@@ -307,8 +307,8 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 					products = list()
 				if(mode == GENEGUN_MODE_PURGE)
 					spliced_product_looks = list()
+				remember_product_looks(gene.values[1] - products)
 				products |= gene.values[1]
-				remember_product_looks(gene.values[1])
 			switch(mode)
 				if(GENEGUN_MODE_PURGE)
 					thorny 				= gene.values[2]
