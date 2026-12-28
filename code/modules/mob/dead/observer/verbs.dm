@@ -592,7 +592,16 @@
 
 //Hacker shack
 /datum/hobo_preset/grey
-	species_weights = list("Human" = 200, "Vox" = 50, "Insectoid" = 50, "Diona" = 25, "Grey" = 400, "Tajaran" = 1, "Unathi" = 10)
+	species_weights = list("Human" = 25, "Vox" = 50, "Insectoid" = 50, "Diona" = 25, "Grey" = 200, "Tajaran" = 1, "Unathi" = 10)
+
+/datum/hobo_preset/insectoid
+	species_weights = list("Human" = 25, "Insectoid" = 200, "Diona" = 25)
+
+/datum/hobo_preset/fungal
+	species_weights = list("Mushroom" = 200, "Insectoid" = 25, "Diona" = 25)
+
+/datum/hobo_preset/exotic
+	species_weights = list("Golem" = 50, "Ghoul" = 50, "Slime" = 50, "Vampire" = 10, "Tajaran" = 10, "Skellington" = 10, "Skeletal Vox" = 10)
 
 /mob/dead/observer/verb/become_planet_resident()
 	set name = "Become Planet Resident"
