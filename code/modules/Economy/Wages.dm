@@ -64,14 +64,20 @@ If all wages are decreased bellow 100%, for example due to the AI spending all t
 	message = "Payroll has been processed. Financial mismanagement has resulted in all wages being reduced by [round(100*payroll_modifier - 100)]%."
 	..()
 
+// The wage can change after the adjustment is set, so it is limited to the wage again whenever it is read.
+/datum/money_account/proc/get_payroll_adjustment()
+	return clamp(payroll_adjustment, -wage_gain, wage_gain)
+
 /datum/money_account/proc/get_next_paycheck()
-	return wage_gain + clamp(payroll_adjustment, -wage_gain, wage_gain)
+	return wage_gain + get_payroll_adjustment()
 
 /datum/money_account/proc/is_payroll_adjustable()
 	return wage_gain > 0 && (src in all_station_accounts)
 
 /datum/money_account/proc/set_payroll_adjustment(amount, reason)
-	payroll_adjustment = clamp(round(amount), -wage_gain, wage_gain)
+	// round() rounds down, which would make a dock one credit bigger than a bonus of the same amount.
+	var/whole_amount = round(abs(amount))
+	payroll_adjustment = clamp(amount < 0 ? -whole_amount : whole_amount, -wage_gain, wage_gain)
 	payroll_adjustment_reason = reason
 	return payroll_adjustment
 
@@ -80,7 +86,8 @@ If all wages are decreased bellow 100%, for example due to the AI spending all t
 	payroll_adjustment_reason = ""
 
 /datum/money_account/proc/get_payroll_adjustment_text()
-	return "[payroll_adjustment > 0 ? "bonus" : "docked"] $[abs(payroll_adjustment)]: [payroll_adjustment_reason]"
+	var/adjustment = get_payroll_adjustment()
+	return "[adjustment > 0 ? "bonus" : "docked"] $[abs(adjustment)]: [payroll_adjustment_reason]"
 
 /proc/stationAllowance()//grants the station the allowance it'll need to pay the next salary
 	if(!station_account)
@@ -130,7 +137,8 @@ If all wages are decreased bellow 100%, for example due to the AI spending all t
 		if(locate(Acc) in all_station_accounts)
 			adjusted_wage_gain = max(round(Acc.get_next_paycheck()*payroll_modifier), 0)
 			var/payroll_purpose = "Nanotrasen employee payroll"
-			if(Acc.payroll_adjustment)
+			var/adjustment = Acc.get_payroll_adjustment()
+			if(adjustment)
 				payroll_purpose = "[payroll_purpose] ([Acc.get_payroll_adjustment_text()])"
 			var/left_from_virtual_wallet = adjusted_wage_gain
 			var/decimal_wage_ratio = 0
@@ -150,8 +158,8 @@ If all wages are decreased bellow 100%, for example due to the AI spending all t
 					new /datum/transaction(PDA.id.virtual_wallet,payroll_purpose,"[round(adjusted_wage_gain*(decimal_wage_ratio/matching_PDAs.len))]",station_account.owner_name)
 			Acc.money += left_from_virtual_wallet
 
-			if(left_from_virtual_wallet > 0 || Acc.payroll_adjustment)
-				new /datum/transaction(Acc,payroll_purpose,"[left_from_virtual_wallet]",station_account.owner_name)
+			if(left_from_virtual_wallet > 0 || adjustment)
+				new /datum/transaction(Acc,payroll_purpose,"[left_from_virtual_wallet]",station_account.owner_name,send2PDAs = left_from_virtual_wallet > 0)
 			Acc.clear_payroll_adjustment()
 
 		else 	//non-station accounts get their money from magic, not that these accounts have any wages anyway

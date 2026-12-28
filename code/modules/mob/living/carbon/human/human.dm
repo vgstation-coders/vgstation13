@@ -678,6 +678,7 @@
 			return
 		if(href_list["payroll"] == "clear")
 			account.clear_payroll_adjustment()
+			to_chat(usr, "<span class='notice'>You clear the pending payroll adjustment of [account.owner_name].</span>")
 			var/clear_log = "[key_name(usr)] cleared the pending payroll adjustment of [account.owner_name]."
 			log_game(clear_log)
 			log_admin(clear_log)
@@ -2402,7 +2403,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 		return H.get_account(src, user)
 
 /mob/living/carbon/human/proc/can_adjust_payroll_of(mob/user, datum/money_account/account)
-	if(user.incapacitated() || isjustobserver(user) || !(user in viewers(src)) || !account?.is_payroll_adjustable())
+	if(user == src || user.incapacitated() || isjustobserver(user) || !(user in viewers(src)) || !account?.is_payroll_adjustable())
 		return FALSE
 	return can_access(user.GetAccess(), req_access = list(), req_one_access = list(access_hop, access_captain)) && get_wage_hud_account(user) == account
 

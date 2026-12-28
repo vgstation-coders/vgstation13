@@ -458,11 +458,11 @@
 
 			var/datum/money_account/account = get_wage_hud_account(user)
 			if(account?.is_payroll_adjustable())
-				if(account.payroll_adjustment)
+				if(account.get_payroll_adjustment())
 					msg += {"<span class = 'deptradio'>Next payroll:</span> [account.get_payroll_adjustment_text()]\n"}
 				if(can_adjust_payroll_of(user, account))
 					msg += {"<a href='?src=\ref[src];payroll=dock'>\[Dock pay\]</a> <a href='?src=\ref[src];payroll=bonus'>\[Add bonus\]</a>"}
-					if(account.payroll_adjustment)
+					if(account.get_payroll_adjustment())
 						msg += {" <a href='?src=\ref[src];payroll=clear'>\[Clear\]</a>"}
 					msg += "\n"
 
