@@ -1,5 +1,3 @@
-// Mecha equipment: cable layer (split out of medical_tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/cable_layer
 	required_hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Cable Layer"

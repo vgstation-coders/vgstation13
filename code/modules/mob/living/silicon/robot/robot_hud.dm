@@ -109,10 +109,7 @@
 /mob/living/silicon/robot/update_perception()
 	if(dark_plane)
 		dark_plane.alphas = list()
-		for(var/datum/visioneffect/V in huds)
-			V.process_update_perception(src)
-			if(V.my_dark_plane_alpha_override && V.my_dark_plane_alpha_override_value)
-				dark_plane.alphas[V.my_dark_plane_alpha_override] = V.my_dark_plane_alpha_override_value
+		handle_hud_perception_updates()
 	check_dark_vision()
 
 // This handles the pressure sensor hud element. Values based on human values.

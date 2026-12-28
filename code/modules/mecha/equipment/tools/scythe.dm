@@ -1,5 +1,3 @@
-// Mecha equipment: mech scythe (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/scythe
 	required_hardpoints = list(MECH_HARDPOINT_INDUSTRIAL)
 	name = "\improper Heavy Duty Pneumatic Scythe"
@@ -64,7 +62,6 @@
 	chassis.use_power(energy_drain)
 	return 1
 
-/// Finishes smashing a hydroponics tray after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/scythe/proc/scythe_tray_finished(atom/target)
 	set_ready_state(1)
 	if(chassis && !QDELETED(target))

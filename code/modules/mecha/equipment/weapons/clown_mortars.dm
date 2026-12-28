@@ -1,5 +1,3 @@
-// Mecha equipment: clown mortars (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/banana_mortar
 	required_hardpoints = list(MECH_HARDPOINT_CLOWN)
 	name = "\improper Banana Mortar"

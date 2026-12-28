@@ -91,16 +91,15 @@ var/list/labor_console_categories = list(
 		else
 			if(job_datum.xtra_positions>0) //not all available positions are filled AND there freed slots
 				dat += "<A href='?src=\ref[src];close=[job_datum.title]'>(Close Slot)</A> "
-			dat += "<A [job_master.priority_jobs_remaining < 1 ? "class='linkOff'" : "href='?src=\ref[src];priority=[job_datum.title]'"]>&emsp14;(Prioritize)&emsp14;</A>"
+			dat += "<A style='white-space: nowrap' [job_master.priority_jobs_remaining < 1 ? "class='linkOff'" : "href='?src=\ref[src];priority=[job_datum.title]'"]>&emsp14;(Prioritize)&emsp14;</A>"
 		dat += "</td></tr>"
 	dat += "</table>"
 
-	dat += "<div class='footer'><h3>Prioritized Jobs</h3>[job_master.priority_jobs_remaining] more job\s can prioritized.<br>"
+	dat += "<h3>Prioritized Jobs</h3>[job_master.priority_jobs_remaining] more job\s can be prioritized.<br>"
 	dat += "<table>"
 	for(var/datum/job/job_datum in job_master.GetPrioritizedJobs())
 		dat += "<tr><td>[job_datum.title]</td> <td>([job_datum.current_positions]/[job_datum.get_total_positions()])</td> <td><A href='?src=\ref[src];priority=[job_datum.title]'>(Remove)</A></td></tr>"
 	dat += "</table>"
-	dat += "</div>"
 
 	dat += "</center>"
 	dat = jointext(dat,"")

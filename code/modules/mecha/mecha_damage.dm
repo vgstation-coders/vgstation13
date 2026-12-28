@@ -1,5 +1,3 @@
-// Mecha subsystem: internal damage and incoming damage handling (split out of mecha.dm).
-
 ///////////////////////////////////
 ////////  Internal damage  ////////
 ///////////////////////////////////

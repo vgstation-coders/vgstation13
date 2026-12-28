@@ -48,7 +48,6 @@
 	// Jobs that cannot be this antag.
 	var/list/restricted_jobs = list()
 
-	// Whether the role is dropped when the mind is borged.
 	var/drops_on_borging = FALSE
 
 	// Jobs that have a much lower chance to be this antag.
@@ -227,7 +226,7 @@
 	for(var/datum/power/P in current_powers)
 		P.remove_spell()
 
-//Does the role grant this spell again by itself after a mind transfer? Used to avoid copying such spells over twice.
+/// Whether the role grants this spell again by itself after a mind transfer.
 /datum/role/proc/manages_spell(var/spell/S)
 	for(var/datum/power/P in current_powers)
 		if(P.spellpath && P.spellpath == S.type)

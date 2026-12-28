@@ -1,5 +1,3 @@
-// Mecha equipment: random weapon spawner (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/random_weapon
 	var/list/blacklisted = list(
 		/obj/item/mecha_parts/mecha_equipment/weapon,

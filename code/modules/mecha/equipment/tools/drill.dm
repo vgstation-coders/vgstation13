@@ -1,5 +1,3 @@
-// Mecha equipment: mech drill (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/drill
 	required_hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_WEAPON)
 	name = "\improper Exosuit-Mounted Drill"

@@ -59,7 +59,6 @@
 	addtimer(new /callback(src, nameof(src::sleeper_load_finished()), target, C, T), equip_cooldown * delay_mult)
 	return
 
-/// Loads the patient into the sleeper after the cooldown, if the mech held still.
 /obj/item/mecha_parts/mecha_equipment/tool/sleeper/proc/sleeper_load_finished(mob/living/carbon/target, turf/chassis_loc, turf/target_loc)
 	set_ready_state(1)
 	if(!chassis || QDELETED(target) || !chassis.Adjacent(target))
@@ -282,11 +281,9 @@
 	var/datum/global_iterator/mech_synth/synth
 	/// Pending [id, name, analysable] entries for the running reagent analysis.
 	var/list/analysis_pending = null
-	/// Beaker being analysed; the chain aborts if it goes away.
 	var/atom/analysis_beaker = null
 	var/analysis_index = 0
 	var/analysis_success = FALSE
-	/// TRUE once an analysable reagent has started a cooldown.
 	var/analysis_started = FALSE
 	range = MELEE|RANGED
 	equipment_slot = MECHA_SLOT_MEDICAL
@@ -522,9 +519,7 @@
 	analysis_started = FALSE
 	analyze_reagent_advance()
 
-/// Reports the non-analysable reagents at once, then starts the next analysable
-/// reagent's cooldown; finishes the chain when none are left. Bleeding-Edge only
-/// spent a cooldown on analysable reagents, so a failure never waited.
+/// Reports the non-analysable reagents at once, then starts the next analysable reagent's cooldown; finishes the chain when none are left.
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/analyze_reagent_advance()
 	if(!analysis_pending)
 		return
@@ -552,8 +547,7 @@
 	analysis_success = FALSE
 	analysis_started = FALSE
 
-/// Stops the chain when the gun, chassis or beaker went away mid-analysis. The
-/// cooldown that was running has elapsed, so the gun is made ready again.
+/// Stops the chain when the gun, chassis or beaker went away mid-analysis, making the gun ready again.
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/analysis_abort()
 	analysis_pending = null
 	analysis_beaker = null
@@ -562,7 +556,6 @@
 	analysis_started = FALSE
 	set_ready_state(1)
 
-/// Learns the reagent whose cooldown just elapsed, then continues the chain.
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/proc/analyze_reagent_step()
 	if(QDELETED(src) || !chassis || QDELETED(analysis_beaker) || !analysis_pending)
 		analysis_abort()

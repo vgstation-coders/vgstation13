@@ -341,7 +341,7 @@
 
 	..()
 
-	SStgui.update_uis(src) // Update every TGUI window attached to src
+	SStgui.update_uis(src)
 
 
 /obj/machinery/portable_atmospherics/canister/attack_paw(var/mob/user as mob)

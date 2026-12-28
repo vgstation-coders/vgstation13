@@ -1,5 +1,3 @@
-// Mecha equipment: mounted extinguisher (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/extinguisher
 	required_hardpoints = list(MECH_HARDPOINT_FIREFIGHTING, MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Exosuit-Mounted Foam Extinguisher"
@@ -18,7 +16,6 @@
 	addtimer(new /callback(src, nameof(src::extinguisher_finished()), target), equip_cooldown)
 	return 1
 
-/// Fires the extinguisher (or refills it) after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/extinguisher/proc/extinguisher_finished(atom/target)
 	set_ready_state(1)
 	if(!chassis || QDELETED(target))

@@ -8,6 +8,15 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 /datum/hud
 	var/mob/mymob
 
+	var/ui_style = 'icons/mob/screen1_Midnight.dmi'
+	var/ui_color
+	var/ui_alpha = 255
+
+	// hud_key => screen object
+	var/list/screen_objects = list()
+	// group => list of screen objects
+	var/list/screen_groups = list()
+
 	var/obj/abstract/screen/grab_intent
 	var/obj/abstract/screen/hurt_intent
 	var/obj/abstract/screen/disarm_intent
@@ -27,6 +36,8 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	var/obj/abstract/screen/cult_Act_display // /vg/
 	var/obj/abstract/screen/cult_tattoo_display // /vg/
 	var/list/obj/abstract/screen/hand_hud_objects = list()
+	var/hand_style_applied = FALSE	// Whether the hand buttons follow the player's UI color and alpha
+	var/list/datum/inventory_slot/inventory_slots = list()	// The equipment slots of this HUD, see add_inventory_slot()
 	var/obj/abstract/screen/action_intent
 	var/obj/abstract/screen/move_intent
 	var/obj/abstract/screen/streamer_display // Sponsored
@@ -35,13 +46,19 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	var/obj/abstract/screen/movable/action_button/hide_toggle/hide_actions_toggle
 	var/action_buttons_hidden = FALSE
 
-	var/list/adding = list()
-	var/list/other
+	// Older names for the lists in screen_groups. These are the very same list objects, never assign to them.
+	var/list/adding	// HUD_GROUP_STATIC
+	var/list/other	// HUD_GROUP_TOGGLEABLE_INVENTORY
 	var/obj/abstract/screen/holomap/holomap_obj
-	var/list/obj/abstract/screen/hotkeybuttons
+	var/list/obj/abstract/screen/hotkeybuttons	// HUD_GROUP_HOTKEYS
 
 /datum/hud/New(mob/owner)
 	mymob = owner
+
+	adding = screen_groups[HUD_GROUP_STATIC] = list()
+	other = screen_groups[HUD_GROUP_TOGGLEABLE_INVENTORY] = list()
+	hotkeybuttons = screen_groups[HUD_GROUP_HOTKEYS] = list()
+	screen_groups[HUD_GROUP_INFO] = list()
 
 	hide_actions_toggle = new
 	hide_actions_toggle.InitialiseIcon(src)
@@ -50,6 +67,12 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	..()
 
 /datum/hud/Destroy()
+	for(var/hud_key in screen_objects)
+		var/obj/abstract/screen/S = screen_objects[hud_key]
+		if(S)
+			S.registered_hud = null
+	screen_objects = null
+	screen_groups = null
 	grab_intent = null
 	hurt_intent = null
 	disarm_intent = null
@@ -59,6 +82,7 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	cult_Act_display = null
 	cult_tattoo_display = null
 	hand_hud_objects = null
+	inventory_slots = null
 	action_intent = null
 	move_intent = null
 	adding = null
@@ -70,132 +94,202 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	return ..()
 
 
-/datum/hud/proc/hidden_inventory_update()
+// Moves the worn items to their slot button, or off the screen while that part of the HUD is hidden. groups: only those slot groups.
+/datum/hud/proc/update_inventory_slots(list/groups)
 	if(!mymob)
 		return
 
-	if(ishuman(mymob))
-		var/mob/living/carbon/human/H = mymob
-		if(inventory_shown && hud_shown)
-			if(H.shoes)
-				H.shoes.screen_loc = ui_shoes
-			if(H.gloves)
-				H.gloves.screen_loc = ui_gloves
-			if(H.ears)
-				H.ears.screen_loc = ui_ears
-			if(H.glasses)
-				H.glasses.screen_loc = ui_glasses
-			if(H.w_uniform)
-				H.w_uniform.screen_loc = ui_iclothing
-			if(H.wear_suit)
-				H.wear_suit.screen_loc = ui_oclothing
-			if(H.wear_mask)
-				H.wear_mask.screen_loc = ui_mask
-			if(H.head)
-				H.head.screen_loc = ui_head
-		else
-			if(H.shoes)
-				H.shoes.screen_loc = null
-			if(H.gloves)
-				H.gloves.screen_loc = null
-			if(H.ears)
-				H.ears.screen_loc = null
-			if(H.glasses)
-				H.glasses.screen_loc = null
-			if(H.w_uniform)
-				H.w_uniform.screen_loc = null
-			if(H.wear_suit)
-				H.wear_suit.screen_loc = null
-			if(H.wear_mask)
-				H.wear_mask.screen_loc = null
-			if(H.head)
-				H.head.screen_loc = null
+	for(var/datum/inventory_slot/slot in inventory_slots)
+		if(groups && !(slot.group in groups))
+			continue
+		var/obj/item/I = mymob.get_item_by_slot(slot.slot_id)
+		if(!I)
+			continue
+		I.screen_loc = (hud_shown && is_group_wanted(slot.group)) ? slot.get_screen_loc(I) : null
 
+/*
+	Screen object registry
 
-/datum/hud/proc/persistant_inventory_update()
-	if(!mymob)
+	Every screen object a HUD creates goes through add_screen_object(). It sits in screen_objects under its key and in
+	screen_groups under its group, and it removes itself from both when it is deleted (see /obj/abstract/screen/Destroy).
+*/
+
+/datum/hud/proc/apply_ui_style(obj/abstract/screen/S)
+	// Only the elements that opt in follow the player's UI color and alpha, the others keep their own look.
+	if(ui_color)
+		S.color = ui_color
+	if(ui_alpha)
+		S.alpha = ui_alpha
+
+// hud_key: adding a second object under a key that is in use unregisters the old one, but does not delete it.
+// var_pointer: a pointer (&mymob.healths) to the var that holds the object. The var is set to the object now.
+// clear_var: TRUE if the var is also set back to null when the object is deleted. It is FALSE for the vars that other code
+//   keeps reading after the HUD is gone, like zone_sel.selecting in the combat code of a possessed NPC that ghosts.
+/datum/hud/proc/add_screen_object(type_or_obj, hud_key, group, ui_icon, ui_loc, apply_style = FALSE, var_pointer, clear_var = TRUE)
+	var/obj/abstract/screen/S
+	if(ispath(type_or_obj))
+		S = new type_or_obj
+	else
+		S = type_or_obj
+
+	if(ui_icon)
+		S.icon = ui_icon
+	if(ui_loc)
+		S.screen_loc = ui_loc
+	if(apply_style)
+		apply_ui_style(S)
+
+	var/obj/abstract/screen/old = screen_objects[hud_key]
+	if(old && old != S)
+		remove_screen_object(old)
+	S.registered_hud = src
+	S.hud_key = hud_key
+	S.hud_group = group
+	screen_objects[hud_key] = S
+	var/list/group_list = screen_groups[group]
+	if(!group_list)
+		group_list = screen_groups[group] = list()
+	group_list |= S
+
+	if(var_pointer)
+		*var_pointer = S
+		if(clear_var)
+			S.pointer_to_var = var_pointer
+	return S
+
+// Unregisters the object without deleting it. It also forgets its var pointer, so a later qdel cannot clear a var that holds a newer object.
+/datum/hud/proc/remove_screen_object(obj/abstract/screen/S)
+	if(screen_objects && screen_objects[S.hud_key] == S)
+		screen_objects -= S.hud_key
+	if(screen_groups)
+		var/list/group_list = screen_groups[S.hud_group]
+		if(group_list)
+			group_list -= S
+	if(hand_hud_objects)
+		hand_hud_objects -= S
+	S.registered_hud = null
+	S.pointer_to_var = null
+
+/datum/hud/proc/add_intent_selector(ui_icon, icon_state, corners = TRUE)
+	add_screen_object(/obj/abstract/screen/act_intent, "act_intent", HUD_GROUP_STATIC, ui_icon, ui_acti, FALSE, &action_intent)
+	action_intent.icon_state = icon_state
+	if(!corners)
 		return
 
-	if(ishuman(mymob))
-		var/mob/living/carbon/human/H = mymob
-		if(hud_shown)
-			if(H.s_store)
-				var/x_pixel_offset = initial(H.s_store.pixel_x)
-				var/y_pixel_offset = initial(H.s_store.pixel_y)
-				H.s_store.screen_loc = "WEST+2:[(10+x_pixel_offset)*PIXEL_MULTIPLIER],SOUTH:[(5+y_pixel_offset)*PIXEL_MULTIPLIER]"
-			if(H.wear_id)
-				H.wear_id.screen_loc = ui_id
-			if(H.belt)
-				H.belt.screen_loc = ui_belt
-			if(H.back)
-				H.back.screen_loc = ui_back
-			if(H.l_store)
-				H.l_store.screen_loc = ui_storage1
-			if(H.r_store)
-				H.r_store.screen_loc = ui_storage2
-		else
-			if(H.s_store)
-				H.s_store.screen_loc = null
-			if(H.wear_id)
-				H.wear_id.screen_loc = null
-			if(H.belt)
-				H.belt.screen_loc = null
-			if(H.back)
-				H.back.screen_loc = null
-			if(H.l_store)
-				H.l_store.screen_loc = null
-			if(H.r_store)
-				H.r_store.screen_loc = null
+	var/obj/abstract/screen/act_intent_corner/corner
+	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/help, "help_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &help_intent)
+	corner.make_click_icon(ui_icon)
+	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/disarm, "disarm_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &disarm_intent)
+	corner.make_click_icon(ui_icon)
+	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/grab, "grab_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &grab_intent)
+	corner.make_click_icon(ui_icon)
+	corner = add_screen_object(/obj/abstract/screen/act_intent_corner/harm, "harm_intent", HUD_GROUP_STATIC, null, ui_acti, FALSE, &hurt_intent)
+	corner.make_click_icon(ui_icon)
 
-/datum/hud/proc/init_hand_icons(var/new_icon, var/new_color, var/new_alpha)
+// apply_style is remembered so update_hand_icons() can rebuild the buttons the same way.
+/datum/hud/proc/init_hand_icons(new_icon, apply_style = FALSE)
+	hand_style_applied = apply_style
 	for(var/i = 1 to mymob.held_items.len) //Hands
-		var/obj/abstract/screen/inventory/inv_box = new /obj/abstract/screen/inventory
-		inv_box.name = "[mymob.get_index_limb_name(i)]"
+		var/limb_name = mymob.get_index_limb_name(i)
+		var/hand_type = /obj/abstract/screen/inventory/held_item
+		if(limb_name == "hand") // Hands past the first two have no left/right name, see held_item/extra
+			hand_type = /obj/abstract/screen/inventory/held_item/extra
+
+		var/obj/abstract/screen/inventory/inv_box = add_screen_object(hand_type, "hand_[i]", HUD_GROUP_STATIC, new_icon ? new_icon : 'icons/mob/screen1_White.dmi', mymob.get_held_item_ui_location(i), apply_style)
+		if(hand_type == /obj/abstract/screen/inventory/held_item)
+			inv_box.name = limb_name
 
 		if(mymob.get_direction_by_index(i) == "right_hand")
 			inv_box.dir = WEST
 		else
 			inv_box.dir = EAST
 
-		inv_box.icon = new_icon ? new_icon : 'icons/mob/screen1_White.dmi'
-		inv_box.icon_state = "hand_inactive"
 		if(mymob && mymob.active_hand == i)
 			inv_box.icon_state = "hand_active"
-		inv_box.screen_loc = mymob.get_held_item_ui_location(i)
 		inv_box.slot_id = null
 		inv_box.hand_index = i
-		inv_box.layer = HUD_BASE_LAYER
-		inv_box.color = new_color ? new_color : inv_box.color
-		inv_box.alpha = new_alpha ? new_alpha : inv_box.alpha
-		src.hand_hud_objects += inv_box
-		src.adding += inv_box
-
-		inv_box.pointer_to_list = &src.hand_hud_objects
-		inv_box.pointer_to_secondary_list = &src.adding
+		hand_hud_objects += inv_box
 
 /datum/hud/proc/update_hand_icons()
 	var/obj/abstract/screen/inventory/example = locate(/obj/abstract/screen/inventory) in hand_hud_objects
 
 	var/new_icon = 'icons/mob/screen1_White.dmi'
-	var/new_color = null
-	var/new_alpha = 255
-
 	if(example)
 		new_icon = example.icon
-		new_color = example.color
-		new_alpha = example.alpha
 
 	for(var/obj/abstract/screen/inventory/IN in hand_hud_objects)
 		if(mymob.client)
-			adding -= IN
 			mymob.client.screen -= IN
 
-		hand_hud_objects -= IN
+		remove_screen_object(IN)
 		qdel(IN)
 
 	if(mymob.client)
-		init_hand_icons(new_icon, new_color, new_alpha)
+		init_hand_icons(new_icon, hand_style_applied)
 		mymob.client.screen += hand_hud_objects
+
+/datum/hud/proc/initialize_screen_objects()
+	return
+
+/datum/hud/proc/add_move_intent(ui_icon, apply_style = FALSE)
+	add_screen_object(/obj/abstract/screen/move_intent, "move_intent", HUD_GROUP_STATIC, ui_icon, ui_movi, apply_style, &move_intent)
+	move_intent.icon_state = (mymob.m_intent == "run" ? "running" : "walking")
+
+// icon_state: the health icons are named differently for some mobs.
+/datum/hud/proc/add_health_display(ui_icon, ui_loc = ui_health, icon_state, clear_var = TRUE)
+	var/obj/abstract/screen/S = add_screen_object(/obj/abstract/screen/health, "health", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.healths, clear_var)
+	if(icon_state)
+		S.icon_state = icon_state
+	return S
+
+/datum/hud/proc/add_pull_display(ui_icon, ui_loc = ui_pull_resist, clear_var = TRUE)
+	return add_screen_object(/obj/abstract/screen/pull, "pull", HUD_GROUP_INFO, ui_icon, ui_loc, FALSE, &mymob.pullin, clear_var)
+
+/datum/hud/proc/add_zone_selector(ui_icon, apply_style = FALSE, clear_var = TRUE)
+	var/obj/abstract/screen/zone_sel/S = add_screen_object(/obj/abstract/screen/zone_sel, "zone_sel", HUD_GROUP_INFO, ui_icon, null, apply_style, &mymob.zone_sel, clear_var)
+	S.update_icon()
+	return S
+
+// Also adds the permission buttons while the mob is aiming at someone.
+/datum/hud/proc/add_gun_buttons(clear_var = TRUE)
+	add_screen_object(/obj/abstract/screen/gun/mode, "gun_mode", HUD_GROUP_INFO, null, null, FALSE, &mymob.gun_setting_icon, clear_var)
+
+	if (mymob.client)
+		if (mymob.client.gun_mode) // If in aim mode, correct the sprite
+			mymob.gun_setting_icon.dir = 2
+	for(var/obj/item/weapon/gun/G in mymob) // If targeting someone, display other buttons
+		if (G.target)
+			mymob.item_use_icon = add_screen_object(/obj/abstract/screen/gun/item, "gun_item", HUD_GROUP_STATIC)
+			if (mymob.client.target_can_click)
+				mymob.item_use_icon.dir = 1
+
+			if (mymob.client.target_can_move)
+				mymob.gun_run_icon = add_screen_object(/obj/abstract/screen/gun/run, "gun_run", HUD_GROUP_STATIC)
+				if (mymob.client.target_can_run)
+					mymob.gun_run_icon.dir = 1
+
+			mymob.gun_move_icon = add_screen_object(/obj/abstract/screen/gun/move, "gun_move", HUD_GROUP_STATIC)
+			if (mymob.client.target_can_move)
+				mymob.gun_move_icon.dir = 1
+
+// dir picks the sprite: some icons only have a background in one direction.
+/datum/hud/proc/add_inventory_button(hud_key, group, button_name, slot, button_icon_state, button_loc, button_dir = SOUTH, ui_icon, apply_style = FALSE)
+	var/obj/abstract/screen/inventory/inv_box = add_screen_object(/obj/abstract/screen/inventory, hud_key, group, ui_icon, button_loc, apply_style)
+	inv_box.name = button_name
+	inv_box.dir = button_dir
+	inv_box.slot_id = slot
+	inv_box.icon_state = button_icon_state
+	return inv_box
+
+/datum/hud/proc/add_inventory_slot(datum/inventory_slot/slot, ui_icon, apply_style = FALSE)
+	inventory_slots |= slot
+	return add_inventory_button("slot_[slot.slot_id]", slot.group, slot.name, slot.slot_id, slot.icon_state, slot.screen_loc, slot.dir, ui_icon, apply_style)
+
+/datum/hud/proc/add_swap_hand_buttons(ui_icon, apply_style = FALSE, loc1 = ui_swaphand1, loc2 = ui_swaphand2)
+	var/obj/abstract/screen/using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_1", HUD_GROUP_STATIC, ui_icon, loc1, apply_style)
+	using.icon_state = "hand1"
+	using = add_screen_object(/obj/abstract/screen/inventory/swap_hand, "swap_hand_2", HUD_GROUP_STATIC, ui_icon, loc2, apply_style)
+	using.icon_state = "hand2"
 
 /datum/hud/proc/instantiate()
 	if(!ismob(mymob))
@@ -203,9 +297,6 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 	if(!mymob.client)
 		return FALSE
 
-	var/ui_style
-	var/ui_color
-	var/ui_alpha
 	if(!mymob.client.prefs)
 		ui_style = ui_style2icon("Midnight")
 		ui_color = null
@@ -215,76 +306,64 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 		ui_color = mymob.client.prefs.get_pref(/datum/preference_setting/string/UI_style_color)
 		ui_alpha = mymob.client.prefs.get_pref(/datum/preference_setting/numerical/UI_style_alpha)
 
-	if(ishuman(mymob))
-		human_hud(ui_style, ui_color, ui_alpha) // Pass the player the UI style chosen in preferences
-	else if(ismonkey(mymob))
-		monkey_hud(ui_style)
-	else if(iscorgi(mymob))
-		corgi_hud()
-	else if(ispulsedemon(mymob))
-		pulsedemon_hud()
-	else if(isbrain(mymob))
-		brain_hud(ui_style)
-	else if(islarva(mymob))
-		larva_hud()
-	else if(isalien(mymob))
-		alien_hud()
-	else if(isAI(mymob))
-		ai_hud()
-	else if(isMoMMI(mymob))
-		mommi_hud()
-	else if(isrobot(mymob))
-		robot_hud()
-	else if(isobserver(mymob))
-		ghost_hud()
-	else if(isslime(mymob))
-		slime_hud()
-	else if(isborer(mymob))
-		borer_hud()
-	else if(isconstruct(mymob))
-		construct_hud()
-	else if(isshade(mymob))
-		shade_hud()
-	else if(isspider(mymob))
-		spider_hud()
-	else if(ispAI(mymob))
-		pai_hud()
-	else if(ismartian(mymob))
-		martian_hud()
-	else if(ishologram(mymob))
-		hologram_hud()
-	else if(isgrinch(mymob))
-		grinch_hud()
-	else if(isgrue(mymob))
-		grue_hud()
-
+	initialize_screen_objects()
 	var/datum/role/cultist/C = iscultist(mymob)
 	if (C)
 		C.update_cult_hud()
 
 	if(isliving(mymob))
-		var/obj/abstract/screen/using
-		using = new /obj/abstract/screen
-		using.dir = SOUTHWEST
-		using.icon = 'icons/mob/screen1.dmi'
-		using.icon_state = "block"
-		src.adding += using
-		mymob:schematics_background = using
+		var/mob/living/L = mymob
+		L.schematics_background = add_screen_object(/obj/abstract/screen/modules_background, "schematics_background", HUD_GROUP_STATIC)
 
-	holomap_obj = new /obj/abstract/screen/holomap
+	add_screen_object(/obj/abstract/screen/holomap, "holomap", HUD_GROUP_INFO, null, "SOUTH,WEST", FALSE, &holomap_obj)
 	holomap_obj.name = "holomap"
 	holomap_obj.icon = null
 	holomap_obj.icon_state = ""
-	holomap_obj.screen_loc = "SOUTH,WEST"
 	holomap_obj.mouse_opacity = 0
 	holomap_obj.alpha = 255
-
-	holomap_obj.pointer_to_var = &holomap_obj
 
 	mymob.client.screen += src.holomap_obj
 
 	reload_fullscreen()
 	update_parallax_existence()
+
+/datum/hud/proc/is_group_wanted(group)
+	switch(group)
+		if(HUD_GROUP_TOGGLEABLE_INVENTORY)
+			return inventory_shown
+		if(HUD_GROUP_HOTKEYS)
+			return !hotkey_ui_hidden
+	return TRUE
+
+// F12. The hands, the intent selector and the status displays stay visible.
+/datum/hud/proc/toggle_hud_shown()
+	var/client/C = mymob.client
+	if(hud_shown)
+		hud_shown = FALSE
+		for(var/group in list(HUD_GROUP_STATIC, HUD_GROUP_TOGGLEABLE_INVENTORY, HUD_GROUP_HOTKEYS))
+			C.screen -= screen_groups[group]
+
+		//Due to some poor coding some things need special treatment:
+		//These ones are a part of the groups above but we want them to stay
+		C.screen += hand_hud_objects
+		C.screen += action_intent		//we want the intent swticher visible
+		action_intent.screen_loc = ui_acti_alt	//move this to the alternative position, where zone_select usually is.
+
+		//These ones are status displays that are not in the groups above but we want them gone.
+		for(var/obj/abstract/screen/S in screen_groups[HUD_GROUP_INFO])
+			if(S.hides_with_hud)
+				C.screen -= S
+
+	else
+		hud_shown = TRUE
+		for(var/group in list(HUD_GROUP_STATIC, HUD_GROUP_TOGGLEABLE_INVENTORY, HUD_GROUP_HOTKEYS))
+			if(is_group_wanted(group))
+				C.screen += screen_groups[group]
+
+		action_intent.screen_loc = ui_acti //Restore intent selection to the original position
+		for(var/obj/abstract/screen/S in screen_groups[HUD_GROUP_INFO])
+			if(S.hides_with_hud)
+				C.screen += S
 
 //Triggered when F12 is pressed (Unless someone changed something in the DMF)
 /mob/verb/button_pressed_F12()
@@ -296,40 +375,11 @@ var/global/obj/abstract/screen/clicker/catcher = new()
 			if(!src.client)
 				return
 
-			if(hud_used.hud_shown)
-				hud_used.hud_shown = FALSE
-				if(src.hud_used.adding)
-					src.client.screen -= src.hud_used.adding
-				if(src.hud_used.other)
-					src.client.screen -= src.hud_used.other
-				if(src.hud_used.hotkeybuttons)
-					src.client.screen -= src.hud_used.hotkeybuttons
-
-				//Due to some poor coding some things need special treatment:
-				//These ones are a part of 'adding', 'other' or 'hotkeybuttons' but we want them to stay
-				src.client.screen += src.hud_used.hand_hud_objects
-				src.client.screen += src.hud_used.action_intent		//we want the intent swticher visible
-				src.hud_used.action_intent.screen_loc = ui_acti_alt	//move this to the alternative position, where zone_select usually is.
-
-				//These ones are not a part of 'adding', 'other' or 'hotkeybuttons' but we want them gone.
-				src.client.screen -= src.zone_sel	//zone_sel is a mob variable for some reason.
-
+			hud_used.toggle_hud_shown()
+			if(!hud_used.hud_shown)
 				to_chat(src, "<span class='notice'>You hid your HUD. Press F12 to show it again.</span>")
-			else
-				hud_used.hud_shown = TRUE
-				if(src.hud_used.adding)
-					src.client.screen += src.hud_used.adding
-				if(src.hud_used.other && src.hud_used.inventory_shown)
-					src.client.screen += src.hud_used.other
-				if(src.hud_used.hotkeybuttons && !src.hud_used.hotkey_ui_hidden)
-					src.client.screen += src.hud_used.hotkeybuttons
 
-
-				src.hud_used.action_intent.screen_loc = ui_acti //Restore intent selection to the original position
-				src.client.screen += src.zone_sel				//This one is a special snowflake
-
-			hud_used.hidden_inventory_update()
-			hud_used.persistant_inventory_update()
+			hud_used.update_inventory_slots()
 			hud_used.reorganize_alerts()
 			update_action_buttons(TRUE)
 		else
