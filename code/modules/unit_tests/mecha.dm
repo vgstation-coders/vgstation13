@@ -3189,331 +3189,34 @@
 
 /datum/unit_test/mecha_equipment_mount_matrix/start()
 	var/turf/T = get_test_centre()
-	//can_attach() of every equipment type on every exosuit type, with the exosuit emptied, maintenance ready and not a killdozer.
+	//Which exosuits take each restricted module, with the exosuit emptied, maintenance ready and not a killdozer.
+	//A row also covers the module's subtypes, and a module with no row fits every exosuit.
 	var/list/table = list(
-		/obj/item/mecha_parts/mecha_equipment = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/marauder,
-			/obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series, /obj/mecha/combat/phazon,
-			/obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus, /obj/mecha/medical/odysseus/murdysseus,
-			/obj/mecha/working/hoverpod, /obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2,
-			/obj/mecha/working/ripley/mk2/firefighter, /obj/mecha/working/ripley/mk2/firefighter/deathripley,
-			/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/antiproj_armor_booster = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/marauder,
-			/obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series, /obj/mecha/combat/phazon,
-			/obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus, /obj/mecha/medical/odysseus/murdysseus,
-			/obj/mecha/working/hoverpod, /obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2,
-			/obj/mecha/working/ripley/mk2/firefighter, /obj/mecha/working/ripley/mk2/firefighter/deathripley,
-			/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/booster = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/phazon, /obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod,
-			/obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/generator = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/generator/nuclear = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/gravcatapult = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/jetpack = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/passive = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit = list(
-			/obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/passive/rack = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/passive/runningboard = list(
-			/obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2,
-			/obj/mecha/working/ripley/mk2/firefighter, /obj/mecha/working/ripley/mk2/firefighter/deathripley,
-			/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/repair_droid = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/teleporter = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tesla_energy_relay = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/ayy = list(
-			/obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor = list(
-			/obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober = list(
-			/obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/cable_layer = list(
-			/obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2,
-			/obj/mecha/working/ripley/mk2/firefighter, /obj/mecha/working/ripley/mk2/firefighter/deathripley,
-			/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/collector = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/drill = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/extinguisher = list(
-			/obj/mecha/working/clarke, /obj/mecha/working/ripley/mk2/firefighter, /obj/mecha/working/ripley/mk2/firefighter/deathripley
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp = list(
-			/obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2,
-			/obj/mecha/working/ripley/mk2/firefighter, /obj/mecha/working/ripley/mk2/firefighter/deathripley,
-			/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/jail = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/pai_mech_action_recorder = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/red = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/ripleyupgrade = list(
-			/obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/safety_clamp = list(
-			/obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/scythe = list(
-			/obj/mecha/working/hoverpod, /obj/mecha/working/ripley, /obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2,
-			/obj/mecha/working/ripley/mk2/firefighter, /obj/mecha/working/ripley/mk2/firefighter/deathripley,
-			/obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/sleeper = list(
-			/obj/mecha/medical/odysseus, /obj/mecha/medical/odysseus/murdysseus
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/switchtool = list(
-			/obj/mecha/working/clarke
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun = list(
-			/obj/mecha/medical/odysseus, /obj/mecha/medical/odysseus/murdysseus
-		),
-		/obj/item/mecha_parts/mecha_equipment/tool/tiler = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/banana_mortar = list(
-			/obj/mecha/combat/honker
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/bolas = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/bolas/restrainment = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/creampie_mortar = list(
-			/obj/mecha/combat/honker
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/clusterbang = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/clusterbang/limited = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/inflatable = list(
-			/obj/mecha/working/clarke
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/metalfoam = list(
-			/obj/mecha/working/clarke
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/mousetrap_mortar = list(
-			/obj/mecha/combat/honker
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/marauder,
-			/obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series, /obj/mecha/combat/phazon
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/energy = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/energy/ion = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/energy/laser = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/energy/laser/heavy = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/energy/pulse = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/energy/taser = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded
-		),
-		/obj/item/mecha_parts/mecha_equipment/weapon/honker = list(
-			/obj/mecha/combat/honker
-		),
-		/obj/item/mecha_parts/mecha_equipment/wormhole_generator = list(
-			/obj/mecha/combat/durand, /obj/mecha/combat/durand/old, /obj/mecha/combat/gygax, /obj/mecha/combat/gygax/dark, /obj/mecha/combat/honker,
-			/obj/mecha/combat/marauder, /obj/mecha/combat/marauder/mauler, /obj/mecha/combat/marauder/seraph, /obj/mecha/combat/marauder/series,
-			/obj/mecha/combat/phazon, /obj/mecha/combat/roswell, /obj/mecha/combat/roswell/preloaded, /obj/mecha/medical/odysseus,
-			/obj/mecha/medical/odysseus/murdysseus, /obj/mecha/working/clarke, /obj/mecha/working/hoverpod, /obj/mecha/working/ripley,
-			/obj/mecha/working/ripley/mining, /obj/mecha/working/ripley/mk2, /obj/mecha/working/ripley/mk2/firefighter,
-			/obj/mecha/working/ripley/mk2/firefighter/deathripley, /obj/mecha/working/ripley/mk2/pai_mech_active_pilot, /obj/mecha/working/ripley/preloaded
-		)
+		/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster = typesof(/obj/mecha) - typesof(/obj/mecha/combat/honker) - typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/antiproj_armor_booster = typesof(/obj/mecha) - typesof(/obj/mecha/combat/honker) - typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/booster = typesof(/obj/mecha/combat/durand) + typesof(/obj/mecha/combat/gygax) + typesof(/obj/mecha/combat/honker) + typesof(/obj/mecha/combat/phazon) + typesof(/obj/mecha/medical/odysseus/murdysseus) + typesof(/obj/mecha/working),
+		/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit = typesof(/obj/mecha/working/ripley),
+		/obj/item/mecha_parts/mecha_equipment/passive/runningboard = typesof(/obj/mecha/working),
+		/obj/item/mecha_parts/mecha_equipment/tool/ayy = typesof(/obj/mecha/combat/roswell),
+		/obj/item/mecha_parts/mecha_equipment/tool/cable_layer = typesof(/obj/mecha/working),
+		/obj/item/mecha_parts/mecha_equipment/tool/drill = typesof(/obj/mecha/combat) + typesof(/obj/mecha/working) - typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/tool/extinguisher = typesof(/obj/mecha/working/clarke) + typesof(/obj/mecha/working/ripley/mk2/firefighter),
+		/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp = typesof(/obj/mecha/working),
+		/obj/item/mecha_parts/mecha_equipment/tool/jail = typesof(/obj/mecha/combat),
+		/obj/item/mecha_parts/mecha_equipment/tool/ripleyupgrade = typesof(/obj/mecha/working/ripley) - typesof(/obj/mecha/working/ripley/mk2),
+		/obj/item/mecha_parts/mecha_equipment/tool/safety_clamp = typesof(/obj/mecha/working/ripley),
+		/obj/item/mecha_parts/mecha_equipment/tool/scythe = typesof(/obj/mecha/working) - typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/tool/sleeper = typesof(/obj/mecha/medical),
+		/obj/item/mecha_parts/mecha_equipment/tool/switchtool = typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun = typesof(/obj/mecha/medical),
+		/obj/item/mecha_parts/mecha_equipment/weapon = typesof(/obj/mecha/combat),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/banana_mortar = typesof(/obj/mecha/combat/honker),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/creampie_mortar = typesof(/obj/mecha/combat/honker),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/inflatable = typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/metalfoam = typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/mousetrap_mortar = typesof(/obj/mecha/combat/honker),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker = typesof(/obj/mecha/combat/durand) + typesof(/obj/mecha/combat/gygax) + typesof(/obj/mecha/combat/marauder) + typesof(/obj/mecha/combat/phazon),
+		/obj/item/mecha_parts/mecha_equipment/weapon/honker = typesof(/obj/mecha/combat/honker)
 	)
 	//Equipment that allows only one per exosuit refuses everywhere once a copy is fitted.
 	var/list/one_per = list(
@@ -3526,18 +3229,18 @@
 	)
 	var/list/modules = list()
 	var/list/spares = list()
+	var/list/rows = list()
 	for(var/mtype in typesof(/obj/item/mecha_parts/mecha_equipment))
 		if(findtext("[mtype]", "unit_test"))
 			continue
 		var/obj/item/mecha_parts/mecha_equipment/E = new mtype(T)
 		if(QDELETED(E)) //Random weapons replace themselves with a real one.
 			continue
-		if(!table[mtype])
-			TEST_FAIL("[mtype] has no row in the mount table.")
-			qdel(E)
-			continue
 		modules[mtype] = E
 		spares[mtype] = allocate(mtype, T)
+		for(var/row in table)
+			if(ispath(mtype, row) && (!rows[mtype] || ispath(row, rows[mtype])))
+				rows[mtype] = row
 	for(var/ctype in typesof(/obj/mecha) - list(/obj/mecha, /obj/mecha/working, /obj/mecha/combat, /obj/mecha/medical))
 		if(findtext("[ctype]", "unit_test"))
 			continue
@@ -3550,7 +3253,7 @@
 			W.cargo.Cut()
 		for(var/mtype in modules)
 			var/obj/item/mecha_parts/mecha_equipment/E = modules[mtype]
-			var/fits = (ctype in table[mtype]) ? TRUE : FALSE
+			var/fits = (!rows[mtype] || (ctype in table[rows[mtype]])) ? TRUE : FALSE
 			if(E.can_attach(M) != fits)
 				TEST_FAIL("[mtype] on [ctype]: can_attach() was [!fits], expected [fits].")
 			M.equipment += spares[mtype]
@@ -3606,7 +3309,7 @@
 	unit_test_mecha_refusal(U, R, "cargo compartment must be empty")
 	R.cargo.Cut()
 	R.mech_maints_ready = FALSE
-	unit_test_mecha_refusal(U, R, "maintenance protocols must be enabled")
+	unit_test_mecha_refusal(U, R, "securing bolts must be undone")
 	R.mech_maints_ready = TRUE
 	R.occupant = user
 	unit_test_mecha_refusal(U, R, "must be unoccupied")

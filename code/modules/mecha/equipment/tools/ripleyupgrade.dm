@@ -13,7 +13,7 @@
 	else if(M.cargo.len)
 		refusal = "\The [M]'s cargo compartment must be empty."
 	else if(!M.mech_maints_ready) //non-removable upgrade, so lets make sure the pilot or owner has their say.
-		refusal = "\The [M]'s maintenance protocols must be enabled first."
+		refusal = "\The [M]'s securing bolts must be undone first."
 	else if(M.occupant) //We're actually making a new mech and swapping things over, it might get weird if players are involved
 		refusal = "\The [M] must be unoccupied."
 	else if(!M.cell) //Turns out things break if the cell is missing
