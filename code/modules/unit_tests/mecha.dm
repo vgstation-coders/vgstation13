@@ -2827,6 +2827,32 @@
 		TEST_FAIL("A stake did not knock a cult girder down into remains.")
 	M.occupant = null
 
+/datum/unit_test/mecha_pile_bunker_breaks_tables/start()
+	var/turf/T = get_test_centre()
+	var/turf/E = get_step(T, EAST)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = unit_test_pile_bunker(T)
+	var/obj/mecha/M = P.chassis
+	for(var/table_type in list(/obj/structure/table, /obj/structure/table/reinforced, /obj/structure/table/woodentable, /obj/structure/table/plastic, /obj/structure/table/glass, /obj/structure/table/glass/plasma))
+		var/obj/structure/table/table = allocate(table_type, E)
+		var/parts_type = table.parts
+		if(ispath(table_type, /obj/structure/table/glass))
+			parts_type = /obj/item/weapon/table_parts //checkhealth() drops plain parts, not the glass kind
+		P.projectiles = MECHA_PILE_BUNKER_MAGAZINE
+		unit_test_pile_bunker_rearm(P)
+		M.click_action(table, M.occupant)
+		if(ispath(table_type, /obj/structure/table/glass/plasma))
+			if(QDELETED(table) || table.health != initial(table.health) - MECHA_PILE_BUNKER_OBJ_DAMAGE)
+				TEST_FAIL("A stake did not leave a plasma glass table standing at [initial(table.health) - MECHA_PILE_BUNKER_OBJ_DAMAGE] health.")
+			unit_test_pile_bunker_rearm(P)
+			M.click_action(table, M.occupant)
+		if(!QDELETED(table) || !(locate(parts_type) in E))
+			TEST_FAIL("A stake did not break a [table_type] into its parts.")
+		if(ispath(table_type, /obj/structure/table/glass) && !(locate(/obj/item/weapon/shard) in E))
+			TEST_FAIL("A glass [table_type] left no shard.")
+		for(var/obj/item/leftover in E)
+			qdel(leftover)
+	M.occupant = null
+
 /datum/unit_test/mecha_pile_bunker_stake_hurts_blobs_by_its_own_damage/start()
 	var/turf/T = get_test_centre()
 	var/turf/E = get_step(T, EAST)
