@@ -419,6 +419,28 @@
 	TEST_ASSERT_EQUAL(recipient.money, 500, "the recipient ends up with the full $100 refunded, back to their starting balance")
 	TEST_ASSERT_NULL(F.refund_timer_id, "the retry timer stops once the refund completes")
 
+/datum/unit_test/citations/fine_refund_pending_row_only_while_a_void_refund_is_owed/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()
+	var/mob/living/carbon/human/hos = make_officer(list(access_hos), "Head of Security", "HoS Test")
+	var/obj/item/weapon/card/id/hos_id = hos.get_id_card()
+	var/datum/money_account/recipient = make_account("Perp", 500)
+	var/datum/money_account/security_dept = make_account("Security Department", 0)
+	override_security_dept(security_dept)
+
+	var/datum/citation/fine/F = allocate(/datum/citation/fine, officer, officer_id, recipient, "Reason", 100)
+	F.approve(officer, officer_id)
+	TEST_ASSERT_EQUAL(F.fine_status, FINE_STATUS_PAID, "the fine is fully paid")
+	TEST_ASSERT(!findtext(F.render_info(), "REFUND PENDING"), "a paid fine that nobody voided shows no pending refund")
+
+	security_dept.money = 40
+	F.void(hos, hos_id, "Reason")
+	TEST_ASSERT(findtext(F.render_info(), "REFUND PENDING"), "a voided fine still owed part of its refund says so")
+
+	security_dept.money += 100
+	F.process_refund()
+	TEST_ASSERT(!findtext(F.render_info(), "REFUND PENDING"), "the row goes away once the refund is complete")
+
 /datum/unit_test/citations/fine_void_notification_wording_matches_refund_outcome/start()
 	var/mob/living/carbon/human/officer = make_officer()
 	var/obj/item/weapon/card/id/officer_id = officer.get_id_card()

@@ -98,7 +98,7 @@
 		rows += list(list("APPEAL REASON", html_encode(citation_log_line(appeal_reason))))
 	if(void_reason)
 		rows += list(list("VOID REASON", html_encode(citation_log_line(void_reason))))
-	if(refund_owed() > 0)
+	if(fine_status == FINE_STATUS_VOIDED && refund_owed() > 0)
 		rows += list(list("REFUND PENDING", "$[refund_owed()]"))
 	return row_table(rows)
 
