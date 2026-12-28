@@ -18,7 +18,7 @@
 		if(user.a_intent == I_HELP && current_glue_state == GLUE_STATE_TEMP)
 			try_peel_glued(user)
 			return
-		show_text(user)
+		examine(user)
 		return
 	return ..()
 

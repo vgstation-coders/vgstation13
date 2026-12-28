@@ -625,3 +625,21 @@
 	TEST_ASSERT_EQUAL(paper.stuck_to, new_turf, "Glued paper on a shuttle's turf did not move with the shuttle.")
 	TEST_ASSERT_EQUAL(paper.current_glue_state, GLUE_STATE_PERMA, "Glued paper on a shuttle's turf lost its glue when the shuttle moved.")
 	TEST_ASSERT(!length(old_turf.stuck_stickers), "The ground a shuttle left behind kept the shuttle's stickers.")
+
+/datum/unit_test/stickers/stuck_explosive_paper_still_goes_off/start()
+	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/paper/explosive/examined = allocate(/obj/item/weapon/paper/explosive)
+	var/obj/item/weapon/paper/explosive/clicked = allocate(/obj/item/weapon/paper/explosive)
+	user.a_intent = I_HURT
+	for(var/obj/item/weapon/paper/explosive/paper in list(examined, clicked))
+		paper.info = "Burn after reading."
+		paper.fuse_time = 1 HOURS // The test is over, and the paper deleted, long before it would go off
+		paper.stick_to(target, null)
+
+	examined.examine(user)
+	clicked.attack_hand(user)
+
+	TEST_ASSERT_EQUAL(examined.get_examine_spot(), target, "The Examine verb would measure its distance to a stuck paper in nullspace, not to its host.")
+	TEST_ASSERT(examined.detonating, "Examining stuck explosive paper from next to it did not set it off.")
+	TEST_ASSERT(clicked.detonating, "Reading stuck explosive paper by clicking it did not set it off.")

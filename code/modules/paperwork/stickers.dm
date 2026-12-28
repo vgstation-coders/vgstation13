@@ -27,6 +27,9 @@ var/global/stuck_sticker_count = 0
 		return stuck_to.Adjacent(neighbor)
 	return ..()
 
+/obj/item/weapon/get_examine_spot()
+	return stuck_to || src
+
 // Nothing can be thrown or fired at nullspace, so those clicks go to the host. Shift-click still examines the stuck item.
 /obj/item/weapon/Click(location, control, params)
 	if(stuck_to && (usr.in_throw_mode || !Adjacent(usr)))

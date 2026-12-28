@@ -3,7 +3,7 @@
 	var/detonating = FALSE
 
 /obj/item/weapon/paper/explosive/examine(mob/user)
-	if(user.range_check(src))
+	if(user.range_check(stuck_to || src))
 		detonate()
 	..()
 
