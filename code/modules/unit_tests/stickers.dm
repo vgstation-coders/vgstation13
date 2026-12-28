@@ -547,3 +547,33 @@
 	envelope.attackby(letter, user)
 
 	TEST_ASSERT_NULL(envelope.contained_item, "Clicking a stuck envelope with an item put the item inside it.")
+
+// A stuck note is in nullspace, so a shot or throw aimed at it has to go to its host instead.
+/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host
+	var/atom/clicked
+
+/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/proc/record_click(mob/user, list/modifiers, atom/target)
+	clicked = target
+
+/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/proc/click_note(obj/item/weapon/sticker/note/note, mob/user, params)
+	clicked = null
+	user.register_event(/event/clickon, src, nameof(src::record_click()))
+	usr = user
+	note.Click(null, null, params)
+	usr = null
+	return clicked
+
+/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/start()
+	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	var/mob/living/carbon/human/far_user = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
+	var/mob/living/carbon/human/far_reader = allocate(/mob/living/carbon/human, get_test_turf(2, 0))
+	var/mob/living/carbon/human/near_user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/thrower = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	thrower.in_throw_mode = TRUE
+	note.stick_to(target, null)
+
+	TEST_ASSERT_EQUAL(click_note(note, far_user), target, "A click on a stuck note from out of reach did not go to the note's host.")
+	TEST_ASSERT_EQUAL(click_note(note, thrower), target, "A throw aimed at a stuck note did not go to the note's host.")
+	TEST_ASSERT_EQUAL(click_note(note, near_user), note, "A click on a stuck note from next to it did not reach the note.")
+	TEST_ASSERT_EQUAL(click_note(note, far_reader, "shift=1"), note, "A shift-click on a stuck note from out of reach did not examine the note.")

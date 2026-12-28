@@ -27,6 +27,14 @@ var/global/stuck_sticker_count = 0
 		return stuck_to.Adjacent(neighbor)
 	return ..()
 
+// Nothing can be thrown or fired at nullspace, so those clicks go to the host. Shift-click still examines the stuck item.
+/obj/item/weapon/Click(location, control, params)
+	if(stuck_to && (usr.in_throw_mode || !Adjacent(usr)))
+		var/list/modifiers = params2list(params)
+		if(!modifiers["shift"])
+			return stuck_to.Click(location, control, params)
+	return ..()
+
 // The school glue timer must not drop a stuck item off on its own.
 /obj/item/weapon/unglue()
 	if(stuck_to)
