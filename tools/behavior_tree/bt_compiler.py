@@ -34,7 +34,7 @@ import sys
 
 NODE_ROOT = "/datum/bt_node"
 TYPE_RE = re.compile(r"^(/datum/bt_node(?:/[A-Za-z0-9_]+)*)\s*$")
-VAR_RE = re.compile(r"^\s+var/([A-Za-z0-9_]+)")
+NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 RESERVED_KEYS = {"type", "children", "subtree"}
 
@@ -64,19 +64,34 @@ def scan_registry(repo, ai_dir):
             if not name.endswith(".dm"):
                 continue
             current = None
+            block_indent = None
             with open(os.path.join(root, name), encoding="utf-8", errors="replace") as handle:
                 for line in handle:
-                    line = line.rstrip("\n")
-                    if line and not line[0].isspace():
+                    line = line.rstrip()
+                    if not line:
+                        continue
+                    if not line[0].isspace():
                         match = TYPE_RE.match(line)
                         current = match.group(1) if match else None
+                        block_indent = None
                         if current:
                             registry.setdefault(current, set())
                         continue
-                    if current:
-                        match = VAR_RE.match(line)
-                        if match:
-                            registry[current].add(match.group(1))
+                    if not current:
+                        continue
+                    declaration = line.split("=", 1)[0].split("//", 1)[0].strip()
+                    if not declaration:
+                        continue
+                    indent = len(line) - len(line.lstrip())
+                    if block_indent is not None and indent > block_indent:
+                        declaration = "var/" + declaration
+                    else:
+                        block_indent = indent if declaration == "var" else None
+                    if declaration.startswith("var/"):
+                        # The name is the last path segment: "var/list/x" declares x.
+                        var_name = declaration.rsplit("/", 1)[-1]
+                        if NAME_RE.match(var_name):
+                            registry[current].add(var_name)
     if not registry:
         raise CompileError("no /datum/bt_node declarations found under %s" % relative(repo, ai_dir))
     return registry

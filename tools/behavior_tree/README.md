@@ -11,7 +11,8 @@ python tools/behavior_tree/bt_compiler.py --repo . --strict   # warnings are err
 python tools/behavior_tree/bt_compiler.py --repo . --check    # CI: fail on stale output
 ```
 
-- Sources: `code/datums/ai/trees/*.bt.json`
+- Sources: `code/datums/ai/trees/*.bt.json`. `chatter.bt.json` sets a typed
+  var (`var/list/speech_lines`), so `--strict --check` covers those.
 - Output: `code/datums/ai/compiled/*.compiled.json` (committed; run `--check` in CI)
 - Node registry: scanned from the `/datum/bt_node` declarations under
   `code/datums/ai`, so type names and config vars are validated against the real

@@ -1,0 +1,5 @@
+{
+  "type": "speak_line",
+  "speech_lines": ["Squeak!", "Squeak?"],
+  "speak_chance": 50
+}
