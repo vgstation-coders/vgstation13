@@ -1446,7 +1446,7 @@
 	unit_test_mecha_refusal(U, R, "cargo compartment must be empty")
 	R.cargo.Cut()
 	R.mech_maints_ready = FALSE
-	unit_test_mecha_refusal(U, R, "maintenance protocols must be enabled")
+	unit_test_mecha_refusal(U, R, "securing bolts must be undone")
 	R.mech_maints_ready = TRUE
 	R.occupant = user
 	unit_test_mecha_refusal(U, R, "must be unoccupied")
