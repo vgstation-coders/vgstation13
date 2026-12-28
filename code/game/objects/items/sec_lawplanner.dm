@@ -122,7 +122,7 @@
 			visible_message("[bicon(src)] <B>\The [src]</B> beeps, \"Error. Subject's face was not readable.\"")
 			return 1
 		for(var/datum/data/record/E in data_core.security)
-			if(E.fields["name"] == A.name)
+			if(E.fields["name"] == H.get_visible_name())
 				visible_message("[bicon(src)] <B>\The [src]</B> beeps, \"Verified. Found record match for [A].")
 				upload_crimes = E
 				timing = 0

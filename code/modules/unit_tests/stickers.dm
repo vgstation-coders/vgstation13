@@ -577,3 +577,27 @@
 	TEST_ASSERT_EQUAL(click_note(note, thrower), target, "A throw aimed at a stuck note did not go to the note's host.")
 	TEST_ASSERT_EQUAL(click_note(note, near_user), note, "A click on a stuck note from next to it did not reach the note.")
 	TEST_ASSERT_EQUAL(click_note(note, far_reader, "shift=1"), note, "A shift-click on a stuck note from out of reach did not examine the note.")
+
+/datum/unit_test/stickers/ribbon_keeps_wearer_identity/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/ribbon/first_place/ribbon = allocate(/obj/item/weapon/sticker/ribbon/first_place)
+	var/obj/machinery/bot/secbot/bot = allocate(/obj/machinery/bot/secbot)
+	wearer.real_name = "Ribbon Wearer"
+	wearer.update_name()
+	var/datum/data/record/general = new
+	general.fields["name"] = wearer.real_name
+	general.fields["id"] = "ribbon_keeps_wearer_identity"
+	var/datum/data/record/security = new
+	security.fields["id"] = general.fields["id"]
+	security.fields["criminal"] = "*Arrest*"
+	data_core.general += general
+	data_core.security += security
+
+	ribbon.stick_to(wearer, null)
+	var/threat = bot.assess_perp(wearer)
+	var/alt_name = wearer.get_alt_name()
+	data_core.general -= general
+	data_core.security -= security
+
+	TEST_ASSERT_EQUAL(threat, PERP_LEVEL_ARREST, "A securitron no longer finds the arrest record of someone wearing a ribbon.")
+	TEST_ASSERT_NULL(alt_name, "Someone wearing a ribbon speaks under another name ([alt_name]).")
