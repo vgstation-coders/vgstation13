@@ -134,7 +134,7 @@
 
 				var/datum/pda_app/appdatum
 
-				for(var/app in typesof(/datum/pda_app))
+				for(var/app in get_all_installable_apps())
 					var/datum/pda_app/A = new app
 					if(A.name == app_name)
 						appdatum = A

@@ -2051,17 +2051,22 @@
 		else if (isinsectoid(M))
 			race_prefix = "insect"
 
+		var/has_face = !isslime(M) && !isslimeperson(M) //Nothing for the pie to stick to on a slime
+
 		M.instant_blindness(12)
 
 		M.overlay_fullscreen("blurry", /obj/abstract/screen/fullscreen/blurry)//cumvision
 
-		M.overlays += image('icons/mob/messiness.dmi',icon_state = "[race_prefix]pied")
+		if(has_face)
+			M.overlays += image('icons/mob/messiness.dmi',icon_state = "[race_prefix]pied")
 		sleep(55)
-		M.overlays -= image('icons/mob/messiness.dmi',icon_state = "[race_prefix]pied")
-		M.overlays += image('icons/mob/messiness.dmi',icon_state = "[race_prefix]pied-2")
+		if(has_face)
+			M.overlays -= image('icons/mob/messiness.dmi',icon_state = "[race_prefix]pied")
+			M.overlays += image('icons/mob/messiness.dmi',icon_state = "[race_prefix]pied-2")
 		sleep(120)
 		M.clear_fullscreen("blurry")
-		M.overlays -= image('icons/mob/messiness.dmi',icon_state = "[race_prefix]pied-2")
+		if(has_face)
+			M.overlays -= image('icons/mob/messiness.dmi',icon_state = "[race_prefix]pied-2")
 
 		if(luckiness)
 			M.luck_adjust(luckiness, temporary = TRUE)

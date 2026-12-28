@@ -1,5 +1,3 @@
-// Mecha equipment: close-combat and projectile armor boosters (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster //what is that noise? A BAWWW from TK mutants.
 	name = "\improper Armor Booster Module (Close Combat Weaponry)"
 	desc = "Boosts exosuit armor against armed melee attacks. Requires energy to operate."
@@ -28,6 +26,7 @@
 	if(!action_checks(user))
 		return FALSE
 	chassis.log_message("Attacked by [W]. Attacker - [user]")
+	chassis.log_attacked_by(user, "attacked", W)
 	if(prob(chassis.deflect_chance*deflect_coeff))
 		to_chat(user, "<span class='warning'>\The [W] bounces off [chassis] armor.</span>")
 		chassis.log_append_to_last("Armor saved.")

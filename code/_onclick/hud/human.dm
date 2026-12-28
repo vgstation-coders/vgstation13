@@ -486,7 +486,8 @@
 	set desc = "This disables or enables the user interface buttons which can be used with hotkeys."
 
 	if(hud_used.hotkey_ui_hidden)
-		client.screen += hud_used.hotkeybuttons
+		if(hud_used.hud_shown) //F12 brings them back otherwise
+			client.screen += hud_used.hotkeybuttons
 		hud_used.hotkey_ui_hidden = 0
 	else
 		client.screen -= hud_used.hotkeybuttons

@@ -1,5 +1,3 @@
-// Mecha equipment: floor tiler (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/tiler
 	name = "\improper Automatic Floor Tiler"
 	desc = "An exosuit-mounted Automatic Floor Tiler. (Can be attached to: Any exosuit)"

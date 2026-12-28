@@ -1,5 +1,3 @@
-// Mecha equipment: cable layer (split out of medical_tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/cable_layer
 	name = "\improper Cable Layer"
 	icon_state = "mecha_wire"
@@ -60,8 +58,8 @@
 	if(href_list["cut"])
 		if(cable && cable.amount)
 			var/m = round(input(chassis.occupant,"Please specify the length of cable to cut","Cut cable",min(cable.amount,30)) as num, 1)
-			m = min(m, cable.amount)
-			if(m)
+			m = clamp(m, 0, cable ? cable.amount : 0)
+			if(m && chassis)
 				use_cable(m)
 				var/obj/item/stack/cable_coil/CC = new /obj/item/stack/cable_coil(get_turf(chassis))
 				CC.amount = m
