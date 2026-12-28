@@ -218,6 +218,12 @@ The compiler resolves short node names against the scanned `/datum/bt_node`
 declarations, expands subtrees inline and converts enum names to defines. Commit
 both the source and `compiled/*.compiled.json`; `--check` fails on stale output.
 
+The BT/vg/ editor for VS Code (`jknpj.bt-vg`, installed from the VSIX at
+https://github.com/jknpj/bt-vg/releases) shows and edits these files as a tree.
+A pull request that changes a tree gets a drawing of the change in the job
+summary of its "Behavior tree diff" run, and as a comment once
+`behavior_tree_diff_comment.yml` is on `Bleeding-Edge`.
+
 ## Write a behavior leaf
 
 ```dm
