@@ -677,6 +677,8 @@
 			to_chat(usr, "<span class='warning'>You can't adjust this person's payroll right now.</span>")
 			return
 		if(href_list["payroll"] == "clear")
+			if(!account.get_payroll_adjustment())
+				return
 			account.clear_payroll_adjustment()
 			to_chat(usr, "<span class='notice'>You clear the pending payroll adjustment of [account.owner_name].</span>")
 			var/clear_log = "[key_name(usr)] cleared the pending payroll adjustment of [account.owner_name]."
