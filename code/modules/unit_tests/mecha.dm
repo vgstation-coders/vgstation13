@@ -2334,6 +2334,14 @@
 		TEST_FAIL("The stake was not spent.")
 	M.occupant = null
 
+/datum/unit_test/mecha_destroyed_exosuit_takes_no_internal_damage/start()
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, get_test_centre())
+	qdel(M)
+	for(var/i in 1 to MECHA_RANDOM_TEST_SAMPLES)
+		M.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL), TRUE)
+	if(M.internal_damage)
+		TEST_FAIL("A destroyed exosuit took internal damage.")
+
 /datum/unit_test/mecha_pile_bunker_dismantles_walls/start()
 	var/turf/T = get_test_centre()
 	var/turf/E = get_step(T, EAST)
