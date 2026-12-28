@@ -1201,12 +1201,12 @@
 	var/pixel = probe.GetPixel(px, py)
 	return pixel ? lowertext(copytext(pixel, 1, 8)) : null
 
-/// Counts the pixels of colour in the line at px, or -1 if they have a hole.
-/proc/unit_test_mecha_bar_fill(icon/probe, px, colour)
+/// Counts the pixels of color in the line at px, or -1 if they have a hole.
+/proc/unit_test_mecha_bar_fill(icon/probe, px, color)
 	var/count = 0
 	var/gap = FALSE
 	for(var/py in 5 to 27)
-		if(unit_test_mecha_hex(probe, px, py) != colour)
+		if(unit_test_mecha_hex(probe, px, py) != color)
 			gap = TRUE
 		else if(gap)
 			return -1
@@ -1218,20 +1218,20 @@
 	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
 	mech.cell.maxcharge = 30000
 	var/list/cases = list(
-		list(health = 100, charge = 100, health_rows = 23, health_colour = "#339900", charge_rows = 23, charge_colour = "#10679e"),
-		list(health = 51, charge = 60, health_rows = 11, health_colour = "#339900", charge_rows = 13, charge_colour = "#10679e"),
-		list(health = 50, charge = 50.01, health_rows = 11, health_colour = "#cc6600", charge_rows = 11, charge_colour = "#10679e"),
-		list(health = 26, charge = 50, health_rows = 5, health_colour = "#cc6600", charge_rows = 11, charge_colour = "#cc6600"),
-		list(health = 25, charge = 15.01, health_rows = 5, health_colour = "#9f0000", charge_rows = 3, charge_colour = "#cc6600"),
-		list(health = 1, charge = 15, health_rows = 1, health_colour = "#9f0000", charge_rows = 3, charge_colour = "#9f0000"),
-		list(health = 0, charge = 0.5, health_rows = 23, health_colour = "#575757", charge_rows = 1, charge_colour = "#9f0000"),
-		list(health = 40, charge = 0, health_rows = 9, health_colour = "#cc6600", charge_rows = 23, charge_colour = "#575757"))
+		list(health = 100, charge = 100, health_rows = 23, health_color = "#339900", charge_rows = 23, charge_color = "#10679e"),
+		list(health = 51, charge = 60, health_rows = 11, health_color = "#339900", charge_rows = 13, charge_color = "#10679e"),
+		list(health = 50, charge = 50.01, health_rows = 11, health_color = "#cc6600", charge_rows = 11, charge_color = "#10679e"),
+		list(health = 26, charge = 50, health_rows = 5, health_color = "#cc6600", charge_rows = 11, charge_color = "#cc6600"),
+		list(health = 25, charge = 15.01, health_rows = 5, health_color = "#9f0000", charge_rows = 3, charge_color = "#cc6600"),
+		list(health = 1, charge = 15, health_rows = 1, health_color = "#9f0000", charge_rows = 3, charge_color = "#9f0000"),
+		list(health = 0, charge = 0.5, health_rows = 23, health_color = "#575757", charge_rows = 1, charge_color = "#9f0000"),
+		list(health = 40, charge = 0, health_rows = 9, health_color = "#cc6600", charge_rows = 23, charge_color = "#575757"))
 	for(var/list/c in cases)
 		mech.health = initial(mech.health) * c["health"] / 100
 		mech.cell.charge = mech.cell.maxcharge * c["charge"] / 100
 		master.update_mech_readout()
-		if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, c["health_colour"]) != c["health_rows"] || unit_test_mecha_bar_fill(master.mech_readout_icon, 29, c["charge_colour"]) != c["charge_rows"])
-			TEST_FAIL("Health [c["health"]]% and charge [c["charge"]]% should draw [c["health_rows"]] rows of [c["health_colour"]] and [c["charge_rows"]] rows of [c["charge_colour"]].")
+		if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, c["health_color"]) != c["health_rows"] || unit_test_mecha_bar_fill(master.mech_readout_icon, 29, c["charge_color"]) != c["charge_rows"])
+			TEST_FAIL("Health [c["health"]]% and charge [c["charge"]]% should draw [c["health_rows"]] rows of [c["health_color"]] and [c["charge_rows"]] rows of [c["charge_color"]].")
 	var/obj/item/weapon/cell/saved_cell = mech.cell
 	mech.cell = null
 	master.update_mech_readout()
@@ -1278,6 +1278,7 @@
 		if(abs(cell.exact_percent() - c[2]) > 0.001)
 			TEST_FAIL("A cell holding [c[1]] of 30000 read [cell.exact_percent()]% instead of [c[2]]%.")
 	cell.maxcharge = 0
+	cell.charge = 0 //The cell's queued updateicon() would otherwise divide by zero
 	TEST_ASSERT_EQUAL(cell.exact_percent(), 0, "A cell with no capacity did not read 0%.")
 
 /datum/unit_test/mecha_hud/readout_lifecycle/start()
