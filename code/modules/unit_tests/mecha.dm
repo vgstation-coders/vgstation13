@@ -1171,6 +1171,7 @@
 		if(abs(cell.exact_percent() - c[2]) > 0.001)
 			TEST_FAIL("A cell holding [c[1]] of 30000 read [cell.exact_percent()]% instead of [c[2]]%.")
 	cell.maxcharge = 0
+	cell.charge = 0 //The cell's queued updateicon() would otherwise divide by zero
 	TEST_ASSERT_EQUAL(cell.exact_percent(), 0, "A cell with no capacity did not read 0%.")
 
 /datum/unit_test/mecha_hud/readout_lifecycle/start()
