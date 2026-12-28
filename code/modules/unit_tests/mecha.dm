@@ -2480,6 +2480,12 @@
 	for(var/mob/living/carbon/human/H in list(first, second))
 		if(!QDELETED(H) && H.stat != DEAD)
 			TEST_FAIL("A shattered statue left a mob inside alive.")
+	var/gibbed_logs = 0
+	for(var/entry in M.occupant.attack_log)
+		if(findtext(entry, "Has gibbed"))
+			gibbed_logs++
+	if(gibbed_logs != 2)
+		TEST_FAIL("The pilot has [gibbed_logs] gibbing entries in their attack log instead of 2.")
 	M.occupant = null
 
 /datum/unit_test/mecha_pile_bunker_empty_statue_crumbles/start()

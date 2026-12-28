@@ -202,6 +202,7 @@
 	health -= damage
 	if(health <= 0)
 		for(var/mob/M in src)
+			add_attacklogs(pilot, M, "gibbed", src, "by staking the statue it was in")
 			M.gib()
 		shatter()
 
