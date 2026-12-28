@@ -158,6 +158,12 @@
 			if(E.on_mech_attackby(W, user))
 				handled = TRUE
 				break
+		// A module that takes the item goes before one that takes the hit.
+		if(!handled)
+			for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
+				if(E.on_mech_melee_hit(W, user))
+					handled = TRUE
+					break
 		if(!handled)
 			default_attackby(W, user)
 /*

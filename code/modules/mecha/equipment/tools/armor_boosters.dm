@@ -22,7 +22,7 @@
 		return
 	return "<span style=\"color:[is_ready()?"#0f0":"#f00"];\">*</span>&nbsp;[src.name]"
 
-/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster/on_mech_attackby(obj/item/weapon/W as obj, mob/user as mob)
+/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster/on_mech_melee_hit(obj/item/weapon/W as obj, mob/user as mob)
 	if(!action_checks(user))
 		return FALSE
 	chassis.log_message("Attacked by [W]. Attacker - [user]")

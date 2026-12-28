@@ -468,6 +468,23 @@
 	lockbox.locked = FALSE
 	TEST_ASSERT_EQUAL(G.feed_insert(lockbox), 1, "Shells loaded from an unlocked lockbox")
 
+/datum/unit_test/mecha_feed/loads_past_an_armor_booster/start()
+	var/turf/T = get_test_centre()
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
+	var/obj/mecha/combat/gygax/M = allocate(/obj/mecha/combat/gygax, T)
+	var/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster/booster = allocate(/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster, M)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot/G = allocate(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot, M)
+	var/charge = M.get_charge()
+
+	var/obj/item/ammo_casing/shotgun/stunshell/shell = allocate(/obj/item/ammo_casing/shotgun/stunshell, T)
+	H.put_in_hands(shell)
+	M.attackby(shell, H)
+	TEST_ASSERT_EQUAL(G.feed_count, 1, "Rounds in the hopper after a shell was used on an exosuit with an armor booster fitted first")
+	TEST_ASSERT_EQUAL(M.get_charge(), charge, "The exosuit's charge after a shell was loaded past its armor booster")
+
+	M.attackby(allocate(/obj/item/weapon/storage/toolbox, T), H)
+	TEST_ASSERT_EQUAL(M.get_charge(), charge - booster.energy_drain, "The exosuit's charge after its armor booster took a toolbox hit")
+
 /datum/unit_test/mecha_feed/detached_mid_burst/start()
 	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg/G = armed_gygax(/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/lmg)
 	var/turf/T = get_turf(G.chassis)

@@ -244,6 +244,9 @@
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_attackby(obj/item/W, mob/user)
 	return FALSE
 
+/obj/item/mecha_parts/mecha_equipment/proc/on_mech_melee_hit(obj/item/W, mob/user)
+	return FALSE
+
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_hitby(atom/movable/A)
 	return FALSE
 
