@@ -31,15 +31,16 @@
 	occupant_message("<span class='red'><b>You start to drill [target]!</b></span>")
 	effects_pre(target)
 	start_cooldown(delay_mult)
-	addtimer(new /callback(src, nameof(src::drill_finished()), target, chassis.loc, target.loc, chassis.occupant), equip_cooldown * delay_mult)
+	addtimer(new /callback(src, nameof(src::drill_finished()), target, target.type, chassis.loc, target.loc, chassis.occupant), equip_cooldown * delay_mult)
 	return TRUE
 
 /// user is the pilot who started drilling. They may have climbed out since, so the chassis occupant is not read here.
-/obj/item/mecha_parts/mecha_equipment/tool/drill/proc/drill_finished(atom/target, turf/chassis_loc, turf/target_loc, mob/user)
+/// target_type is what the target was then: a turf keeps its reference when it becomes another turf.
+/obj/item/mecha_parts/mecha_equipment/tool/drill/proc/drill_finished(atom/target, target_type, turf/chassis_loc, turf/target_loc, mob/user)
 	set_ready_state(TRUE)
 	if(!chassis)
 		return
-	if(!QDELETED(target) && chassis_loc == chassis.loc && src == chassis.selected && target.loc == target_loc)
+	if(!QDELETED(target) && target.type == target_type && chassis_loc == chassis.loc && src == chassis.selected && target.loc == target_loc)
 		target.mech_drill_act(MECHDRILL_SEVERITY, null, src, user)
 	chassis.use_power(energy_drain)
 
