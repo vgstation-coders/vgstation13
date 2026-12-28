@@ -93,6 +93,8 @@ var/updated_stats = 0
 			hsrc = mob
 		if("prefs")
 			return prefs.process_link(usr,href_list)
+		if("theme")
+			return theme_topic(href_list)
 		if("vars")
 			return view_var_Topic(href,href_list,hsrc)
 
@@ -151,9 +153,10 @@ var/updated_stats = 0
 		bunker_setting = 1
 		load_bunker()
 	if(config)
-		winset_wrapper(null, "window1.msay_output.style=[config.world_style_config];") // The TG people told me to do it. If this fails for reason X or Y, the entire client/New() will runtime and we'll be in huge trouble.
+		set_special_tab_style(config.world_style_config) // The TG people told me to do it. If this fails for reason X or Y, the entire client/New() will runtime and we'll be in huge trouble.
 	else
 		to_chat(src, "<span class='warning'>The stylesheet wasn't properly setup call an administrator to reload the stylesheet or relog.</span>")
+	apply_od_layout() // Where the player put the OpenDream skin's panels
 
 	TopicData = null							//Prevent calls to client.Topic from connect
 
@@ -284,7 +287,11 @@ var/updated_stats = 0
 	notify_bans_and_warnings()
 
 	if(prefs.get_pref(/datum/preference_setting/string/changelog) != changelog_hash) //bolds the changelog button on the interface so we know there are updates.
-		winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
+		spawn() // Asking which skin waits on the client
+			if(uses_od_skin())
+				winset_wrapper("rpane.changelog", "style-class=\"Primary OpenBoth\"") // Fills it with the look's color
+			else
+				winset_wrapper("rpane.changelog", "background-color=#eaeaea;font-style=bold")
 		prefs.SetChangelog(ckey,changelog_hash)
 		to_chat(src, "<span class='info'>Changelog has changed since your last visit.</span>")
 
@@ -292,14 +299,14 @@ var/updated_stats = 0
 	winset_wrapper("rpane.mapb", "text=\"[map.nameLong]\"")
 
 	if (round_end_info)
-		winset_wrapper("rpane.round_end", "is-visible=true")
-		winset_wrapper("rpane.last_round_end", "is-visible=false")
+		winset_wrapper("round_end", "is-visible=true")
+		winset_wrapper("last_round_end", "is-visible=false")
 	else if (last_round_end_info)
-		winset_wrapper("rpane.round_end", "is-visible=false")
-		winset_wrapper("rpane.last_round_end", "is-visible=true")
+		winset_wrapper("round_end", "is-visible=false")
+		winset_wrapper("last_round_end", "is-visible=true")
 	else
-		winset_wrapper("rpane.round_end", "is-visible=false")
-		winset_wrapper("rpane.last_round_end", "is-visible=false")
+		winset_wrapper("round_end", "is-visible=false")
+		winset_wrapper("last_round_end", "is-visible=false")
 
 	if (runescape_pvp)
 		to_chat(src, "<span class='userdanger'>WARNING: Wilderness mode is enabled; players can only harm one another in maintenance areas!</span>")

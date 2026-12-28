@@ -2,11 +2,13 @@
 // It tells everyone who joins where the game went. If config/byond_link_secret.txt is set, a player
 // logged in to BYOND also gets a code that proves their key, which they redeem on the OpenDream server.
 //
-// A code is <url_encode(key)>.<minute>.<signature>:
+// A code is <key>.<minute>.<signature>:
+// - key: url_encode(key), with its periods as %2E.
 // - minute: the last minute it works, counted as round(world.realtime / 600) and written with
 //   num2text(minute, 10), since a plain "[minute]" prints 1.41864e+007.
 // - signature: the first 12 characters of md5("<secret>|<key>|<minute>|<secret>").
 // The OpenDream server checks it with the same secret, so the two servers never need to talk.
+// Until the game moves, vgstation13 gives the same codes itself: code/modules/client/opendream_link_codes.dm.
 
 #define LINK_CODE_MINUTES 15
 #define LINK_SECRET_FILE "config/byond_link_secret.txt"
@@ -79,7 +81,7 @@ var/global/link_secret // null when there's no secret: then players are only tol
 	if(!link_secret || findtext(key, "Guest-") == 1)
 		return null
 	var/minute = round(world.realtime / 600) + LINK_CODE_MINUTES
-	return "[url_encode(key)].[num2text(minute, 10)].[link_signature(key, minute)]"
+	return "[replacetext(url_encode(key), ".", "%2E")].[num2text(minute, 10)].[link_signature(key, minute)]"
 
 /mob/link_player/Login()
 	..()

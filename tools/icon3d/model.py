@@ -14,7 +14,7 @@ import dmi
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 FACES = ("front", "back", "left", "right", "side", "top")
-SPECIAL = ("rest", "fixed")  # Not faces, but they go after an icon state's name like one
+SPECIAL = ("rest", "fixed", "door")  # Not faces, but they go after an icon state's name like one
 
 
 def path_3d(path):
@@ -27,8 +27,8 @@ def path_2d(path):
 
 def split_name(name):
     """
-    Splits a 3D texture's name as the game does: "snack front2" is ("snack", "front", 2). "rest" and "fixed" have the
-    number None, and so has a name the game doesn't know.
+    Splits a 3D texture's name as the game does: "snack front2" is ("snack", "front", 2). "rest", "fixed" and
+    "door" have the number None, and so has a name the game doesn't know.
     """
     icon_state, _, face = name.rpartition(" ")
     face = face.lower()
@@ -40,9 +40,12 @@ def split_name(name):
 
 
 class Icon:
-    """A 2D .dmi, by its path from the current folder or from the repository's main folder"""
+    """
+    A 2D .dmi, by its path from the current folder or from the repository's main folder. tall is how high the images in its
+    .3d.dmi have to be, for models taller than the icon: a wall is 40 pixels high.
+    """
 
-    def __init__(self, path):
+    def __init__(self, path, tall=0):
         if path.lower().endswith(".3d.dmi"):
             path = path_2d(path)
         if not path.lower().endswith(".dmi"):
@@ -54,6 +57,9 @@ class Icon:
         self.states = {}
         for state in contents.states:
             self.states.setdefault(state.name, state)
+
+        path = path_3d(self.path)
+        self.tall = max(tall, self.height, dmi.read(path).height if os.path.exists(path) else 0)
 
     def __getitem__(self, name):
         if name in self.states:
@@ -75,7 +81,12 @@ class Icon:
     def textures(self):
         """What's in its .3d.dmi: an empty Dmi if there's none yet"""
         path = path_3d(self.path)
-        return dmi.read(path) if os.path.exists(path) else dmi.Dmi(self.width, self.height)
+        textures = dmi.read(path) if os.path.exists(path) else dmi.Dmi(self.width, self.tall)
+        if textures.height < self.tall:  # The floor stays at the bottom
+            for state in textures.states:
+                state.images = [image.crop((0, textures.height - self.tall, image.width, image.height)) for image in state.images]
+            textures.height = self.tall
+        return textures
 
 
 class Box:
@@ -137,19 +148,19 @@ class Model:
         """
         self.boxes = number or self.boxes + 1
         icon, label = self.icon, f"{self.state!r} box {self.boxes}"
-        if not (0 <= x[0] < x[1] <= icon.width and 0 <= y[0] < y[1] <= icon.height and 0 <= z[0] < z[1] <= icon.height):
-            raise ValueError(f"{label} is empty or goes past the {icon.width}x{icon.height} icon: {x} {y} {z}")
+        if not (0 <= x[0] < x[1] <= icon.width and 0 <= y[0] < y[1] <= icon.height and 0 <= z[0] < z[1] <= icon.tall):
+            raise ValueError(f"{label} is empty or goes past the {icon.width}x{icon.height} icon, {icon.tall} high: {x} {y} {z}")
 
         # Where each face goes in its image: its left edge, its top edge, width and height
         width, depth, height = x[1] - x[0], y[1] - y[0], z[1] - z[0]
-        above = icon.height - z[1]
+        above = icon.tall - z[1]
         places = {
             "front": (x[0], above, width, height),
             "back": (icon.width - x[1], above, width, height),
             "side": (y[0], above, depth, height),
             "right": (y[0], above, depth, height),
             "left": (icon.width - y[1], above, depth, height),
-            "top": (x[0], icon.height - y[1], width, depth),
+            "top": (x[0], icon.tall - y[1], width, depth),
         }
         for face in sorted(faces, key=FACES.index):
             left, top, *size = places[face]
@@ -163,7 +174,7 @@ class Model:
                     image = blank(*size, image)
                 if image.size != tuple(size):
                     raise ValueError(f"{label}: its {face} is {image.size} pixels, but has to be {tuple(size)}")
-                canvas = blank(icon.width, icon.height)
+                canvas = blank(icon.width, icon.tall)
                 canvas.paste(image, (left, top))
                 state.images.append(canvas)
 
@@ -178,15 +189,22 @@ class Model:
 
     def rest(self, x, *heights):
         """Makes it a bed, for lying on from x[0] to x[1] at a height. More than one height makes shelves."""
-        canvas = blank(self.icon.width, self.icon.height)
+        canvas = blank(self.icon.width, self.icon.tall)
         for height in heights:
-            canvas.paste(blank(x[1] - x[0], 1, (255, 255, 255)), (x[0], self.icon.height - height - 1))
+            canvas.paste(blank(x[1] - x[0], 1, (255, 255, 255)), (x[0], self.icon.tall - height - 1))
         self.states.append(dmi.State(f"{self.state} rest", [canvas]))
         return self
 
     def fixed(self):
         """Keeps it from being turned away from the wall it's against"""
-        self.states.append(dmi.State(f"{self.state} fixed", [blank(self.icon.width, self.icon.height, (255, 255, 255))]))
+        return self._mark("fixed")
+
+    def door(self):
+        """Stands it across the way through, between what's beside it, whatever its dir"""
+        return self._mark("door")
+
+    def _mark(self, name):
+        self.states.append(dmi.State(f"{self.state} {name}", [blank(self.icon.width, self.icon.tall, (255, 255, 255))]))
         return self
 
 

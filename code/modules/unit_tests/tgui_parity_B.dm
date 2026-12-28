@@ -796,6 +796,45 @@
 
 	TEST_ASSERT_EQUAL(parity_act(machine, "wash_pencil", list(), ui), TRUE, "palette wash_pencil: handled")
 
+/// The colours on the palette show on its icon and on the sprite in its holder's hand.
+/datum/unit_test/palette_icon/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/turf/where = get_turf(user)
+	var/obj/item/palette/palette = allocate(/obj/item/palette, where)
+	var/obj/item/painting_brush/brush = allocate(/obj/item/painting_brush, where)
+	var/datum/tgui/ui = parity_ui(user, palette, "Palette")
+	user.put_in_hands(brush)
+	user.put_in_hands(palette)
+	TEST_ASSERT_EQUAL(paint_spots(palette.overlays), "", "a new palette is blank")
+
+	brush.paint_color = "#ff0000"
+	palette.attackby(brush, user)
+	brush.paint_color = "#0000ff"
+	palette.attackby(brush, user)
+	TEST_ASSERT_EQUAL(paint_spots(palette.overlays), "1 #ff0000, 2 #0000ff", "added colours show")
+	for(var/hand in list(GRASP_LEFT_HAND, GRASP_RIGHT_HAND))
+		var/image/held = palette.dynamic_overlay["[HAND_LAYER]-[hand]"]
+		TEST_ASSERT_EQUAL(paint_spots(held.overlays), "1 #ff0000, 2 #0000ff", "added colours show in hand [hand]")
+
+	parity_act(palette, "colour", list("colour" = "1", "act" = "duplicate"), ui)
+	TEST_ASSERT_EQUAL(paint_spots(palette.overlays), "1 #ff0000, 2 #0000ff, 3 #ff0000", "a duplicated colour shows")
+
+	parity_act(palette, "colour", list("colour" = "1", "act" = "delete"), ui)
+	TEST_ASSERT_EQUAL(paint_spots(palette.overlays), "1 #0000ff, 2 #ff0000", "a deleted colour is gone")
+
+	while(palette.stored_colours.len < 13)
+		palette.attackby(brush, user)
+	TEST_ASSERT_EQUAL(palette.overlays.len, 13, "every colour shows on a full palette")
+	for(var/mutable_appearance/spot as anything in palette.overlays)
+		TEST_ASSERT(icon_exists(palette.icon, spot.icon_state), "[spot.icon_state] is in the palette's icon")
+
+/// The numbers and colours of the paint spots among some overlays, in order.
+/datum/unit_test/palette_icon/proc/paint_spots(list/spots)
+	. = list()
+	for(var/mutable_appearance/spot as anything in spots)
+		. += "[replacetext(spot.icon_state, "palette-color", "")] [spot.color]"
+	return jointext(., ", ")
+
 
 /datum/unit_test/tgui_parity_b/instrument/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)

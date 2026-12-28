@@ -77,6 +77,9 @@
 		for(var/matID in starting_materials)
 			materials.addAmount(matID, starting_materials[matID])
 
+	if(flammable)
+		set_thermal_material()
+
 /atom/movable/Destroy()
 	var/turf/T
 	if (isturf(loc) && opacity)
@@ -490,11 +493,6 @@
 	var/atom/old_loc = loc //Just for convenience; should be equivalent to old_locs[1].
 	var/list/atom/uncrossing
 
-	if (destination == null)
-		var/turf/simulated/S = get_turf(old_loc)
-		if (istype(S))
-			S.zone?.burnable_atoms -= src
-
 	if(isturf(loc)) //obounds() provides nonsense results when Ref.loc isn't a turf.
 		uncrossing = obounds(src)
 	else
@@ -593,7 +591,7 @@
 
 	if(throwing)
 		for(var/atom/A in get_turf(src))
-			if(A == src)
+			if(A == src || (A in locked_atoms)) //Whoever is riding src moves along with it
 				continue
 
 			if(!A.PreImpact(src,speed))

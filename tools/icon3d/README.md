@@ -30,8 +30,9 @@ model.box(x=(9, 22), y=(18, 32), z=(0, 27), front=picture, side=(80, 80, 80), to
 ```
 
 - Everything is in pixels, 32 to a tile. `x` runs from left to right, `y` from the front of the tile to the back, `z` from the floor up.
+- `Icon(path, tall=40)` gives a model room to be as high as a wall. Without it, it's as high as the 2D icon at most.
 - A face is a color, an image exactly as big as that side of the box, or a list of images for an animation.
-- `model.py` has the rest: what `box()` takes, `rest()` and `fixed()`, and helpers to paint with, such as `framed()` and `stretch()`.
+- `model.py` has the rest: what `box()` takes, `rest()`, `fixed()` and `door()`, and helpers to paint with, such as `framed()` and `stretch()`.
 
 ## Files
 

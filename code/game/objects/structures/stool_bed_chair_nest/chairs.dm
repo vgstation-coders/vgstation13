@@ -25,7 +25,7 @@
 
 /obj/structure/bed/chair/initialize()
 	..()
-	handle_layer()
+	update_layering()
 
 /obj/structure/bed/chair/lock_atom(var/atom/movable/AM)
 	. = ..()
@@ -37,16 +37,17 @@
 
 /obj/structure/bed/chair/update_icon()
 	..()
-	if(is_locking(mob_lock_type))
-		if (buckle_overlay)
-			overlays += buckle_overlay
-		if (secondary_buckle_overlay)
-			overlays += secondary_buckle_overlay
-	else
-		overlays -= buckle_overlay
-		overlays -= secondary_buckle_overlay
+	update_layering()
 
-	handle_layer() 				         // part of layer fix
+// The planes of the overlays count from the chair's plane, so they have to be set again whenever handle_layer() changes it.
+/obj/structure/bed/chair/proc/update_layering()
+	handle_layer()
+	overlays -= buckle_overlay
+	overlays -= secondary_buckle_overlay
+	for(var/image/overlay in list(buckle_overlay, secondary_buckle_overlay))
+		overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
+		if(is_locking(mob_lock_type))
+			overlays += overlay
 
 /obj/structure/bed/chair/attackby(var/obj/item/weapon/W, var/mob/user)
 	if(istype(W, /obj/item/assembly/shock_kit))
@@ -129,7 +130,7 @@
 /obj/structure/bed/chair/update_dir()
 	..()
 
-	handle_layer()
+	update_layering()
 
 /obj/structure/bed/chair/proc/handle_layer()
 	if(dir == NORTH)
@@ -244,11 +245,16 @@
 	icon_state = "skullthrone"
 	name = "skull throne"
 	desc = pick("Put Khorny pun here.","Well, now what?","Now all that is required is a goblet made from your 'other' enemies' skulls.")
+	overlays -= buckle_overlay
+	make_armrest()
+	update_layering()
 
 /obj/structure/bed/chair/wood/throne/New()
 	..()
-	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_arm", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
+	make_armrest()
+
+/obj/structure/bed/chair/wood/throne/proc/make_armrest()
+	buckle_overlay = image(icon, "[icon_state]_arm", CHAIR_ARMREST_LAYER)
 
 /obj/structure/bed/chair/holowood/normal
 	icon_state = "wooden_chair"
@@ -275,13 +281,18 @@
 /obj/structure/bed/chair/comfy/New()
 	..()
 	buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]_armrest", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 	legs = image("icons/obj/objects.dmi", "[icon_state]_legs", CHAIR_LEG_LAYER)
 	legs.plane = FLOAT_PLANE
 	legs.appearance_flags = RESET_COLOR
 	overlays += legs
 	..()
-	overlays += buckle_overlay
+	update_layering()
+
+// The armrests also show with nobody buckled in, over anyone who just stands there.
+/obj/structure/bed/chair/comfy/update_layering()
+	..()
+	if(buckle_overlay && !is_locking(mob_lock_type))
+		overlays += buckle_overlay
 
 /obj/structure/bed/chair/comfy/turn/handle_layer()
 	layer = OBJ_LAYER
@@ -377,7 +388,6 @@
 /obj/structure/bed/chair/office/New()
 	..()
 	buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]-overlay", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
 /obj/structure/bed/chair/office/handle_layer() // Fixes layer problem when and office chair is buckled and facing north
 	if(dir == NORTH && !is_locking(mob_lock_type))
@@ -433,6 +443,15 @@
 /obj/structure/bed/chair/office/dark
 	icon_state = "officechair_dark"
 
+// A shuttle seat on wheels
+/obj/structure/bed/chair/office/gamer
+	name = "high quality gamer chair"
+	icon_state = "shuttleseat_GAMER"
+
+/obj/structure/bed/chair/office/gamer/New()
+	..()
+	buckle_overlay.icon_state = "[icon_state]_buckle"
+
 // Subtype only for seperation purposes.
 /datum/locking_category/buckle/chair
 
@@ -451,11 +470,8 @@
 	legs.appearance_flags = RESET_COLOR												//
 	overlays += legs
 	secondary_buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]_armrest_legs", CHAIR_ARMREST_LAYER)		// since i dont want the legs colored they are a separate overlay
-	secondary_buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)												//
 	secondary_buckle_overlay.appearance_flags = RESET_COLOR
 	..()
-	overlays += buckle_overlay
-	handle_layer()
 
 /obj/structure/bed/chair/comfy/couch/turn/handle_layer() // makes sure mobs arent buried under certain chair sprites
 	layer = OBJ_LAYER
@@ -669,7 +685,6 @@
 /obj/structure/bed/chair/shuttle/New()
 	..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_buckle", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
 /obj/structure/bed/chair/shuttle/red
 	icon_state = "shuttleseat_red"
@@ -696,7 +711,6 @@
 		var/image/I2 = image("icons/obj/stools-chairs-beds.dmi", "shuttleseat_color_buckle", CHAIR_ARMREST_LAYER)
 		I2.color = seat_color
 		secondary_buckle_overlay = I2
-		secondary_buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
 /obj/structure/bed/chair/shuttle/gamer
 	desc = "Ain't got nothing to compensate."
@@ -716,7 +730,6 @@
 /obj/structure/bed/chair/plastic/plastic_chair/New()
 	..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_armrest", CHAIR_ARMREST_LAYER)
-	buckle_overlay.plane = relative_plane(ABOVE_HUMAN_PLANE)
 
 /obj/structure/bed/chair/handrail
 	name = "handrail"

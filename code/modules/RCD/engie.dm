@@ -67,6 +67,8 @@
 
 
 /obj/item/device/rcd/matter/engineering/Topic(var/href, var/list/href_list)
+	if(!can_use_menu(usr))
+		return
 	if(href_list["clear_images"])
 		loaded_clients=new()
 	if(href_list["set_group"])
@@ -240,6 +242,10 @@
 	current_menu=schem_groups[1]?.name
 	schem_groups[1]?.switch_to()
 
+/obj/item/device/rcd/borg/engineering/Destroy()
+	. = ..()
+	rcd_list -= src
+
 /obj/item/device/rcd/borg/engineering/pickup(var/mob/living/L)
 	..()
 	if(L.client)
@@ -268,6 +274,8 @@
 
 
 /obj/item/device/rcd/borg/engineering/Topic(var/href, var/list/href_list)
+	if(!can_use_menu(usr))
+		return
 	if(href_list["clear_images"])
 		loaded_clients=new()
 	if(href_list["set_group"])
