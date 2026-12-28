@@ -9,6 +9,9 @@
 (function (I3D) {
 	const FACES = ["front", "back", "left", "right", "side", "top"];
 
+	// States that go after a model's name like a face, but say something about all of it
+	const MARKS = ["rest", "fixed", "door"];
+
 	// The sides of a box, as a person sees them. "side" is a texture for two of them.
 	const SLOTS = ["front", "left", "right", "back", "top"];
 
@@ -18,7 +21,7 @@
 	/**
 	 * @typedef {{x0: number, x1: number, y0: number, y1: number, z0: number, z1: number}} Box
 	 * @typedef {{number: number, faces: Object<string, I3D.State>, box: Box}} Part A box and its faces' states
-	 * @typedef {{name: string, parts: Part[], rest: I3D.State?, fixed: I3D.State?}} Model
+	 * @typedef {{name: string, parts: Part[], rest: I3D.State?, fixed: I3D.State?, door: I3D.State?}} Model
 	 */
 
 	// ---- Reading ----
@@ -34,7 +37,7 @@
 			const [, word, digits] = /^(.*?)([0-9]*)$/s.exec(name.slice(split + 1));
 			const kind = word.toLowerCase();
 			const number = digits === "" ? 1 : Number(digits);
-			if (digits === "" && (kind === "rest" || kind === "fixed"))
+			if (digits === "" && MARKS.includes(kind))
 				parsed = { model, kind };
 			else if (FACES.includes(kind) && number <= 0x7FFFFFFF)
 				parsed = { model, kind: "face", face: kind, number };
@@ -71,7 +74,7 @@
 
 			let draft = drafts.get(parsed.model);
 			if (!draft)
-				drafts.set(parsed.model, draft = { boxes: new Map(), rest: null, fixed: null });
+				drafts.set(parsed.model, draft = { boxes: new Map(), rest: null, fixed: null, door: null });
 			if (parsed.kind !== "face") {
 				draft[parsed.kind] = state;
 				continue;
@@ -82,10 +85,10 @@
 		}
 
 		const models = new Map();
-		for (const [name, { boxes, rest, fixed }] of drafts) {
+		for (const [name, { boxes, ...marks }] of drafts) {
 			const parts = [...boxes].sort((a, b) => a[0] - b[0])
 				.map(([number, faces]) => ({ number, faces, box: measureFaces(faces, doc.width, doc.height) }));
-			models.set(name, { name, parts, rest, fixed });
+			models.set(name, { name, parts, ...marks });
 		}
 		indexes.set(doc, found = { models, others });
 		return found;
@@ -699,11 +702,14 @@
 		return image ? change(doc, new Map(), [newState(stateName(name, kind), [image])]) : doc;
 	}
 
-	/** Keeps a model from being turned away from the wall it's against, or not */
-	function setFixed(doc, name, isFixed) {
-		if (isFixed === Boolean(getModel(doc, name)?.fixed))
+	/**
+	 * Gives a model a mark that's only there or not, or takes it away
+	 * @param {"fixed"|"door"} kind "fixed" keeps it from being turned away from the wall it's against, and "door" stands it across the way through
+	 */
+	function setMark(doc, name, kind, isSet) {
+		if (isSet === Boolean(getModel(doc, name)?.[kind]))
 			return doc;
-		return replaceMark(doc, name, "fixed", isFixed ? blank(doc).fill(255) : null);
+		return replaceMark(doc, name, kind, isSet ? blank(doc).fill(255) : null);
 	}
 
 	/**
@@ -747,6 +753,6 @@
 	I3D.model = {
 		SLOTS, FAINT, parseName, stateName, index, getModel, getPart, opaqueBounds, measure, readRest, faceOf, frameAt, frameImage,
 		readSide, writeSide, addSide, removeSide, sharesSides, setSharedSides, clampBox, setBox, addBox, deleteBox, duplicateBox,
-		renumberBox, checkName, renameModel, duplicateModel, deleteModel, setFixed, setRest, editFrames
+		renumberBox, checkName, renameModel, duplicateModel, deleteModel, setMark, setRest, editFrames
 	};
 })(globalThis.I3D ??= {});

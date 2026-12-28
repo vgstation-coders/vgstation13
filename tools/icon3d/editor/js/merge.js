@@ -19,6 +19,15 @@
 	const isSameState = (a, b) => a === b || a.name === b.name && a.dirs === b.dirs && a.frames === b.frames &&
 		isSameList(a.delay, b.delay) && isSameList(a.extra.flat(), b.extra.flat()) && a.images.every((image, i) => isSameList(image, b.images[i]));
 
+	// Two documents with icons as high as the higher one's
+	function level(doc, file) {
+		const height = Math.max(doc.height, file.height);
+		return [I3D.dmi.raise(doc, height), I3D.dmi.raise(file, height)];
+	}
+
+	/** Whether two documents' icons fit in one file. They can be of different heights, but not widths. */
+	const canAdd = (doc, file) => doc.width === file.width;
+
 	/**
 	 * What a file has that a document doesn't
 	 * @param {I3D.Doc} doc
@@ -27,6 +36,7 @@
 	 *   are only in the file, and of those that are in both but aren't the same
 	 */
 	function compare(doc, file) {
+		[doc, file] = level(doc, file);
 		const mine = groupStates(doc);
 		const models = [], states = [], different = [];
 		for (const [key, theirs] of groupStates(file)) {
@@ -42,10 +52,11 @@
 	/**
 	 * Adds everything in a document to a file. What's in both is replaced with the document's.
 	 * @param {I3D.Doc} doc
-	 * @param {I3D.Doc} file With icons of the same size
+	 * @param {I3D.Doc} file With icons of the same width. Those of the lower one are made as high as the other's.
 	 * @returns {I3D.Doc}
 	 */
 	function add(doc, file) {
+		[doc, file] = level(doc, file);
 		if (!doc.states.length)
 			return file;
 		const mine = groupStates(doc);
@@ -59,5 +70,5 @@
 		return { ...file, states };
 	}
 
-	I3D.merge = { compare, add };
+	I3D.merge = { canAdd, compare, add };
 })(globalThis.I3D ??= {});

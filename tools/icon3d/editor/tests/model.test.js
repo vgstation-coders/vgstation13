@@ -247,9 +247,49 @@ test("beds, shelves and fixed models", () => {
 	// One level can be drawn as more than one row: the lowest counts
 	assert.deepEqual(model.readRest(state("m rest", icon(4, 20, 28, 24)), SIZE, SIZE), { levels: [8], left: 4, right: 28 });
 
-	const fixed = model.setFixed(doc, "m", true);
-	assert.ok(model.getModel(fixed, "m").fixed);
-	assert.deepEqual(model.setFixed(fixed, "m", false), doc);
+	for (const mark of ["fixed", "door"]) {
+		const marked = model.setMark(doc, "m", mark, true);
+		assert.ok(model.getModel(marked, "m")[mark]);
+		assert.deepEqual(model.setMark(marked, "m", mark, false), doc);
+	}
+});
+
+test("what's said about a model goes where it goes", () => {
+	const names = doc => doc.states.map(({ name }) => name).sort();
+	const marks = ["m rest", "m fixed", "m door"].map(name => state(name, icon(0, 20, 32, 21)));
+	const doc = makeDoc(state("m front", icon(4, 4, 28, 32)), ...marks);
+	assert.deepEqual(model.index(doc).others, []);
+	assert.deepEqual(names(model.renameModel(doc, "m", "n")), ["n door", "n fixed", "n front", "n rest"]);
+	assert.deepEqual(names(model.duplicateModel(doc, "m", "n")), [...names(doc), "n door", "n fixed", "n front", "n rest"]);
+	assert.deepEqual(model.deleteModel(doc, "m").states, []);
+	assert.deepEqual(merge.compare(makeDoc(), doc), { models: ["m"], states: [], different: [] });
+});
+
+test("higher icons keep what's on them on the floor", () => {
+	const { doc } = model.addBox(makeDoc(), "m", makeBox(4, 6, 20, 22, 0, 30));
+	const higher = dmi.raise(doc, 40);
+	assert.equal(higher.height, 40);
+	assert.deepEqual(boxOf(higher), boxOf(doc));
+	for (const slot of model.SLOTS) {
+		const [before, after] = [[doc, 32], [higher, 40]].map(([from, height]) => model.readSide(model.getPart(from, "m", 1), slot, SIZE, height));
+		assert.deepEqual(after, before, slot);
+	}
+	assert.equal(dmi.raise(doc, 32), doc);
+	assert.equal(dmi.raise({ ...doc }, 40).states[0], higher.states[0], "undo steps should share their states");
+});
+
+test("models can be added to a file with higher icons, and the other way round", () => {
+	const { doc: low } = model.addBox(makeDoc(), "mine", makeBox(4, 6, 20, 22, 0, 30));
+	const { doc: high } = model.addBox(dmi.create(SIZE, 40), "theirs", makeBox(0, 0, 32, 32, 0, 40));
+	for (const [doc, file] of [[low, high], [high, low]]) {
+		assert.ok(merge.canAdd(doc, file));
+		const added = merge.add(doc, file);
+		assert.equal(added.height, 40);
+		assert.ok(added.states.every(({ images: [image] }) => image.length === SIZE * 40 * 4));
+		assert.deepEqual([boxOf(added, "mine"), boxOf(added, "theirs")], [boxOf(low, "mine"), boxOf(high, "theirs")]);
+	}
+	assert.deepEqual(merge.compare(low, dmi.raise(low, 40)), { models: [], states: [], different: [] });
+	assert.ok(!merge.canAdd(low, dmi.create(64, 40)));
 });
 
 test("animations show the frame the client does", () => {

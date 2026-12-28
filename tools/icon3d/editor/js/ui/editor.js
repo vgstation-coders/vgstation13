@@ -27,8 +27,8 @@
 		 */
 		file = { name: "", handle: null, lastModified: 0, bytes: null };
 
-		/** The 2D icon file: {name, handle, doc}, or null */
-		sprites = null;
+		#sprites = null;
+		#raisedSprites = null; // The same with higher icons, and the file they're from
 
 		/** Another 3D file, whose models overlays can be drawn on: {name, doc}, or null */
 		otherFile = null;
@@ -40,6 +40,22 @@
 		selection = { model: null, number: 1, slot: "front", frame: 0 };
 
 		get doc() { return this.#draft ?? this.#doc; }
+
+		/** The 2D icon file: {name, handle, doc}, or null. Its icons are made as high as the document's, if those are higher. */
+		get sprites() {
+			const file = this.#sprites, { doc } = this;
+			if (!file || !doc || file.doc.width !== doc.width || file.doc.height >= doc.height)
+				return file;
+			if (this.#raisedSprites?.file !== file || this.#raisedSprites.sprites.doc.height !== doc.height)
+				this.#raisedSprites = { file, sprites: { ...file, doc: I3D.dmi.raise(file.doc, doc.height) } };
+			return this.#raisedSprites.sprites;
+		}
+
+		set sprites(file) { this.#sprites = file; }
+
+		/** Whether a 2D file is the open 3D file's own, going by its name */
+		isItsIcon(sprites) { return I3D.dmi.name3D(sprites.name).toLowerCase() === this.file.name.toLowerCase(); }
+
 		get isDirty() { return this.#doc !== this.saved; }
 		get undoLabel() { return this.#past.at(-1)?.label ?? null; }
 		get redoLabel() { return this.#future.at(-1)?.label ?? null; }
@@ -91,11 +107,13 @@
 			});
 		}
 
-		/** Opens a document, forgetting the one before it */
+		/** Opens a document, forgetting the one before it and its 2D icon */
 		open(doc, file, saved = doc) {
 			this.#doc = doc;
 			this.saved = saved;
 			this.file = file;
+			if (this.#sprites && !this.isItsIcon(this.#sprites))
+				this.#sprites = null;
 			this.#draft = null;
 			this.#past = [];
 			this.#future = [];

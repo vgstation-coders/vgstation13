@@ -191,5 +191,33 @@
 		});
 	}
 
-	I3D.dmi = { create, read, write };
+	/** What the 3D file of a 2D one is called */
+	const name3D = name => name.replace(/(\.3d)?\.(dmi|png)$/i, "") + ".3d.dmi";
+
+	const raisedStates = new WeakMap();
+
+	/**
+	 * Makes a document's icons higher, with what's on them still at the bottom: that's the floor
+	 * @returns {Doc} The same one if it's that high already
+	 */
+	function raise(doc, height) {
+		if (doc.height >= height)
+			return doc;
+		const start = doc.width * (height - doc.height) * 4;
+		const states = doc.states.map(state => {
+			let raised = raisedStates.get(state); // Undo steps share most of their states, and have to go on doing so
+			if (raised?.height !== height) {
+				raised = { height, state: { ...state, images: state.images.map(image => {
+					const higher = new Uint8Array(doc.width * height * 4);
+					higher.set(image, start);
+					return higher;
+				}) } };
+				raisedStates.set(state, raised);
+			}
+			return raised.state;
+		});
+		return { ...doc, height, states };
+	}
+
+	I3D.dmi = { create, read, write, raise, name3D };
 })(globalThis.I3D ??= {});

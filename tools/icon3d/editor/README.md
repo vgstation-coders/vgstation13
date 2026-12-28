@@ -20,6 +20,7 @@ Good to know:
 - A `.3d.dmi` holds all the models of its icon, so don't replace one that's already there. If you only opened the 2D icon, open the `.3d.dmi` too before you save, and your new models are added to it. Chrome and Edge also check when you save, and offer the same. If a model is in both, yours is used.
 - A box is as large as the painted part of its sides. Resizing it changes the art, and erasing a side's edge leaves a nearly invisible pixel there so that the box keeps its size.
 - Screens, lights and other overlays have no shape of their own. Pick the model they go on under **Model**, **Drawn on**.
+- For a door, tick **Door** under **Model** on every state it has: closed, open, and the ones it flicks as it moves.
 - **Shortcuts** lists the keys.
 
 ## For maintainers

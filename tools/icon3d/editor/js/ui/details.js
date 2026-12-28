@@ -27,8 +27,10 @@
 				$(field.id).addEventListener("change", event => this.#setField(field, event.target.valueAsNumber));
 			$("box-number").addEventListener("change", event => this.#renumber(event.target.valueAsNumber));
 			$("drawn-on").addEventListener("click", () => this.#pickBase());
-			$("fixed").addEventListener("change", event => this.#editor.commit("change how it's turned",
-				model.setFixed(this.#editor.committed, this.#editor.selection.model, event.target.checked)));
+			for (const mark of ["fixed", "door"]) {
+				$(mark).addEventListener("change", event => this.#editor.commit("change how it's turned",
+					model.setMark(this.#editor.committed, this.#editor.selection.model, mark, event.target.checked)));
+			}
 			$("rest-kind").addEventListener("change", event => this.#setRestKind(event.target.value));
 			for (const id of ["rest-levels", "rest-left", "rest-right"])
 				$(id).addEventListener("change", () => this.#readRest());
@@ -72,7 +74,7 @@
 			const { committed, selection, part, model: shown } = this.#editor;
 			if (!part)
 				return;
-			if (shown.parts.length === 1 && !shown.rest && !shown.fixed) {
+			if (shown.parts.length === 1 && !shown.rest && !shown.fixed && !shown.door) {
 				toast("Can't delete the last box.");
 				return;
 			}
@@ -227,6 +229,7 @@
 
 			const sprite = sprites?.doc.states.find(state => state.name === shown.name);
 			$("fixed").checked = Boolean(shown.fixed);
+			$("door").checked = Boolean(shown.door);
 			$("fixed-note").hidden = !(sprite?.dirs > 1);
 
 			const rest = this.#rest;

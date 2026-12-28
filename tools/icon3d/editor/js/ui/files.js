@@ -9,7 +9,6 @@
 	const TYPES = [{ description: "BYOND icons", accept: { "image/png": [".dmi", ".png"] } }];
 
 	const is3D = name => /\.3d\.dmi$/i.test(name);
-	const name3D = name => name.replace(/(\.3d)?\.(dmi|png)$/i, "") + ".3d.dmi";
 
 	const isSameSize = (a, b) => a.width === b.width && a.height === b.height;
 	const count = (number, what) => `${number} ${what}${number === 1 ? "" : "s"}`;
@@ -127,7 +126,7 @@
 		async #open3D(file) {
 			const { committed, file: { isNew, name } } = this.#editor;
 			const isTheirs = isNew && committed.states.length && name.toLowerCase() === file.name.toLowerCase();
-			if (!isTheirs || !isSameSize(committed, file.doc)) {
+			if (!isTheirs || !I3D.merge.canAdd(committed, file.doc)) {
 				if (!await this.letGo())
 					return false;
 				this.#editor.open(file.doc, file);
@@ -147,8 +146,7 @@
 
 		async #useSprites(file) {
 			const { doc } = this.#editor;
-			const isFor = doc && name3D(file.name).toLowerCase() === this.#editor.file.name.toLowerCase();
-			if (doc && !isFor) {
+			if (doc && !this.#editor.isItsIcon(file)) {
 				const answer = await ask(`Use ${file.name}?`, [
 					el("p", {}, `Its name doesn't match ${this.#editor.file.name}.`)
 				], { accept: "Use it", other: { text: "New 3D file", value: "new" } });
@@ -161,14 +159,14 @@
 			}
 			this.#editor.sprites = { name: file.name, handle: file.handle, doc: file.doc };
 			const { width, height } = this.#editor.doc;
-			if (!isSameSize(file.doc, this.#editor.doc)) {
+			if (!isSameSize(this.#editor.sprites.doc, this.#editor.doc)) {
 				await tell("Sizes don't match", `${file.name} is ${file.doc.width}×${file.doc.height}, ${this.#editor.file.name} is ${width}×${height}.`);
 			}
 		}
 
 		// Starts an empty 3D file beside a 2D one
 		#startFor({ name, doc }) {
-			this.#editor.open(I3D.dmi.create(doc.width, doc.height), { name: name3D(name), handle: null, lastModified: 0, bytes: null, isNew: true });
+			this.#editor.open(I3D.dmi.create(doc.width, doc.height), { name: I3D.dmi.name3D(name), handle: null, lastModified: 0, bytes: null, isNew: true });
 		}
 
 		/** Notes that there's no 3D file beside the icon yet */
@@ -306,7 +304,7 @@
 			} catch (error) {
 				return onlyReplace(`It can't be read, so it can only be replaced. ${error.message}`);
 			}
-			if (!isSameSize(doc, committed)) {
+			if (!I3D.merge.canAdd(committed, doc)) {
 				return onlyReplace(`It's ${doc.width}×${doc.height} with ${count(I3D.model.index(doc).models.size, "model")}. ` +
 					`Yours is ${committed.width}×${committed.height}, so it can only be replaced.`);
 			}
