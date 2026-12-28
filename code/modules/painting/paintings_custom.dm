@@ -240,7 +240,7 @@
 	src.painting_data.set_parent(src)
 
 /obj/structure/painting/custom/to_item(mob/user)
-	var/obj/item/mounted/frame/painting/custom/P = new(user.loc)
+	var/obj/item/mounted/frame/painting/custom/P = new(loc)
 	unlock_from()
 
 	// Painting info

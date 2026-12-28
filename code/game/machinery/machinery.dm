@@ -571,7 +571,7 @@ a {
 	..()
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return 1
-	if(href_list["close"])
+	if(is_close_link(href_list))
 		return
 	var/ghost_flags=0
 	if(ghost_write)
@@ -645,6 +645,8 @@ a {
 	if(ghost_read)
 		ghost_flags |= PERMIT_ALL
 	if(canGhostRead(usr,src,ghost_flags))
+		if(!ghost_read && !custom_aghost_alerts) //Only admin ghosts get here, and a touch is all that buttons and the like need
+			log_adminghost("[key_name(user)] touched [src] ([formatJumpTo(src)])!")
 		return src.attack_ai(user)
 
 /obj/machinery/attack_paw(mob/user as mob)

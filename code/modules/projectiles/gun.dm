@@ -434,14 +434,14 @@
 			if (process_chambered() && !in_chamber.point_blank) //Load whatever it is we fire
 				in_chamber.damage *= 1.3 //Some guns don't work with damage / chambers, like dart guns!
 				in_chamber.point_blank = TRUE
-			src.Fire(M,user,0,0,1)
+			src.Fire(M,user)
 			//Fire() consumes the chambered round on success. If it did not fire, drop the bonus
 			//on the leftover round so the next normal shot does not inherit it.
 			reset_point_blank_shot()
 			return
 		else if(target && (M in target))
 			process_chambered()
-			src.Fire(M,user,0,0,1) ///Otherwise, shoot!
+			src.Fire(M,user) ///Otherwise, shoot!
 			return
 		else
 			return ..() //Allows a player to choose to melee instead of shoot, by being on help intent.
@@ -508,4 +508,4 @@
 		for(var/turf/t in oview(6))
 			targets += t
 		var/target = pick(targets)
-		src.Fire(target,H,0,0,1)
+		src.Fire(target,H)

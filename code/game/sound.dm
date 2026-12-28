@@ -253,9 +253,9 @@ var/const/SURROUND_CAP = 7
 			if ("windows error")
 				soundin = pick(windows_error)
 			if ("fuckupstep")
-				soundin = fuckup_step
+				soundin = pick(fuckup_step)
 			if ("jinglebell")
-				soundin = jingle_sound
+				soundin = pick(jingle_sound)
 			if ("disappear_sound")
 				soundin = pick(disappear_sound)
 			if ("pd_wail_sound")

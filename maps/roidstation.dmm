@@ -12832,7 +12832,6 @@
 /area/chapel/main)
 "aBz" = (
 /obj/structure/mannequin/wood,
-/turf/simulated/floor/plating,
 /turf/simulated/floor/plating/damaged/broken,
 /area/maintenance/starboard)
 "aBA" = (
@@ -13275,7 +13274,6 @@
 /obj/structure/disposalpipe/segment,
 /obj/item/device/radio/intercom{
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -21343,9 +21341,7 @@
 /area/maintenance/ghettobar)
 "aQB" = (
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	dir = 8;
-	listening = 0;
 	name = "Station Intercom (General)";
 	pixel_x = -28
 	},
@@ -22130,6 +22126,15 @@
 "aRS" = (
 /turf/simulated/wall/r_wall,
 /area/research_outpost/xenobot)
+"aRT" = (
+/obj/structure/closet/crate,
+/obj/machinery/atmospherics/unary/vent_pump{
+	on = 1
+	},
+/turf/simulated/floor{
+	icon_state = "floorgrime"
+	},
+/area/supply/sorting)
 "aRV" = (
 /obj/structure/disposalpipe/segment{
 	dir = 1;
@@ -23008,6 +23013,7 @@
 /area/maintenance/maintcentral)
 "aTx" = (
 /obj/structure/closet/crate/freezer,
+/obj/machinery/atmospherics/unary/vent_scrubber/on,
 /turf/simulated/floor{
 	icon_state = "floorgrime"
 	},
@@ -52561,6 +52567,10 @@
 	id_tag = "rndshuttersup";
 	name = "research and development lab shutters"
 	},
+/obj/machinery/door/firedoor/border_only{
+	dir = 1;
+	name = "Firelock North"
+	},
 /obj/machinery/pos{
 	department = "Research";
 	name = "Research Point of Sale"
@@ -62110,7 +62120,6 @@
 "cmb" = (
 /obj/structure/table,
 /obj/item/device/radio/intercom{
-	broadcasting = 1;
 	pixel_y = -25
 	},
 /obj/item/stack/sheet/glass/glass{
@@ -92603,10 +92612,6 @@
 /obj/item/weapon/match,
 /turf/simulated/floor/asteroid,
 /area/mine/explored)
-"dtt" = (
-/turf/simulated/wall,
-/turf/simulated/floor/plating/damaged/broken,
-/area/maintenance/apmaint2)
 "dtu" = (
 /obj/structure/window/barricade/full/block,
 /obj/machinery/door/airlock/maintenance{
@@ -212891,7 +212896,7 @@ drf
 drH
 dsm
 dsP
-dtt
+dub
 dua
 duP
 dvx
@@ -246951,7 +246956,7 @@ aaa
 aNZ
 gsc
 aRu
-aRs
+aRT
 aSl
 aTy
 aOa

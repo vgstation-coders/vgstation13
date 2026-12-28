@@ -91,6 +91,15 @@
 		connected_to.update_icon()
 	return
 
+/obj/machinery/power/battery/portable/process()
+	if(connected_to && connected_to.shown_empty != is_empty())
+		connected_to.update_icon()
+	return ..()
+
+// A low charge is handed out whole, and restore() puts back what wasn't used. Until then the battery isn't empty yet.
+/obj/machinery/power/battery/portable/proc/is_empty()
+	return charge <= 0 && !(online && output > 0)
+
 /obj/machinery/power/battery/portable/restore()
 	if (stat & BROKEN)
 		return

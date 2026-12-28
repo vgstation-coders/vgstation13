@@ -167,7 +167,7 @@
 /mob/living/simple_animal/hostile/bunnybot/Life()
 	..()
 	if(autodie && life_tick > 12)
-		playsound(src, "sound/effects/explosion_small1.ogg", 25, 1)
+		playsound(src, 'sound/effects/Explosion_Small1.ogg', 25, 1)
 		visible_message("the <b>[src]</b> falls apart!")
 		death()
 

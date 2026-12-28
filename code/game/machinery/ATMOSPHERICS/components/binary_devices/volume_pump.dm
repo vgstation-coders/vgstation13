@@ -166,6 +166,8 @@ Thus, the two variables affect pump operation are set in New():
 		investigation_log(I_ATMOS,"was turned [on ? "on" : "off"] by [key_name(usr)]")
 	if(href_list["set_transfer_rate"])
 		var/new_transfer_rate = input(usr,"Enter new output volume (0-[MAX_TRANSFER_RATE]l/s)","Flow control",src.transfer_rate) as num
+		if(..()) //They may have walked away while the window was open
+			return
 		src.transfer_rate = max(0, min(MAX_TRANSFER_RATE, new_transfer_rate))
 		investigation_log(I_ATMOS,"was set to [transfer_rate] L/s by [key_name(usr)]")
 	usr.set_machine(src)

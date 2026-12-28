@@ -78,6 +78,8 @@ var/list/pager_list = list()
 	if(!in_range(src,usr) && !isAdminGhost(usr) && !issilicon(usr))
 		usr << browse(null, "window=pager")
 		return 1
+	if(usr.incapacitated())
+		return 1
 	usr.set_machine(src)
 	if("toggle_mute" in href_list)
 		toggle_mute()

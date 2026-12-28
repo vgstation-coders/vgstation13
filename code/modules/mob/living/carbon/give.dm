@@ -53,6 +53,7 @@
 
 				src.put_in_hands(I)
 				src.visible_message("<span class='notice'>[user] handed \the [I] to [src].</span>")
+				add_gamelogs(user, "handed \the [I] to [key_name(src)]", admin = FALSE, tp_link = TRUE)
 			if("No")
 				give_check = FALSE
 				src.visible_message("<span class='warning'>[user] tried to hand \the [I] to [src] but \he didn't want it.</span>")

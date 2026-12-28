@@ -185,7 +185,7 @@
 			stored_modules[module] = null
 			break
 	to_chat(user, "You successfully remove \the [arcanetampered ? fakename : deployed] from \the [src].")
-	playsound(src, "sound/items/screwdriver.ogg", 10, 1)
+	playsound(src, 'sound/items/Screwdriver.ogg', 10, 1)
 	undeploy(user)
 	return TRUE
 
@@ -201,7 +201,7 @@
 			stored_modules[module] = null
 	if(success)
 		to_chat(user, "<span class='notice'>You clear out everything from \the [src].</span>")
-		playsound(src, "sound/items/screwdriver.ogg", 10, 1)
+		playsound(src, 'sound/items/Screwdriver.ogg', 10, 1)
 		return TRUE
 	else
 		to_chat(user, "<span class='warning'>\The [src] is empty.</span>")
@@ -483,7 +483,7 @@
 			stored_modules[module] = null
 			break
 	to_chat(user, "\The [arcanetampered ? fakename : deployed] suddenly pops out of \the [src]!")
-	playsound(src, "sound/items/screwdriver.ogg", 10, 1)
+	playsound(src, 'sound/items/Screwdriver.ogg', 10, 1)
 	deployed.throw_at(target, 1, 1)
 	undeploy(user)
 

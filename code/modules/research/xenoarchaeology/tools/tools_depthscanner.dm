@@ -130,7 +130,8 @@
 	onclose(user, "depth_scanner")
 
 /obj/item/device/depth_scanner/Topic(href, href_list)
-	..()
+	if(..())
+		return
 	usr.set_machine(src)
 
 	if(href_list["select"])

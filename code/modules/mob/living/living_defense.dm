@@ -283,6 +283,7 @@
 	if(on_fire)
 		return 0
 	if(check_fire_protection())
+		fire_stacks = min(fire_stacks + 1, 0) //The flames dry us instead
 		return 0
 	if(!firelightdummy)
 		firelightdummy = new (src)
@@ -295,14 +296,7 @@
 	update_fire()
 
 /mob/living/check_fire_protection()
-	if(fire_stacks<0)
-		fire_stacks++
-		return 1
-	else
-		return 0
-
-/mob/living/burnSolidFuel()
-	return
+	return fire_stacks < 0
 
 /mob/living/proc/update_fire()
 	return
@@ -341,10 +335,7 @@
 	adjust_fire_stacks(0.5)
 	ignite()
 
-	var/turf/T = get_turf(src)
-	var/flevel = air.calculate_firelevel(T)
-	var/pressure = air.return_pressure()
-	FireBurn(flevel,temperature, pressure)
+	FireBurn(air.calculate_firelevel(), temperature, air.return_pressure())
 
 /mob/living/proc/FireBurn(var/firelevel = 0, var/temperature, var/pressure)
 	var/mx = 5 * max(firelevel,1.5)/ZAS_firelevel_multiplier * min(pressure / ONE_ATMOSPHERE, 1)

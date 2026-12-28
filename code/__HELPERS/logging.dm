@@ -187,4 +187,5 @@
 		entry += "\n[message]"
 	var/datum/log_controller/log = investigations[I_HREFS]
 	if(log)
-		log.write(jointext(entry, null))
+		// This log is an HTML file that admins open in a browser window, and the message is whatever the client sent.
+		log.write("[html_encode(jointext(entry, null))]<br />")

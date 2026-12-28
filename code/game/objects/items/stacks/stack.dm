@@ -165,9 +165,17 @@
 	return
 
 /obj/item/stack/useThermalMass(var/used_mass)
-	..()
-	var/used_amount = round(initial_thermal_mass * amount - thermal_mass)
-	use(used_amount)
+	if(!initial_thermal_mass)
+		return ..()
+	// Only burning changes our mass, so it is out of date if units were used or added since we last burned
+	if(ceil(thermal_mass / initial_thermal_mass) != amount)
+		thermal_mass = initial_thermal_mass * amount
+	// A whole unit is lost each time on top of what burns, or a full stack would burn for 20 minutes
+	..(used_mass + initial_thermal_mass)
+	// The last unit is left for ashify()
+	var/units_left = max(ceil(thermal_mass / initial_thermal_mass), 1)
+	if(units_left < amount)
+		use(amount - units_left)
 
 /obj/item/stack/Topic(href, href_list)
 	..()
@@ -201,9 +209,7 @@
 		return
 
 	if(src.amount>=amount)
-		var/thermal_mass_used = thermal_mass/src.amount
 		src.amount-=amount
-		thermal_mass -= thermal_mass_used
 		update_materials()
 	else
 		return 0
@@ -237,8 +243,6 @@
 
 /obj/item/stack/proc/add(var/amount)
 	src.amount += amount
-	if(thermal_mass)
-		thermal_mass += initial_thermal_mass * amount
 	update_materials()
 
 /obj/item/stack/proc/set_amount(new_amount)

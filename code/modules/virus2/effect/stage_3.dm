@@ -137,6 +137,10 @@
 	badness = EFFECT_DANGER_HINDRANCE
 
 /datum/disease2/effect/sweat/activate(var/mob/living/mob)
+	if(ishuman(mob))
+		var/mob/living/carbon/human/H = mob
+		if(!(H.species.anatomy_flags & HAS_SWEAT_GLANDS))
+			return
 	if(prob(30))
 		mob.emote("me",1,"is sweating profusely!")
 
@@ -895,7 +899,7 @@
 	if (ishuman(mob))
 		var/mob/living/carbon/human/H = mob
 		var/datum/butchering_product/teeth/T = locate(/datum/butchering_product/teeth) in H.butchering_drops
-		if (prob((5 * T.amount / 32) * multiplier))
+		if (T && prob((5 * T.amount / 32) * multiplier))
 			H.knock_out_teeth()
 
 /datum/disease2/effect/toothdecay/affect_mob_voice(var/datum/speech/speech)

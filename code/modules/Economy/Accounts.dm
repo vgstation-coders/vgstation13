@@ -379,6 +379,8 @@ var/init_station_funds = 0
 /obj/machinery/account_database/Topic(var/href, var/href_list)
 	if(..())
 		return 1
+	if(!access_level && !isAdminGhost(usr) && !is_malf_owner(usr) && (href_list["toggle_activated"] || href_list["choice"] != "insert_card"))
+		return 1
 	if(href_list["toggle_activated"])
 		activated = !activated
 
@@ -387,7 +389,7 @@ var/init_station_funds = 0
 			if("create_account")
 				creating_new_account = 1
 			if("finalise_create_account")
-				var/account_name = href_list["holder_name"]
+				var/account_name = strip_html_simple(href_list["holder_name"], MAX_NAME_LEN)
 				var/starting_funds = max(text2num(href_list["starting_funds"]), 0)
 				if ((station_account.money - starting_funds) > 0)
 					station_account.money -= starting_funds

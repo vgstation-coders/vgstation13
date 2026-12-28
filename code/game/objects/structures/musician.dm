@@ -284,7 +284,7 @@
 				var/pasted = tgui_input_text(usr, "Please paste the entire song, formatted:", text("[]", name), t, multiline = TRUE, encode = FALSE)
 				if(!pasted || !can_edit(usr))
 					return TRUE
-				t = html_encode(pasted)
+				t = pasted // The window escapes the lines itself.
 				if(length(t) >= INSTRUMENT_MAX_LINE_LENGTH*INSTRUMENT_MAX_LINE_NUMBER)
 					var/cont = tgui_alert(usr, "Your message is too long! Would you like to continue editing it?", "", list("yes", "no"))
 					if(cont == "no")
@@ -347,19 +347,19 @@
 			recording = !recording
 			if(!recording && lines.len <= INSTRUMENT_MAX_LINE_NUMBER)
 				if(length(recorded_line) > INSTRUMENT_MAX_LINE_LENGTH)
-					recorded_line = html_encode(copytext(recorded_line, 1, INSTRUMENT_MAX_LINE_LENGTH))
+					recorded_line = copytext(recorded_line, 1, INSTRUMENT_MAX_LINE_LENGTH)
 				lines.Add(recorded_line)
 			else if(recording)
 				recorded_line = ""
 				time_since_last_note = world.time
 		if("newline")
-			var/newline = tgui_input_text(usr, "Enter your line:", instrumentObj.name)
+			var/newline = tgui_input_text(usr, "Enter your line:", instrumentObj.name, encode = FALSE)
 			if(!newline || !can_edit(usr))
 				return TRUE
 			if(lines.len > INSTRUMENT_MAX_LINE_NUMBER)
 				return TRUE
 			if(length(newline) > INSTRUMENT_MAX_LINE_LENGTH)
-				newline = html_encode(copytext(newline, 1, INSTRUMENT_MAX_LINE_LENGTH))
+				newline = copytext(newline, 1, INSTRUMENT_MAX_LINE_LENGTH)
 			lines.Add(newline)
 		if("deleteline")
 			if(tgui_alert(usr, "Are you sure you want to delete Line [params["deleteline"]]?", "Delete Line", list("Yes", "No")) != "Yes" || !can_edit(usr))
@@ -370,11 +370,11 @@
 			lines.Cut(num, num+1)
 		if("modifyline")
 			var/num = round(text2num(params["modifyline"]),1)
-			var/content = tgui_input_text(usr, "Enter your line:", instrumentObj.name, lines[num])
+			var/content = tgui_input_text(usr, "Enter your line:", instrumentObj.name, lines[num], encode = FALSE)
 			if(!content || !can_edit(usr))
 				return TRUE
 			if(length(content) > INSTRUMENT_MAX_LINE_LENGTH)
-				content = html_encode(copytext(content, 1, INSTRUMENT_MAX_LINE_LENGTH))
+				content = copytext(content, 1, INSTRUMENT_MAX_LINE_LENGTH)
 			if(num > lines.len || num < 1)
 				return TRUE
 			lines[num] = content
