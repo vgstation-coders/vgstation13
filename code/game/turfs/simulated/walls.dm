@@ -117,7 +117,7 @@
 	return drill && drill.drill_level >= MECHDRILL_LEVEL_DIAMOND ? mech_drill_delay : MECHDRILL_DELAY_NORMAL
 
 /turf/simulated/wall/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
-	drill.occupant_message("<span class='red'>\The [src] is too durable to drill through.</span>")
+	drill.report_too_durable(src)
 
 /turf/simulated/wall/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
 	if(drill.drill_level < MECHDRILL_LEVEL_DIAMOND)

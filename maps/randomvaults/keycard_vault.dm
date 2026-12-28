@@ -175,8 +175,11 @@
 /obj/machinery/door/airlock/highsecurity/keycard/emag_act()
 	return
 
-/obj/machinery/door/airlock/highsecurity/keycard/mech_drill_act(severity, child)
-	return
+/obj/machinery/door/airlock/highsecurity/keycard/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return FALSE
+
+/obj/machinery/door/airlock/highsecurity/keycard/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	drill.report_too_durable(src)
 
 /obj/machinery/door/airlock/highsecurity/keycard/singularity_act()
 	return
@@ -201,8 +204,8 @@
 /obj/item/keycard/ex_act(severity)
 	return
 
-/obj/item/keycard/mech_drill_act(severity, child)
-	return
+/obj/item/keycard/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return FALSE
 
 /obj/item/keycard/singularity_act()
 	return
