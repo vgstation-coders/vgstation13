@@ -688,4 +688,5 @@
 	pai.silence_time = null
 	third.callBack.invoke()
 	qdel(third)
+	
 	TEST_ASSERT_EQUAL(eye_state(drone), "mining_drone_eye_pai", "A mining drone did not relight its eye after the third silence ended.")
