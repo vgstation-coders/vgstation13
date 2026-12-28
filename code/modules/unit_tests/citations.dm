@@ -151,6 +151,20 @@
 	TEST_ASSERT(findtext(P.name, "Perp; size=1x1"), "the printed paper's name keeps ; and =")
 	TEST_ASSERT(findtext(P.info, "Said 2+2=5; refused to recount"), "the printed paper shows the reason with ; and =")
 
+/datum/unit_test/citations/worn_slip_opens_on_a_faded_page/start()
+	var/mob/living/carbon/human/officer = make_officer()
+	var/datum/citation/C = allocate(/datum/citation, officer, officer.get_id_card(), "Perp", "Reason")
+	var/obj/item/weapon/paper/citation/worn/worn = C.print_copy(run_loc_bottom_left, /obj/item/weapon/paper/citation/worn)
+	allocated += worn
+	var/worn_color = initial(worn.color)
+	TEST_ASSERT(findtext(worn.extra_head, worn_color), "an opened worn slip has the faded page behind it")
+	TEST_ASSERT(findtext(worn.info, worn_color), "the worn slip's own text block is faded too")
+
+	var/obj/item/weapon/paper/citation/fresh = C.print_copy(run_loc_bottom_left)
+	allocated += fresh
+	TEST_ASSERT(!findtext(fresh.extra_head, worn_color), "a normal slip keeps the normal page")
+	TEST_ASSERT(!findtext(fresh.info, worn_color), "a normal slip's text block isn't faded")
+
 /datum/unit_test/citations/access_denial/start()
 	var/mob/living/carbon/human/bystander = parity_human()
 	TEST_ASSERT(!has_citation_access(bystander, null), "no ID and no admin access is refused")

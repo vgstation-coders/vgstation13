@@ -132,8 +132,8 @@ var/global/list/datum/citation/all_citations = list()
 /datum/citation/proc/rule()
 	return "<div style='border-top:1px dashed #453425;margin:3px 0;'></div>"
 
-/datum/citation/proc/render_info()
-	var/dat = "<div style='font-family:\"Courier New\",monospace;color:#453425;background:#f6e4ab;padding:6px;'>"
+/datum/citation/proc/render_info(var/page_color = CITATION_PAGE_COLOR)
+	var/dat = "<div style='font-family:\"Courier New\",monospace;color:#453425;background:[page_color];padding:6px;'>"
 	dat += "<center><b>OFFICIAL [uppertext(type_label())]</b><br>[html_encode(authority)]<br>[station_name()]</center><br>"
 	dat += row_table(list(list("DATE OF ISSUE", issue_time)), TRUE)
 	dat += rule()
@@ -149,7 +149,8 @@ var/global/list/datum/citation/all_citations = list()
 	var/obj/item/weapon/paper/citation/P = new paper_type(drop_loc)
 	P.name = paper_name()
 	P.window_title = html_encode("Official [type_label()] - [recipient_name]")
-	P.extra_head = "<style>body{margin:0;background:#f6e4ab;}</style>"
-	P.info = render_info()
+	var/page_color = P.color || CITATION_PAGE_COLOR
+	P.extra_head = "<style>body{margin:0;background:[page_color];}</style>"
+	P.info = render_info(page_color)
 	P.update_icon()
 	return P

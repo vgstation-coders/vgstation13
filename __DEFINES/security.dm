@@ -24,3 +24,4 @@
 #define FINE_COLLECTION_RETRY_DELAY 30 SECONDS
 //Minimum time between PDA citation prints, to stop spam-printing paper.
 #define CITATION_PRINT_COOLDOWN 5 SECONDS
+#define CITATION_PAGE_COLOR "#f6e4ab"
