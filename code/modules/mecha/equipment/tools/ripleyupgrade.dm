@@ -11,7 +11,7 @@
 		return FALSE
 	var/refusal
 	if(M.enclosed)
-		refusal = "\The [M] already has a pressurised canopy."
+		refusal = "\The [M] already has a pressurized canopy."
 	else if(M.cargo.len)
 		refusal = "\The [M]'s cargo compartment must be empty."
 	else if(!M.mech_maints_ready) //non-removable upgrade, so lets make sure the pilot or owner has their say.

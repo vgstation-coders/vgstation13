@@ -27,7 +27,7 @@
 			return
 		if(user.drop_item(W))
 			E.attach(src)
-			user.visible_message("[user] attaches [W] to [src]", "You attach [W] to [src]")
+			user.visible_message("[user] attaches \the [W] to \the [src].", "You attach \the [W] to \the [src].")
 			playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
 		return
 	if(istype(W, /obj/item/weapon/card/id)||istype(W, /obj/item/device/pda))

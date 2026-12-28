@@ -1462,7 +1462,7 @@
 	var/obj/mecha/working/ripley/mk2/canopied = allocate(/obj/mecha/working/ripley/mk2, T)
 	canopied.equipment.Cut()
 	canopied.mech_maints_ready = TRUE
-	unit_test_mecha_refusal(U, canopied, "already has a pressurised canopy")
+	unit_test_mecha_refusal(U, canopied, "already has a pressurized canopy")
 	R.cargo += allocate(/obj/item/weapon/storage/toolbox, T)
 	unit_test_mecha_refusal(U, R, "cargo compartment must be empty")
 	R.cargo.Cut()
