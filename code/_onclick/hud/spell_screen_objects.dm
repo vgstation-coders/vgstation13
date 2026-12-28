@@ -295,7 +295,7 @@
 		clear_mech_readout()
 		return
 
-	// Colours use the exact percentage, not the rounded-down row count.
+	// Colors use the exact percentage, not the rounded-down row count.
 	var/integrity = mech.get_health()
 	var/integrity_color = integrity <= MECH_READOUT_HEALTH_CRITICAL ? MECH_READOUT_CRITICAL : integrity <= MECH_READOUT_HEALTH_WARNING ? MECH_READOUT_WARNING : MECH_READOUT_HEALTH
 	var/health_filled = readout_fill_rows(integrity)
