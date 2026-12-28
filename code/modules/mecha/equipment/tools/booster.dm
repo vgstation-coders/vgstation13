@@ -369,7 +369,7 @@
 		to_chat(user, "<span class='warning'>There's already a fuel tank in \the [src].</span>")
 	else if(user.drop_item(T, src))
 		fuel_tank = T
-		to_chat(user, "<span class='notice'>You bolt \the [T] into \the [src].</span>")
+		to_chat(user, "<span class='notice'>You fit \the [T] into \the [src].</span>")
 		log_message("Fuel tank loaded.")
 		update_equip_info()
 		booster.update_fuel_gauge()
