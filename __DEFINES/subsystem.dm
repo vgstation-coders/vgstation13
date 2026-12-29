@@ -38,6 +38,7 @@
 #define SS_PRIORITY_MOB            150
 #define SS_PRIORITY_PATHING        149
 #define SS_PRIORITY_BOTS           145
+#define SS_PRIORITY_NPC_UNITS      135
 #define SS_PRIORITY_COMPONENT      125
 #define SS_PRIORITY_TGUI           115
 #define SS_PRIORITY_VOTE           110
@@ -92,6 +93,7 @@
 #define SS_DISPLAY_OBJECTS        -60
 #define SS_DISPLAY_MACHINERY      -50
 #define SS_DISPLAY_BOTS           -45
+#define SS_DISPLAY_NPC_UNITS      -44
 #define SS_DISPLAY_PIPENET        -40
 #define SS_DISPLAY_FAST_MACHINERY -30
 #define SS_DISPLAY_PLANT          -25

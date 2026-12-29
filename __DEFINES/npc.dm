@@ -1,0 +1,33 @@
+// Autonomous unit subsystem and programmable block runner defines.
+#define NPC_THINK_WAIT 5
+#define NPC_TICK_TO_MS 100
+#define NPC_TRACE_PREFIX "\[NPC\]"
+#define NPC_PERCENT 100
+
+#define NPC_FAIL_GATE "gate"
+#define NPC_FAIL_NO_TOOL "no_tool"
+#define NPC_FAIL_SAFETY "safety"
+#define NPC_FAIL_TARGET "target"
+
+#define NPC_PROGRAM_MAX_BLOCKS 96
+#define NPC_PROGRAM_MAX_DEPTH 6
+#define NPC_PROGRAM_STEPS_PER_TICK 16
+#define NPC_PROGRAM_MAX_VARS 24
+#define NPC_PROGRAM_MAX_LOG 20
+#define NPC_PROGRAM_MAX_NAME 48
+#define NPC_PROGRAM_MAX_STR 128
+#define NPC_PROGRAM_MAX_WAIT 30
+#define NPC_PROGRAM_MAX_REPEAT 50
+#define NPC_PROGRAM_SAY_COOLDOWN 30
+#define NPC_PROGRAM_BLUEPRINT_MAX 32768
+#define NPC_PROGRAM_BLUEPRINT_VERSION 1
+#define NPC_PROGRAM_BLUEPRINT_PREFIX "SAMMI1:"
+
+#define NPC_PROGRAM_STATUS_IDLE "idle"
+#define NPC_PROGRAM_STATUS_RUNNING "running"
+#define NPC_PROGRAM_STATUS_PAUSED "paused"
+#define NPC_PROGRAM_STATUS_ERROR "error"
+#define NPC_PROGRAM_STATUS_OFFLINE "offline"
+
+#define NPC_PROGRAM_MODE_SAMMI "sammi"
+#define NPC_PROGRAM_MODE_DISK "disk"

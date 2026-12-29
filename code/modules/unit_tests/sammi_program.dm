@@ -1,0 +1,188 @@
+/datum/unit_test/sammi_program
+	abstract_type = /datum/unit_test/sammi_program
+
+/datum/unit_test/sammi_program/proc/make_anchored_sammi(var/turf/T)
+	var/mob/living/silicon/robot/mommi/sammi/S = allocate(/mob/living/silicon/robot/mommi/sammi, T)
+	S.anchored = TRUE
+	if(S.cellhold)
+		S.add_cell(S.cellhold)
+		S.cellhold = null
+	else if(!S.get_cell())
+		var/obj/item/weapon/cell/C = new /obj/item/weapon/cell/high(S)
+		S.add_cell(C)
+	S.locked = FALSE
+	S.sync_online_icon()
+	return S
+
+/datum/unit_test/sammi_program/validation_and_blueprint/start()
+	var/datum/npc_program/P = new()
+	var/list/bad_op = P.apply_validated("Bad", TRUE, list(list("op" = "eval_dm")))
+	TEST_ASSERT(!bad_op["ok"], "unknown opcode rejected")
+
+	var/list/too_many = list()
+	for(var/i = 1 to NPC_PROGRAM_MAX_BLOCKS + 1)
+		too_many.Add(list(list("op" = "wait", "params" = list("ticks" = 1))))
+	var/list/cap_res = P.apply_validated("Big", TRUE, too_many)
+	TEST_ASSERT(!cap_res["ok"], "block cap enforced")
+
+	var/list/nested = list(list("op" = "wait", "params" = list("ticks" = 1)))
+	for(var/d = 1 to NPC_PROGRAM_MAX_DEPTH + 1)
+		nested = list(list("op" = "if", "cond" = list("type" = "holding_any"), "children" = nested))
+	var/list/depth_res = P.apply_validated("Deep", TRUE, nested)
+	TEST_ASSERT(!depth_res["ok"], "depth cap enforced")
+
+	var/list/valid_blocks = list(
+		list("op" = "set_var", "params" = list("var" = "x", "value" = "5")),
+		list("op" = "wait", "params" = list("ticks" = 999)),
+		list("op" = "use_on_mob", "params" = list("dir" = "south", "match" = "Bob")),
+	)
+	var/list/ok_res = P.apply_validated("TestBP", FALSE, valid_blocks, "tester")
+	TEST_ASSERT(ok_res["ok"], "valid program accepted")
+	TEST_ASSERT(ok_res["has_unsafe"], "mob-targeting op flags has_unsafe")
+	TEST_ASSERT_EQUAL(P.blocks[2]["params"]["ticks"], NPC_PROGRAM_MAX_WAIT, "wait ticks clamped")
+
+	var/bp = P.to_blueprint()
+	TEST_ASSERT(copytext(bp, 1, length(NPC_PROGRAM_BLUEPRINT_PREFIX) + 1) == NPC_PROGRAM_BLUEPRINT_PREFIX, "blueprint prefix present")
+
+	var/datum/npc_program/P2 = new()
+	var/list/imp = P2.from_blueprint(bp)
+	TEST_ASSERT(imp["ok"], "blueprint round-trip imported")
+	TEST_ASSERT_EQUAL(P2.name, "TestBP", "blueprint preserved name")
+	TEST_ASSERT_EQUAL(P2.loop_program, FALSE, "blueprint preserved loop flag")
+	TEST_ASSERT_EQUAL(length(P2.blocks), 3, "blueprint preserved block count")
+
+	var/list/bad_bp = P2.from_blueprint("NOT_A_BLUEPRINT")
+	TEST_ASSERT(!bad_bp["ok"], "malformed blueprint rejected")
+	qdel(P)
+	qdel(P2)
+
+/datum/unit_test/sammi_program/control_and_vars/start()
+	var/turf/T = run_loc_bottom_left
+	var/mob/living/silicon/robot/mommi/sammi/S = make_anchored_sammi(T)
+	var/datum/npc_borg_brain/B = S.ensure_program_brain()
+	var/datum/npc_borg_job/sammi_program/J = B.job
+	var/list/blocks = list(
+		list("op" = "set_var", "params" = list("var" = "n", "value" = "0")),
+		list("op" = "repeat", "params" = list("count" = 4), "children" = list(
+			list("op" = "change_var", "params" = list("var" = "n", "value" = "2")),
+		)),
+		list("op" = "if_else", "cond" = list("type" = "var_cmp", "var" = "n", "cmp" = "==", "value" = "8"),
+			"children" = list(list("op" = "set_var", "params" = list("var" = "branch", "value" = "then"))),
+			"else_children" = list(list("op" = "set_var", "params" = list("var" = "branch", "value" = "else"))),
+		),
+		list("op" = "log", "params" = list("text" = "Result={n}/{branch}")),
+	)
+	var/list/res = S.sammi_program.apply_validated("Math", FALSE, blocks)
+	TEST_ASSERT(res["ok"], "math program valid")
+	J.program = S.sammi_program
+	J.start_program()
+	J.work()
+	TEST_ASSERT_EQUAL(J.script_vars["n"], 8, "repeat loop summed variable")
+	TEST_ASSERT_EQUAL(J.script_vars["branch"], "then", "if_else took then branch")
+	TEST_ASSERT(!J.running, "non-loop program stopped cleanly")
+	TEST_ASSERT(findtext(jointext(J.exec_log, "\n"), "Result=8/then"), "log interpolated variables")
+
+	var/list/spin = list(
+		list("op" = "while", "cond" = list("type" = "cell_above", "value" = 0), "children" = list(
+			list("op" = "change_var", "params" = list("var" = "ticks", "value" = "1")),
+		)),
+	)
+	S.sammi_program.apply_validated("Spin", TRUE, spin)
+	J.script_vars = list()
+	J.start_program()
+	J.work()
+	TEST_ASSERT(J.script_vars["ticks"] > 0 && J.script_vars["ticks"] <= NPC_PROGRAM_STEPS_PER_TICK, "while loop bounded by per-tick step cap")
+
+/datum/unit_test/sammi_program/world_actions/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/west_t = get_step(T, WEST)
+	var/turf/east_t = get_step(T, EAST)
+	var/turf/north_t = get_step(T, NORTH)
+	var/mob/living/silicon/robot/mommi/sammi/S = make_anchored_sammi(T)
+	var/obj/item/weapon/paper/P = allocate(/obj/item/weapon/paper, west_t)
+	P.name = "cargo sheet"
+	var/obj/machinery/conveyor_switch/SW = allocate(/obj/machinery/conveyor_switch, north_t)
+	var/sw_before = SW.position
+
+	var/datum/npc_borg_brain/B = S.ensure_program_brain()
+	var/datum/npc_borg_job/sammi_program/J = B.job
+	var/list/blocks = list(
+		list("op" = "count_items", "params" = list("dir" = "west", "match" = "cargo", "var" = "found")),
+		list("op" = "pickup", "params" = list("dir" = "west", "match" = "cargo")),
+		list("op" = "drop", "params" = list("dir" = "east")),
+		list("op" = "equip_tool", "params" = list("tool" = "wrench")),
+		list("op" = "interact_obj", "params" = list("dir" = "north", "match" = "")),
+		list("op" = "equip_tool", "params" = list("tool" = "empty")),
+	)
+	S.sammi_program.apply_validated("Sorter", FALSE, blocks)
+	J.program = S.sammi_program
+	J.start_program()
+	for(var/i = 1 to 8)
+		if(!J.running)
+			break
+		S.attack_delayer.next_allowed = 0
+		J.work()
+
+	TEST_ASSERT_EQUAL(J.script_vars["found"], 1, "count_items counted West item")
+	TEST_ASSERT_EQUAL(get_turf(P), east_t, "pickup and drop moved paper West to East")
+	TEST_ASSERT(SW.position != sw_before, "interact_obj toggled conveyor switch")
+	TEST_ASSERT_NULL(S.get_active_hand(), "equip_tool(empty) stowed wrench")
+
+/datum/unit_test/sammi_program/safety_and_unsafe/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 5, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/south_t = get_step(T, SOUTH)
+	var/mob/living/silicon/robot/mommi/sammi/S = make_anchored_sammi(T)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, south_t)
+	var/datum/npc_borg_brain/B = S.ensure_program_brain()
+	var/datum/npc_borg_job/sammi_program/J = B.job
+
+	var/list/pull_prog = list(list("op" = "pull", "params" = list("dir" = "south", "match" = "")))
+	S.sammi_program.apply_validated("PullMob", FALSE, pull_prog)
+	J.program = S.sammi_program
+	S.unsafe = FALSE
+	J.start_program()
+	J.work()
+	TEST_ASSERT(!J.running && findtext(J.last_error, "Safety"), "safe SAMMI blocks pulling mobs")
+	TEST_ASSERT_NULL(S.pulling, "safe SAMMI did not pull mob")
+
+	var/list/mob_prog = list(list("op" = "use_on_mob", "params" = list("dir" = "south", "match" = "")))
+	S.sammi_program.apply_validated("UseMob", FALSE, mob_prog)
+	J.start_program()
+	J.work()
+	TEST_ASSERT(!J.running && findtext(J.last_error, "Safety"), "safe SAMMI blocks use_on_mob")
+
+	S.unsafe = TRUE
+	S.sammi_program.apply_validated("PullMobUnsafe", FALSE, pull_prog)
+	S.attack_delayer.next_allowed = 0
+	J.start_program()
+	J.work()
+	TEST_ASSERT_EQUAL(S.pulling, H, "unsafe SAMMI allowed to pull mob")
+	S.stop_pulling()
+
+/datum/unit_test/sammi_program/disk_and_lifecycle/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 8, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/silicon/robot/mommi/sammi/S = make_anchored_sammi(T)
+	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
+	var/obj/item/weapon/disk/sammi_program/D = allocate(/obj/item/weapon/disk/sammi_program, U)
+	var/list/prog = list(list("op" = "wait", "params" = list("ticks" = 2)))
+	S.ensure_program_brain()
+	S.sammi_program.apply_validated("Bench", TRUE, prog)
+
+	S.attackby(D, U)
+	TEST_ASSERT_EQUAL(length(D.program.blocks), 1, "tapping blank disk on SAMMI saves program")
+	TEST_ASSERT(findtext(D.name, "Bench"), "disk renamed with program name")
+
+	S.sammi_program.blocks = list()
+	S.attackby(D, U)
+	TEST_ASSERT_EQUAL(length(S.sammi_program.blocks), 1, "tapping populated disk on SAMMI loads program")
+
+	var/datum/npc_borg_job/sammi_program/J = S.npc_brain.job
+	J.program = S.sammi_program
+	J.start_program()
+	TEST_ASSERT_EQUAL(S.icon_state, "sammi_online_a", "running anchored SAMMI shows sammi_online_a")
+
+	var/obj/item/tool/wrench/W = allocate(/obj/item/tool/wrench, U)
+	S.attackby(W, U)
+	TEST_ASSERT(!S.anchored, "wrench unbolted SAMMI")
+	TEST_ASSERT(S.npc_brain.paused, "unbolting paused autonomous brain")
+	TEST_ASSERT_EQUAL(S.icon_state, "sammi_offline", "unbolted paused SAMMI shows sammi_offline")
