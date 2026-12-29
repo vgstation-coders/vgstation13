@@ -179,13 +179,25 @@
 	var/datum/npc_borg_job/sammi_program/J = S.npc_brain.job
 	J.program = S.sammi_program
 	J.start_program()
-	TEST_ASSERT_EQUAL(S.icon_state, "sammi_online_a", "running anchored SAMMI shows sammi_online_a")
+	TEST_ASSERT_EQUAL(S.icon_state, "sammi_auto_online_a", "running anchored SAMMI shows sammi_auto_online_a")
+	var/has_glow = FALSE
+	for(var/overlay in S.overlays)
+		if(overlay:icon_state == "sammi_auto_eyes")
+			has_glow = TRUE
+			break
+	TEST_ASSERT(has_glow, "running anchored SAMMI has sammi_auto_eyes glow overlay")
 
 	var/obj/item/tool/wrench/W = allocate(/obj/item/tool/wrench, U)
 	S.attackby(W, U)
 	TEST_ASSERT(!S.anchored, "wrench unbolted SAMMI")
 	TEST_ASSERT(S.npc_brain.paused, "unbolting paused autonomous brain")
-	TEST_ASSERT_EQUAL(S.icon_state, "sammi_offline", "unbolted paused SAMMI shows sammi_offline")
+	TEST_ASSERT_EQUAL(S.icon_state, "sammi_auto_offline", "unbolted paused SAMMI shows sammi_auto_offline")
+	var/glow_after = FALSE
+	for(var/overlay in S.overlays)
+		if(overlay:icon_state == "sammi_auto_eyes")
+			glow_after = TRUE
+			break
+	TEST_ASSERT(!glow_after, "unbolted paused SAMMI drops sammi_auto_eyes glow overlay")
 
 /datum/unit_test/sammi_program/circuit_conversion_and_ghost_isolation/start()
 	var/datum/design/automaton_circuit/AD = new()
@@ -213,6 +225,8 @@
 	TEST_ASSERT_EQUAL(P.get_cell(), orig_cell, "power cell transferred to programmable SAMMI")
 	TEST_ASSERT(P.anchored, "anchored state preserved")
 	TEST_ASSERT(!P.opened, "cover closed after installation")
+	TEST_ASSERT_EQUAL(P.icon_state, "sammi_auto_offline_a", "converted anchored SAMMI shows sammi_auto_offline_a")
+	TEST_ASSERT_EQUAL(P.prefix, "Stationary Automated Modular Machine Interface", "programmable SAMMI uses new acronym name")
 
 	var/obj/item/device/automaton_circuit/C2 = allocate(/obj/item/device/automaton_circuit, U)
 	TEST_ASSERT(!C2.install_into_sammi(P, U), "already-programmable SAMMI rejects second circuit")
@@ -224,3 +238,81 @@
 	P.transfer_personality(G)
 	TEST_ASSERT(!P.key, "programmable SAMMI rejects ghost takeover")
 	qdel(P)
+
+	var/turf/T2 = locate(run_loc_bottom_left.x + 12, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/obj/item/device/automaton_circuit/DC = allocate(/obj/item/device/automaton_circuit, T2)
+	var/obj/item/tool/wrench/W = allocate(/obj/item/tool/wrench, U)
+	DC.attackby(W, U)
+	TEST_ASSERT(!(locate(/mob/living/silicon/robot/mommi/sammi/programmable) in T2), "wrenching incomplete circuit does not spawn SAMMI")
+
+	var/obj/item/weapon/cell/high/HC = allocate(/obj/item/weapon/cell/high, U)
+	U.put_in_active_hand(HC)
+	DC.attackby(HC, U)
+	TEST_ASSERT_EQUAL(DC.icon_state, "sammi_auto_ov_cell", "circuit switches to housing sprite after inserting cell")
+	var/mob/living/silicon/robot/mommi/sammi/dummy_base = allocate(/mob/living/silicon/robot/mommi/sammi, T2)
+	dummy_base.opened = TRUE
+	dummy_base.wiresexposed = FALSE
+	TEST_ASSERT(!DC.install_into_sammi(dummy_base, U), "circuit with attached parts refuses installation into existing SAMMI")
+	qdel(dummy_base)
+
+	var/obj/item/robot_parts/l_arm/LA = allocate(/obj/item/robot_parts/l_arm, U)
+	U.put_in_active_hand(LA)
+	DC.attackby(LA, U)
+	var/obj/item/robot_parts/r_arm/RA = allocate(/obj/item/robot_parts/r_arm, U)
+	U.put_in_active_hand(RA)
+	DC.attackby(RA, U)
+	TEST_ASSERT_EQUAL(length(DC.overlays), 2, "circuit shows both arm assembly overlays")
+	DC.attackby(W, U)
+
+	var/mob/living/silicon/robot/mommi/sammi/programmable/DP = locate() in T2
+	TEST_ASSERT(istype(DP), "direct circuit assembly spawns programmable SAMMI")
+	TEST_ASSERT_EQUAL(DP.automaton_core, DC, "direct assembly stores automaton_core")
+	TEST_ASSERT_EQUAL(DP.cellhold, HC, "direct assembly preserves inserted power cell")
+	TEST_ASSERT_EQUAL(DP.icon_state, "sammi_auto_offline", "direct-assembled unanchored SAMMI shows sammi_auto_offline")
+	TEST_ASSERT_EQUAL(DP.prefix, "Stationary Automated Modular Machine Interface", "direct-assembled SAMMI uses new acronym name")
+	TEST_ASSERT_EQUAL(length(DC.contents), 0, "consumed assembly parts removed from circuit")
+	qdel(DP)
+
+	var/turf/T3 = locate(run_loc_bottom_left.x + 13, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/HS = make_anchored_sammi(T3)
+	HS.ensure_program_brain()
+	var/datum/npc_borg_job/sammi_program/HJ = HS.npc_brain.job
+	HJ.set_var_value("a", "{b}{b}")
+	HJ.set_var_value("b", "1234567890")
+	var/interp = HJ.interpolate("pre:{a}:post")
+	TEST_ASSERT_EQUAL(interp, "pre:{b}{b}:post", "interpolate does not recursively expand chained vars")
+	HJ.set_var_value("big", copytext("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", 1, NPC_PROGRAM_MAX_STR + 1))
+	var/capped = HJ.interpolate("{big}{big}")
+	TEST_ASSERT(length(capped) <= NPC_PROGRAM_MAX_STR, "interpolate output capped at NPC_PROGRAM_MAX_STR")
+
+	var/t_warn = world.time
+	HJ.note_unsafe_action(T3, "use_on_mob")
+	TEST_ASSERT_EQUAL(HJ.last_unsafe_warn_time, t_warn, "unsafe action records warning timestamp")
+	HJ.reset_execution()
+	TEST_ASSERT_EQUAL(HJ.last_unsafe_warn_time, t_warn, "reset_execution preserves unsafe warning cooldown")
+
+	HS.programmer_ui = new /datum/sammi_programmer_ui(HS, HS.sammi_program, NPC_PROGRAM_MODE_SAMMI)
+	var/datum/tgui/ui = allocate(/datum/tgui, U, HS.programmer_ui, "SammiProgrammer", "SAMMI Programmer")
+	ui.status = UI_INTERACTIVE
+	usr = U
+	HS.programmer_ui.ui_act("save_program", list("name" = "First", "loop_program" = TRUE, "blocks" = list(list("op" = "wait", "params" = list("ticks" = 1)))), ui, physical_state)
+	TEST_ASSERT_EQUAL(HS.sammi_program.name, "First", "initial save_program accepted")
+	HS.programmer_ui.ui_act("save_program", list("name" = "Spam", "loop_program" = TRUE, "blocks" = list(list("op" = "wait", "params" = list("ticks" = 1)))), ui, physical_state)
+	usr = null
+	TEST_ASSERT_EQUAL(HS.sammi_program.name, "First", "rapid second save_program blocked by cooldown")
+
+	TEST_ASSERT_EQUAL(npc_program_dir_map(), npc_program_dir_map(), "dir map returns cached global list")
+	TEST_ASSERT(!(HS.npc_brain in SSnpc_units.units), "stopped SAMMI excluded from SSnpc_units.units")
+	HJ.start_program()
+	TEST_ASSERT(HS.npc_brain in SSnpc_units.units, "running SAMMI registered in SSnpc_units.units")
+	TEST_ASSERT(SSnpc_units.can_fire, "SSnpc_units wakes when a SAMMI is running")
+	HS.sammi_program.apply_validated("SleepTest", TRUE, list(list("op" = "wait", "params" = list("ticks" = 4))))
+	HJ.reset_execution()
+	HJ.work()
+	TEST_ASSERT(HS.npc_brain.next_run_time > world.time, "wait block schedules next_run_time deadline")
+	var/ticks_before = HS.npc_brain.tick_count
+	SSnpc_units.fire()
+	TEST_ASSERT_EQUAL(HS.npc_brain.tick_count, ticks_before, "SSnpc_units skips sleeping SAMMI before tick()")
+	HJ.stop_program(null)
+	TEST_ASSERT(!(HS.npc_brain in SSnpc_units.units), "stopping SAMMI immediately removes it from SSnpc_units.units")
+	qdel(HS)

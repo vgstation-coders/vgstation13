@@ -5,6 +5,7 @@
 	var/halted = FALSE
 	var/halt_reason = null
 	var/paused = FALSE
+	var/next_run_time = 0
 	var/last_think_ms = 0
 	var/tick_count = 0
 	var/think_count = 0
@@ -25,14 +26,16 @@
 	body = null
 	return ..()
 
+/datum/npc_borg_brain/proc/is_schedulable()
+	return !halted && !paused && body && !body.gcDestroyed && (!job || job.is_active())
+
 /datum/npc_borg_brain/proc/start()
 	if(!body || body.gcDestroyed || halted)
 		return FALSE
 	body.register_event(/event/living_login, src, nameof(src::on_login()))
 	body.register_event(/event/death, src, nameof(src::on_death()))
-	if(!(src in SSnpc_units.units))
-		SSnpc_units.units.Add(src)
-	SSnpc_units.refresh_scheduling()
+	if(SSnpc_units)
+		SSnpc_units.sync_unit(src)
 	if(job)
 		job.on_brain_state_changed()
 	return TRUE
@@ -60,11 +63,16 @@
 
 /datum/npc_borg_brain/proc/set_paused(var/new_paused)
 	paused = new_paused ? TRUE : FALSE
+	if(!paused)
+		next_run_time = 0
+	if(SSnpc_units)
+		SSnpc_units.sync_unit(src)
 	if(job)
 		job.on_brain_state_changed()
 
 /datum/npc_borg_brain/proc/tick()
 	tick_count++
+	next_run_time = 0
 	var/t0 = REALTIMEOFDAY
 	if(!halted)
 		if(!body || body.gcDestroyed)
@@ -76,7 +84,7 @@
 		else if(body.emagged && job && job.halts_on_emag())
 			halt("chassis emagged")
 		else if(!paused && body.get_cell() && !body.lockdown && !body.incapacitated() && (!job || job.can_run_here()))
-			if(!body.attack_delayer.blocked() && !(ticker && ticker.current_state != GAME_STATE_PLAYING))
+			if(!body.attack_delayer.blocked())
 				think_count++
 				if(job)
 					job.work()

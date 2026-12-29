@@ -9,7 +9,7 @@
 	var/wait_ticks = 0
 	var/running = FALSE
 	var/last_error = null
-	var/unsafe_warned = FALSE
+	var/last_unsafe_warn_time = -NPC_PROGRAM_WARN_COOLDOWN
 
 /datum/npc_borg_job/sammi_program/New(var/datum/npc_borg_brain/new_brain)
 	..()
@@ -36,6 +36,8 @@
 	return istype(S) && S.unsafe ? TRUE : FALSE
 
 /datum/npc_borg_job/sammi_program/on_brain_state_changed()
+	if(brain && SSnpc_units)
+		SSnpc_units.sync_unit(brain)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
 	if(istype(S) && !S.gcDestroyed)
 		S.sync_online_icon()
@@ -48,10 +50,36 @@
 		exec_log.Cut(1, length(exec_log) - NPC_PROGRAM_MAX_LOG + 1)
 
 /datum/npc_borg_job/sammi_program/proc/interpolate(var/text)
-	var/out = text
-	for(var/k in script_vars)
-		out = replacetext(out, "{[k]}", "[script_vars[k]]")
-	return out
+	if(!istext(text) || !length(text))
+		return ""
+	// Single-pass scan prevents chained {var} expansion and enforces NPC_PROGRAM_MAX_STR.
+	var/list/parts = list()
+	var/out_len = 0
+	var/pos = 1
+	var/tlen = length(text)
+	while(pos <= tlen && out_len < NPC_PROGRAM_MAX_STR)
+		var/open = findtext(text, "{", pos)
+		if(!open)
+			parts.Add(copytext(text, pos, min(tlen + 1, pos + (NPC_PROGRAM_MAX_STR - out_len))))
+			break
+		if(open > pos)
+			var/chunk = copytext(text, pos, min(open, pos + (NPC_PROGRAM_MAX_STR - out_len)))
+			parts.Add(chunk)
+			out_len += length(chunk)
+			if(out_len >= NPC_PROGRAM_MAX_STR)
+				break
+		var/close = findtext(text, "}", open + 1, min(tlen + 1, open + NPC_PROGRAM_MAX_NAME + 2))
+		var/key = close ? copytext(text, open + 1, close) : null
+		if(key && (key in script_vars))
+			var/val = copytext("[script_vars[key]]", 1, (NPC_PROGRAM_MAX_STR - out_len) + 1)
+			parts.Add(val)
+			out_len += length(val)
+			pos = close + 1
+		else
+			parts.Add("{")
+			out_len++
+			pos = open + 1
+	return copytext(jointext(parts, ""), 1, NPC_PROGRAM_MAX_STR + 1)
 
 /datum/npc_borg_job/sammi_program/proc/set_var_value(var/key, var/value)
 	if(!istext(key) || !length(key))
@@ -71,7 +99,7 @@
 /datum/npc_borg_job/sammi_program/proc/find_target_in_turf(var/turf/T, var/kind, var/match_text)
 	if(!T)
 		return null
-	var/needle = istext(match_text) ? trim(match_text) : ""
+	var/needle = istext(match_text) ? match_text : ""
 	var/has_needle = length(needle) ? TRUE : FALSE
 	var/atom/movable/fallback = null
 	for(var/atom/movable/A in T)
@@ -145,9 +173,10 @@
 /datum/npc_borg_job/sammi_program/proc/reset_execution()
 	frame_stack = list()
 	wait_ticks = 0
+	if(brain)
+		brain.next_run_time = 0
 	active_block_id = null
 	last_error = null
-	unsafe_warned = FALSE
 	if(program && length(program.blocks))
 		frame_stack.Add(list(list("blocks" = program.blocks, "idx" = 1, "remaining" = 1, "kind" = "seq", "cond" = null)))
 
@@ -169,6 +198,8 @@
 	running = FALSE
 	active_block_id = null
 	wait_ticks = 0
+	if(brain)
+		brain.next_run_time = 0
 	frame_stack = list()
 	if(reason)
 		last_error = reason
@@ -188,8 +219,8 @@
 	return TRUE
 
 /datum/npc_borg_job/sammi_program/proc/note_unsafe_action(var/atom/target, var/op)
-	if(!unsafe_warned)
-		unsafe_warned = TRUE
+	if(world.time >= last_unsafe_warn_time + NPC_PROGRAM_WARN_COOLDOWN)
+		last_unsafe_warn_time = world.time
 		message_admins("[NPC_TRACE_PREFIX] unlocked SAMMI [body.name] executed '[op]' on [target] at ([body.x],[body.y],[body.z]).")
 	if(ismob(target))
 		var/mob/M = target
@@ -245,7 +276,13 @@
 	var/unsafe_ok = allow_unsafe_actions()
 	switch(op)
 		if("wait")
-			wait_ticks = max(0, p["ticks"] - 1)
+			var/ticks = max(0, p["ticks"] - 1)
+			if(brain)
+				wait_ticks = 0
+				if(ticks > 0)
+					brain.next_run_time = world.time + (ticks * NPC_THINK_WAIT)
+			else
+				wait_ticks = ticks
 			return TRUE
 		if("stop")
 			stop_program(null)
@@ -282,7 +319,7 @@
 			return FALSE
 		if("count_items")
 			var/turf/T = resolve_dir_turf(p["dir"])
-			var/needle = trim(p["match"])
+			var/needle = istext(p["match"]) ? p["match"] : ""
 			var/cnt = 0
 			if(T)
 				for(var/obj/item/I in T)

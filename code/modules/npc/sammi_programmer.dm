@@ -1,14 +1,89 @@
 /obj/item/device/automaton_circuit
 	name = "automaton control circuit"
-	desc = "An autonomous logic board that replaces a SAMMI's mind-cluster transceiver with a local programmable controller."
+	desc = "An autonomous logic board for building a Stationary Automated Modular Machine Interface (SAMMI). Attach a power cell and left and right robot arms and wrench on the floor, or install inside an open, unoccupied SAMMI."
 	icon = 'icons/obj/module.dmi'
-	icon_state = "id_mod"
+	icon_state = "sammi_auto_board"
 	item_state = "circuitboard"
 	w_class = W_CLASS_SMALL
 	origin_tech = Tc_PROGRAMMING + "=4;" + Tc_MATERIALS + "=4;" + Tc_ENGINEERING + "=3"
+	var/list/sammi_assembly_parts = list(
+		/obj/item/weapon/cell = 1,
+		/obj/item/robot_parts/r_arm = 1,
+		/obj/item/robot_parts/l_arm = 1
+	)
+
+/obj/item/device/automaton_circuit/update_icon()
+	overlays.Cut()
+	icon_state = count_by_type(contents, /obj/item/weapon/cell) ? "sammi_auto_ov_cell" : "sammi_auto_board"
+	if(count_by_type(contents, /obj/item/robot_parts/l_arm))
+		overlays += "sammi_auto_ov_larm"
+	if(count_by_type(contents, /obj/item/robot_parts/r_arm))
+		overlays += "sammi_auto_ov_rarm"
+
+/obj/item/device/automaton_circuit/examine(mob/user)
+	..()
+	if(length(contents))
+		var/list/part_notes = list()
+		for(var/t in sammi_assembly_parts)
+			var/obj/item/part_type = t
+			var/cc = count_by_type(contents, t)
+			if(cc > 0)
+				part_notes.Add("[cc]/[sammi_assembly_parts[t]] [initial(part_type.name)]")
+		if(length(part_notes))
+			to_chat(user, "<span class='notice'>Attached parts: [english_list(part_notes)].</span>")
+
+/obj/item/device/automaton_circuit/attackby(obj/item/O, mob/user)
+	if(O.is_wrench(user))
+		for(var/t in sammi_assembly_parts)
+			var/obj/item/part_type = t
+			var/cc = count_by_type(contents, t)
+			var/req = sammi_assembly_parts[t]
+			if(cc < req)
+				to_chat(user, "<span class='warning'>You're short [req - cc] [initial(part_type.name)]\s.</span>")
+				return TRUE
+		if(!isturf(loc))
+			to_chat(user, "<span class='warning'>Place \the [src] on the floor or a table before wrenching it together.</span>")
+			return TRUE
+		var/mob/living/silicon/robot/mommi/sammi/programmable/P = new(get_turf(loc))
+		if(!P)
+			return TRUE
+		var/obj/item/weapon/cell/inserted = locate() in contents
+		if(inserted)
+			QDEL_NULL(P.cellhold)
+			var/obj/item/weapon/cell/def = P.get_cell()
+			if(def)
+				P.clear_cell()
+				qdel(def)
+			inserted.forceMove(P)
+			P.cellhold = inserted
+		for(var/obj/item/part in contents)
+			qdel(part)
+		P.automaton_core = src
+		forceMove(P)
+		P.sync_online_icon()
+		O.playtoolsound(P.loc, 50)
+		to_chat(user, "<span class='notice'>You finish assembling \the [P].</span>")
+		log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] assembled [P.name] directly from automaton_circuit at ([P.x],[P.y],[P.z]).")
+		return TRUE
+
+	for(var/t in sammi_assembly_parts)
+		if(istype(O, t))
+			if(count_by_type(contents, t) < sammi_assembly_parts[t])
+				if(!user.drop_item(O, src, failmsg = TRUE))
+					return FALSE
+				update_icon()
+				to_chat(user, "<span class='notice'>You attach \the [O] to \the [src].</span>")
+				return TRUE
+			else
+				to_chat(user, "<span class='warning'>There is already enough of that attached to \the [src].</span>")
+				return TRUE
+	return ..()
 
 /obj/item/device/automaton_circuit/proc/install_into_sammi(var/mob/living/silicon/robot/mommi/sammi/S, var/mob/user)
 	if(!S || S.gcDestroyed)
+		return FALSE
+	if(length(contents))
+		to_chat(user, "<span class='warning'>Finish assembling the parts attached to \the [src] instead of installing it into an existing SAMMI.</span>")
 		return FALSE
 	if(istype(S, /mob/living/silicon/robot/mommi/sammi/programmable))
 		to_chat(user, "<span class='notice'>\The [S] is already fitted with an automaton logic board.</span>")
@@ -58,16 +133,17 @@
 	P.automaton_core = src
 	forceMove(P)
 	P.sync_online_icon()
-	to_chat(user, "<span class='notice'>You install \the [src] into \the [S], converting it into a programmable SAMMI.</span>")
+	to_chat(user, "<span class='notice'>You install \the [src] into \the [S], converting it into a Stationary Automated Modular Machine Interface.</span>")
 	log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] converted SAMMI [S.name] into [P.name] at ([P.x],[P.y],[P.z]).")
 	qdel(S)
 	return TRUE
 
 /mob/living/silicon/robot/mommi/sammi/programmable
-	name = "Programmable SAMMI"
-	real_name = "Programmable SAMMI"
-	prefix = "Programmable SAMMI"
-	desc = "A stationary assembler fitted with a local automaton logic board. Its mind-cluster transceiver is bypassed in favor of onboard routines."
+	name = "Stationary Automated Modular Machine Interface"
+	real_name = "Stationary Automated Modular Machine Interface"
+	prefix = "Stationary Automated Modular Machine Interface"
+	icon_state = "sammi_auto_offline"
+	desc = "A Stationary Automated Modular Machine Interface (SAMMI) fitted with a local automaton logic board. Runs onboard routines instead of linking to a mind-cluster network."
 	var/obj/item/device/automaton_circuit/automaton_core = null
 	var/datum/npc_borg_brain/npc_brain = null
 	var/datum/npc_program/sammi_program = null
@@ -96,10 +172,17 @@
 /mob/living/silicon/robot/mommi/sammi/programmable/proc/sync_online_icon()
 	var/active = (npc_brain && !npc_brain.halted && !npc_brain.paused && npc_brain.job && npc_brain.job.is_active()) ? TRUE : FALSE
 	if(anchored)
-		icon_state = active ? "sammi_online_a" : "sammi_offline_a"
+		icon_state = active ? "sammi_auto_online_a" : "sammi_auto_offline_a"
 	else
-		icon_state = active ? "sammi_online" : "sammi_offline"
+		icon_state = active ? "sammi_auto_online" : "sammi_auto_offline"
 	updateicon()
+
+/mob/living/silicon/robot/mommi/sammi/programmable/updateicon(overlay_layer = ABOVE_LIGHTING_LAYER, overlay_plane = ABOVE_LIGHTING_PLANE)
+	. = ..()
+	if(!stat && get_cell() && (icon_state == "sammi_auto_online" || icon_state == "sammi_auto_online_a"))
+		var/image/glow = image(icon, "sammi_auto_eyes", overlay_layer)
+		glow.plane = overlay_plane
+		overlays += glow
 
 /mob/living/silicon/robot/mommi/sammi/programmable/proc/ensure_program_brain()
 	if(!sammi_program)
@@ -190,6 +273,8 @@
 	var/mode = NPC_PROGRAM_MODE_SAMMI
 	var/last_notice = null
 	var/last_notice_is_error = FALSE
+	var/last_save_time = -NPC_PROGRAM_SAVE_COOLDOWN
+	var/last_unsafe_warn_time = -NPC_PROGRAM_WARN_COOLDOWN
 
 /datum/sammi_programmer_ui/New(var/atom/new_host, var/datum/npc_program/new_program, var/new_mode = NPC_PROGRAM_MODE_SAMMI)
 	host = new_host
@@ -295,7 +380,8 @@
 /datum/sammi_programmer_ui/proc/note_program_saved(var/mob/user, var/has_unsafe)
 	var/where = host ? host.name : "SAMMI"
 	log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] saved program '[program.name]' ([length(program.blocks)] root blocks, unsafe=[has_unsafe ? "yes" : "no"]) to [where].")
-	if(has_unsafe)
+	if(has_unsafe && world.time >= last_unsafe_warn_time + NPC_PROGRAM_WARN_COOLDOWN)
+		last_unsafe_warn_time = world.time
 		message_admins("[NPC_TRACE_PREFIX] [user ? key_name_admin(user) : "unknown"] saved script with mob-targeting blocks ('[program.name]') to [where].")
 
 /datum/sammi_programmer_ui/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
@@ -312,10 +398,14 @@
 		return TRUE
 	switch(action)
 		if("save_program")
+			if(world.time < last_save_time + NPC_PROGRAM_SAVE_COOLDOWN)
+				set_notice("Please wait before saving again.", TRUE)
+				return TRUE
 			var/list/res = program.apply_validated(params["name"], params["loop_program"], params["blocks"], user ? user.ckey : null)
 			if(!res["ok"])
 				set_notice(res["error"], TRUE)
 				return TRUE
+			last_save_time = world.time
 			if(mode == NPC_PROGRAM_MODE_DISK)
 				var/obj/item/weapon/disk/sammi_program/D = host
 				if(istype(D))
@@ -328,10 +418,14 @@
 			set_notice("Saved '[program.name]' ([res["count"]] steps).", FALSE)
 			return TRUE
 		if("import_blueprint")
+			if(world.time < last_save_time + NPC_PROGRAM_SAVE_COOLDOWN)
+				set_notice("Please wait before importing again.", TRUE)
+				return TRUE
 			var/list/res = program.from_blueprint(params["blueprint"], user ? user.ckey : null)
 			if(!res["ok"])
 				set_notice(res["error"], TRUE)
 				return TRUE
+			last_save_time = world.time
 			if(mode == NPC_PROGRAM_MODE_DISK)
 				var/obj/item/weapon/disk/sammi_program/D = host
 				if(istype(D))

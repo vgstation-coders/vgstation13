@@ -1,37 +1,53 @@
+var/global/list/npc_program_dir_map_cache = null
+var/global/list/npc_program_tool_map_cache = null
+var/global/list/npc_program_valid_cmps_cache = null
+var/global/list/npc_program_valid_conds_cache = null
+var/global/list/npc_program_unsafe_ops_cache = null
+
 /proc/npc_program_dir_map()
-	return list(
-		"here" = 0,
-		"north" = NORTH,
-		"south" = SOUTH,
-		"east" = EAST,
-		"west" = WEST,
-		"northeast" = NORTHEAST,
-		"northwest" = NORTHWEST,
-		"southeast" = SOUTHEAST,
-		"southwest" = SOUTHWEST,
-	)
+	if(!npc_program_dir_map_cache)
+		npc_program_dir_map_cache = list(
+			"here" = 0,
+			"north" = NORTH,
+			"south" = SOUTH,
+			"east" = EAST,
+			"west" = WEST,
+			"northeast" = NORTHEAST,
+			"northwest" = NORTHWEST,
+			"southeast" = SOUTHEAST,
+			"southwest" = SOUTHWEST,
+		)
+	return npc_program_dir_map_cache
 
 /proc/npc_program_tool_map()
-	return list(
-		"empty" = null,
-		"welder" = /obj/item/tool/weldingtool,
-		"screwdriver" = /obj/item/tool/screwdriver,
-		"wrench" = /obj/item/tool/wrench,
-		"crowbar" = /obj/item/tool/crowbar,
-		"wirecutters" = /obj/item/tool/wirecutters,
-		"multitool" = /obj/item/device/multitool,
-		"analyzer" = /obj/item/device/analyzer,
-		"cable" = /obj/item/stack/cable_coil,
-	)
+	if(!npc_program_tool_map_cache)
+		npc_program_tool_map_cache = list(
+			"empty" = null,
+			"welder" = /obj/item/tool/weldingtool,
+			"screwdriver" = /obj/item/tool/screwdriver,
+			"wrench" = /obj/item/tool/wrench,
+			"crowbar" = /obj/item/tool/crowbar,
+			"wirecutters" = /obj/item/tool/wirecutters,
+			"multitool" = /obj/item/device/multitool,
+			"analyzer" = /obj/item/device/analyzer,
+			"cable" = /obj/item/stack/cable_coil,
+		)
+	return npc_program_tool_map_cache
 
 /proc/npc_program_valid_cmps()
-	return list("==", "!=", "<", "<=", ">", ">=")
+	if(!npc_program_valid_cmps_cache)
+		npc_program_valid_cmps_cache = list("==", "!=", "<", "<=", ">", ">=")
+	return npc_program_valid_cmps_cache
 
 /proc/npc_program_valid_conds()
-	return list("holding_any", "holding_match", "item_in_dir", "obj_in_dir", "mob_in_dir", "var_cmp", "cell_above", "is_unsafe")
+	if(!npc_program_valid_conds_cache)
+		npc_program_valid_conds_cache = list("holding_any", "holding_match", "item_in_dir", "obj_in_dir", "mob_in_dir", "var_cmp", "cell_above", "is_unsafe")
+	return npc_program_valid_conds_cache
 
 /proc/npc_program_unsafe_ops()
-	return list("use_on_mob", "interact_mob")
+	if(!npc_program_unsafe_ops_cache)
+		npc_program_unsafe_ops_cache = list("use_on_mob", "interact_mob")
+	return npc_program_unsafe_ops_cache
 
 /proc/npc_program_clean_str(var/raw, var/max_len = NPC_PROGRAM_MAX_STR)
 	if(!istext(raw))

@@ -20,7 +20,15 @@ var/datum/subsystem/npc_units/SSnpc_units
 	..("U:[units.len] T:[last_fire_ms]ms Top:[top_unit_name] [top_unit_ms]ms")
 
 /datum/subsystem/npc_units/fire(resumed = FALSE)
+	if(!length(units))
+		currentrun.len = 0
+		can_fire = FALSE
+		last_fire_ms = 0
+		return
+	if(ticker && ticker.current_state != GAME_STATE_PLAYING)
+		return
 	var/t0 = REALTIMEOFDAY
+	var/now = world.time
 	if(!resumed)
 		currentrun = units.Copy()
 		top_unit_ms = 0
@@ -28,8 +36,10 @@ var/datum/subsystem/npc_units/SSnpc_units
 	while(currentrun.len)
 		var/datum/npc_borg_brain/B = currentrun[currentrun.len]
 		currentrun.len--
-		if(!B || B.halted)
+		if(!B || !B.is_schedulable())
 			units -= B
+			continue
+		if(B.next_run_time && now <= B.next_run_time)
 			continue
 		B.tick()
 		if(B.last_think_ms > top_unit_ms)
@@ -38,6 +48,16 @@ var/datum/subsystem/npc_units/SSnpc_units
 		if(MC_TICK_CHECK)
 			break
 	last_fire_ms = (REALTIMEOFDAY - t0) * NPC_TICK_TO_MS
+	refresh_scheduling()
+
+/datum/subsystem/npc_units/proc/sync_unit(var/datum/npc_borg_brain/B)
+	if(!B)
+		return
+	if(B.is_schedulable())
+		if(!(B in units))
+			units.Add(B)
+	else
+		units -= B
 	refresh_scheduling()
 
 /datum/subsystem/npc_units/proc/refresh_scheduling()
