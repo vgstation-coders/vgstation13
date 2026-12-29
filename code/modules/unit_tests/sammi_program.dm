@@ -2,7 +2,7 @@
 	abstract_type = /datum/unit_test/sammi_program
 
 /datum/unit_test/sammi_program/proc/make_anchored_sammi(var/turf/T)
-	var/mob/living/silicon/robot/mommi/sammi/S = allocate(/mob/living/silicon/robot/mommi/sammi, T)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = allocate(/mob/living/silicon/robot/mommi/sammi/programmable, T)
 	S.anchored = TRUE
 	if(S.cellhold)
 		S.add_cell(S.cellhold)
@@ -58,7 +58,7 @@
 
 /datum/unit_test/sammi_program/control_and_vars/start()
 	var/turf/T = run_loc_bottom_left
-	var/mob/living/silicon/robot/mommi/sammi/S = make_anchored_sammi(T)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_anchored_sammi(T)
 	var/datum/npc_borg_brain/B = S.ensure_program_brain()
 	var/datum/npc_borg_job/sammi_program/J = B.job
 	var/list/blocks = list(
@@ -98,7 +98,7 @@
 	var/turf/west_t = get_step(T, WEST)
 	var/turf/east_t = get_step(T, EAST)
 	var/turf/north_t = get_step(T, NORTH)
-	var/mob/living/silicon/robot/mommi/sammi/S = make_anchored_sammi(T)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_anchored_sammi(T)
 	var/obj/item/weapon/paper/P = allocate(/obj/item/weapon/paper, west_t)
 	P.name = "cargo sheet"
 	var/obj/machinery/conveyor_switch/SW = allocate(/obj/machinery/conveyor_switch, north_t)
@@ -131,7 +131,7 @@
 /datum/unit_test/sammi_program/safety_and_unsafe/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 5, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/turf/south_t = get_step(T, SOUTH)
-	var/mob/living/silicon/robot/mommi/sammi/S = make_anchored_sammi(T)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_anchored_sammi(T)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, south_t)
 	var/datum/npc_borg_brain/B = S.ensure_program_brain()
 	var/datum/npc_borg_job/sammi_program/J = B.job
@@ -161,7 +161,7 @@
 
 /datum/unit_test/sammi_program/disk_and_lifecycle/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 8, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
-	var/mob/living/silicon/robot/mommi/sammi/S = make_anchored_sammi(T)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_anchored_sammi(T)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
 	var/obj/item/weapon/disk/sammi_program/D = allocate(/obj/item/weapon/disk/sammi_program, U)
 	var/list/prog = list(list("op" = "wait", "params" = list("ticks" = 2)))
@@ -186,3 +186,41 @@
 	TEST_ASSERT(!S.anchored, "wrench unbolted SAMMI")
 	TEST_ASSERT(S.npc_brain.paused, "unbolting paused autonomous brain")
 	TEST_ASSERT_EQUAL(S.icon_state, "sammi_offline", "unbolted paused SAMMI shows sammi_offline")
+
+/datum/unit_test/sammi_program/circuit_conversion_and_ghost_isolation/start()
+	var/datum/design/automaton_circuit/AD = new()
+	TEST_ASSERT_EQUAL(AD.build_path, /obj/item/device/automaton_circuit, "design builds automaton_circuit")
+	qdel(AD)
+
+	var/turf/T = locate(run_loc_bottom_left.x + 11, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/silicon/robot/mommi/sammi/base = allocate(/mob/living/silicon/robot/mommi/sammi, T)
+	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
+	var/obj/item/device/automaton_circuit/C = allocate(/obj/item/device/automaton_circuit, U)
+	base.anchored = TRUE
+	if(base.cellhold)
+		base.add_cell(base.cellhold)
+		base.cellhold = null
+	var/obj/item/weapon/cell/orig_cell = base.get_cell()
+	base.opened = FALSE
+	TEST_ASSERT(!C.install_into_sammi(base, U), "closed SAMMI rejects circuit installation")
+
+	base.opened = TRUE
+	base.wiresexposed = FALSE
+	TEST_ASSERT(C.install_into_sammi(base, U), "opened unoccupied SAMMI accepts circuit installation")
+	var/mob/living/silicon/robot/mommi/sammi/programmable/P = locate() in T
+	TEST_ASSERT(istype(P), "programmable SAMMI spawned on same turf")
+	TEST_ASSERT_EQUAL(P.automaton_core, C, "automaton_core stored inside programmable SAMMI")
+	TEST_ASSERT_EQUAL(P.get_cell(), orig_cell, "power cell transferred to programmable SAMMI")
+	TEST_ASSERT(P.anchored, "anchored state preserved")
+	TEST_ASSERT(!P.opened, "cover closed after installation")
+
+	var/obj/item/device/automaton_circuit/C2 = allocate(/obj/item/device/automaton_circuit, U)
+	TEST_ASSERT(!C2.install_into_sammi(P, U), "already-programmable SAMMI rejects second circuit")
+
+	P.ping()
+	TEST_ASSERT(!P.searching && !P.recruiter, "programmable SAMMI blocks ghost recruitment")
+	var/mob/dead/observer/G = allocate(/mob/dead/observer, get_step(T, EAST))
+	P.attack_ghost(G)
+	P.transfer_personality(G)
+	TEST_ASSERT(!P.key, "programmable SAMMI rejects ghost takeover")
+	qdel(P)

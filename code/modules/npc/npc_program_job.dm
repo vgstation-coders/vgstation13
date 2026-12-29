@@ -14,7 +14,7 @@
 /datum/npc_borg_job/sammi_program/New(var/datum/npc_borg_brain/new_brain)
 	..()
 	if(body)
-		var/mob/living/silicon/robot/mommi/sammi/S = body
+		var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
 		if(istype(S))
 			program = S.sammi_program
 
@@ -32,11 +32,11 @@
 	return running
 
 /datum/npc_borg_job/sammi_program/allow_unsafe_actions()
-	var/mob/living/silicon/robot/mommi/sammi/S = body
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
 	return istype(S) && S.unsafe ? TRUE : FALSE
 
 /datum/npc_borg_job/sammi_program/on_brain_state_changed()
-	var/mob/living/silicon/robot/mommi/sammi/S = body
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
 	if(istype(S) && !S.gcDestroyed)
 		S.sync_online_icon()
 

@@ -100,7 +100,6 @@ type SammiData = StaticData & {
   cell_pct: number;
   locked: Flag;
   unsafe: Flag;
-  ghost_controlled: Flag;
   held_item: string;
   active_block_id: string | null;
   vars: VarRow[];
@@ -821,7 +820,6 @@ export const SammiProgrammer = () => {
   const running = isTrue(data.running);
   const paused = isTrue(data.paused);
   const unsafe = isTrue(data.unsafe);
-  const ghostControlled = isTrue(data.ghost_controlled);
   const unsafeSet = new Set(data.unsafe_ops ?? []);
 
   const [progName, setProgName] = useState(data.program.name);
@@ -929,7 +927,7 @@ export const SammiProgrammer = () => {
                     disabled={locked}
                     onClick={saveDraft}
                   />
-                  {!isDisk && !ghostControlled && (
+                  {!isDisk && (
                     <>
                       {running ? (
                         <Button
@@ -966,12 +964,6 @@ export const SammiProgrammer = () => {
                           act('step');
                         }}
                       />
-                      <Button
-                        icon="user-astronaut"
-                        content="Mind-Cluster Link"
-                        disabled={locked}
-                        onClick={() => act('recruit_ghost')}
-                      />
                     </>
                   )}
                 </Flex>
@@ -983,13 +975,6 @@ export const SammiProgrammer = () => {
                   ) : (
                     <NoticeBox info>{data.last_notice}</NoticeBox>
                   )}
-                </Box>
-              )}
-              {ghostControlled && (
-                <Box mt={0.5}>
-                  <NoticeBox danger>
-                    Mind-cluster link active — manual programming disabled.
-                  </NoticeBox>
                 </Box>
               )}
             </Section>

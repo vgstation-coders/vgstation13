@@ -1,3 +1,189 @@
+/obj/item/device/automaton_circuit
+	name = "automaton control circuit"
+	desc = "An autonomous logic board that replaces a SAMMI's mind-cluster transceiver with a local programmable controller."
+	icon = 'icons/obj/module.dmi'
+	icon_state = "id_mod"
+	item_state = "circuitboard"
+	w_class = W_CLASS_SMALL
+	origin_tech = Tc_PROGRAMMING + "=4;" + Tc_MATERIALS + "=4;" + Tc_ENGINEERING + "=3"
+
+/obj/item/device/automaton_circuit/proc/install_into_sammi(var/mob/living/silicon/robot/mommi/sammi/S, var/mob/user)
+	if(!S || S.gcDestroyed)
+		return FALSE
+	if(istype(S, /mob/living/silicon/robot/mommi/sammi/programmable))
+		to_chat(user, "<span class='notice'>\The [S] is already fitted with an automaton logic board.</span>")
+		return FALSE
+	if(!isturf(S.loc))
+		to_chat(user, "<span class='warning'>\The [S] must be standing on the floor before installing \the [src].</span>")
+		return FALSE
+	if(S.key)
+		to_chat(user, "<span class='warning'>A remote mind-cluster operator is currently linked to \the [S].</span>")
+		return FALSE
+	if(!S.opened)
+		to_chat(user, "<span class='warning'>Open \the [S]'s cover first.</span>")
+		return FALSE
+	if(S.wiresexposed)
+		to_chat(user, "<span class='warning'>Close \the [S]'s wiring panel first.</span>")
+		return FALSE
+	if(user && loc == user && !user.drop_item(src))
+		return FALSE
+
+	var/mob/living/silicon/robot/mommi/sammi/programmable/P = new(get_turf(S))
+	if(!P)
+		return FALSE
+	P.anchored = S.anchored
+	P.locked = S.locked
+	P.unsafe = S.unsafe
+	P.opened = FALSE
+	P.custom_name = S.custom_name
+	P.updatename()
+	if(S.emagged)
+		P.SetEmagged(TRUE)
+
+	var/obj/item/weapon/cell/moved = S.get_cell()
+	if(moved)
+		S.clear_cell()
+	else if(S.cellhold)
+		moved = S.cellhold
+		S.cellhold = null
+	if(P.cellhold)
+		QDEL_NULL(P.cellhold)
+	if(moved)
+		moved.forceMove(P)
+		if(P.anchored)
+			P.add_cell(moved)
+		else
+			P.cellhold = moved
+
+	P.automaton_core = src
+	forceMove(P)
+	P.sync_online_icon()
+	to_chat(user, "<span class='notice'>You install \the [src] into \the [S], converting it into a programmable SAMMI.</span>")
+	log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] converted SAMMI [S.name] into [P.name] at ([P.x],[P.y],[P.z]).")
+	qdel(S)
+	return TRUE
+
+/mob/living/silicon/robot/mommi/sammi/programmable
+	name = "Programmable SAMMI"
+	real_name = "Programmable SAMMI"
+	prefix = "Programmable SAMMI"
+	desc = "A stationary assembler fitted with a local automaton logic board. Its mind-cluster transceiver is bypassed in favor of onboard routines."
+	var/obj/item/device/automaton_circuit/automaton_core = null
+	var/datum/npc_borg_brain/npc_brain = null
+	var/datum/npc_program/sammi_program = null
+	var/datum/sammi_programmer_ui/programmer_ui = null
+
+/mob/living/silicon/robot/mommi/sammi/programmable/Destroy()
+	QDEL_NULL(npc_brain)
+	QDEL_NULL(programmer_ui)
+	QDEL_NULL(sammi_program)
+	QDEL_NULL(automaton_core)
+	return ..()
+
+/mob/living/silicon/robot/mommi/sammi/programmable/ping()
+	return
+
+/mob/living/silicon/robot/mommi/sammi/programmable/attack_ghost(var/mob/dead/observer/O)
+	to_chat(O, "<span class='notice'>\The [src] runs a local automaton logic board and cannot accept a remote link.</span>")
+	return
+
+/mob/living/silicon/robot/mommi/sammi/programmable/transfer_personality(mob/dead/observer/O)
+	return
+
+/mob/living/silicon/robot/mommi/sammi/programmable/change_sammi_law(mob/user)
+	open_programmer(user)
+
+/mob/living/silicon/robot/mommi/sammi/programmable/proc/sync_online_icon()
+	var/active = (npc_brain && !npc_brain.halted && !npc_brain.paused && npc_brain.job && npc_brain.job.is_active()) ? TRUE : FALSE
+	if(anchored)
+		icon_state = active ? "sammi_online_a" : "sammi_offline_a"
+	else
+		icon_state = active ? "sammi_online" : "sammi_offline"
+	updateicon()
+
+/mob/living/silicon/robot/mommi/sammi/programmable/proc/ensure_program_brain()
+	if(!sammi_program)
+		sammi_program = new /datum/npc_program()
+	if(!npc_brain || npc_brain.halted)
+		if(npc_brain)
+			QDEL_NULL(npc_brain)
+		npc_brain = new /datum/npc_borg_brain(src, /datum/npc_borg_job/sammi_program)
+		npc_brain.start()
+	return npc_brain
+
+/mob/living/silicon/robot/mommi/sammi/programmable/proc/open_programmer(mob/user)
+	if(!user)
+		return
+	if(!sammi_program)
+		sammi_program = new /datum/npc_program()
+	if(!programmer_ui)
+		programmer_ui = new /datum/sammi_programmer_ui(src, sammi_program, NPC_PROGRAM_MODE_SAMMI)
+	programmer_ui.tgui_interact(user)
+
+/mob/living/silicon/robot/mommi/sammi/programmable/examine(mob/user)
+	..()
+	to_chat(user, "<span class='notice'>It is fitted with an automaton control circuit.</span>")
+	if(sammi_program && length(sammi_program.blocks))
+		to_chat(user, "<span class='notice'>Loaded routine: '[sammi_program.name]'.</span>")
+
+/mob/living/silicon/robot/mommi/sammi/programmable/attack_hand(mob/user)
+	if(user != src)
+		if(opened && !wiresexposed)
+			return ..()
+		if(!opened)
+			if(locked)
+				to_chat(user, "<span class='warning'>Unlock [src]'s interface with an ID card first.</span>")
+				return
+			open_programmer(user)
+			return
+	return ..()
+
+/mob/living/silicon/robot/mommi/sammi/programmable/attackby(obj/item/W, mob/user)
+	if(istype(W, /obj/item/weapon/disk/sammi_program))
+		if(locked)
+			to_chat(user, "<span class='warning'>Unlock [src]'s interface with an ID card first.</span>")
+			return
+		var/obj/item/weapon/disk/sammi_program/D = W
+		if(!sammi_program)
+			sammi_program = new /datum/npc_program()
+		if(D.program && length(D.program.blocks))
+			QDEL_NULL(sammi_program)
+			sammi_program = D.program.clone()
+			if(programmer_ui)
+				programmer_ui.program = sammi_program
+			if(npc_brain && istype(npc_brain.job, /datum/npc_borg_job/sammi_program))
+				var/datum/npc_borg_job/sammi_program/J = npc_brain.job
+				J.program = sammi_program
+				J.reset_execution()
+			to_chat(user, "<span class='notice'>Loaded '[sammi_program.name]' from \the [D] into [src].</span>")
+			log_game("[NPC_TRACE_PREFIX] [key_name(user)] loaded SAMMI routine '[sammi_program.name]' from disk into [name].")
+		else if(length(sammi_program.blocks))
+			QDEL_NULL(D.program)
+			D.program = sammi_program.clone()
+			if(D.programmer_ui)
+				D.programmer_ui.program = D.program
+			D.update_label()
+			to_chat(user, "<span class='notice'>Saved '[sammi_program.name]' from [src] onto \the [D].</span>")
+		else
+			to_chat(user, "<span class='notice'>Both [src] and \the [D] have empty program buffers.</span>")
+		return
+	if(iswirecutter(W) || istype(W, /obj/item/device/multitool))
+		if(wiresexposed)
+			wires.Interact(user)
+		else if(opened || !locked)
+			open_programmer(user)
+		else
+			to_chat(user, "The console's cover is locked.")
+		return
+	if(W.is_wrench(user))
+		var/was_anchored = anchored
+		. = ..()
+		if(was_anchored && !anchored && npc_brain && !npc_brain.halted)
+			npc_brain.set_paused(TRUE)
+		sync_online_icon()
+		return
+	return ..()
+
 /datum/sammi_programmer_ui
 	var/atom/host = null
 	var/datum/npc_program/program = null
@@ -29,7 +215,7 @@
 	last_notice_is_error = is_error ? TRUE : FALSE
 
 /datum/sammi_programmer_ui/proc/get_sammi()
-	var/mob/living/silicon/robot/mommi/sammi/S = host
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = host
 	return istype(S) ? S : null
 
 /datum/sammi_programmer_ui/tgui_interact(mob/user, datum/tgui/ui)
@@ -60,13 +246,11 @@
 	)
 
 /datum/sammi_programmer_ui/ui_data(mob/user)
-	var/mob/living/silicon/robot/mommi/sammi/S = get_sammi()
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = get_sammi()
 	var/datum/npc_borg_job/sammi_program/J = (S && S.npc_brain && istype(S.npc_brain.job, /datum/npc_borg_job/sammi_program)) ? S.npc_brain.job : null
 	var/status = NPC_PROGRAM_STATUS_IDLE
 	if(S)
-		if(S.key)
-			status = NPC_PROGRAM_STATUS_OFFLINE
-		else if(!S.anchored || !S.get_cell())
+		if(!S.anchored || !S.get_cell())
 			status = NPC_PROGRAM_STATUS_OFFLINE
 		else if(S.npc_brain && S.npc_brain.paused)
 			status = NPC_PROGRAM_STATUS_PAUSED
@@ -99,7 +283,6 @@
 		"cell_pct" = cell_pct,
 		"locked" = S ? (S.locked ? TRUE : FALSE) : FALSE,
 		"unsafe" = S ? (S.unsafe ? TRUE : FALSE) : FALSE,
-		"ghost_controlled" = S ? (S.key ? TRUE : FALSE) : FALSE,
 		"held_item" = held ? held.name : "Empty",
 		"active_block_id" = J ? J.active_block_id : null,
 		"vars" = var_rows,
@@ -120,7 +303,7 @@
 	if(.)
 		return
 	var/mob/user = ui ? ui.user : usr
-	var/mob/living/silicon/robot/mommi/sammi/S = get_sammi()
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = get_sammi()
 	if(S && S.locked)
 		set_notice("Unlock the SAMMI interface with an ID card first.", TRUE)
 		return TRUE
@@ -173,14 +356,7 @@
 			set_notice("Preset not found.", TRUE)
 			return TRUE
 	if(!S)
-		set_notice("Insert this disk into a SAMMI to run it.", TRUE)
-		return TRUE
-	if(S.key)
-		set_notice("A remote mind-cluster operator is currently linked to this SAMMI.", TRUE)
-		return TRUE
-	if(action == "recruit_ghost")
-		S.ping()
-		set_notice("Pinging the transient mind-cluster network for a remote operator.", FALSE)
+		set_notice("Insert this disk into a programmable SAMMI to run it.", TRUE)
 		return TRUE
 	var/datum/npc_borg_brain/B = S.ensure_program_brain()
 	var/datum/npc_borg_job/sammi_program/J = (B && istype(B.job, /datum/npc_borg_job/sammi_program)) ? B.job : null
@@ -234,7 +410,7 @@
 
 /obj/item/weapon/disk/sammi_program
 	name = "SAMMI program disk"
-	desc = "A removable data disk for storing and transferring SAMMI automation routines. Use in hand to edit, or tap on an unlocked SAMMI to load or save."
+	desc = "A removable data disk for storing and transferring SAMMI automation routines. Use in hand to edit, or tap on an unlocked programmable SAMMI to load or save."
 	icon = 'icons/obj/datadisks.dmi'
 	icon_state = "disk"
 	color = "#58a6ff"

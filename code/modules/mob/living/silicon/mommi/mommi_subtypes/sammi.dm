@@ -20,43 +20,6 @@
 	var/unsafe = 0
 	var/searching = 0
 	var/datum/recruiter/recruiter = null
-	var/datum/npc_borg_brain/npc_brain = null
-	var/datum/npc_program/sammi_program = null
-	var/datum/sammi_programmer_ui/programmer_ui = null
-
-/mob/living/silicon/robot/mommi/sammi/Destroy()
-	QDEL_NULL(npc_brain)
-	QDEL_NULL(programmer_ui)
-	QDEL_NULL(sammi_program)
-	return ..()
-
-/mob/living/silicon/robot/mommi/sammi/proc/sync_online_icon()
-	var/auto_active = (npc_brain && !npc_brain.halted && !npc_brain.paused && npc_brain.job && npc_brain.job.is_active()) ? TRUE : FALSE
-	var/online = (key || auto_active) ? TRUE : FALSE
-	if(anchored)
-		icon_state = online ? "sammi_online_a" : "sammi_offline_a"
-	else
-		icon_state = online ? "sammi_online" : "sammi_offline"
-	updateicon()
-
-/mob/living/silicon/robot/mommi/sammi/proc/ensure_program_brain()
-	if(!sammi_program)
-		sammi_program = new /datum/npc_program()
-	if(!npc_brain || npc_brain.halted)
-		if(npc_brain)
-			QDEL_NULL(npc_brain)
-		npc_brain = new /datum/npc_borg_brain(src, /datum/npc_borg_job/sammi_program)
-		npc_brain.start()
-	return npc_brain
-
-/mob/living/silicon/robot/mommi/sammi/proc/open_programmer(mob/user)
-	if(!user)
-		return
-	if(!sammi_program)
-		sammi_program = new /datum/npc_program()
-	if(!programmer_ui)
-		programmer_ui = new /datum/sammi_programmer_ui(src, sammi_program, NPC_PROGRAM_MODE_SAMMI)
-	programmer_ui.tgui_interact(user)
 
 /mob/living/silicon/robot/mommi/sammi/proc/check_law(var/check)
 	var/regexstr = "overri|preced|superce|define|equal|sentien|bein|harm|kill|strik|injur|whac|hit|slam|shoo|shot|smash|blug|hamm|deat|zap|shoc|shok"
@@ -173,47 +136,20 @@
 	//			chargecount = 0
 		updateicon()
 
-	else if(istype(W, /obj/item/weapon/disk/sammi_program))
-		if(locked)
-			to_chat(user, "<span class='warning'>Unlock [src]'s interface with an ID card first.</span>")
-			return
-		var/obj/item/weapon/disk/sammi_program/D = W
-		if(!sammi_program)
-			sammi_program = new /datum/npc_program()
-		if(D.program && length(D.program.blocks))
-			QDEL_NULL(sammi_program)
-			sammi_program = D.program.clone()
-			if(programmer_ui)
-				programmer_ui.program = sammi_program
-			if(npc_brain && istype(npc_brain.job, /datum/npc_borg_job/sammi_program))
-				var/datum/npc_borg_job/sammi_program/J = npc_brain.job
-				J.program = sammi_program
-				J.reset_execution()
-			to_chat(user, "<span class='notice'>Loaded '[sammi_program.name]' from \the [D] into [src].</span>")
-			log_game("[NPC_TRACE_PREFIX] [key_name(user)] loaded SAMMI program '[sammi_program.name]' from disk into [name].")
-		else if(length(sammi_program.blocks))
-			QDEL_NULL(D.program)
-			D.program = sammi_program.clone()
-			if(D.programmer_ui)
-				D.programmer_ui.program = D.program
-			D.update_label()
-			to_chat(user, "<span class='notice'>Saved '[sammi_program.name]' from [src] onto \the [D].</span>")
-		else
-			to_chat(user, "<span class='notice'>Both [src] and \the [D] have empty program buffers.</span>")
+	if(istype(W, /obj/item/device/automaton_circuit))
+		var/obj/item/device/automaton_circuit/circuit = W
+		circuit.install_into_sammi(src, user)
 		return
 
 	else if (iswirecutter(W) || istype(W, /obj/item/device/multitool))
 		if (wiresexposed)
 			wires.Interact(user)
-		else if(key)
+		else
+			//to_chat(user, "You can't reach the wiring.")
 			if(opened)
 				change_sammi_law(user)
 			else
 				to_chat(user, "The console's cover is closed.")
-		else if(opened || !locked)
-			open_programmer(user)
-		else
-			to_chat(user, "The console's cover is locked.")
 
 	else if(W.is_wrench(user)) // Need to make this not bludgeon them
 		W.playtoolsound(loc, 50)
@@ -222,16 +158,22 @@
 			anchored = 0
 			cellhold = get_cell()
 			clear_cell()
-			if(npc_brain && !npc_brain.halted)
-				npc_brain.set_paused(TRUE)
-			sync_online_icon()
+			if(icon_state == "sammi_offline_a")
+				icon_state = "sammi_offline"
+			else
+				icon_state = "sammi_online"
+			updateicon()
 
 		else
 			to_chat(user, "<span class='notice'>You anchor the SAMMI to the floor.</span>")
 			anchored = 1
 			add_cell(cellhold)
 			cellhold = null
-			sync_online_icon()
+			if(icon_state == "sammi_offline")
+				icon_state = "sammi_offline_a"
+			else
+				icon_state = "sammi_online_a"
+			updateicon()
 
 		return 0
 
@@ -277,11 +219,8 @@
 					updateicon()
 					return
 		else if(!opened && !key)
-			if(!locked)
-				open_programmer(user)
-			else
-				to_chat(user, "<span class='notice'>You carefully locate the manual activation switch and start \the [src]'s boot process.</span>")
-				ping()
+			to_chat(user, "<span class='notice'>You carefully locate the manual activation switch and start \the [src]'s boot process.</span>")
+			ping()
 
 /mob/living/silicon/robot/mommi/sammi/New(loc)
 	..()
@@ -308,7 +247,11 @@
 			ghost.overlays = ghost_overlays
 		//src.mind.current = src.mind.original
 		src.visible_message("<span class=\"warning\">[src] disconnects from the network...attempting to reconnect!</span>")
-		sync_online_icon()
+		if(icon_state == "sammi_online_a")
+			icon_state = "sammi_offline_a"
+		else
+			icon_state = "sammi_offline"
+		updateicon()
 
 /mob/living/silicon/robot/mommi/sammi/attack_ghost(var/mob/dead/observer/O)
 	if(!(src.key))
@@ -367,10 +310,12 @@
 	src.ckey = O.client.ckey
 	if(src.mind)
 		src.mind.assigned_role = "SAMMI"
-	if(npc_brain && !npc_brain.halted)
-		npc_brain.halt("personality connected")
 	src.visible_message("<span class=\"warning\">[src] is connected to the SAMMI network!</span>")
-	sync_online_icon()
+	if(icon_state == "sammi_offline_a")
+		icon_state = "sammi_online_a"
+	else
+		icon_state = "sammi_online"
+	updateicon()
 
 /mob/living/silicon/robot/mommi/sammi/proc/reset_ping() //We give the players sixty seconds to decide, then reset the timer.
 	if(!searching)
