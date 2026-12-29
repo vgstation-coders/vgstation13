@@ -91,6 +91,7 @@ type SammiData = StaticData & {
     loop_program: Flag;
     blocks: ProgramBlock[];
   };
+  program_rev: number;
   blueprint: string;
   status: string;
   running: Flag;
@@ -828,20 +829,25 @@ export const SammiProgrammer = () => {
     data.program.blocks ?? [],
   );
   const [dirty, setDirty] = useState(false);
+  const [lastSyncedRev, setLastSyncedRev] = useState(data.program_rev ?? 0);
   const [target, setTarget] = useState<InsertTarget>(ROOT_TARGET);
   const [bpText, setBpText] = useState(data.blueprint ?? '');
 
   useEffect(() => {
-    if (!dirty) {
+    const rev = data.program_rev ?? 0;
+    if (rev !== lastSyncedRev) {
       setProgName(data.program.name);
       setLoopProg(isTrue(data.program.loop_program));
       setDraftBlocks(data.program.blocks ?? []);
+      setLastSyncedRev(rev);
+      setDirty(false);
     }
   }, [
+    data.program_rev,
     data.program.name,
     data.program.loop_program,
     data.program.blocks,
-    dirty,
+    lastSyncedRev,
   ]);
 
   useEffect(() => {
@@ -856,7 +862,6 @@ export const SammiProgrammer = () => {
       loop_program: loopProg,
       blocks: draftBlocks,
     });
-    setDirty(false);
   };
 
   const addBlock = (op: string) => {
@@ -1051,7 +1056,6 @@ export const SammiProgrammer = () => {
                           tooltip={preset.desc}
                           content={preset.name}
                           onClick={() => {
-                            setDirty(false);
                             setTarget(ROOT_TARGET);
                             act('load_preset', { preset_id: preset.id });
                           }}
@@ -1220,7 +1224,6 @@ export const SammiProgrammer = () => {
                           content="Import"
                           disabled={locked}
                           onClick={() => {
-                            setDirty(false);
                             setTarget(ROOT_TARGET);
                             act('import_blueprint', { blueprint: bpText });
                           }}

@@ -78,6 +78,7 @@ var/global/list/npc_program_unsafe_ops_cache = null
 	var/list/blocks = list()
 	var/loop_program = TRUE
 	var/author = null
+	var/rev = 0
 
 /datum/npc_program/proc/clone()
 	var/datum/npc_program/P = new /datum/npc_program()
@@ -203,6 +204,7 @@ var/global/list/npc_program_unsafe_ops_cache = null
 	name = length(clean_name) ? clean_name : "Untitled Program"
 	loop_program = new_loop ? TRUE : FALSE
 	blocks = res["blocks"]
+	rev++
 	if(!isnull(new_author))
 		author = new_author
 	return res

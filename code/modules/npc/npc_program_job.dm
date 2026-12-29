@@ -227,8 +227,14 @@
 		M.attack_log += text("\[[time_stamp()]\] <font color='orange'>[body.name] (script '[program ? program.name : "?"]') ran [op]</font>")
 		log_attack("[body.name] (script '[program ? program.name : "?"]') ran [op] on [key_name(M)]")
 
+var/global/list/sammi_action_ops_cache = null
+
 /datum/npc_borg_job/sammi_program/work()
 	if(!can_run_here())
+		return
+	var/obj/item/weapon/cell/C = body.get_cell()
+	if(!C || !C.use(NPC_PROGRAM_TICK_POWER))
+		stop_program("Power cell depleted.")
 		return
 	run_tick(NPC_PROGRAM_STEPS_PER_TICK)
 
@@ -274,6 +280,13 @@
 	var/list/p = blk["params"]
 	var/datum/npc_actor/A = brain.actor
 	var/unsafe_ok = allow_unsafe_actions()
+	if(!sammi_action_ops_cache)
+		sammi_action_ops_cache = list("say", "equip_tool", "pickup", "drop", "pull", "use_in_hand", "use_on_obj", "use_on_turf", "interact_obj", "use_on_mob", "interact_mob")
+	if(op in sammi_action_ops_cache)
+		var/obj/item/weapon/cell/C = body.get_cell()
+		if(!C || !C.use(NPC_PROGRAM_ACTION_POWER))
+			stop_program("Power cell depleted.")
+			return TRUE
 	switch(op)
 		if("wait")
 			var/ticks = max(0, p["ticks"] - 1)

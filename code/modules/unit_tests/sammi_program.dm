@@ -218,6 +218,9 @@
 
 	base.opened = TRUE
 	base.wiresexposed = FALSE
+	base.searching = TRUE
+	TEST_ASSERT(!C.install_into_sammi(base, U), "mid-draft ghost SAMMI rejects circuit installation")
+	base.searching = FALSE
 	TEST_ASSERT(C.install_into_sammi(base, U), "opened unoccupied SAMMI accepts circuit installation")
 	var/mob/living/silicon/robot/mommi/sammi/programmable/P = locate() in T
 	TEST_ASSERT(istype(P), "programmable SAMMI spawned on same turf")
@@ -297,9 +300,37 @@
 	usr = U
 	HS.programmer_ui.ui_act("save_program", list("name" = "First", "loop_program" = TRUE, "blocks" = list(list("op" = "wait", "params" = list("ticks" = 1)))), ui, physical_state)
 	TEST_ASSERT_EQUAL(HS.sammi_program.name, "First", "initial save_program accepted")
+	var/rev_after_first = HS.sammi_program.rev
+	TEST_ASSERT(rev_after_first > 0, "accepted save increments program rev")
 	HS.programmer_ui.ui_act("save_program", list("name" = "Spam", "loop_program" = TRUE, "blocks" = list(list("op" = "wait", "params" = list("ticks" = 1)))), ui, physical_state)
-	usr = null
 	TEST_ASSERT_EQUAL(HS.sammi_program.name, "First", "rapid second save_program blocked by cooldown")
+	TEST_ASSERT_EQUAL(HS.sammi_program.rev, rev_after_first, "rejected save does not bump program rev")
+
+	HS.programmer_ui.ui_act("load_preset", list("preset_id" = "machine_toggle"), ui, physical_state)
+	TEST_ASSERT_EQUAL(HS.sammi_program.name, "Machine Pulse", "load_preset applied preset program")
+	TEST_ASSERT(HS.sammi_program.rev > rev_after_first, "load_preset increments program rev")
+	TEST_ASSERT(length(HJ.frame_stack) == 1 && HJ.frame_stack[1]["blocks"] == HS.sammi_program.blocks, "load_preset resets SAMMI execution frames")
+
+	var/obj/item/weapon/disk/sammi_program/PD = allocate(/obj/item/weapon/disk/sammi_program, U)
+	var/datum/tgui/dui = allocate(/datum/tgui, U, PD.programmer_ui, "SammiProgrammer", "SAMMI Programmer")
+	dui.status = UI_INTERACTIVE
+	PD.programmer_ui.ui_act("load_preset", list("preset_id" = "conveyor_sorter"), dui, deep_inventory_state)
+	TEST_ASSERT(findtext(PD.name, "Conveyor Sorter"), "load_preset updates disk label in disk mode")
+	usr = null
+
+	var/obj/item/weapon/cell/HC2 = HS.get_cell()
+	var/charge_before = HC2.charge
+	HS.sammi_program.apply_validated("Drain", FALSE, list(list("op" = "equip_tool", "params" = list("tool" = "wrench"))))
+	HJ.program = HS.sammi_program
+	HJ.start_program()
+	HJ.work()
+	TEST_ASSERT_EQUAL(charge_before - HC2.charge, NPC_PROGRAM_TICK_POWER + NPC_PROGRAM_ACTION_POWER, "running action drains tick and action cell power")
+	HC2.charge = 0
+	HJ.start_program()
+	HJ.work()
+	TEST_ASSERT(!HJ.running && findtext(HJ.last_error, "Power cell depleted"), "depleted cell stops running program")
+	TEST_ASSERT_EQUAL(HS.icon_state, "sammi_auto_offline_a", "depleted cell switches SAMMI offline")
+	HC2.charge = HC2.maxcharge
 
 	TEST_ASSERT_EQUAL(npc_program_dir_map(), npc_program_dir_map(), "dir map returns cached global list")
 	TEST_ASSERT(!(HS.npc_brain in SSnpc_units.units), "stopped SAMMI excluded from SSnpc_units.units")

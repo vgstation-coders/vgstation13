@@ -94,6 +94,9 @@
 	if(S.key)
 		to_chat(user, "<span class='warning'>A remote mind-cluster operator is currently linked to \the [S].</span>")
 		return FALSE
+	if(S.searching || (S.recruiter && S.recruiter.searching))
+		to_chat(user, "<span class='warning'>\The [S] is currently polling the mind-cluster network for an operator.</span>")
+		return FALSE
 	if(!S.opened)
 		to_chat(user, "<span class='warning'>Open \the [S]'s cover first.</span>")
 		return FALSE
@@ -230,8 +233,10 @@
 		if(!sammi_program)
 			sammi_program = new /datum/npc_program()
 		if(D.program && length(D.program.blocks))
+			var/next_rev = (sammi_program ? sammi_program.rev : 0) + 1
 			QDEL_NULL(sammi_program)
 			sammi_program = D.program.clone()
+			sammi_program.rev = next_rev
 			if(programmer_ui)
 				programmer_ui.program = sammi_program
 			if(npc_brain && istype(npc_brain.job, /datum/npc_borg_job/sammi_program))
@@ -241,8 +246,10 @@
 			to_chat(user, "<span class='notice'>Loaded '[sammi_program.name]' from \the [D] into [src].</span>")
 			log_game("[NPC_TRACE_PREFIX] [key_name(user)] loaded SAMMI routine '[sammi_program.name]' from disk into [name].")
 		else if(length(sammi_program.blocks))
+			var/next_drev = (D.program ? D.program.rev : 0) + 1
 			QDEL_NULL(D.program)
 			D.program = sammi_program.clone()
+			D.program.rev = next_drev
 			if(D.programmer_ui)
 				D.programmer_ui.program = D.program
 			D.update_label()
@@ -359,6 +366,7 @@
 			"loop_program" = program ? (program.loop_program ? TRUE : FALSE) : TRUE,
 			"blocks" = program ? program.blocks : list(),
 		),
+		"program_rev" = program ? program.rev : 0,
 		"blueprint" = bp ? bp : "",
 		"status" = status,
 		"running" = (J && J.running) ? TRUE : FALSE,
@@ -376,6 +384,16 @@
 		"last_notice" = last_notice,
 		"last_notice_is_error" = last_notice_is_error,
 	)
+
+/datum/sammi_programmer_ui/proc/sync_after_program_change(var/mob/living/silicon/robot/mommi/sammi/programmable/S)
+	if(mode == NPC_PROGRAM_MODE_DISK)
+		var/obj/item/weapon/disk/sammi_program/D = host
+		if(istype(D))
+			D.update_label()
+	else if(S && S.npc_brain && istype(S.npc_brain.job, /datum/npc_borg_job/sammi_program))
+		var/datum/npc_borg_job/sammi_program/J = S.npc_brain.job
+		J.program = program
+		J.reset_execution()
 
 /datum/sammi_programmer_ui/proc/note_program_saved(var/mob/user, var/has_unsafe)
 	var/where = host ? host.name : "SAMMI"
@@ -406,14 +424,7 @@
 				set_notice(res["error"], TRUE)
 				return TRUE
 			last_save_time = world.time
-			if(mode == NPC_PROGRAM_MODE_DISK)
-				var/obj/item/weapon/disk/sammi_program/D = host
-				if(istype(D))
-					D.update_label()
-			else if(S && S.npc_brain && istype(S.npc_brain.job, /datum/npc_borg_job/sammi_program))
-				var/datum/npc_borg_job/sammi_program/J = S.npc_brain.job
-				J.program = program
-				J.reset_execution()
+			sync_after_program_change(S)
 			note_program_saved(user, res["has_unsafe"])
 			set_notice("Saved '[program.name]' ([res["count"]] steps).", FALSE)
 			return TRUE
@@ -426,14 +437,7 @@
 				set_notice(res["error"], TRUE)
 				return TRUE
 			last_save_time = world.time
-			if(mode == NPC_PROGRAM_MODE_DISK)
-				var/obj/item/weapon/disk/sammi_program/D = host
-				if(istype(D))
-					D.update_label()
-			else if(S && S.npc_brain && istype(S.npc_brain.job, /datum/npc_borg_job/sammi_program))
-				var/datum/npc_borg_job/sammi_program/J = S.npc_brain.job
-				J.program = program
-				J.reset_execution()
+			sync_after_program_change(S)
 			note_program_saved(user, res["has_unsafe"])
 			set_notice("Imported routine '[program.name]' ([res["count"]] steps).", FALSE)
 			return TRUE
@@ -445,6 +449,7 @@
 					if(!res["ok"])
 						set_notice(res["error"], TRUE)
 						return TRUE
+					sync_after_program_change(S)
 					set_notice("Loaded preset '[program.name]'.", FALSE)
 					return TRUE
 			set_notice("Preset not found.", TRUE)
