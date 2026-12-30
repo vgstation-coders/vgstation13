@@ -220,6 +220,8 @@
 
 /mob/living/carbon/human/proc/update_name()
 	name = get_visible_name()
+	if(labeled)
+		name += labeled
 
 /mob/living/carbon/human/player_panel_controls()
 	var/html=""

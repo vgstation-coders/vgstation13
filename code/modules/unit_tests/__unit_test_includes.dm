@@ -119,6 +119,7 @@
 #include "spliced_fruit_icon.dm"
 #include "sqlite_prefs.dm"
 #include "state_laws.dm"
+#include "stickers.dm"
 #include "suffocation.dm"
 #include "supermatter_airflow.dm"
 #include "teleport_jamming.dm"

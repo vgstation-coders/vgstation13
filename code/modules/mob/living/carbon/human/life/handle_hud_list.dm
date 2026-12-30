@@ -67,7 +67,7 @@
 	if(hud_updateflag & 1 << WANTED_HUD)
 		var/image/holder = hud_list[WANTED_HUD]
 		holder.icon_state = "hudblank"
-		var/perpname = name
+		var/perpname = get_visible_name()
 		if(wear_id)
 			var/obj/item/weapon/card/id/I = wear_id.GetID()
 			if(I)

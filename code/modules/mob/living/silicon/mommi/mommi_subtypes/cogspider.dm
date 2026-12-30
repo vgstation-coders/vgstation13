@@ -10,6 +10,8 @@
 /mob/living/silicon/robot/mommi/cogspider/updatename() // Fuck individualism
 	real_name = "[prefix]-[num2text(ident)]"
 	name = real_name
+	if(labeled)
+		name += labeled
 
 /mob/living/silicon/robot/mommi/cogspider/identification_string()
 	return real_name

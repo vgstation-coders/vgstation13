@@ -72,7 +72,7 @@
 		icon_state += "_words"
 
 /obj/item/weapon/paper/examine(mob/user)
-	if(user.can_read_paper(src))
+	if(user.can_read_paper(stuck_to || src))
 		show_text(user)
 	else
 		..() //Only show a regular description if it is too far away to read.
@@ -421,6 +421,9 @@
 	else if(P.is_hot())
 		src.ashify_item(user)
 		return 1 //no fingerprints, paper is gone
+	else if(stuck_to)
+		stuck_to.attackby(P, user)
+		return TRUE
 	add_fingerprint(user)
 	return ..()
 

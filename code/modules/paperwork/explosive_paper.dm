@@ -3,7 +3,7 @@
 	var/detonating = FALSE
 
 /obj/item/weapon/paper/explosive/examine(mob/user)
-	if(user.range_check(src))
+	if(user.range_check(stuck_to || src))
 		detonate()
 	..()
 
@@ -20,5 +20,5 @@
 			updateinfolinks()
 			detonating = TRUE
 			spawn(fuse_time)
-				explosion(get_turf(src), -1, 0, 2)
+				explosion(get_turf(stuck_to || src), -1, 0, 2)
 				qdel(src)

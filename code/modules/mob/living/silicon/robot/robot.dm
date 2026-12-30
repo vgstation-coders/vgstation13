@@ -315,6 +315,8 @@
 		to_chat(connected_ai, "<span class='notice' style=\"font-family:Courier\">Notice: unit [name] renamed to [changed_name].</span>")
 	real_name = changed_name
 	name = real_name
+	if(labeled)
+		name += labeled
 
 	// if we've changed our name, we also need to update the display name for our PDA
 	setup_PDA()

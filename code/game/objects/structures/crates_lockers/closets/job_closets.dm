@@ -75,6 +75,7 @@
 		/obj/item/clothing/suit/storage/lawyer/purpjacket,
 		/obj/item/clothing/shoes/brown,
 		/obj/item/clothing/shoes/black,
+		/obj/item/weapon/storage/fancy/sticker_dispenser/postit_pad,
 	)
 
 /obj/structure/closet/paramedic

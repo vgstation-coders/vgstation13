@@ -511,7 +511,9 @@ var/static/list/ai_icon_states = list(
 	if(href_list["track"])
 		var/name_to_track = url_decode(href_list["track"])
 		for(var/mob/some_mob in mob_list)
-			if(some_mob.name != name_to_track)
+			var/mob/living/carbon/human/H = some_mob
+			var/mob_name = ishuman(H) ? H.get_visible_name() : some_mob.name
+			if(mob_name != name_to_track)
 				continue
 			if(!can_track_atom(some_mob))
 				continue

@@ -356,6 +356,7 @@
 		/obj/item/toy/crayon/rainbow = null,
 		/obj/item/weapon/storage/fancy/crayons = null,
 		/obj/item/clothing/accessory/waterflower = null,
+		/obj/item/weapon/storage/fancy/sticker_dispenser/sticker_pack = null,
 	)
 
 	pda_type = /obj/item/device/pda/clown

@@ -105,6 +105,8 @@
 				/obj/item/toy/foamblade							= 1,
 				/obj/item/weapon/storage/box/actionfigure		= 1,
 				/obj/item/toy/syndicateballoon/ntballoon		= 1,
+				/obj/item/weapon/storage/fancy/sticker_dispenser/sticker_pack = 2,
+				/obj/item/weapon/storage/fancy/sticker_dispenser/ribbon_box = 1,
 				)
 
 /datum/arcade_game/space_villain/New()

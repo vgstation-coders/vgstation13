@@ -323,6 +323,8 @@
 		/obj/item/device/transfer_valve,
 		/obj/item/device/camera_bug,
 		/obj/item/device/handtv,
+		/obj/item/weapon/storage/fancy/sticker_dispenser/sticker_pack,
+		/obj/item/weapon/storage/fancy/sticker_dispenser/postit_pad,
 		/obj/item/device/camera,
 		/obj/item/device/camera_film,
 		/obj/item/device/encryptionkey,

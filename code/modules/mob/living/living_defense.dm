@@ -289,6 +289,7 @@
 		firelightdummy = new (src)
 	on_fire = 1
 	update_fire()
+	clear_stuck_stickers()
 	return 1
 
 /mob/living/extinguish()
