@@ -88,6 +88,8 @@
 	var/mob/living/silicon/robot/mommi/sammi/programmable/P = loc
 	if(!istype(P) || !P.controller)
 		return
+	if(signal.source && (signal.source == P || signal.source.loc == P))
+		return
 	var/datum/sammi_controller/C = P.controller
 	if(!C.running || !C.can_run_here() || C.paused || C.halted || !islist(C.pending_signals))
 		return
@@ -477,6 +479,8 @@
 	if(!S)
 		set_notice("Insert this disk into a programmable SAMMI to run it.", TRUE)
 		return TRUE
+	if(S.controller && S.controller.halted && S.stat != DEAD && !S.client)
+		QDEL_NULL(S.controller)
 	if(!S.controller)
 		if(S.stat == DEAD)
 			set_notice("The SAMMI chassis is destroyed.", TRUE)
@@ -546,8 +550,8 @@
 			if(!step_cell || step_cell.charge <= 0)
 				set_notice("Install a charged power cell before stepping.", TRUE)
 				return TRUE
-			if(C.paused)
-				set_notice("Resume the program before stepping.", TRUE)
+			if(C.running && !C.paused)
+				set_notice("Stop or pause the program before stepping.", TRUE)
 				return TRUE
 			if(C.busy)
 				set_notice("The unit is busy with its previous action.", TRUE)

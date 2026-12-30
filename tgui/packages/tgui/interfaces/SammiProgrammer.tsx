@@ -1000,6 +1000,16 @@ export const SammiProgrammer = () => {
     if (data.blueprint) setBpText(data.blueprint);
   }, [data.blueprint]);
 
+  useEffect(() => {
+    if (!data.blueprint) act('export_blueprint');
+  }, []);
+
+  useEffect(() => {
+    if (target.parentId && !treeHasBlock(draftBlocks, target.parentId)) {
+      setTarget(ROOT_TARGET);
+    }
+  }, [draftBlocks, target.parentId]);
+
   const totalBlocks = countBlocks(draftBlocks);
 
   const saveDraft = () => {
@@ -1295,11 +1305,9 @@ export const SammiProgrammer = () => {
                       setDirty(true);
                     }}
                     onMutate={(id, kind) => {
-                      const next = mutateSiblingList(draftBlocks, id, kind);
-                      setDraftBlocks(next);
-                      if (target.parentId && !treeHasBlock(next, target.parentId)) {
-                        setTarget(ROOT_TARGET);
-                      }
+                      setDraftBlocks((prev) =>
+                        mutateSiblingList(prev, id, kind),
+                      );
                       setDirty(true);
                     }}
                   />

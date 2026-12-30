@@ -106,7 +106,6 @@ var/global/list/npc_program_valid_zones_cache = null
 	var/loop_program = TRUE
 	var/author = null
 	var/rev = 0
-	var/block_count = 0
 
 /datum/npc_program/proc/clone()
 	var/datum/npc_program/P = new /datum/npc_program()
@@ -115,7 +114,6 @@ var/global/list/npc_program_valid_zones_cache = null
 	P.author = author
 	P.blocks = npc_program_clone_blocks(blocks)
 	P.signal_freqs = signal_freqs.Copy()
-	P.block_count = block_count
 	return P
 
 /datum/npc_program/proc/validate_blocks(var/list/raw_blocks, var/depth = 1, var/list/state = null)
@@ -246,7 +244,6 @@ var/global/list/npc_program_valid_zones_cache = null
 	loop_program = new_loop ? TRUE : FALSE
 	blocks = res["blocks"]
 	signal_freqs = res["signal_freqs"]
-	block_count = res["count"]
 	rev++
 	if(!isnull(new_author))
 		author = new_author
@@ -326,7 +323,7 @@ var/global/list/npc_program_valid_zones_cache = null
 		list(
 			"id" = "signal_relay",
 			"name" = "Signal Relay",
-			"desc" = "Waits for [format_frequency(NPC_PROGRAM_DEFAULT_FREQ)] #[NPC_PROGRAM_DEFAULT_CODE] (NTSL or contraption), operates North object, replies on [format_frequency(NPC_PROGRAM_DEFAULT_FREQ)] #[NPC_PROGRAM_REPLY_CODE].",
+			"desc" = "Waits for [format_frequency(NPC_PROGRAM_DEFAULT_FREQ)] #[NPC_PROGRAM_DEFAULT_CODE] (needs a held signaling device), operates North object, replies on [format_frequency(NPC_PROGRAM_DEFAULT_FREQ)] #[NPC_PROGRAM_REPLY_CODE].",
 			"loop" = TRUE,
 			"blocks" = list(
 				list(

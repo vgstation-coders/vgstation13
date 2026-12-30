@@ -1,4 +1,3 @@
-// SAMMI autonomous controller and block programmer defines.
 #define NPC_THINK_WAIT (0.5 SECONDS)
 #define NPC_TICK_TO_MS 100
 #define NPC_TRACE_PREFIX "\[NPC\]"

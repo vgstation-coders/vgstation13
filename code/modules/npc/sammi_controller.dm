@@ -363,7 +363,8 @@
 		last_error = null
 		switch(op)
 			if("wait")
-				var/ticks = max(0, p["ticks"] - 1)
+				var/ticks = p["ticks"]
+				ticks--
 				if(ticks > 0)
 					next_run_time = world.time + (ticks * NPC_THINK_WAIT)
 				return
@@ -431,14 +432,11 @@
 				if(!can_act())
 					return
 				var/msg = interpolate(p["text"])
-				while(length(msg))
-					var/mode = body.get_message_mode(msg)
-					if(!mode)
-						break
-					var/strip = (mode == MODE_HEADSET || mode == MODE_ROBOT) ? 1 : 2
-					msg = trim_left(copytext(msg, strip + 1))
+				if(body.get_message_mode(msg))
+					fail("The speech synthesizer only speaks aloud.")
+					return
 				if(!length(msg))
-					fail("No speech left after the channel prefix.")
+					fail("Nothing to say.")
 					return
 				if(world.time < last_say_time + NPC_PROGRAM_SAY_COOLDOWN)
 					fail("Speech synthesizer is still warming up.")
@@ -460,12 +458,10 @@
 					fail("Radio transceiver is still recharging.")
 					return
 				var/obj/item/held_sig = body.get_active_hand()
-				var/obj/item/device/assembly/signaler/remote = issignaler(held_sig) ? held_sig : null
-				if(!remote)
-					remote = locate(/obj/item/device/assembly/signaler) in body
-				if(!remote)
-					fail("No remote signaling device installed in the unit.")
+				if(!issignaler(held_sig))
+					fail("No remote signaling device held.")
 					return
+				var/obj/item/device/assembly/signaler/remote = held_sig
 				if(!radio_controller)
 					fail("Radio controller is unavailable.")
 					return
@@ -613,6 +609,9 @@
 					return
 				if(!can_click())
 					return
+				if(body.get_active_hand())
+					fail("Hands must be empty to interact.")
+					return
 				var/atom/interact_target = null
 				if(op == "interact_obj")
 					interact_target = find_target_in_turf(resolve_dir_turf(p["dir"]), "obj", p["match"])
@@ -634,83 +633,96 @@
 
 // All world interactions run asynchronously under the busy guard so sleeping do_after steps never stall the subsystem.
 /datum/sammi_controller/proc/perform_async(var/op, var/atom/target, var/obj/item/tool, var/arg)
+	set waitfor = FALSE
 	busy = TRUE
-	spawn(0)
-		var/mob/old_usr = usr
-		try
-			if(!gcDestroyed && body && !body.gcDestroyed)
-				usr = body
-				switch(op)
-					if("say")
-						if(!body.say(arg))
-							fail("Could not speak.")
-					if("send_signal")
-						if(tool && !tool.gcDestroyed)
-							var/obj/item/device/assembly/signaler/S = tool
-							var/freq = arg[1]
-							var/code = arg[2]
-							S.set_frequency(freq)
-							S.code = code
-							if(S.activate())
-								var/author = program && program.author ? program.author : "unknown"
-								log_game("[NPC_TRACE_PREFIX] [body.name] (routine '[program ? program.name : "?"]' by [author]) sent radio signal [format_frequency(freq)]/[code].")
-								body.investigation_log(I_WIRES, "sent radio signal via SAMMI routine (author: [author]) - [format_frequency(freq)]/[code]")
-							else
-								fail("The signaling device is recharging.")
-					if("equip_tool")
-						if(tool)
-							if(body.get_active_hand() != tool && !body.put_in_active_hand(tool))
-								fail("Could not equip [tool].")
+	var/mob/old_usr = usr
+	try
+		if(gcDestroyed)
+			usr = old_usr
+			return
+		if(!body || body.gcDestroyed)
+			usr = old_usr
+			busy = FALSE
+			return
+		usr = body
+		switch(op)
+			if("say")
+				if(!body.say(arg))
+					fail("Could not speak.")
+			if("send_signal")
+				if(tool && !tool.gcDestroyed)
+					var/obj/item/device/assembly/signaler/S = tool
+					var/freq = arg[1]
+					var/code = arg[2]
+					S.set_frequency(freq)
+					S.code = code
+					if(S.activate())
+						var/author = program && program.author ? program.author : "unknown"
+						log_game("[NPC_TRACE_PREFIX] [body.name] (routine '[program ? program.name : "?"]' by [author]) sent radio signal [format_frequency(freq)]/[code].")
+						body.investigation_log(I_WIRES, "sent radio signal via SAMMI routine (author: [author]) - [format_frequency(freq)]/[code]")
+					else
+						fail("The signaling device is recharging.")
+			if("equip_tool")
+				if(tool && !tool.gcDestroyed)
+					if(body.get_active_hand() != tool && !body.put_in_active_hand(tool))
+						fail("Could not equip [tool].")
+				else if(!tool)
+					body.uneq_active()
+			if("pickup")
+				if(target && !target.gcDestroyed && isitem(target))
+					body.face_atom(target)
+					target.attack_robot(body)
+					if(target && !target.gcDestroyed && body && !body.gcDestroyed && body.get_active_hand() != target)
+						fail("Could not pick up [target].")
+			if("drop")
+				if(tool && !tool.gcDestroyed && body && !body.gcDestroyed)
+					if(!body.drop_item(tool))
+						fail("Could not drop [tool].")
+			if("pull")
+				if(target && !target.gcDestroyed && body && !body.gcDestroyed)
+					body.face_atom(target)
+					body.start_pulling(target)
+					if(body.pulling != target)
+						fail("Could not pull [target].")
+					else if(ismob(target))
+						note_unsafe_action(target, "pull")
+			if("release")
+				if(body && !body.gcDestroyed && body.pulling)
+					body.stop_pulling()
+			if("use_in_hand")
+				if(tool && !tool.gcDestroyed && body && !body.gcDestroyed)
+					tool.attack_self(body, "")
+			if("use_on_obj", "use_on_turf", "use_on_mob")
+				if(target && !target.gcDestroyed && tool && !tool.gcDestroyed && body && !body.gcDestroyed)
+					body.face_atom(target)
+					var/resolved = tool.preattack(target, body, TRUE, "")
+					if(!resolved && !target.gcDestroyed)
+						resolved = target.attackby(tool, body, "")
+						if(!body || body.gcDestroyed)
+							resolved = TRUE
 						else
-							body.uneq_active()
-					if("pickup")
-						if(target && !target.gcDestroyed && isitem(target))
-							body.face_atom(target)
-							target.attack_hand(body)
-							if(body.get_active_hand() != target)
-								fail("Could not pick up [target].")
-					if("drop")
-						if(tool && !tool.gcDestroyed)
-							if(!body.drop_item(tool))
-								fail("Could not drop [tool].")
-					if("pull")
-						if(target && !target.gcDestroyed)
-							body.face_atom(target)
-							body.start_pulling(target)
-							if(body.pulling != target)
-								fail("Could not pull [target].")
-							else if(ismob(target))
-								note_unsafe_action(target, "pull")
-					if("release")
-						if(body.pulling)
-							body.stop_pulling()
-					if("use_in_hand")
-						if(tool && !tool.gcDestroyed)
-							tool.attack_self(body, "")
-					if("use_on_obj", "use_on_turf", "use_on_mob")
-						if(target && !target.gcDestroyed && tool && !tool.gcDestroyed)
-							body.face_atom(target)
-							var/resolved = tool.preattack(target, body, TRUE, "")
-							if(!resolved && !target.gcDestroyed)
-								resolved = target.attackby(tool, body, "")
-								if(ismob(target) || istype(target, /obj/mecha))
-									body.delayNextAttack(NPC_PROGRAM_ATTACK_DELAY)
-								if(!resolved && tool && !tool.gcDestroyed && target && !target.gcDestroyed)
-									tool.afterattack(target, body, TRUE, "")
-								else
-									body.delayNextAttack(NPC_PROGRAM_ATTACK_DELAY)
-							if(op == "use_on_mob" && ismob(target) && !target.gcDestroyed)
-								note_unsafe_action(target, op)
-					if("interact_obj", "interact_mob")
-						if(target && !target.gcDestroyed)
-							body.face_atom(target)
-							target.add_hiddenprint(body)
-							target.attack_robot(body)
-							if(op == "interact_mob" && ismob(target) && !target.gcDestroyed)
-								note_unsafe_action(target, op)
-		catch()
-			if(!gcDestroyed)
-				fail("Action failed unexpectedly.")
+							if(ismob(target) || istype(target, /obj/mecha))
+								body.delayNextAttack(NPC_PROGRAM_ATTACK_DELAY)
+							if(!resolved && tool && !tool.gcDestroyed && target && !target.gcDestroyed)
+								tool.afterattack(target, body, TRUE, "")
+							else
+								body.delayNextAttack(NPC_PROGRAM_ATTACK_DELAY)
+					if(op == "use_on_mob" && ismob(target) && !target.gcDestroyed && body && !body.gcDestroyed)
+						note_unsafe_action(target, op)
+			if("interact_obj", "interact_mob")
+				if(target && !target.gcDestroyed && body && !body.gcDestroyed)
+					body.face_atom(target)
+					target.add_hiddenprint(body)
+					target.attack_robot(body)
+					if(op == "interact_mob" && ismob(target) && !target.gcDestroyed && body && !body.gcDestroyed)
+						note_unsafe_action(target, op)
+	catch(var/exception/e)
 		usr = old_usr
 		if(!gcDestroyed)
 			busy = FALSE
+			fail("Action failed unexpectedly.")
+		throw e
+	usr = old_usr
+	if(!gcDestroyed)
+		busy = FALSE
+
