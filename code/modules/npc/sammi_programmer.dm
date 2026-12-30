@@ -107,6 +107,7 @@
 	icon_state = "sammi_auto_offline"
 	desc = "A Stationary Automated Modular Machine Interface (SAMMI) fitted with a local automaton logic board. Runs onboard routines instead of linking to a mind-cluster network."
 	var/obj/item/device/automaton_circuit/automaton_core = null
+	var/obj/item/weapon/card/id/inserted_id = null
 	var/datum/sammi_controller/controller = null
 	var/datum/npc_program/sammi_program = null
 	var/datum/sammi_programmer_ui/programmer_ui = null
@@ -114,7 +115,29 @@
 /mob/living/silicon/robot/mommi/sammi/programmable/can_install_circuit()
 	return FALSE
 
+/mob/living/silicon/robot/mommi/sammi/programmable/GetAccess()
+	if(isDead())
+		return
+	if(inserted_id)
+		return inserted_id.GetAccess()
+	return list()
+
+/mob/living/silicon/robot/mommi/sammi/programmable/proc/drop_inserted_id()
+	if(!inserted_id)
+		return
+	var/turf/T = get_turf(src)
+	if(T)
+		inserted_id.forceMove(T)
+	else if(loc)
+		inserted_id.forceMove(loc)
+	inserted_id = null
+
+/mob/living/silicon/robot/mommi/sammi/programmable/death(gibbed)
+	drop_inserted_id()
+	return ..(gibbed)
+
 /mob/living/silicon/robot/mommi/sammi/programmable/Destroy()
+	drop_inserted_id()
 	QDEL_NULL(controller)
 	QDEL_NULL(programmer_ui)
 	QDEL_NULL(sammi_program)
@@ -164,6 +187,8 @@
 	to_chat(user, "<span class='notice'>It is fitted with an automaton control circuit.</span>")
 	if(sammi_program && length(sammi_program.blocks))
 		to_chat(user, "<span class='notice'>Loaded routine: '[sammi_program.name]'.</span>")
+	if(inserted_id)
+		to_chat(user, "<span class='notice'>An ID card is slotted into its access port.</span>")
 
 /mob/living/silicon/robot/mommi/sammi/programmable/attack_hand(mob/user)
 	if(user != src)
@@ -179,6 +204,41 @@
 	return ..()
 
 /mob/living/silicon/robot/mommi/sammi/programmable/attackby(obj/item/W, mob/user)
+	var/obj/item/weapon/card/id/card = W.GetID()
+	if(istype(card))
+		if(!opened)
+			if(locked && allowed(user))
+				locked = FALSE
+				to_chat(user, "<span class='notice'>You unlock [src]'s interface.</span>")
+				if(can_diagnose())
+					to_chat(src, "<span class='info' style=\"font-family:Courier\">Interface unlocked.</span>")
+				updateicon()
+			else if(locked)
+				to_chat(user, "<span class='warning'>Access denied.</span>")
+			else
+				to_chat(user, "<span class='warning'>Open [src]'s cover before inserting an ID card.</span>")
+			return
+		if(inserted_id)
+			to_chat(user, "<span class='warning'>An ID card is already slotted into [src]'s access port.</span>")
+			return
+		if(W == card)
+			if(!user.drop_item(card, src, failmsg = TRUE))
+				return
+		else if(istype(W, /obj/item/weapon/storage/wallet))
+			var/obj/item/weapon/storage/wallet/wallet = W
+			if(!wallet.remove_from_storage(card, get_turf(src)))
+				to_chat(user, "<span class='warning'>You cannot remove the ID card from \the [wallet].</span>")
+				return
+			card.forceMove(src)
+		else
+			if(!user.drop_item(card, src, failmsg = TRUE))
+				return
+			if(istype(W, /obj/item/device/pda))
+				var/obj/item/device/pda/pda = W
+				pda.id = null
+		inserted_id = card
+		to_chat(user, "<span class='notice'>You slot \the [card] into [src]'s access port.</span>")
+		return
 	if(istype(W, /obj/item/weapon/disk/sammi_program))
 		if(locked)
 			to_chat(user, "<span class='warning'>Unlock [src]'s interface with an ID card first.</span>")
@@ -315,6 +375,10 @@
 	var/obj/item/weapon/cell/cell = S ? S.get_cell() : null
 	var/cell_pct = (cell && cell.maxcharge) ? round((cell.charge / cell.maxcharge) * NPC_PERCENT) : 0
 	var/obj/item/held = S ? S.get_active_hand() : null
+	var/id_display = "None"
+	if(S && S.inserted_id)
+		var/card_name = length(S.inserted_id.registered_name) ? S.inserted_id.registered_name : S.inserted_id.name
+		id_display = length(S.inserted_id.assignment) ? "[card_name] ([S.inserted_id.assignment])" : card_name
 	var/list/var_rows = list()
 	if(C && islist(C.script_vars))
 		for(var/k in C.script_vars)
@@ -354,6 +418,8 @@
 		"locked" = S ? (S.locked ? TRUE : FALSE) : FALSE,
 		"unsafe" = S ? (S.unsafe ? TRUE : FALSE) : FALSE,
 		"held_item" = held ? held.name : "Empty",
+		"inserted_id" = id_display,
+		"cover_open" = S ? (S.opened ? TRUE : FALSE) : FALSE,
 		"active_block_id" = C ? C.active_block_id : null,
 		"vars" = var_rows,
 		"exec_log" = C ? C.exec_log : list(),
@@ -475,6 +541,25 @@
 			return TRUE
 		if("export_blueprint")
 			blueprint_pending = TRUE
+			return TRUE
+		if("eject_id")
+			if(!S)
+				set_notice("Insert this disk into a programmable SAMMI to manage its access port.", TRUE)
+				return TRUE
+			if(!S.opened)
+				set_notice("Open the SAMMI's cover before ejecting the ID card.", TRUE)
+				return TRUE
+			if(!user || !S.Adjacent(user))
+				set_notice("You are too far away from the access port.", TRUE)
+				return TRUE
+			if(!S.inserted_id)
+				set_notice("No ID card is slotted.", TRUE)
+				return TRUE
+			var/obj/item/weapon/card/id/ejected = S.inserted_id
+			S.inserted_id = null
+			if(!user.put_in_hands(ejected))
+				ejected.forceMove(get_turf(S))
+			set_notice("Ejected [ejected] from the access port.", FALSE)
 			return TRUE
 	if(!S)
 		set_notice("Insert this disk into a programmable SAMMI to run it.", TRUE)

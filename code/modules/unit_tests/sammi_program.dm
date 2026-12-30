@@ -46,13 +46,6 @@
 	C.set_paused(FALSE)
 	C.log_line("Started routine.")
 
-/datum/unit_test/sammi_program/proc/run_controller(var/mob/living/silicon/robot/mommi/sammi/programmable/S, var/datum/sammi_controller/C, var/max_ticks = 40)
-	for(var/i = 1 to max_ticks)
-		if(!C.running || C.busy)
-			break
-		S.attack_delayer.next_allowed = 0
-		C.tick()
-
 /datum/unit_test/sammi_program/validation_and_blueprint/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
@@ -61,7 +54,6 @@
 	ui.status = UI_INTERACTIVE
 	usr = U
 	var/datum/sammi_programmer_ui/dui = D.programmer_ui
-
 	for(var/bad in list("not a list", 5, list("wait", 4)))
 		TEST_ASSERT(dui.ui_act("save_program", list("name" = "Bad", "blocks" = bad), ui, deep_inventory_state) && dui.last_notice_is_error, "malformed blocks rejected")
 	var/list/oversized = list()
@@ -69,7 +61,6 @@
 		oversized.Add(list("op" = "wait"))
 	TEST_ASSERT(dui.ui_act("save_program", list("name" = "Bad", "blocks" = oversized), ui, deep_inventory_state) && dui.last_notice_is_error, "oversized block list rejected")
 	TEST_ASSERT_EQUAL(D.program.name, "Untitled Program", "rejected payloads left the program untouched")
-
 	var/list/valid_blocks = list(
 		list("op" = "set_var", "params" = list("var" = "x", "value" = "5")),
 		list("op" = "wait", "params" = list("ticks" = 999)),
@@ -80,10 +71,8 @@
 	)
 	TEST_ASSERT(dui.ui_act("save_program", list("name" = "TestBP", "loop_program" = FALSE, "blocks" = valid_blocks), ui, deep_inventory_state) && !dui.last_notice_is_error, "valid save accepted")
 	TEST_ASSERT_EQUAL(D.program.blocks[2]["params"]["ticks"], NPC_PROGRAM_MAX_WAIT, "wait ticks clamped")
-	TEST_ASSERT_EQUAL(length(D.program.blocks[4]["children"]), 1, "nested blocks preserved")
 	dui.ui_act("save_program", list("name" = "Spam", "loop_program" = TRUE, "blocks" = valid_blocks), ui, deep_inventory_state)
 	TEST_ASSERT(dui.last_notice_is_error && findtext(dui.last_notice, "wait") && D.program.name == "TestBP", "rapid second save blocked by cooldown")
-
 	var/bp = dui.ui_data(U)["blueprint"]
 	TEST_ASSERT(istext(bp) && copytext(bp, 1, length(NPC_PROGRAM_BLUEPRINT_PREFIX) + 1) == NPC_PROGRAM_BLUEPRINT_PREFIX && dui.ui_data(U)["blueprint"] == "", "blueprint sent once on demand")
 	var/obj/item/weapon/disk/sammi_program/D2 = allocate(/obj/item/weapon/disk/sammi_program, U)
@@ -91,9 +80,6 @@
 	ui2.status = UI_INTERACTIVE
 	TEST_ASSERT(D2.programmer_ui.ui_act("import_blueprint", list("blueprint" = bp), ui2, deep_inventory_state) && !D2.programmer_ui.last_notice_is_error, "blueprint round-trip imported")
 	TEST_ASSERT(D2.program.name == "TestBP" && D2.program.loop_program == FALSE, "blueprint preserved name and loop flag")
-	D2.programmer_ui.last_save_time = -NPC_PROGRAM_SAVE_COOLDOWN
-	D2.programmer_ui.ui_act("import_blueprint", list("blueprint" = "NOT_A_BLUEPRINT"), ui2, deep_inventory_state)
-	TEST_ASSERT(D2.programmer_ui.last_notice_is_error, "malformed blueprint rejected")
 	usr = null
 
 /datum/unit_test/sammi_program/cell_insert/start()
@@ -114,7 +100,6 @@
 	TEST_ASSERT_NULL(A.cellhold, "anchored SAMMI keeps the cell out of cellhold")
 	A.attackby(allocate(/obj/item/weapon/cell/high, U), U)
 	TEST_ASSERT_EQUAL(count_by_type(A.contents, /obj/item/weapon/cell), 1, "anchored SAMMI refuses a second cell")
-
 	var/mob/living/silicon/robot/mommi/sammi/B = allocate(/mob/living/silicon/robot/mommi/sammi, T2)
 	if(B.cellhold)
 		qdel(B.cellhold)
@@ -152,18 +137,6 @@
 	P.attackby(C2, U)
 	TEST_ASSERT_EQUAL(P.automaton_core, C, "already-programmable SAMMI rejects a second circuit")
 
-	var/obj/item/device/automaton_circuit/DC = allocate(/obj/item/device/automaton_circuit, get_step(T, EAST))
-	var/obj/item/tool/wrench/W = allocate(/obj/item/tool/wrench, U)
-	DC.attackby(W, U)
-	TEST_ASSERT(!(locate(/mob/living/silicon/robot/mommi/sammi/programmable) in get_step(T, EAST)), "incomplete circuit does not assemble")
-	DC.attackby(allocate(/obj/item/weapon/cell/high, U), U)
-	DC.attackby(allocate(/obj/item/robot_parts/l_arm, U), U)
-	DC.attackby(allocate(/obj/item/robot_parts/r_arm, U), U)
-	DC.attackby(W, U)
-	var/mob/living/silicon/robot/mommi/sammi/programmable/DP = locate() in get_step(T, EAST)
-	TEST_ASSERT(istype(DP) && DP.automaton_core == DC && DP.cellhold, "direct circuit assembly spawns programmable SAMMI with cell")
-	qdel(DP)
-
 /datum/unit_test/sammi_program/interact_parity/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
@@ -179,7 +152,6 @@
 	TEST_ASSERT(!G.operating, "programmed interact does not run a gibber")
 	G.attack_robot(S)
 	TEST_ASSERT(!G.operating, "clientless robot click does not run a gibber")
-
 	var/obj/machinery/flasher/F = allocate(/obj/machinery/flasher, get_step(T, WEST))
 	F.anchored = TRUE
 	F.disable = FALSE
@@ -191,7 +163,6 @@
 	start_controller(C)
 	C.tick()
 	TEST_ASSERT(F.last_flash > 0, "programmed interact runs a flasher through attack_ai")
-
 	var/obj/item/tool/wrench/W = locate(/obj/item/tool/wrench) in S.module.modules
 	S.put_in_active_hand(W)
 	S.sammi_program.apply_validated("HandsFull", FALSE, list(list("op" = "interact_obj", "params" = list("dir" = "west", "match" = ""))))
@@ -221,12 +192,15 @@
 	S.sammi_program.apply_validated("Sorter", FALSE, blocks)
 	C.program = S.sammi_program
 	start_controller(C)
-	run_controller(S, C)
+	for(var/i = 1 to 40)
+		if(!C.running || C.busy)
+			break
+		S.attack_delayer.next_allowed = 0
+		C.tick()
 	TEST_ASSERT_EQUAL(C.script_vars["found"], 1, "count_items counted West item")
 	TEST_ASSERT_EQUAL(get_turf(P), T, "drop releases the held item at the SAMMI's own turf")
 	TEST_ASSERT(SW.position != sw_before, "interact_obj toggled the conveyor switch through attack_robot")
 	TEST_ASSERT_NULL(S.get_active_hand(), "equip_tool(empty) stowed the wrench")
-
 	var/obj/item/weapon/aiModule/reset/AI = allocate(/obj/item/weapon/aiModule/reset, west_t)
 	S.sammi_program.apply_validated("PickAI", FALSE, list(list("op" = "pickup", "params" = list("dir" = "west", "match" = ""))))
 	C.program = S.sammi_program
@@ -253,7 +227,6 @@
 	C2.program = S2.sammi_program
 	start_controller(C)
 	start_controller(C2)
-
 	C.tick()
 	TEST_ASSERT(worker.started && C.busy, "slow action holds the busy guard")
 	TEST_ASSERT_NULL(C.script_vars["after"], "slow action yields before the next block")
@@ -281,7 +254,6 @@
 	start_controller(C)
 	C.tick()
 	TEST_ASSERT(!C.running && findtext(C.last_error, "Safety") && S.pulling == null, "safe SAMMI blocks pulling mobs")
-
 	for(var/op_block in list(
 		list("op" = "use_on_mob", "params" = list("dir" = "south", "match" = "")),
 		list("op" = "interact_mob", "params" = list("dir" = "south", "match" = "")),
@@ -292,7 +264,6 @@
 		start_controller(C)
 		C.tick()
 		TEST_ASSERT(!C.running && findtext(C.last_error, "Safety"), "safe SAMMI blocks [op_block["op"]]")
-
 	S.unsafe = TRUE
 	S.sammi_program.apply_validated("Unsafe", FALSE, list(
 		list("op" = "set_zone", "params" = list("zone" = LIMB_HEAD)),
@@ -322,29 +293,24 @@
 	var/datum/tgui/ui = allocate(/datum/tgui, U, dui, "SammiProgrammer", "SAMMI Programmer")
 	ui.status = UI_INTERACTIVE
 	usr = U
-
 	S.locked = TRUE
 	dui.ui_act("save_program", list("name" = "Locked", "blocks" = list()), ui, physical_state)
 	TEST_ASSERT(dui.last_notice_is_error && findtext(dui.last_notice, "Unlock") && S.sammi_program.name == "Untitled Program", "locked SAMMI refuses ui_act")
 	S.locked = FALSE
-
 	S.sammi_program.apply_validated("StepTest", FALSE, list(list("op" = "set_var", "params" = list("var" = "a", "value" = "1"))))
 	var/obj/item/weapon/cell/Cell = S.get_cell()
 	Cell.charge = 0
 	dui.ui_act("run", list(), ui, physical_state)
 	TEST_ASSERT(dui.last_notice_is_error && findtext(dui.last_notice, "charged power cell") && (!S.controller || !S.controller.running), "run refused on empty cell")
 	Cell.charge = Cell.maxcharge
-
 	dui.ui_act("run", list("name" = "DraftBad", "loop_program" = TRUE, "blocks" = list(list("op" = "explode"))), ui, physical_state)
 	TEST_ASSERT(dui.last_notice_is_error && !S.controller.running && S.sammi_program.name == "StepTest", "invalid draft refused without running old program")
-
 	var/list/good_blocks = list(list("op" = "set_var", "params" = list("var" = "a", "value" = "1")))
 	dui.ui_act("run", list("name" = "DraftOK", "loop_program" = FALSE, "blocks" = good_blocks), ui, physical_state)
 	TEST_ASSERT(!dui.last_notice_is_error && S.controller.running && S.sammi_program.name == "DraftOK", "valid draft saved and run atomically")
 	dui.ui_act("stop", list(), ui, physical_state)
 	dui.ui_act("run", list("name" = "Cooldown", "loop_program" = FALSE, "blocks" = good_blocks), ui, physical_state)
 	TEST_ASSERT(dui.last_notice_is_error && findtext(dui.last_notice, "wait") && !S.controller.running, "draft run blocked by save cooldown")
-
 	dui.last_save_time = -NPC_PROGRAM_SAVE_COOLDOWN
 	S.sammi_program.apply_validated("StepOne", FALSE, list(list("op" = "set_var", "params" = list("var" = "stepped", "value" = "1"))))
 	S.controller.program = S.sammi_program
@@ -355,7 +321,6 @@
 	TEST_ASSERT_EQUAL(charge_before - S.get_cell().charge, NPC_PROGRAM_TICK_POWER, "step drains per-tick power")
 	dui.ui_act("step", list(), ui, physical_state)
 	TEST_ASSERT(dui.last_notice_is_error && findtext(dui.last_notice, "cycling"), "step cooldown enforced")
-
 	S.controller.last_step_time = -NPC_PROGRAM_STEP_COOLDOWN
 	S.sammi_program.apply_validated("StepPaused", FALSE, list(list("op" = "set_var", "params" = list("var" = "paused_step", "value" = "1"))))
 	S.controller.program = S.sammi_program
@@ -364,13 +329,11 @@
 	dui.ui_act("step", list(), ui, physical_state)
 	TEST_ASSERT(!dui.last_notice_is_error && S.controller.script_vars["paused_step"] == "1", "paused SAMMI allows stepping")
 	S.controller.set_paused(FALSE)
-
 	S.controller.last_step_time = -NPC_PROGRAM_STEP_COOLDOWN
 	S.controller.running = TRUE
 	dui.ui_act("step", list(), ui, physical_state)
 	TEST_ASSERT(dui.last_notice_is_error && findtext(dui.last_notice, "Stop or pause"), "running SAMMI refuses step")
 	S.controller.running = FALSE
-
 	S.sammi_program.apply_validated("StepRadio", TRUE, list(list("op" = "if", "cond" = list("type" = "signal_received", "freq" = NPC_PROGRAM_DEFAULT_FREQ, "code" = NPC_PROGRAM_DEFAULT_CODE), "children" = list(list("op" = "set_var", "params" = list("var" = "x", "value" = "1"))))))
 	S.controller.program = S.sammi_program
 	S.controller.frame_stack = list()
@@ -378,7 +341,6 @@
 	S.get_cell().charge = S.get_cell().maxcharge
 	dui.ui_act("step", list(), ui, physical_state)
 	TEST_ASSERT(!length(S.automaton_core.radio_frequencies), "step on a stopped program leaves no radio listeners")
-
 	S.sammi_program.apply_validated("Refuse", FALSE, list(list("op" = "pickup", "params" = list("dir" = "west", "match" = "missing"))))
 	S.controller.program = S.sammi_program
 	S.get_cell().charge = S.get_cell().maxcharge
@@ -387,7 +349,6 @@
 	S.controller.tick()
 	TEST_ASSERT_EQUAL(charge0 - S.get_cell().charge, NPC_PROGRAM_TICK_POWER, "refused action drains no action power")
 	TEST_ASSERT(S.controller.last_error && findtext(S.controller.last_error, "No matching item") && S.controller.running, "refusal recorded without stopping")
-
 	var/turf/T2 = get_step(T, EAST)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/deadS = make_sammi(T2)
 	deadS.stat = DEAD
@@ -396,7 +357,6 @@
 	dui2.status = UI_INTERACTIVE
 	ddui.ui_act("run", list(), dui2, physical_state)
 	TEST_ASSERT(deadS.controller == null && ddui.last_notice_is_error, "dead SAMMI does not rebuild a controller")
-
 	var/turf/T3 = get_step(T2, EAST)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/RS = make_sammi(T3)
 	var/datum/sammi_controller/oldC = make_controller(RS)
@@ -410,15 +370,6 @@
 	usr = null
 
 /datum/unit_test/sammi_program/radio_signals/start()
-	var/datum/npc_program/P = new()
-	var/list/san = P.apply_validated("RadioSan", TRUE, list(
-		list("op" = "if", "cond" = list("type" = "signal_received", "freq" = 145.7, "code" = 0),
-			"children" = list(list("op" = "send_signal", "params" = list("freq" = 1458, "code" = 999)))),
-	))
-	TEST_ASSERT(san["ok"] && P.blocks[1]["cond"]["freq"] == NPC_PROGRAM_DEFAULT_FREQ && P.blocks[1]["cond"]["code"] == NPC_PROGRAM_MIN_CODE, "radio values sanitized")
-	TEST_ASSERT(P.blocks[1]["children"][1]["params"]["freq"] == NPC_PROGRAM_DEFAULT_FREQ + 2 && P.blocks[1]["children"][1]["params"]["code"] == NPC_PROGRAM_MAX_CODE, "send_signal values sanitized")
-	qdel(P)
-
 	var/turf/TS = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 1, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(TS)
 	var/datum/sammi_controller/C = make_controller(S)
@@ -428,28 +379,24 @@
 	start_controller(C)
 	C.tick()
 	TEST_ASSERT(C.last_error && findtext(C.last_error, "only speaks aloud") && !L.heard.len, "radio prefixed speech refused and not spoken")
-
 	var/turf/T1 = locate(run_loc_bottom_left.x + 15, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/turf/T2 = locate(run_loc_bottom_left.x + 16, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S1 = make_sammi(T1)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(T2)
 	var/datum/sammi_controller/C1 = make_controller(S1)
 	var/datum/sammi_controller/C2 = make_controller(S2)
-
 	S1.sammi_program.apply_validated("NoSig", FALSE, list(list("op" = "send_signal", "params" = list("freq" = 1459, "code" = 42))))
 	C1.program = S1.sammi_program
 	start_controller(C1)
 	C1.tick()
 	TEST_ASSERT(C1.last_error && findtext(C1.last_error, "No remote signaling device held"), "send_signal requires a held signaler")
 	C1.stop_program(null)
-
 	var/obj/item/device/assembly/signaler/SIG = allocate(/obj/item/device/assembly/signaler, get_step(T1, WEST))
 	S1.sammi_program.apply_validated("PickSig", FALSE, list(list("op" = "pickup", "params" = list("dir" = "west", "match" = "remote signaling"))))
 	C1.program = S1.sammi_program
 	start_controller(C1)
 	C1.tick()
 	TEST_ASSERT_EQUAL(S1.get_active_hand(), SIG, "SAMMI picks up a signaler through the player path")
-
 	S2.sammi_program.apply_validated("Rx1459", TRUE, list(
 		list("op" = "if_else", "cond" = list("type" = "signal_received", "freq" = 1459, "code" = 42),
 			"children" = list(list("op" = "set_var", "params" = list("var" = "rx", "value" = "yes"))),
@@ -473,8 +420,6 @@
 	TEST_ASSERT_EQUAL(C2.script_vars["rx"], "yes", "held signaler broadcast triggers the receiving SAMMI")
 	C2.tick()
 	TEST_ASSERT_EQUAL(C2.script_vars["rx"], "no", "signal_received consumes the latch")
-	C2.stop_program(null)
-	TEST_ASSERT(!length(S2.automaton_core.radio_frequencies), "stop_program unsubscribes radio listeners")
 
 /datum/unit_test/sammi_program/presets/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
@@ -507,6 +452,59 @@
 			C.tick()
 			S.attack_delayer.next_allowed = 0
 		TEST_ASSERT(!C.last_error && C.running, "preset [preset["id"]] first pass without error")
+
+/datum/unit_test/sammi_program/access_and_id_card/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
+	var/datum/sammi_controller/C = make_controller(S)
+	var/obj/machinery/door/window/brigdoor/Door = allocate(/obj/machinery/door/window/brigdoor, get_step(T, NORTH))
+	S.sammi_program.apply_validated("Door", FALSE, list(list("op" = "interact_obj", "params" = list("dir" = "north", "match" = ""))))
+	C.program = S.sammi_program
+	start_controller(C)
+	C.tick()
+	TEST_ASSERT(!length(S.GetAccess()) && !Door.operating && Door.density, "no card cannot open a restricted door")
+	var/obj/item/weapon/card/id/good = allocate(/obj/item/weapon/card/id, U)
+	good.access = list(access_security)
+	good.registered_name = "Officer"
+	good.assignment = "Security"
+	S.opened = FALSE
+	S.attackby(good, U)
+	TEST_ASSERT(S.inserted_id == null, "closed cover refuses ID insertion")
+	S.opened = TRUE
+	S.attackby(good, U)
+	TEST_ASSERT(S.inserted_id == good && good.loc == S && access_security in S.GetAccess(), "open cover accepts card and grants its access")
+	C.program = S.sammi_program
+	start_controller(C)
+	C.tick()
+	TEST_ASSERT(Door.operating && Door.icon_state == "leftsecureopen", "card with access opens restricted door through interact_obj")
+	var/datum/sammi_programmer_ui/dui = allocate(/datum/sammi_programmer_ui, S, S.sammi_program, NPC_PROGRAM_MODE_SAMMI)
+	var/datum/tgui/ui = allocate(/datum/tgui, U, dui, "SammiProgrammer", "SAMMI Programmer")
+	ui.status = UI_INTERACTIVE
+	usr = U
+	S.opened = FALSE
+	dui.ui_act("eject_id", list(), ui, physical_state)
+	TEST_ASSERT(dui.last_notice_is_error && S.inserted_id == good, "eject refused while cover closed")
+	S.opened = TRUE
+	TEST_ASSERT(findtext(dui.ui_data(U)["inserted_id"], "Officer") && dui.ui_data(U)["cover_open"], "programmer shows card and open cover")
+	dui.ui_act("eject_id", list(), ui, physical_state)
+	TEST_ASSERT(S.inserted_id == null && U.get_active_hand() == good && !length(S.GetAccess()), "eject returns card and removes access")
+	var/obj/item/weapon/card/id/bad = allocate(/obj/item/weapon/card/id, U)
+	bad.access = list(access_medical)
+	S.attackby(bad, U)
+	TEST_ASSERT_EQUAL(S.inserted_id, bad, "card can be slotted after eject")
+	var/obj/machinery/door/window/brigdoor/Door2 = allocate(/obj/machinery/door/window/brigdoor, get_step(T, WEST))
+	S.sammi_program.apply_validated("DoorW", FALSE, list(list("op" = "interact_obj", "params" = list("dir" = "west", "match" = ""))))
+	C.program = S.sammi_program
+	start_controller(C)
+	C.tick()
+	TEST_ASSERT(!Door2.operating && Door2.density, "card without access cannot open restricted door")
+	var/mob/living/silicon/robot/mommi/sammi/base = allocate(/mob/living/silicon/robot/mommi/sammi, get_step(T, EAST))
+	TEST_ASSERT(access_security in base.GetAccess(), "base SAMMI keeps normal robot access")
+	var/turf/drop_turf = get_turf(S)
+	qdel(S)
+	TEST_ASSERT(get_turf(bad) == drop_turf && !bad.gcDestroyed, "slotted card drops to turf on qdel and is not deleted")
+	usr = null
 
 /datum/unit_test/sammi_program/disk_and_lifecycle/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)

@@ -122,6 +122,8 @@ type SammiData = StaticData & {
   locked: Flag;
   unsafe: Flag;
   held_item: string;
+  inserted_id: string;
+  cover_open: Flag;
   active_block_id: string | null;
   vars: VarRow[];
   exec_log: string[];
@@ -1316,6 +1318,34 @@ export const SammiProgrammer = () => {
 
               <Stack.Item width="265px">
                 <Stack vertical fill g={0.6}>
+                  {!isDisk && (
+                    <Stack.Item>
+                      <Section title="Access">
+                        <Flex
+                          align="center"
+                          justify="space-between"
+                          wrap
+                          g={0.5}
+                        >
+                          <Box color="label">
+                            ID: <b>{data.inserted_id}</b>
+                          </Box>
+                          <Button
+                            compact
+                            icon="eject"
+                            content="Eject ID"
+                            disabled={locked || !isTrue(data.cover_open)}
+                            tooltip={
+                              !isTrue(data.cover_open)
+                                ? 'Open the cover first.'
+                                : undefined
+                            }
+                            onClick={() => act('eject_id')}
+                          />
+                        </Flex>
+                      </Section>
+                    </Stack.Item>
+                  )}
                   {!isDisk && (
                     <Stack.Item>
                       <Section
