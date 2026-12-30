@@ -182,6 +182,8 @@ console's access.
   point on the chart and the other crew accepts it; once both are there, the requester docks without asking again
   (code/datums/docking.dm). A docking approach is a local hop, never an overmap trip. On a chart nobody flies (a
   station map's), range doesn't limit docking and there are no rendezvous.
+- Docked ships: when a ship leaves with others docked to it, its docking_link_policy() says which come along, which are
+  let go before it leaves or before it lands, and which keep it from setting a course (code/datums/docking.dm).
 - Jolts: a sudden change of speed (a ramp's own steps aside) as a share of the rated speed trips everyone loose aboard
   from SHIP_JOLT_TRIP_SHARE and throws them from SHIP_JOLT_THROW_SHARE: toward the bow on a brake or a failure,
   the stern on a throttle-up. Aft is the way most nozzles face. Buckled people and magboots ride it out; loose items

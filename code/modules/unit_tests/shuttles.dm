@@ -992,7 +992,7 @@
 				TEST_FAIL("The vox skipjack didn't set off for [first_breach.areaname] to set up the test. It said: [jointext(console.announced, " ")]")
 			else
 				emergency_shuttle.departed = 1
-				call(ship, "release_skipjack")()
+				call(ship, "call_off_skipjack")()
 				emergency_shuttle.departed = old_departed
 				if(skipjack.destination_port)
 					TEST_FAIL("The vox skipjack was still on its way to [first_breach.areaname] once the [ship.name]'s Recall Jump started")

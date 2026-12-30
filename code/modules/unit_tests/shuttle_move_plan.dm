@@ -7,6 +7,7 @@
 	var/datum/virtual_z/here // Where the ship starts
 	var/datum/virtual_z/there
 	var/datum/virtual_z/hyperspace
+	var/ship_type = /datum/shuttle
 	var/datum/shuttle/ship // 3x3, its docking port in the middle of its north side
 	var/datum/shuttle/docked // 3x2, docked to the bay
 	var/obj/docking_port/destination/home
@@ -25,7 +26,7 @@
 	hyperspace = vlevels[3]
 
 	var/turf/T = spot(here)
-	ship = make_shuttle("unit test ship", block(locate(T.x - 1, T.y - 2, T.z), locate(T.x + 1, T.y, T.z)), T, NORTH)
+	ship = make_shuttle("unit test ship", block(locate(T.x - 1, T.y - 2, T.z), locate(T.x + 1, T.y, T.z)), T, NORTH, ship_type)
 	home = make_port(T, SOUTH)
 	ship.linked_port.dock(home)
 	ship.current_port = home
@@ -60,8 +61,8 @@
 		T.set_area(A)
 	return A
 
-/datum/unit_test/shuttle_move_plan/proc/make_shuttle(name, list/hull, turf/port_turf, port_dir)
-	var/datum/shuttle/S = allocate(/datum/shuttle)
+/datum/unit_test/shuttle_move_plan/proc/make_shuttle(name, list/hull, turf/port_turf, port_dir, shuttle_type = /datum/shuttle)
+	var/datum/shuttle/S = allocate(shuttle_type)
 	S.name = name
 	for(var/turf/T in hull)
 		T.ChangeTurf(/turf/simulated/floor/plating)
@@ -250,3 +251,158 @@
 		TEST_FAIL("The ship [ship_blocked ? "can" : "can't"] dock [situation]: [plan.problem || "no problem"]")
 	if(!plan.left_behind[docked] != !docked_blocked)
 		TEST_FAIL("The docked shuttle [docked_blocked ? "can" : "can't"] come along [situation]: [plan.left_behind[docked] || "no problem"]")
+
+// What becomes of the docked shuttle is up to the ship's docking_link_policy(), asked on each leg of a flight. See code/datums/docking.dm.
+/datum/shuttle/unit_test_links
+	var/policy // The default if null
+	var/list/policy_by_port = list() // For flights that end at a port in it, instead of policy
+
+/datum/shuttle/unit_test_links/docking_link_policy(datum/shuttle/S, obj/docking_port/D)
+	return (D && policy_by_port[D]) || policy || ..()
+
+/datum/unit_test/shuttle_move_plan/links
+	abstract_type = /datum/unit_test/shuttle_move_plan/links
+	ship_type = /datum/shuttle/unit_test_links
+	var/datum/shuttle/unit_test_links/linked_ship // The ship, typed
+
+/datum/unit_test/shuttle_move_plan/links/New()
+	..()
+	linked_ship = ship
+	ship.transit_port = make_port(spot(hyperspace), SOUTH)
+
+// Sends the ship into hyperspace on a flight to D
+/datum/unit_test/shuttle_move_plan/links/proc/leave_for(obj/docking_port/destination/D)
+	ship.destination_port = D
+	if(!ship.move_to_dock(ship.transit_port))
+		TEST_FAIL("The ship didn't move into hyperspace")
+
+/datum/unit_test/shuttle_move_plan/links/proc/give_parking_spot()
+	docked.parking_port = make_port(spot(there, -10, 10), EAST)
+
+// Fails unless the docked shuttle was let go in hyperspace and dropped out at its own parking spot
+/datum/unit_test/shuttle_move_plan/links/proc/check_parked(situation)
+	if(docked.current_port != docked.parking_port || get_turf(docked.linked_port) != docked.parking_port.get_docking_turf())
+		TEST_FAIL("The docked shuttle isn't at its parking spot [situation]")
+	if(bay.docked_with)
+		TEST_FAIL("The bay is still taken [situation]")
+
+// Docks the shuttle alongside the ship through a request, where the bay was. That's the bay from now on.
+/datum/unit_test/shuttle_move_plan/links/proc/dock_alongside()
+	RETURN_TYPE(/datum/shuttle_dock_request)
+	ship.docking_ports_aboard -= bay
+	docked.linked_port.undock()
+	bay = allocate(/obj/docking_port/destination/dock_request, get_turf(bay))
+	bay.dir = EAST
+	docked.temporary_destinations += bay
+	docked.linked_port.dock(bay)
+	docked.current_port = bay
+	var/datum/shuttle_dock_request/R = new(docked, ship)
+	R.dest = bay
+	R.state = SDR_STATE_DOCKED
+	docked.active_dock = R
+	ship.visiting_requests += R
+	return R
+
+// Let go before the ship leaves, though there's room for it where the flight ends
+/datum/unit_test/shuttle_move_plan/links/release/start()
+	give_parking_spot()
+	linked_ship.policy = DOCK_LINK_RELEASE
+	leave_for(make_port(spot(there), SOUTH))
+	check_docked(FALSE, "after the ship left without it")
+
+// Taken through hyperspace, then let go before the ship lands. It needs no room there, and drops out where the ship is on the overmap.
+/datum/unit_test/shuttle_move_plan/links/release_on_arrival/start()
+	give_parking_spot()
+	shuttles += ship // carrier() looks for it there. Destroy() takes it out again.
+	ship.overmap_ship = allocate(/datum/overmap_object/ship, ship)
+	docked.overmap_ship = allocate(/datum/overmap_object/ship, docked)
+	docked.overmap_ship.set_parking_port(docked.parking_port)
+	linked_ship.policy = DOCK_LINK_RELEASE_ON_ARRIVAL
+	var/obj/docking_port/destination/D = make_port(spot(there), SOUTH)
+	obstruct(D, 4, 0)
+	leave_for(D)
+	check_docked(TRUE, "in hyperspace")
+	TEST_ASSERT(docked.in_hyperspace(), "The docked shuttle doesn't count as in hyperspace along with the ship")
+	ship.overmap_ship.x = 7
+	ship.overmap_ship.y = 3
+	TEST_ASSERT(ship.move_to_dock(D), "The ship didn't arrive")
+	check_parked("after the ship arrived")
+	var/datum/overmap_object/deep_space = docked.overmap_ship.deep_space
+	TEST_ASSERT(deep_space.x == 7 && deep_space.y == 3, "The docked shuttle dropped out of hyperspace at [deep_space.x], [deep_space.y], not where the ship was")
+
+// With nowhere to go from hyperspace, it's let go before the ship leaves instead
+/datum/unit_test/shuttle_move_plan/links/release_on_arrival_no_parking/start()
+	linked_ship.policy = DOCK_LINK_RELEASE_ON_ARRIVAL
+	leave_for(make_port(spot(there), SOUTH))
+	check_docked(FALSE, "after the ship left, when it had nowhere to be let go later")
+
+// The policy goes by where the flight ends now, not by where it was headed when the ship left
+/datum/unit_test/shuttle_move_plan/links/new_destination/start()
+	give_parking_spot()
+	var/obj/docking_port/destination/planet = make_port(spot(there), SOUTH)
+	var/obj/docking_port/destination/space = make_port(spot(here, -4), SOUTH)
+	linked_ship.policy = DOCK_LINK_CARRY
+	linked_ship.policy_by_port[planet] = DOCK_LINK_RELEASE_ON_ARRIVAL
+	leave_for(planet)
+	check_docked(TRUE, "in hyperspace")
+	ship.destination_port = space
+	TEST_ASSERT(ship.move_to_dock(space), "The ship didn't arrive at its new destination")
+	check_docked(TRUE, "after the ship changed course to somewhere it comes along to")
+
+	leave_for(space)
+	ship.destination_port = planet
+	TEST_ASSERT(ship.move_to_dock(planet), "The ship didn't arrive at the planet")
+	check_parked("after the ship changed course to the planet")
+
+// The ship can't set a course, but the docked shuttle comes along on a move that can't be refused
+/datum/unit_test/shuttle_move_plan/links/block/start()
+	var/obj/docking_port/destination/D = make_port(spot(there), SOUTH)
+	var/obj/machinery/computer/shuttle_control/unit_test/console = allocate(/obj/machinery/computer/shuttle_control/unit_test, spot(here, 10, 10))
+	linked_ship.policy_by_port[D] = DOCK_LINK_BLOCK
+	TEST_ASSERT(!ship.links_block_travel(home, console), "The docked shuttle keeps the ship from going where it doesn't block")
+	TEST_ASSERT(!console.announced.len, "The crew was told of a block when there was none")
+	ship.travel_to(D, console)
+	TEST_ASSERT(findtext(jointext(console.announced, " "), "while the unit test shuttle is docked"), "The crew wasn't told why it can't set a course. The console said: [jointext(console.announced, " ")]")
+	TEST_ASSERT(!ship.destination_port, "The ship set a course while the docked shuttle blocks it")
+	TEST_ASSERT(!ship.overmap_can_plot(D, null, console), "The ship could plot a course while the docked shuttle blocks it")
+
+	leave_for(D)
+	check_docked(TRUE, "in hyperspace, after a move it couldn't stop")
+	TEST_ASSERT(!ship.links_block_travel(D, console), "The docked shuttle strands the ship in hyperspace")
+
+// One docked alongside the ship is let go when it leaves, unless the policy says otherwise
+/datum/unit_test/shuttle_move_plan/links/alongside_released/start()
+	var/datum/shuttle_dock_request/R = dock_alongside()
+	leave_for(make_port(spot(there), SOUTH))
+	TEST_ASSERT(R.state == SDR_STATE_ENDED && !docked.active_dock && !ship.visiting_requests.len, "The shuttle docked alongside is still linked to the ship after it left")
+	TEST_ASSERT_EQUAL(get_turf(docked.linked_port), spot(here, 2, -1), "The shuttle docked alongside didn't stay where it was")
+
+// Carried, it stays docked, and the port made for it moves and turns with the ship
+/datum/unit_test/shuttle_move_plan/links/alongside_carried/start()
+	var/datum/shuttle_dock_request/R = dock_alongside()
+	linked_ship.policy = DOCK_LINK_CARRY
+	var/obj/docking_port/destination/D = make_port(spot(there), WEST)
+	leave_for(D)
+	check_alongside(R, hyperspace, "in hyperspace")
+	TEST_ASSERT(docked.in_hyperspace(), "The shuttle docked alongside doesn't count as in hyperspace along with the ship")
+	TEST_ASSERT(ship.move_to_dock(D), "The ship didn't arrive")
+	check_alongside(R, there, "after the ship turned and landed")
+	TEST_ASSERT_EQUAL(bay.dir, SOUTH, "The port made for the dock didn't turn with the ship")
+
+/datum/unit_test/shuttle_move_plan/links/alongside_carried/proc/check_alongside(datum/shuttle_dock_request/R, datum/virtual_z/vz, situation)
+	check_docked(TRUE, situation)
+	if(R.state != SDR_STATE_DOCKED || docked.active_dock != R || !(R in ship.visiting_requests))
+		TEST_FAIL("The shuttle docked alongside is no longer linked to the ship [situation]")
+	if(bay.get_virtual_z() != vz || !ship.has_area(get_area(bay)))
+		TEST_FAIL("The port made for the dock isn't on the ship [situation]")
+
+// A round-end jump lets go of everything, whatever the policy
+/datum/unit_test/shuttle_move_plan/links/release_all/start()
+	linked_ship.policy = DOCK_LINK_BLOCK
+	ship.release_docked_shuttles("the ship is making a jump")
+	check_docked(FALSE, "after the ship let go of everything")
+	docked.linked_port.dock(bay)
+	docked.current_port = bay
+	var/datum/shuttle_dock_request/R = dock_alongside()
+	ship.release_docked_shuttles("the ship is making a jump")
+	TEST_ASSERT(R.state == SDR_STATE_ENDED && !ship.docked_shuttles().len, "The ship didn't let go of the shuttle docked alongside")

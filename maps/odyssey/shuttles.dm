@@ -256,8 +256,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /datum/shuttle/odyssey/travel_to(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user, eject = FALSE)
 	if(jump_blocks_travel(D, broadcast, user))
 		return 0
-	if(raid_blocks_travel(broadcast, user))
-		return 0
 	return ..()
 
 /// Tells whoever asked if the Recall Jump keeps the ship from heading for D (see jump_refusal()). Returns TRUE if it does.
@@ -272,7 +270,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	return TRUE
 
 /datum/shuttle/odyssey/overmap_can_plot(obj/docking_port/destination/D, mob/user, obj/machinery/computer/shuttle_control/broadcast)
-	return !jump_blocks_travel(D, broadcast, user) && !raid_blocks_travel(broadcast, user)
+	return !jump_blocks_travel(D, broadcast, user) && ..()
 
 /datum/shuttle/odyssey/on_overmap_eta(eta)
 	transit_end_time = eta > 0 ? world.time + eta : 0
@@ -289,8 +287,6 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /datum/shuttle/odyssey/move_to_dock(var/obj/docking_port/D, var/ignore_innacuracy = 0, var/rotate_after = 0)
 	// Covers regular flights (pre_flight() moving us into transit), the Recall Jump and admin moves.
-	if(D)
-		release_transfer_shuttle()
 	var/leaving_home = D && D != current_port && current_port && current_port == get_home_port()
 	. = ..()
 	if(. && leaving_home)
@@ -322,12 +318,25 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return null
 	return "The Recall Jump is [bluespace_jump_state == JUMP_COMMITTED ? "committed" : "charging"]. The ship can only head for the NT Outpost."
 
-/// release_transfer_shuttle() sends the crew transfer shuttle home instead of carrying it along, as long as its NT Outpost dock is free
-/datum/shuttle/odyssey/will_carry_along(datum/shuttle/S)
+/datum/shuttle/odyssey/docking_link_policy(datum/shuttle/S, obj/docking_port/D)
+	// The crew transfer shuttle goes home instead, as long as its NT Outpost dock is free. See release_docked_shuttle().
 	var/datum/shuttle/odyssey_transfer/T = odyssey_transfer_shuttle
 	if(S == T && T.outpost_dock && (!T.outpost_dock.docked_with || T.outpost_dock.docked_with == T.linked_port))
-		return FALSE
+		return DOCK_LINK_RELEASE
+	// Vox raiders jam our engines. The skipjack comes along on a flight that was already counting down when it docked.
+	if(S == vox_shuttle && raid_jams_engines())
+		return DOCK_LINK_BLOCK
 	return ..()
+
+/datum/shuttle/odyssey/link_block_message(datum/shuttle/S)
+	if(S == vox_shuttle)
+		return "The engines are jammed by the hostile vessel docked with us. No course can be set until it undocks."
+	return ..()
+
+/datum/shuttle/odyssey/release_docked_shuttle(datum/shuttle/S, why)
+	if(S == odyssey_transfer_shuttle && release_transfer_shuttle())
+		return
+	..()
 
 /// Whether the ship is parked in deep space and not about to leave, the only time the crew transfer shuttle may dock with it
 /datum/shuttle/odyssey/proc/parked_for_transfer()
@@ -337,20 +346,21 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /// The crew transfer shuttle only docks with the ship while it is parked in deep space and was never meant to
 /// ride along. If it's dragged along it can fail to follow us out of our transit vlevel, get stranded there and
 /// have its contents wiped by cleaup_transit_level(). Send it home to the NT Outpost before the ship moves.
+/// Returns FALSE if it couldn't go.
 /datum/shuttle/odyssey/proc/release_transfer_shuttle()
 	var/datum/shuttle/odyssey_transfer/T = odyssey_transfer_shuttle
 	if(!T || !istype(T.current_port, /obj/docking_port/destination/odyssey_transfer/transfer))
-		return
+		return FALSE
 	var/obj/docking_port/destination/ship_dock = T.current_port
 	T.auto_return_timer = 0
 	if(!T.outpost_dock || T.outpost_dock.docked_with)
-		message_admins("WARNING: [T.name] is docked to the departing [map.get_ship_name()] but its NT Outpost dock is unavailable. It will be dragged along with the ship.")
-		return
+		message_admins("WARNING: [T.name] is docked to the departing [map.get_ship_name()] but its NT Outpost dock is unavailable.")
+		return FALSE
 	for(var/obj/machinery/computer/shuttle_control/odyssey_transfer/C in T.control_consoles)
 		C.announce("The [map.get_ship_name()] is departing. Emergency undock - returning to the NT Outpost.")
 	if(!T.move_to_dock(T.outpost_dock))
-		message_admins("WARNING: [T.name] failed to undock from the departing [map.get_ship_name()]. It will be dragged along with the ship.")
-		return
+		message_admins("WARNING: [T.name] failed to fly home from the departing [map.get_ship_name()].")
+		return FALSE
 	log_game("[T.name] ([T.type]) was sent back to the NT Outpost because the [map.get_ship_name()] departed while it was docked.")
 	if(T.moving)
 		// Cancel whatever flight the transfer shuttle had queued, it's already home.
@@ -359,6 +369,7 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		T.destination_port = null
 		T.moving = 0
 		T.reset_visuals()
+	return TRUE
 
 /// The Vox raiders' skipjack, if it's docked to our hull (at one of the breaches)
 /datum/shuttle/odyssey/proc/docked_skipjack()
@@ -398,24 +409,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		log_game("The Vox skipjack undocked from the [map.get_ship_name()], lifting the jam on its engines.")
 	return jammed
 
-/// travel_to() refuses every destination while the raiders jam our engines, unless we're holding in hyperspace after a
-/// failed landing: the jam mustn't strand us there.
-/datum/shuttle/odyssey/proc/raid_blocks_travel(obj/machinery/computer/shuttle_control/broadcast, mob/user)
-	if(!update_engine_jam())
-		return FALSE
-	if(current_port == transit_port)
-		return FALSE
-	var/msg = "The engines are jammed by the hostile vessel docked with us. No course can be set until it undocks."
-	if(broadcast)
-		broadcast.announce(msg)
-	else if(user)
-		to_chat(user, "<span class='warning'>[msg]</span>")
-	return TRUE
-
-/// The round-end Recall Jump leaves the raiders' skipjack behind, adrift where we were. Otherwise move_to_dock() would
-/// carry it along with us, through our transit level and on to Central Command. A flight to one of our breaches that's
-/// still counting down is called off too: refuses_skipjack() only stops new ones.
-/datum/shuttle/odyssey/proc/release_skipjack()
+/// The round-end Recall Jump lets go of everything docked to us first (see release_docked_shuttles()). A flight of the
+/// raiders' skipjack to one of our breaches that's still counting down is called off too: refuses_skipjack() only stops
+/// new ones.
+/datum/shuttle/odyssey/proc/call_off_skipjack()
 	var/datum/shuttle/vox/V = vox_shuttle
 	var/obj/docking_port/destination/D = V?.destination_port
 	// Not once it's in its own hyperspace, where cancel_flight() can't stop it. The skipjack has none on our maps.
@@ -425,15 +422,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 			C.announce("Flight to [D.areaname] called off: the [map.get_ship_name()] is making its Recall Jump.")
 		log_game("[V.name] ([V.type])'s flight to [D.areaname] was called off by the [map.get_ship_name()]'s Recall Jump.")
 
-	V = docked_skipjack()
-	if(!V)
-		return
-	cast_off_docked_shuttle(V, "the [map.get_ship_name()] is making its Recall Jump")
-	log_game("[V.name] ([V.type]) was undocked from the [map.get_ship_name()] before its Recall Jump.")
-	engines_jammed = FALSE // We're leaving, the crew doesn't need to hear that the jam lifted
-
-/// Once our Recall Jump has started, the raiders' skipjack can't dock at our breaches (D) again. release_skipjack()
-/// left it behind, and docking again would carry it along to Central Command.
+/// Once our Recall Jump has started, the raiders' skipjack can't dock at our breaches (D) again. We left it behind, and
+/// docking again would carry it along to Central Command.
 /datum/shuttle/odyssey/proc/refuses_skipjack(obj/docking_port/D)
 	if(!emergency_shuttle?.departed || !D)
 		return FALSE
@@ -862,8 +852,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 			odyssey_shuttle.bluespace_jump_state = JUMP_COMMITTED
 
-			// Leave the raiders' skipjack behind instead of dragging it along
-			odyssey_shuttle.release_skipjack()
+			// Leave everything docked to us behind, like the raiders' skipjack, instead of dragging it along
+			odyssey_shuttle.call_off_skipjack()
+			odyssey_shuttle.engines_jammed = FALSE // The crew doesn't need to hear that the raiders' jam lifted
+			odyssey_shuttle.release_docked_shuttles("the [map.get_ship_name()] is making its Recall Jump")
 
 			// Close doors
 			for(var/obj/machinery/door/unpowered/shuttle/D in odyssey_shuttle.shuttle_contents())

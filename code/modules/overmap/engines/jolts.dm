@@ -90,9 +90,11 @@
 	jolt(class, forward ? turn(aft, 180) : aft, forward)
 
 /// Whether this shuttle moves as part of a ship flown on engines, whose jolts replace the knockdown when it moves:
-/// that ship itself, or one docked at a port aboard it
+/// that ship itself, one docked at a port aboard it, or one docked alongside that comes along
 /datum/shuttle/proc/rides_on_engines()
 	if(overmap_ship?.engine_driven)
+		return TRUE
+	if(active_dock?.state == SDR_STATE_DOCKED && active_dock.target.overmap_ship?.engine_driven && active_dock.target.will_carry_along(src))
 		return TRUE
 	if(!current_port)
 		return FALSE

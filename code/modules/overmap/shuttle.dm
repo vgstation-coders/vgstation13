@@ -31,7 +31,7 @@
 
 /// Extra checks before a course to D is plotted or rerouted (round-end jumps and the like)
 /datum/shuttle/proc/overmap_can_plot(obj/docking_port/destination/D, mob/user, obj/machinery/computer/shuttle_control/broadcast)
-	return TRUE
+	return !links_block_travel(D, broadcast, user)
 
 /// Checked every tick of an overmap trip to another ship. Returns why the trip should turn back, or null to carry on.
 /datum/shuttle/proc/overmap_stop_chasing(datum/overmap_object/ship/chased)

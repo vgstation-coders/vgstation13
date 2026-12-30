@@ -470,6 +470,9 @@
 	if(refuse_flight(D, broadcast, user))
 		return 0
 
+	if(links_block_travel(D, broadcast, user))
+		return 0
+
 	if(destination_port)
 		if(broadcast)
 			broadcast.announce( "The shuttle is currently in process of moving." )
@@ -856,12 +859,19 @@
 				cast_off[S] = destination_port
 		while(onward.left_behind.len)
 
-	//Let go of them now, while they're still somewhere safe
+	//Let go of the ones that stay here now, while they're still somewhere safe. First those that don't come along on this
+	//flight, see docking_link_policy()
+	for(var/datum/shuttle/S in plan.released)
+		var/datum/shuttle/docked_to = plan.released[S]
+		var/why = "the [docked_to.name] is [in_hyperspace() ? "arriving at [D.areaname]" : "departing for [plan.bound_for.areaname]"]"
+		log_game("[S.name] ([S.type]) was undocked from [docked_to.name] ([docked_to.type]): [why].")
+		docked_to.release_docked_shuttle(S, why)
+	//Then those that would, but have no room
 	for(var/datum/shuttle/S in cast_off)
 		var/obj/docking_port/P = cast_off[S]
 		var/undocked_from = S.current_port ? S.current_port.areaname : name //Not always aboard us: it may be docked to another shuttle docked to us
 		var/message = "[S.name] ([S.type]) was undocked from [undocked_from] before [name] ([type]) left, because it couldn't come along to [P.areaname]: [plan.left_behind[S]]."
-		cast_off_docked_shuttle(S, "the [name] is departing for [P.areaname], where there's no room for us alongside it")
+		release_docked_shuttle(S, "the [name] is departing for [P.areaname], where there's no room for us alongside it")
 		message_admins("<span class='notice'>[message] [formatJumpTo(S.linked_port)]</span>")
 		log_game(message)
 
@@ -899,12 +909,14 @@
 	else
 		plan = new(src)
 	plan.into_transit = into_transit
+	plan.landing = D != transit_port
+	plan.bound_for = (!plan.landing && destination_port) ? destination_port : D
 	plan.map(get_turf(linked_port), landing, rotation, D)
 	return plan
 
-//Undocks S, which is docked to us but won't be coming along, and tells its crew why.
+//Undocks S, which is docked to us but won't be coming along, and tells its crew why. See release_docked_shuttle().
 /datum/shuttle/proc/cast_off_docked_shuttle(datum/shuttle/S, reason)
-	S.linked_port.undock()
+	S.linked_port?.undock()
 	S.current_port = null
 	for(var/obj/machinery/computer/shuttle_control/C in S.control_consoles)
 		C.announce("Docking clamps released: [reason]. The shuttle is adrift.")

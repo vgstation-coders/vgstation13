@@ -322,14 +322,13 @@
 			floor_tile_count++
 	overmap_ship?.update_speed()
 
-/// The shuttles this one carries along wherever it goes: those docked at ports aboard it, and the ones they carry
+/// The shuttles that come along on this one's flight: those docked to it, and the ones docked to them
 /datum/shuttle/proc/carried_shuttles(list/seen = null)
 	. = list()
 	if(!seen)
 		seen = list(src)
-	for(var/obj/docking_port/destination/D in docking_ports_aboard)
-		var/datum/shuttle/S = carried_shuttle_at(D)
-		if(!S || (S in seen) || !will_carry_along(S))
+	for(var/datum/shuttle/S in docked_shuttles())
+		if((S in seen) || !will_carry_along(S))
 			continue
 		seen += S
 		. += S
@@ -345,7 +344,14 @@
 			return S
 	return null
 
-/// Whether this shuttle is in hyperspace, by itself or aboard a ship that is
+/// The shuttle this one is docked to, at a port aboard it or alongside it, or null
+/datum/shuttle/proc/docked_to()
+	RETURN_TYPE(/datum/shuttle)
+	if(active_dock?.state == SDR_STATE_DOCKED)
+		return active_dock.target
+	return carrier()
+
+/// Whether this shuttle is in hyperspace, by itself or docked to a ship that is
 /datum/shuttle/proc/in_hyperspace()
 	var/list/seen = list()
 	var/datum/shuttle/S = src
@@ -353,7 +359,7 @@
 		if(S.transit_port && S.current_port == S.transit_port)
 			return TRUE
 		seen += S
-		S = S.carrier()
+		S = S.docked_to()
 	return FALSE
 
 /**
