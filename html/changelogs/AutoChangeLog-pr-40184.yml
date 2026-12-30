@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: On OpenDream, the Special tab flashes when you get a private message, and
+    is highlighted when it has other new messages.
