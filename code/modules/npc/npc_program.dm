@@ -3,6 +3,7 @@ var/global/list/npc_program_tool_map_cache = null
 var/global/list/npc_program_valid_cmps_cache = null
 var/global/list/npc_program_valid_conds_cache = null
 var/global/list/npc_program_unsafe_ops_cache = null
+var/global/list/npc_program_valid_zones_cache = null
 
 /proc/npc_program_dir_map()
 	if(!npc_program_dir_map_cache)
@@ -41,18 +42,41 @@ var/global/list/npc_program_unsafe_ops_cache = null
 
 /proc/npc_program_valid_conds()
 	if(!npc_program_valid_conds_cache)
-		npc_program_valid_conds_cache = list("holding_any", "holding_match", "item_in_dir", "obj_in_dir", "mob_in_dir", "var_cmp", "cell_above", "is_unsafe")
+		npc_program_valid_conds_cache = list("holding_any", "holding_match", "item_in_dir", "obj_in_dir", "mob_in_dir", "var_cmp", "cell_above", "signal_received", "is_unsafe")
 	return npc_program_valid_conds_cache
 
 /proc/npc_program_unsafe_ops()
 	if(!npc_program_unsafe_ops_cache)
-		npc_program_unsafe_ops_cache = list("use_on_mob", "interact_mob")
+		npc_program_unsafe_ops_cache = list("set_zone", "use_on_mob", "interact_mob")
 	return npc_program_unsafe_ops_cache
+
+/proc/npc_program_valid_zones()
+	if(!npc_program_valid_zones_cache)
+		npc_program_valid_zones_cache = list(
+			LIMB_CHEST, LIMB_HEAD, "eyes", "mouth", LIMB_GROIN,
+			LIMB_LEFT_ARM, LIMB_RIGHT_ARM, LIMB_LEFT_HAND, LIMB_RIGHT_HAND,
+			LIMB_LEFT_LEG, LIMB_RIGHT_LEG, LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT,
+		)
+	return npc_program_valid_zones_cache
 
 /proc/npc_program_clean_str(var/raw, var/max_len = NPC_PROGRAM_MAX_STR)
 	if(!istext(raw))
 		return ""
 	return copytext(strip_html_simple(trim(raw)), 1, max_len + 1)
+
+/proc/npc_program_clean_freq(var/raw)
+	var/f = isnum(raw) ? raw : text2num("[raw]")
+	if(isnull(f))
+		f = NPC_PROGRAM_DEFAULT_FREQ
+	if(f > 0 && f < MINIMUM_FREQUENCY)
+		f *= 10
+	return sanitize_frequency(f)
+
+/proc/npc_program_clean_code(var/raw)
+	var/c = isnum(raw) ? raw : text2num("[raw]")
+	if(isnull(c))
+		c = NPC_PROGRAM_DEFAULT_CODE
+	return clamp(round(c), NPC_PROGRAM_MIN_CODE, NPC_PROGRAM_MAX_CODE)
 
 /proc/npc_program_clone_blocks(var/list/src_blocks)
 	var/list/out = list()
@@ -63,9 +87,11 @@ var/global/list/npc_program_unsafe_ops_cache = null
 			continue
 		var/list/copy = blk.Copy()
 		if(islist(blk["params"]))
-			copy["params"] = blk["params"].Copy()
+			var/list/bp = blk["params"]
+			copy["params"] = bp.Copy()
 		if(islist(blk["cond"]))
-			copy["cond"] = blk["cond"].Copy()
+			var/list/bc = blk["cond"]
+			copy["cond"] = bc.Copy()
 		if(islist(blk["children"]))
 			copy["children"] = npc_program_clone_blocks(blk["children"])
 		if(islist(blk["else_children"]))
@@ -76,6 +102,7 @@ var/global/list/npc_program_unsafe_ops_cache = null
 /datum/npc_program
 	var/name = "Untitled Program"
 	var/list/blocks = list()
+	var/list/signal_freqs = list()
 	var/loop_program = TRUE
 	var/author = null
 	var/rev = 0
@@ -86,6 +113,7 @@ var/global/list/npc_program_unsafe_ops_cache = null
 	P.loop_program = loop_program
 	P.author = author
 	P.blocks = npc_program_clone_blocks(blocks)
+	P.signal_freqs = signal_freqs.Copy()
 	return P
 
 /datum/npc_program/proc/validate_cond(var/list/raw_cond)
@@ -112,6 +140,9 @@ var/global/list/npc_program_unsafe_ops_cache = null
 			if(isnull(pct))
 				pct = NPC_PERCENT / 2
 			clean["value"] = clamp(round(pct), 0, NPC_PERCENT)
+		if("signal_received")
+			clean["freq"] = npc_program_clean_freq(raw_cond["freq"])
+			clean["code"] = npc_program_clean_code(raw_cond["code"])
 	return clean
 
 /datum/npc_program/proc/validate_params(var/op, var/list/raw_params)
@@ -132,6 +163,10 @@ var/global/list/npc_program_unsafe_ops_cache = null
 		if("equip_tool")
 			var/tkey = src_p["tool"]
 			clean["tool"] = (tkey in tools) ? tkey : "empty"
+		if("set_zone")
+			var/list/zones = npc_program_valid_zones()
+			var/zkey = src_p["zone"]
+			clean["zone"] = (zkey in zones) ? zkey : LIMB_CHEST
 		if("pickup", "pull", "use_on_obj", "interact_obj", "use_on_mob", "interact_mob")
 			var/dkey = src_p["dir"]
 			clean["dir"] = (dkey in dirs) ? dkey : "north"
@@ -146,11 +181,14 @@ var/global/list/npc_program_unsafe_ops_cache = null
 			clean["var"] = npc_program_clean_str(src_p["var"], NPC_PROGRAM_MAX_NAME)
 		if("say", "log")
 			clean["text"] = npc_program_clean_str(src_p["text"])
+		if("send_signal")
+			clean["freq"] = npc_program_clean_freq(src_p["freq"])
+			clean["code"] = npc_program_clean_code(src_p["code"])
 	return clean
 
 /datum/npc_program/proc/validate_blocks(var/list/raw_blocks, var/depth = 1, var/list/state = null)
 	if(!state)
-		state = list("count" = 0, "has_unsafe" = FALSE)
+		state = list("count" = 0, "has_unsafe" = FALSE, "signal_freqs" = list())
 	if(depth > NPC_PROGRAM_MAX_DEPTH)
 		return list("ok" = FALSE, "error" = "Routine exceeds maximum nesting depth ([NPC_PROGRAM_MAX_DEPTH]).")
 	if(!islist(raw_blocks))
@@ -159,9 +197,9 @@ var/global/list/npc_program_unsafe_ops_cache = null
 		"wait", "if", "if_else", "repeat", "while", "stop", "restart",
 		"face", "equip_tool", "pickup", "drop", "pull", "release",
 		"use_on_obj", "use_on_turf", "interact_obj", "use_in_hand",
-		"use_on_mob", "interact_mob",
+		"set_zone", "use_on_mob", "interact_mob",
 		"set_var", "change_var", "count_items",
-		"say", "log",
+		"say", "log", "send_signal",
 	)
 	var/list/unsafe_ops = npc_program_unsafe_ops()
 	var/list/clean_list = list()
@@ -183,6 +221,11 @@ var/global/list/npc_program_unsafe_ops_cache = null
 		)
 		if(op in list("if", "if_else", "while"))
 			entry["cond"] = validate_cond(raw["cond"])
+			if(entry["cond"]["type"] == "signal_received")
+				var/list/sfreqs = state["signal_freqs"]
+				sfreqs |= entry["cond"]["freq"]
+				if(length(sfreqs) > NPC_PROGRAM_MAX_FREQS)
+					return list("ok" = FALSE, "error" = "Routine exceeds maximum radio frequencies ([NPC_PROGRAM_MAX_FREQS]).")
 		if(op in list("if", "if_else", "repeat", "while"))
 			var/list/sub = validate_blocks(islist(raw["children"]) ? raw["children"] : list(), depth + 1, state)
 			if(!sub["ok"])
@@ -194,7 +237,7 @@ var/global/list/npc_program_unsafe_ops_cache = null
 				return sub_else
 			entry["else_children"] = sub_else["blocks"]
 		clean_list.Add(list(entry))
-	return list("ok" = TRUE, "blocks" = clean_list, "has_unsafe" = state["has_unsafe"], "count" = state["count"])
+	return list("ok" = TRUE, "blocks" = clean_list, "has_unsafe" = state["has_unsafe"], "count" = state["count"], "signal_freqs" = state["signal_freqs"])
 
 /datum/npc_program/proc/apply_validated(var/new_name, var/new_loop, var/list/raw_blocks, var/new_author = null)
 	var/list/res = validate_blocks(raw_blocks)
@@ -204,6 +247,7 @@ var/global/list/npc_program_unsafe_ops_cache = null
 	name = length(clean_name) ? clean_name : "Untitled Program"
 	loop_program = new_loop ? TRUE : FALSE
 	blocks = res["blocks"]
+	signal_freqs = res["signal_freqs"]
 	rev++
 	if(!isnull(new_author))
 		author = new_author
@@ -309,6 +353,26 @@ var/global/list/npc_program_unsafe_ops_cache = null
 					),
 				),
 				list("op" = "wait", "params" = list("ticks" = 2)),
+			),
+		),
+		list(
+			"id" = "signal_relay",
+			"name" = "Signal Relay",
+			"desc" = "Waits for 145.7 #30 (NTSL or contraption), operates North object, replies on 145.7 #31.",
+			"loop" = TRUE,
+			"blocks" = list(
+				list(
+					"op" = "if_else",
+					"cond" = list("type" = "signal_received", "freq" = 1457, "code" = 30),
+					"children" = list(
+						list("op" = "interact_obj", "params" = list("dir" = "north", "match" = "")),
+						list("op" = "send_signal", "params" = list("freq" = 1457, "code" = 31)),
+						list("op" = "log", "params" = list("text" = "Handled signal #30")),
+					),
+					"else_children" = list(
+						list("op" = "wait", "params" = list("ticks" = 2)),
+					),
+				),
 			),
 		),
 	)

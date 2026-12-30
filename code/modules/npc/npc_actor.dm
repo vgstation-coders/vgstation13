@@ -6,6 +6,9 @@
 	var/last_error = "-"
 	var/last_error_code = null
 	var/last_say_time = -NPC_PROGRAM_SAY_COOLDOWN
+	var/last_signal_time = -NPC_PROGRAM_SIGNAL_COOLDOWN
+	var/busy = FALSE
+	var/busy_deadline = 0
 
 /datum/npc_actor/New(var/mob/living/silicon/robot/new_body)
 	if(new_body)
@@ -36,8 +39,20 @@
 /datum/npc_actor/proc/api_can_act()
 	if(!usable())
 		return FALSE
+	if(busy)
+		if(world.time < busy_deadline)
+			return api_refuse("the unit is busy")
+		busy = FALSE
 	if(body.incapacitated() || body.lockdown)
 		return api_refuse("the unit is stunned, restrained or locked down")
+	return TRUE
+
+/datum/npc_actor/proc/api_set_zone(var/zone_name)
+	if(!usable() || !zone_name)
+		return FALSE
+	if(!body.zone_sel)
+		body.zone_sel = new /obj/abstract/screen/zone_sel(null)
+	body.zone_sel.selecting = zone_name
 	return TRUE
 
 /datum/npc_actor/proc/api_can_click()
@@ -60,6 +75,25 @@
 		return api_refuse("speech cooldown active")
 	last_say_time = world.time
 	return body.say(message) ? TRUE : FALSE
+
+/datum/npc_actor/proc/api_send_signal(var/freq, var/code, var/obj/source = null)
+	if(!api_can_act() || !radio_controller)
+		return FALSE
+	if(world.time < last_signal_time + NPC_PROGRAM_SIGNAL_COOLDOWN)
+		return api_refuse("radio transceiver recharging")
+	if(!(freq in MINIMUM_FREQUENCY to MAXIMUM_FREQUENCY) || !(code in NPC_PROGRAM_MIN_CODE to NPC_PROGRAM_MAX_CODE))
+		return api_refuse("invalid radio signal parameters")
+	last_signal_time = world.time
+	var/datum/radio_frequency/conn = radio_controller.return_frequency(freq)
+	if(conn)
+		var/datum/signal/sig = new /datum/signal
+		sig.source = source
+		sig.encryption = code
+		sig.data["message"] = "ACTIVATE"
+		conn.post_signal(source, sig)
+	playsound(body, 'sound/items/assemblytick2.ogg', 50)
+	body.investigation_log(I_WIRES, "sent radio signal via SAMMI routine - [format_frequency(freq)]/[code]")
+	return TRUE
 
 /datum/npc_actor/proc/api_equip_tool(var/tool_type)
 	if(!api_can_act())
@@ -129,6 +163,21 @@
 		return api_refuse("no active tool or item in hand", NPC_FAIL_NO_TOOL)
 	if(!target.Adjacent(body, MAX_ITEM_DEPTH))
 		return api_refuse("[target] is out of reach", NPC_FAIL_TARGET)
+	if(ismob(target))
+		busy = TRUE
+		busy_deadline = world.time + NPC_ACTOR_BUSY_TIMEOUT
+		// Run mob interactions asynchronously so sleeping do_mob/do_surgery steps do not block SSnpc_units.
+		spawn(0)
+			if(!gcDestroyed && body && !body.gcDestroyed && I && !I.gcDestroyed && target && !target.gcDestroyed)
+				var/mob/async_old_usr = usr
+				usr = body
+				body.face_atom(target)
+				if(!I.preattack(target, body, TRUE) && !target.gcDestroyed && !target.attackby(I, body, null) && I && !I.gcDestroyed && target && !target.gcDestroyed)
+					I.afterattack(target, body, TRUE, null)
+				usr = async_old_usr
+			if(!gcDestroyed)
+				busy = FALSE
+		return TRUE
 	var/mob/old_usr = usr
 	usr = body
 	body.face_atom(target)

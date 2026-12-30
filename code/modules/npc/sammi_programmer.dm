@@ -79,6 +79,14 @@
 				return TRUE
 	return ..()
 
+/obj/item/device/automaton_circuit/receive_signal(datum/signal/signal, receive_method, receive_param)
+	if(!signal || signal.source == src || isnull(signal.encryption))
+		return
+	var/mob/living/silicon/robot/mommi/sammi/programmable/P = loc
+	if(istype(P) && P.npc_brain && istype(P.npc_brain.job, /datum/npc_borg_job/sammi_program))
+		var/datum/npc_borg_job/sammi_program/J = P.npc_brain.job
+		J.on_radio_signal(receive_param, signal.encryption)
+
 /obj/item/device/automaton_circuit/proc/install_into_sammi(var/mob/living/silicon/robot/mommi/sammi/S, var/mob/user)
 	if(!S || S.gcDestroyed)
 		return FALSE
@@ -157,6 +165,8 @@
 	QDEL_NULL(programmer_ui)
 	QDEL_NULL(sammi_program)
 	QDEL_NULL(automaton_core)
+	if(!client && zone_sel)
+		QDEL_NULL(zone_sel)
 	return ..()
 
 /mob/living/silicon/robot/mommi/sammi/programmable/ping()
@@ -188,6 +198,8 @@
 		overlays += glow
 
 /mob/living/silicon/robot/mommi/sammi/programmable/proc/ensure_program_brain()
+	if(!automaton_core)
+		automaton_core = new /obj/item/device/automaton_circuit(src)
 	if(!sammi_program)
 		sammi_program = new /datum/npc_program()
 	if(!npc_brain || npc_brain.halted)
@@ -326,6 +338,7 @@
 	return list(
 		"dirs" = dirs,
 		"tools" = tools,
+		"zones" = npc_program_valid_zones(),
 		"cmps" = npc_program_valid_cmps(),
 		"conds" = npc_program_valid_conds(),
 		"unsafe_ops" = npc_program_unsafe_ops(),

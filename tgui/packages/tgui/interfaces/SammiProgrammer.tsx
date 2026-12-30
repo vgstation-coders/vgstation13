@@ -28,17 +28,22 @@ type BlockCond = {
   var?: string;
   cmp?: string;
   value?: string | number;
+  freq?: number;
+  code?: number;
 };
 
 type BlockParams = {
   dir?: string;
   match?: string;
   tool?: string;
+  zone?: string;
   ticks?: number;
   count?: number;
   var?: string;
   value?: string;
   text?: string;
+  freq?: number;
+  code?: number;
 };
 
 type ProgramBlock = {
@@ -72,6 +77,7 @@ type InsertTarget = {
 type StaticData = {
   dirs: string[];
   tools: string[];
+  zones: string[];
   cmps: string[];
   conds: string[];
   unsafe_ops: string[];
@@ -156,6 +162,7 @@ const PALETTE: PaletteCategory[] = [
       { op: 'use_on_turf', label: 'Use on floor' },
       { op: 'interact_obj', label: 'Operate object' },
       { op: 'use_in_hand', label: 'Use in hand' },
+      { op: 'set_zone', label: 'Target zone', unsafe: true },
       { op: 'use_on_mob', label: 'Use on subject', unsafe: true },
       { op: 'interact_mob', label: 'Interact w/ subject', unsafe: true },
     ],
@@ -174,6 +181,7 @@ const PALETTE: PaletteCategory[] = [
     color: '#59c059',
     items: [
       { op: 'say', label: 'Say' },
+      { op: 'send_signal', label: 'Send signal' },
       { op: 'log', label: 'Log note' },
     ],
   },
@@ -196,7 +204,24 @@ const COND_LABELS: Record<string, string> = {
   mob_in_dir: 'Subject nearby',
   var_cmp: 'Compare memory',
   cell_above: 'Cell % >=',
+  signal_received: 'Signal received',
   is_unsafe: 'Safety unlocked',
+};
+
+const ZONE_LABELS: Record<string, string> = {
+  chest: 'Chest',
+  head: 'Head',
+  eyes: 'Eyes',
+  mouth: 'Mouth',
+  groin: 'Groin',
+  l_arm: 'Left Arm',
+  r_arm: 'Right Arm',
+  l_hand: 'Left Hand',
+  r_hand: 'Right Hand',
+  l_leg: 'Left Leg',
+  r_leg: 'Right Leg',
+  l_foot: 'Left Foot',
+  r_foot: 'Right Foot',
 };
 
 const CONTAINER_OPS = new Set(['if', 'if_else', 'repeat', 'while']);
@@ -234,6 +259,7 @@ function makeDefaultBlock(op: string): ProgramBlock {
     base.params = { dir: 'north' };
   }
   if (op === 'equip_tool') base.params = { tool: 'wrench' };
+  if (op === 'set_zone') base.params = { zone: 'chest' };
   if (
     op === 'pickup' ||
     op === 'pull' ||
@@ -252,6 +278,9 @@ function makeDefaultBlock(op: string): ProgramBlock {
   }
   if (op === 'say' || op === 'log') {
     base.params = { text: '' };
+  }
+  if (op === 'send_signal') {
+    base.params = { freq: 1457, code: 30 };
   }
   if (COND_OPS.has(op)) {
     base.cond = { type: 'item_in_dir', dir: 'west', match: '' };
@@ -385,7 +414,18 @@ const CondEditor = (props: {
         }))}
         selected={cond.type}
         displayText={COND_LABELS[cond.type] ?? cond.type}
-        onSelected={(value) => onChange({ ...cond, type: value })}
+        onSelected={(value) =>
+          onChange(
+            value === 'signal_received'
+              ? {
+                  ...cond,
+                  type: value,
+                  freq: cond.freq ?? 1457,
+                  code: cond.code ?? 30,
+                }
+              : { ...cond, type: value },
+          )
+        }
       />
       {cond.type === 'holding_match' && (
         <Input
@@ -446,6 +486,30 @@ const CondEditor = (props: {
           onChange={(value) => onChange({ ...cond, value })}
         />
       )}
+      {cond.type === 'signal_received' && (
+        <>
+          <NumberInput
+            width="68px"
+            minValue={120.1}
+            maxValue={159.9}
+            step={0.2}
+            value={Number(((cond.freq ?? 1457) / 10).toFixed(1))}
+            format={(v) => v.toFixed(1)}
+            onChange={(value) =>
+              onChange({ ...cond, freq: Math.round(value * 10) })
+            }
+          />
+          <NumberInput
+            width="58px"
+            minValue={1}
+            maxValue={100}
+            step={1}
+            value={cond.code ?? 30}
+            format={(v) => `#${Math.round(v)}`}
+            onChange={(value) => onChange({ ...cond, code: Math.round(value) })}
+          />
+        </>
+      )}
     </Flex>
   );
 };
@@ -454,11 +518,12 @@ const ParamEditor = (props: {
   block: ProgramBlock;
   dirs: string[];
   tools: string[];
+  zones: string[];
   maxWait: number;
   maxRepeat: number;
   onChange: (next: BlockParams) => void;
 }) => {
-  const { block, dirs, tools, maxWait, maxRepeat, onChange } = props;
+  const { block, dirs, tools, zones, maxWait, maxRepeat, onChange } = props;
   const p = block.params ?? {};
   const op = block.op;
 
@@ -495,6 +560,21 @@ const ParamEditor = (props: {
         options={tools}
         selected={p.tool ?? 'empty'}
         onSelected={(value) => onChange({ ...p, tool: value })}
+      />
+    );
+  }
+  if (op === 'set_zone') {
+    const selectedZone = p.zone ?? 'chest';
+    return (
+      <Dropdown
+        width="120px"
+        options={zones.map((z) => ({
+          value: z,
+          displayText: ZONE_LABELS[z] ?? z,
+        }))}
+        selected={selectedZone}
+        displayText={ZONE_LABELS[selectedZone] ?? selectedZone}
+        onSelected={(value) => onChange({ ...p, zone: value })}
       />
     );
   }
@@ -585,6 +665,30 @@ const ParamEditor = (props: {
       />
     );
   }
+  if (op === 'send_signal') {
+    return (
+      <>
+        <NumberInput
+          width="68px"
+          minValue={120.1}
+          maxValue={159.9}
+          step={0.2}
+          value={Number(((p.freq ?? 1457) / 10).toFixed(1))}
+          format={(v) => v.toFixed(1)}
+          onChange={(value) => onChange({ ...p, freq: Math.round(value * 10) })}
+        />
+        <NumberInput
+          width="58px"
+          minValue={1}
+          maxValue={100}
+          step={1}
+          value={p.code ?? 30}
+          format={(v) => `#${Math.round(v)}`}
+          onChange={(value) => onChange({ ...p, code: Math.round(value) })}
+        />
+      </>
+    );
+  }
   return null;
 };
 
@@ -595,6 +699,7 @@ type TreeProps = {
   insertTarget: InsertTarget;
   dirs: string[];
   tools: string[];
+  zones: string[];
   cmps: string[];
   conds: string[];
   unsafeSet: Set<string>;
@@ -616,6 +721,7 @@ const BlockTree = (props: TreeProps) => {
     insertTarget,
     dirs,
     tools,
+    zones,
     cmps,
     conds,
     unsafeSet,
@@ -695,6 +801,7 @@ const BlockTree = (props: TreeProps) => {
                     block={block}
                     dirs={dirs}
                     tools={tools}
+                    zones={zones}
                     maxWait={maxWait}
                     maxRepeat={maxRepeat}
                     onChange={(next) =>
@@ -1122,6 +1229,7 @@ export const SammiProgrammer = () => {
                     insertTarget={target}
                     dirs={data.dirs ?? []}
                     tools={data.tools ?? []}
+                    zones={data.zones ?? []}
                     cmps={data.cmps ?? []}
                     conds={data.conds ?? []}
                     unsafeSet={unsafeSet}

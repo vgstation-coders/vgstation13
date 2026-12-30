@@ -151,6 +151,22 @@
 	J.work()
 	TEST_ASSERT(!J.running && findtext(J.last_error, "Safety"), "safe SAMMI blocks use_on_mob")
 
+	var/list/zone_res = S.sammi_program.apply_validated("SetZoneSafe", FALSE, list(list("op" = "set_zone", "params" = list("zone" = LIMB_HEAD))))
+	TEST_ASSERT(zone_res["has_unsafe"], "set_zone flags has_unsafe")
+	S.unsafe = FALSE
+	J.start_program()
+	J.work()
+	TEST_ASSERT(!J.running && findtext(J.last_error, "Safety"), "safe SAMMI blocks set_zone")
+
+	var/list/bad_zone = S.sammi_program.apply_validated("BadZone", FALSE, list(list("op" = "set_zone", "params" = list("zone" = "invalid_zone"))))
+	TEST_ASSERT_EQUAL(bad_zone["blocks"][1]["params"]["zone"], LIMB_CHEST, "invalid zone sanitizes to chest")
+
+	S.unsafe = TRUE
+	S.sammi_program.apply_validated("SetZoneUnsafe", FALSE, list(list("op" = "set_zone", "params" = list("zone" = LIMB_HEAD))))
+	J.start_program()
+	J.work()
+	TEST_ASSERT(S.zone_sel && S.zone_sel.selecting == LIMB_HEAD, "unsafe SAMMI sets virtual zone_sel")
+
 	S.unsafe = TRUE
 	S.sammi_program.apply_validated("PullMobUnsafe", FALSE, pull_prog)
 	S.attack_delayer.next_allowed = 0
@@ -347,3 +363,110 @@
 	HJ.stop_program(null)
 	TEST_ASSERT(!(HS.npc_brain in SSnpc_units.units), "stopping SAMMI immediately removes it from SSnpc_units.units")
 	qdel(HS)
+
+/datum/unit_test/sammi_program/radio_signals/start()
+	var/datum/npc_program/P = new()
+	var/list/san = P.apply_validated("RadioSan", TRUE, list(
+		list("op" = "if", "cond" = list("type" = "signal_received", "freq" = 145.7, "code" = 0),
+			"children" = list(list("op" = "send_signal", "params" = list("freq" = 1458, "code" = 999)))),
+	))
+	TEST_ASSERT(san["ok"], "radio signal program accepted")
+	TEST_ASSERT_EQUAL(P.blocks[1]["cond"]["freq"], 1457, "decimal freq scaled to integer")
+	TEST_ASSERT_EQUAL(P.blocks[1]["cond"]["code"], NPC_PROGRAM_MIN_CODE, "low code clamped to min")
+	TEST_ASSERT_EQUAL(P.blocks[1]["children"][1]["params"]["freq"], 1459, "even freq sanitized to odd")
+	TEST_ASSERT_EQUAL(P.blocks[1]["children"][1]["params"]["code"], NPC_PROGRAM_MAX_CODE, "high code clamped to max")
+	TEST_ASSERT(1457 in P.signal_freqs, "signal_freqs tracks subscribed frequency")
+
+	var/bp = P.to_blueprint()
+	var/datum/npc_program/P2 = new()
+	var/list/imp = P2.from_blueprint(bp)
+	TEST_ASSERT(imp["ok"], "radio blueprint round-trip imported")
+	TEST_ASSERT_EQUAL(P2.blocks[1]["cond"]["freq"], 1457, "blueprint preserves cond freq")
+	TEST_ASSERT_EQUAL(P2.blocks[1]["children"][1]["params"]["code"], NPC_PROGRAM_MAX_CODE, "blueprint preserves send_signal code")
+	TEST_ASSERT(1457 in P2.signal_freqs, "blueprint rebuilds signal_freqs")
+	qdel(P2)
+
+	var/list/too_many = list()
+	for(var/i = 0 to NPC_PROGRAM_MAX_FREQS)
+		too_many.Add(list(list("op" = "if", "cond" = list("type" = "signal_received", "freq" = 1401 + (i * 2), "code" = 10), "children" = list())))
+	var/list/cap_res = P.apply_validated("TooManyFreqs", TRUE, too_many)
+	TEST_ASSERT(!cap_res["ok"], "signal frequency cap enforced")
+	qdel(P)
+
+	var/turf/T1 = locate(run_loc_bottom_left.x + 15, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/T2 = locate(run_loc_bottom_left.x + 16, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S1 = make_anchored_sammi(T1)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_anchored_sammi(T2)
+	var/datum/npc_borg_brain/B1 = S1.ensure_program_brain()
+	var/datum/npc_borg_brain/B2 = S2.ensure_program_brain()
+	var/datum/npc_borg_job/sammi_program/J1 = B1.job
+	var/datum/npc_borg_job/sammi_program/J2 = B2.job
+	TEST_ASSERT(istype(S1.automaton_core) && istype(S2.automaton_core), "ensure_program_brain allocates automaton_core for radio")
+
+	var/list/rx_prog = list(
+		list("op" = "if_else", "cond" = list("type" = "signal_received", "freq" = 1457, "code" = 30),
+			"children" = list(list("op" = "set_var", "params" = list("var" = "got", "value" = "yes"))),
+			"else_children" = list(list("op" = "set_var", "params" = list("var" = "got", "value" = "no")))),
+	)
+	S1.sammi_program.apply_validated("Rx1457", TRUE, rx_prog)
+	J1.program = S1.sammi_program
+	J1.start_program()
+	TEST_ASSERT(1457 in S1.automaton_core.radio_frequencies, "running SAMMI subscribes automaton_core to freq")
+
+	var/datum/radio_frequency/conn = radio_controller.return_frequency(1457)
+	TEST_ASSERT(conn, "radio_controller registered freq 1457")
+	var/datum/signal/bad_sig = new /datum/signal
+	bad_sig.encryption = 31
+	bad_sig.data["message"] = "ACTIVATE"
+	conn.post_signal(null, bad_sig)
+	J1.work()
+	TEST_ASSERT_EQUAL(J1.script_vars["got"], "no", "mismatched code does not trigger signal_received")
+
+	var/datum/signal/ok_sig = new /datum/signal
+	ok_sig.encryption = 30
+	ok_sig.data["message"] = "ACTIVATE"
+	conn.post_signal(null, ok_sig)
+	J1.work()
+	TEST_ASSERT_EQUAL(J1.script_vars["got"], "yes", "matching signal triggers then branch")
+	J1.work()
+	TEST_ASSERT_EQUAL(J1.script_vars["got"], "no", "signal_received consumes latch after trigger")
+
+	var/list/tx_self = list(
+		list("op" = "send_signal", "params" = list("freq" = 1459, "code" = 42)),
+		list("op" = "if_else", "cond" = list("type" = "signal_received", "freq" = 1459, "code" = 42),
+			"children" = list(list("op" = "set_var", "params" = list("var" = "self", "value" = "yes"))),
+			"else_children" = list(list("op" = "set_var", "params" = list("var" = "self", "value" = "no")))),
+	)
+	var/list/rx_42 = list(
+		list("op" = "if_else", "cond" = list("type" = "signal_received", "freq" = 1459, "code" = 42),
+			"children" = list(list("op" = "set_var", "params" = list("var" = "rx", "value" = "yes"))),
+			"else_children" = list(list("op" = "set_var", "params" = list("var" = "rx", "value" = "no")))),
+	)
+	S1.sammi_program.apply_validated("Tx1459", FALSE, tx_self)
+	S2.sammi_program.apply_validated("Rx1459", TRUE, rx_42)
+	J1.program = S1.sammi_program
+	J2.program = S2.sammi_program
+	var/obj/item/weapon/cell/C1 = S1.get_cell()
+	var/charge_before = C1.charge
+	J1.start_program()
+	J2.start_program()
+	J1.work()
+	J1.work()
+	J2.work()
+	TEST_ASSERT_EQUAL(J2.script_vars["rx"], "yes", "SAMMI #2 receives send_signal from SAMMI #1")
+	TEST_ASSERT_EQUAL(J1.script_vars["self"], "no", "SAMMI #1 ignores its own radio broadcast")
+	TEST_ASSERT(charge_before - C1.charge >= NPC_PROGRAM_TICK_POWER + NPC_PROGRAM_ACTION_POWER, "send_signal drains power cell")
+
+	S1.sammi_program.apply_validated("TxSpam", FALSE, list(list("op" = "send_signal", "params" = list("freq" = 1459, "code" = 42))))
+	J1.start_program()
+	J1.work()
+	TEST_ASSERT(findtext(J1.last_error, "recharging"), "back-to-back send_signal blocked by cooldown")
+
+	var/obj/core2 = S2.automaton_core
+	J1.stop_program(null)
+	TEST_ASSERT(!length(S1.automaton_core.radio_frequencies), "stop_program unsubscribes automaton_core")
+	S2.npc_brain.halt("test halt")
+	TEST_ASSERT(!length(core2.radio_frequencies), "halted running SAMMI immediately unsubscribes radio listeners")
+	qdel(S2)
+	TEST_ASSERT(!length(core2.radio_frequencies), "qdel running SAMMI removes radio listeners")
+	qdel(S1)

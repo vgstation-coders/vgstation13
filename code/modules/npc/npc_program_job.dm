@@ -5,6 +5,8 @@
 	var/list/frame_stack = list()
 	var/list/script_vars = list()
 	var/list/exec_log = list()
+	var/list/subscribed_freqs = list()
+	var/list/pending_signals = list()
 	var/active_block_id = null
 	var/wait_ticks = 0
 	var/running = FALSE
@@ -19,10 +21,14 @@
 			program = S.sammi_program
 
 /datum/npc_borg_job/sammi_program/Destroy()
+	running = FALSE
+	sync_signal_listeners()
 	program = null
 	frame_stack = null
 	script_vars = null
 	exec_log = null
+	subscribed_freqs = null
+	pending_signals = null
 	return ..()
 
 /datum/npc_borg_job/sammi_program/can_run_here()
@@ -36,6 +42,9 @@
 	return istype(S) && S.unsafe ? TRUE : FALSE
 
 /datum/npc_borg_job/sammi_program/on_brain_state_changed()
+	if(brain && brain.halted && (running || length(subscribed_freqs)))
+		running = FALSE
+		sync_signal_listeners()
 	if(brain && SSnpc_units)
 		SSnpc_units.sync_unit(brain)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
@@ -166,9 +175,40 @@
 			if(!C || !C.maxcharge)
 				return FALSE
 			return ((C.charge / C.maxcharge) * NPC_PERCENT) >= cond["value"]
+		if("signal_received")
+			var/key = "[cond["freq"]]:[cond["code"]]"
+			if(pending_signals[key])
+				pending_signals.Remove(key)
+				return TRUE
+			return FALSE
 		if("is_unsafe")
 			return allow_unsafe_actions()
 	return FALSE
+
+/datum/npc_borg_job/sammi_program/proc/sync_signal_listeners()
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
+	var/obj/core = istype(S) ? S.automaton_core : null
+	var/list/desired = (running && core && !core.gcDestroyed && program && islist(program.signal_freqs)) ? program.signal_freqs : list()
+	if(radio_controller && core)
+		for(var/f in subscribed_freqs)
+			if(!(f in desired))
+				radio_controller.remove_object(core, f)
+		for(var/f in desired)
+			if(!(f in subscribed_freqs))
+				radio_controller.add_object(core, f, RADIO_CHAT)
+	subscribed_freqs = desired.Copy()
+	if(!running && islist(pending_signals))
+		pending_signals.Cut()
+
+/datum/npc_borg_job/sammi_program/proc/on_radio_signal(var/freq, var/code)
+	if(!running || !can_run_here() || (brain && (brain.paused || brain.halted)))
+		return
+	if(!(freq in subscribed_freqs) || !(code in NPC_PROGRAM_MIN_CODE to NPC_PROGRAM_MAX_CODE))
+		return
+	var/key = "[freq]:[code]"
+	if(!(key in pending_signals) && length(pending_signals) >= NPC_PROGRAM_MAX_SIGNALS)
+		pending_signals.Cut(1, 2)
+	pending_signals[key] = TRUE
 
 /datum/npc_borg_job/sammi_program/proc/reset_execution()
 	frame_stack = list()
@@ -179,13 +219,16 @@
 	last_error = null
 	if(program && length(program.blocks))
 		frame_stack.Add(list(list("blocks" = program.blocks, "idx" = 1, "remaining" = 1, "kind" = "seq", "cond" = null)))
+	sync_signal_listeners()
 
 /datum/npc_borg_job/sammi_program/proc/start_program(var/mob/user = null)
 	if(!program || !length(program.blocks))
 		last_error = "Program has no blocks."
 		return FALSE
+	pending_signals.Cut()
 	reset_execution()
 	running = TRUE
+	sync_signal_listeners()
 	if(brain)
 		brain.set_paused(FALSE)
 	log_line("Started '[program.name]'")
@@ -196,6 +239,7 @@
 
 /datum/npc_borg_job/sammi_program/proc/stop_program(var/reason = null)
 	running = FALSE
+	sync_signal_listeners()
 	active_block_id = null
 	wait_ticks = 0
 	if(brain)
@@ -258,6 +302,7 @@ var/global/list/sammi_action_ops_cache = null
 		var/list/flist = frame["blocks"]
 		var/idx = frame["idx"]
 		if(!islist(flist) || idx > length(flist))
+			steps++
 			if(frame["kind"] == "repeat" && frame["remaining"] > 1)
 				frame["remaining"]--
 				frame["idx"] = 1
@@ -281,7 +326,7 @@ var/global/list/sammi_action_ops_cache = null
 	var/datum/npc_actor/A = brain.actor
 	var/unsafe_ok = allow_unsafe_actions()
 	if(!sammi_action_ops_cache)
-		sammi_action_ops_cache = list("say", "equip_tool", "pickup", "drop", "pull", "use_in_hand", "use_on_obj", "use_on_turf", "interact_obj", "use_on_mob", "interact_mob")
+		sammi_action_ops_cache = list("say", "send_signal", "equip_tool", "pickup", "drop", "pull", "use_in_hand", "use_on_obj", "use_on_turf", "interact_obj", "use_on_mob", "interact_mob")
 	if(op in sammi_action_ops_cache)
 		var/obj/item/weapon/cell/C = body.get_cell()
 		if(!C || !C.use(NPC_PROGRAM_ACTION_POWER))
@@ -339,13 +384,19 @@ var/global/list/sammi_action_ops_cache = null
 					if(!length(needle) || findtext(I.name, needle))
 						cnt++
 			set_var_value(p["var"], cnt)
-			return FALSE
+			return TRUE
 		if("log")
 			log_line(interpolate(p["text"]))
 			return FALSE
 		if("say")
 			var/msg = interpolate(p["text"])
 			if(!A.api_say(msg))
+				last_error = A.last_error
+			return TRUE
+		if("send_signal")
+			var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
+			var/obj/core = istype(S) ? S.automaton_core : null
+			if(!A.api_send_signal(p["freq"], p["code"], core))
 				last_error = A.last_error
 			return TRUE
 		if("face")
@@ -408,6 +459,13 @@ var/global/list/sammi_action_ops_cache = null
 			else if(!A.api_interact(O, unsafe_ok))
 				last_error = A.last_error
 			return TRUE
+		if("set_zone")
+			if(!unsafe_ok)
+				stop_program("Safety protocols prohibit targeting living subjects.")
+				return TRUE
+			if(!A.api_set_zone(p["zone"]))
+				last_error = A.last_error
+			return FALSE
 		if("use_on_mob")
 			if(!unsafe_ok)
 				stop_program("Safety protocols prohibit targeting living subjects.")
