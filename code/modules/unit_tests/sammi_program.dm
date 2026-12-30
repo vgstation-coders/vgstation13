@@ -458,6 +458,7 @@
 			S.put_in_active_hand(SIG)
 		S.sammi_program.apply_validated(preset["name"], preset["loop"], preset["blocks"])
 		C.program = S.sammi_program
+		C.busy = FALSE
 		start_controller(C)
 		S.attack_delayer.next_allowed = 0
 		if(preset["id"] == "signal_relay")
@@ -472,6 +473,12 @@
 			C.tick()
 			S.attack_delayer.next_allowed = 0
 		TEST_ASSERT(!C.last_error && C.running, "preset [preset["id"]] first pass without error")
+		if(preset["id"] == "signal_relay")
+			var/handled = FALSE
+			for(var/line in C.exec_log)
+				if(findtext(line, "Handled signal #[NPC_PROGRAM_DEFAULT_CODE]"))
+					handled = TRUE
+			TEST_ASSERT(handled, "Signal Relay replied to the received signal")
 
 /datum/unit_test/sammi_program/access_and_id_card/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
@@ -484,16 +491,25 @@
 	start_controller(C)
 	C.tick()
 	TEST_ASSERT(!length(S.GetAccess()) && !Door.operating && Door.density, "no card cannot open a restricted door")
+	var/obj/item/weapon/card/id/tech = allocate(/obj/item/weapon/card/id, U)
+	tech.access = list(access_robotics)
+	U.put_in_active_hand(tech)
+	S.opened = FALSE
+	S.attackby(tech, U)
+	TEST_ASSERT(S.locked, "closed cover ID relocks interface")
+	S.attackby(tech, U)
+	TEST_ASSERT(!S.locked, "closed cover ID unlocks interface")
+	U.drop_item(tech)
 	var/obj/item/weapon/card/id/good = allocate(/obj/item/weapon/card/id, U)
 	good.access = list(access_security)
 	good.registered_name = "Officer"
 	good.assignment = "Security"
-	S.opened = FALSE
+	U.put_in_active_hand(good)
 	S.attackby(good, U)
 	TEST_ASSERT(S.inserted_id == null, "closed cover refuses ID insertion")
 	S.opened = TRUE
 	S.attackby(good, U)
-	TEST_ASSERT(S.inserted_id == good && good.loc == S && access_security in S.GetAccess(), "open cover accepts card and grants its access")
+	TEST_ASSERT(S.inserted_id == good && good.loc == S && (access_security in S.GetAccess()) && !S.unsafe, "open cover accepts non-RD card directly and grants its access")
 	C.program = S.sammi_program
 	start_controller(C)
 	C.tick()
@@ -509,10 +525,14 @@
 	TEST_ASSERT(findtext(dui.ui_data(U)["inserted_id"], "Officer") && dui.ui_data(U)["cover_open"], "programmer shows card and open cover")
 	dui.ui_act("eject_id", list(), ui, physical_state)
 	TEST_ASSERT(S.inserted_id == null && U.get_active_hand() == good && !length(S.GetAccess()), "eject returns card and removes access")
-	var/obj/item/weapon/card/id/bad = allocate(/obj/item/weapon/card/id, U)
+	U.drop_item(good)
+	var/obj/item/device/pda/P = allocate(/obj/item/device/pda, U)
+	var/obj/item/weapon/card/id/bad = allocate(/obj/item/weapon/card/id, P)
 	bad.access = list(access_medical)
-	S.attackby(bad, U)
-	TEST_ASSERT_EQUAL(S.inserted_id, bad, "card can be slotted after eject")
+	P.id = bad
+	U.put_in_active_hand(P)
+	S.attackby(P, U)
+	TEST_ASSERT(S.inserted_id == bad && bad.loc == S && P.id == null, "PDA ID card can be slotted")
 	var/obj/machinery/door/window/brigdoor/Door2 = allocate(/obj/machinery/door/window/brigdoor, get_step(T, WEST))
 	S.sammi_program.apply_validated("DoorW", FALSE, list(list("op" = "interact_obj", "params" = list("dir" = "west", "match" = ""))))
 	C.program = S.sammi_program
@@ -525,6 +545,27 @@
 	qdel(S)
 	TEST_ASSERT(get_turf(bad) == drop_turf && !bad.gcDestroyed, "slotted card drops to turf on qdel and is not deleted")
 	usr = null
+
+/datum/unit_test/sammi_program/id_safety_prompt/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
+	S.opened = TRUE
+	S.wiresexposed = FALSE
+	var/obj/item/weapon/card/id/rd = allocate(/obj/item/weapon/card/id, U)
+	rd.access = list(access_rd)
+	U.put_in_active_hand(rd)
+	S.attackby(rd, U)
+	TEST_ASSERT(S.unsafe && S.inserted_id == null, "RD card prompt disables safety without slotting")
+	U.drop_item(rd)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(get_step(T, EAST))
+	S2.opened = TRUE
+	S2.wiresexposed = FALSE
+	var/obj/item/weapon/card/id/rd2 = allocate(/obj/item/weapon/card/id, U)
+	rd2.access = list(access_rd)
+	U.put_in_active_hand(rd2)
+	S2.apply_card_action(U, rd2, rd2, FALSE)
+	TEST_ASSERT(S2.inserted_id == rd2 && !S2.unsafe, "Slot card action slots the RD card without disabling safety")
 
 /datum/unit_test/sammi_program/disk_and_lifecycle/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)

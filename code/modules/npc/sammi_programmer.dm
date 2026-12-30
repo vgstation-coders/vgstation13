@@ -122,22 +122,12 @@
 		return inserted_id.GetAccess()
 	return list()
 
-/mob/living/silicon/robot/mommi/sammi/programmable/proc/drop_inserted_id()
-	if(!inserted_id)
-		return
-	var/turf/T = get_turf(src)
-	if(T)
-		inserted_id.forceMove(T)
-	else if(loc)
-		inserted_id.forceMove(loc)
-	inserted_id = null
-
-/mob/living/silicon/robot/mommi/sammi/programmable/death(gibbed)
-	drop_inserted_id()
-	return ..(gibbed)
-
 /mob/living/silicon/robot/mommi/sammi/programmable/Destroy()
-	drop_inserted_id()
+	if(inserted_id)
+		var/atom/drop_loc = get_turf(src) || loc
+		if(drop_loc)
+			inserted_id.forceMove(drop_loc)
+			inserted_id = null
 	QDEL_NULL(controller)
 	QDEL_NULL(programmer_ui)
 	QDEL_NULL(sammi_program)
@@ -203,41 +193,55 @@
 			return
 	return ..()
 
+/mob/living/silicon/robot/mommi/sammi/programmable/proc/apply_card_action(mob/user, obj/item/W, obj/item/weapon/card/id/card, var/disable_safety = FALSE)
+	if(disable_safety)
+		emag_act(user, 0)
+		return
+	if(W == card)
+		if(!user.drop_item(card, src, failmsg = TRUE))
+			return
+	else if(istype(W, /obj/item/device/pda))
+		var/obj/item/device/pda/pda = W
+		pda.id = null
+		card.forceMove(src)
+	else if(istype(W, /obj/item/weapon/storage/wallet))
+		var/obj/item/weapon/storage/wallet/wallet = W
+		if(!wallet.remove_from_storage(card, get_turf(src)))
+			to_chat(user, "<span class='warning'>You cannot remove the ID card from \the [wallet].</span>")
+			return
+		card.forceMove(src)
+	else
+		return
+	inserted_id = card
+	add_fingerprint(user)
+	user.visible_message("<span class='notice'>[user] slots \the [card] into \the [src]'s access port.</span>", "<span class='notice'>You slot \the [card] into \the [src]'s access port.</span>")
+
 /mob/living/silicon/robot/mommi/sammi/programmable/attackby(obj/item/W, mob/user)
 	var/obj/item/weapon/card/id/card = W.GetID()
 	if(istype(card))
 		if(!opened)
-			if(locked && allowed(user))
-				locked = FALSE
-				to_chat(user, "<span class='notice'>You unlock [src]'s interface.</span>")
+			if(allowed(user))
+				locked = !locked
+				to_chat(user, "You [locked ? "lock" : "unlock"] [src]'s interface.")
 				if(can_diagnose())
-					to_chat(src, "<span class='info' style=\"font-family:Courier\">Interface unlocked.</span>")
+					to_chat(src, "<span class='info' style=\"font-family:Courier\">Interface [locked ? "locked" : "unlocked"].</span>")
 				updateicon()
-			else if(locked)
-				to_chat(user, "<span class='warning'>Access denied.</span>")
 			else
-				to_chat(user, "<span class='warning'>Open [src]'s cover before inserting an ID card.</span>")
+				to_chat(user, "<span class='warning'>Access denied.</span>")
 			return
 		if(inserted_id)
 			to_chat(user, "<span class='warning'>An ID card is already slotted into [src]'s access port.</span>")
 			return
-		if(W == card)
-			if(!user.drop_item(card, src, failmsg = TRUE))
+		if(can_access(user.GetAccess(), list(access_rd)))
+			var/choice = alert(user, "Do you want to disable [src]'s safety protocols or slot \the [card]?", "SAMMI Access Port", "Disable safety protocols", "Slot card", "Cancel")
+			if(!user || !user.Adjacent(src) || !W || W.gcDestroyed || card.gcDestroyed || !user.is_holding_item(W) || W.GetID() != card || !opened || inserted_id)
 				return
-		else if(istype(W, /obj/item/weapon/storage/wallet))
-			var/obj/item/weapon/storage/wallet/wallet = W
-			if(!wallet.remove_from_storage(card, get_turf(src)))
-				to_chat(user, "<span class='warning'>You cannot remove the ID card from \the [wallet].</span>")
+			if(choice == "Disable safety protocols")
+				apply_card_action(user, W, card, TRUE)
 				return
-			card.forceMove(src)
-		else
-			if(!user.drop_item(card, src, failmsg = TRUE))
+			if(choice != "Slot card")
 				return
-			if(istype(W, /obj/item/device/pda))
-				var/obj/item/device/pda/pda = W
-				pda.id = null
-		inserted_id = card
-		to_chat(user, "<span class='notice'>You slot \the [card] into [src]'s access port.</span>")
+		apply_card_action(user, W, card)
 		return
 	if(istype(W, /obj/item/weapon/disk/sammi_program))
 		if(locked)
@@ -557,8 +561,10 @@
 				return TRUE
 			var/obj/item/weapon/card/id/ejected = S.inserted_id
 			S.inserted_id = null
+			S.add_fingerprint(user)
 			if(!user.put_in_hands(ejected))
 				ejected.forceMove(get_turf(S))
+			user.visible_message("<span class='notice'>[user] ejects \the [ejected] from \the [S]'s access port.</span>", "<span class='notice'>You eject \the [ejected] from \the [S]'s access port.</span>")
 			set_notice("Ejected [ejected] from the access port.", FALSE)
 			return TRUE
 	if(!S)
