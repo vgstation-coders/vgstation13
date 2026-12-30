@@ -29,7 +29,7 @@
 // What a shuttle does with one docked to it on a flight, see /datum/shuttle/proc/docking_link_policy()
 #define DOCK_LINK_CARRY              1 // It comes along
 #define DOCK_LINK_RELEASE            2 // It's let go before the shuttle leaves
-#define DOCK_LINK_RELEASE_ON_ARRIVAL 3 // It comes along through hyperspace, and is let go before the shuttle lands
+#define DOCK_LINK_RELEASE_ON_ARRIVAL 3 // It comes along through hyperspace, and is let go in deep space before the shuttle lands
 #define DOCK_LINK_BLOCK              4 // No course can be set while it's docked
 
 #define SDR_REQUEST_TIMEOUT (60 SECONDS)

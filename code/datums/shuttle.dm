@@ -729,6 +729,14 @@
 	reset_visuals()
 	return 0
 
+//Whether the flight to destination_port starts by taking us into hyperspace, see pre_flight(). Not if we're there already.
+/datum/shuttle/proc/enters_hyperspace()
+	if(!destination_port || (transit_port && current_port == transit_port))
+		return FALSE
+	if(overmap_ship?.wants_transit(destination_port))
+		return TRUE
+	return transit_port && get_transit_delay() && destination_port != transit_port && transit_check()
+
 /datum/shuttle/proc/transit_check()
 	if(use_transit == NO_TRANSIT) // no transit
 		return FALSE
@@ -863,6 +871,8 @@
 	//flight, see docking_link_policy()
 	for(var/datum/shuttle/S in plan.released)
 		var/datum/shuttle/docked_to = plan.released[S]
+		if(!plan.moves[docked_to]) //It stays here itself, so S can stay docked to it
+			continue
 		var/why = "the [docked_to.name] is [in_hyperspace() ? "arriving at [D.areaname]" : "departing for [plan.bound_for.areaname]"]"
 		log_game("[S.name] ([S.type]) was undocked from [docked_to.name] ([docked_to.type]): [why].")
 		docked_to.release_docked_shuttle(S, why)

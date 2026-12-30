@@ -49,29 +49,30 @@
 	// A ship with no engines aboard yet is rated as if it had one stock gas injector
 	var/stock = stock_thrust()
 	stock_thrust_per_tile = (stock > 0 ? stock : GAS_INJECTOR_THRUST) / max(1, shuttle.floor_tiles())
-	ensure_parking_port()
+	shuttle.ensure_parking_port()
 	update_speed()
 	return TRUE
 
-/// Its parking spot in deep space, made if it has none
-/datum/overmap_object/ship/proc/ensure_parking_port()
-	if(parking_port || !shuttle)
-		return parking_port
-	var/obj/docking_port/destination/D = shuttle.parking_port
+/// This shuttle's parking spot in deep space, made if it has none, and charted if the shuttle is on an overmap
+/datum/shuttle/proc/ensure_parking_port()
+	RETURN_TYPE(/obj/docking_port/destination)
+	if(overmap_ship?.parking_port)
+		return overmap_ship.parking_port
+	var/obj/docking_port/destination/D = parking_port
 	if(!D)
-		for(var/obj/docking_port/destination/P in shuttle.docking_ports)
+		for(var/obj/docking_port/destination/P in docking_ports)
 			var/datum/virtual_z/vz = P.get_virtual_z()
-			if(vz?.level_type == VZ_PARKING && vz.linked_shuttle == shuttle)
+			if(vz?.level_type == VZ_PARKING && vz.linked_shuttle == src)
 				D = P
 				break
 	if(!D)
-		D = generate_parking_area(shuttle)
+		D = generate_parking_area(src)
 		if(!D)
 			return null
-		shuttle.parking_port = D
-	if(!(D in shuttle.docking_ports))
-		shuttle.add_dock(D)
-	set_parking_port(D)
+		parking_port = D
+	if(!(D in docking_ports))
+		add_dock(D)
+	overmap_ship?.set_parking_port(D)
 	return D
 
 /// Every engine aboard, working or not: the engine machines in its areas, and its free engines if it counts them

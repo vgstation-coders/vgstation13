@@ -70,7 +70,8 @@ A docking port resolves to an overmap object through /datum/overmap/proc/object_
 2. a ship's own parking port -> its deep_space PoI
 3. otherwise the port's vLevel -> vz.overmap_poi, if that PoI is on this overmap
 4. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
-5. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
+5. any other port in a ship's transit vLevel (the same dock, brought along through hyperspace) -> that ship
+6. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
 
 An idle ship sits on its `anchor` (the object its current port resolves to) and follows it, so a shuttle docked
 to the Odyssey moves with the Odyssey. A travelling ship moves toward its target each SSovermap tick; if the
