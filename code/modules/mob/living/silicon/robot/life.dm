@@ -29,9 +29,7 @@
 		handle_pressure_damage(environment)
 		handle_heat_damage(environment)
 
-	if(spell_masters && spell_masters.len)
-		for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
-			spell_master.update_spells(0, src)
+	update_spell_masters()
 
 	if(locked_to_v)
 		check_locked_vlevel()

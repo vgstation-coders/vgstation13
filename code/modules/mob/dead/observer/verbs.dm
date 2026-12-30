@@ -146,18 +146,9 @@
 	set name = "Become mouse"
 	set category = "Ghost"
 
-	if(!config.respawn_as_mouse)
-		to_chat(src, "<span class='warning'>Respawning as mouse is disabled.</span>")
-		return
-
-	var/timedifference = world.time - client.time_died_as_mouse
-	if(client.time_died_as_mouse && timedifference <= mouse_respawn_time * 600)
-		var/timedifference_text
-		timedifference_text = time2text(mouse_respawn_time * 600 - timedifference,"mm:ss")
-		to_chat(src, "<span class='warning'>You may only spawn again as a mouse more than [mouse_respawn_time] minutes after your death. You have [timedifference_text] left.</span>")
-		return
-	if(!world.has_round_started())
-		to_chat(src, "<span class='warning'>The game has not started yet.</span>")
+	var/reason = ghost_roles.unavailable_reason(/datum/ghost_role/mouse, src)
+	if(reason)
+		to_chat(src, "<span class='warning'>[reason]</span>")
 		return
 
 	var/response = alert(src, "Are you -sure- you want to become a mouse?","Are you sure you want to squeek?","Squeek!","Nope!")
@@ -508,18 +499,9 @@
 	set name = "Become MoMMI"
 	set category = "Ghost"
 
-	if(!config.respawn_as_mommi)
-		to_chat(src, "<span class='warning'>Respawning as MoMMI is disabled..</span>")
-		return
-
-	var/timedifference = world.time - client.time_died_as_mouse
-	if(client.time_died_as_mouse && timedifference <= mouse_respawn_time * 600)
-		var/timedifference_text
-		timedifference_text = time2text(mouse_respawn_time * 600 - timedifference,"mm:ss")
-		to_chat(src, "<span class='warning'>You may only spawn again as a mouse or MoMMI more than [mouse_respawn_time] minutes after your death. You have [timedifference_text] left.</span>")
-		return
-	if(!world.has_round_started())
-		to_chat(src, "<span class='warning'>The game has not started yet.</span>")
+	var/reason = ghost_roles.unavailable_reason(/datum/ghost_role/mommi, src)
+	if(reason)
+		to_chat(src, "<span class='warning'>[reason]</span>")
 		return
 
 	//find a viable mouse candidate
@@ -546,20 +528,9 @@
 /mob/dead/observer/verb/become_hobo()
 	set name = "Become Space Hobo"
 	set category = "Ghost"
-	if(!config.respawn_as_hobo)
-		to_chat(src, "<span class='warning'>Respawning as Space Hobo is disabled.</span>")
-		return
-	var/timedifference = world.time - client.time_died_as_mouse
-	if(client.time_died_as_mouse && timedifference <= mouse_respawn_time * 600)
-		var/timedifference_text
-		timedifference_text = time2text(mouse_respawn_time * 600 - timedifference,"mm:ss")
-		to_chat(src, "<span class='warning'>You may only spawn again as this role more than [mouse_respawn_time] minutes after your death. You have [timedifference_text] left.</span>")
-		return
-	if(hoboamount == hobostart.len)
-		to_chat(src, "<span class='warning'>The world has enough of these as is.</span>")
-		return
-	if(!world.has_round_started())
-		to_chat(src, "<span class='warning'>The game has not started yet.</span>")
+	var/reason = ghost_roles.unavailable_reason(/datum/ghost_role/hobo, src)
+	if(reason)
+		to_chat(src, "<span class='warning'>[reason]</span>")
 		return
 
 	var/response = alert(src, "Are you -sure- you want to become a space hobo?","Are you sure you want to ramble?","Yeah!","Nope!")
