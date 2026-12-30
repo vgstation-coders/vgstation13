@@ -1045,7 +1045,6 @@ export const SammiProgrammer = () => {
     <Window
       width={1060}
       height={700}
-      className="SammiProgrammer"
       title={`${data.host_name} — Block Programmer`}
     >
       <Window.Content>

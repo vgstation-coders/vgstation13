@@ -1,5 +1,4 @@
 /datum/npc_controller
-	// Shared scheduling base for SAMMI and borg-brain controllers.
 	var/mob/living/silicon/robot/body = null
 	var/next_run_time = 0
 	var/last_think_ms = 0
