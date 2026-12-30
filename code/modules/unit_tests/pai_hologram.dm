@@ -102,10 +102,12 @@
 	var/mob/living/simple_animal/hologram/advanced/projector/holo = projector.holoperson
 	TEST_ASSERT_NOTNULL(holo, "The projector did not spawn a hologram.")
 	holo.stop_automated_movement = TRUE
-	holo.forceMove(get_test_turf(6, 4))
+	var/turf/holo_turf = get_test_turf(6, 4)
+	holo.forceMove(holo_turf)
 
 	// An AI looked at the area, and no camera covers it
-	cameranet.getCameraChunk(holo.x, holo.y, holo.z)
+	cameranet.getCameraChunk(holo_turf.x, holo_turf.y, holo_turf.z)
+	TEST_ASSERT_NOTNULL(holo_turf.obscured, "The hologram's turf is in view of a camera.")
 
 	owner.put_in_hands(projector)
 	TEST_ASSERT(owner.is_holding_item(projector), "The owner isn't holding the projector.")
