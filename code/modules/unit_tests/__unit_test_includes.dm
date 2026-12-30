@@ -99,6 +99,7 @@
 #include "ruins.dm"
 #include "sector_modifier.dm"
 #include "set_species.dm"
+#include "shield_walls.dm"
 #include "ship_command.dm"
 #include "shuttle_engines.dm"
 #include "shuttle_helm.dm"
