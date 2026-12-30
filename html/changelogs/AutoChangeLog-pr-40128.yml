@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- rscadd: The HoP's wage HUD can now dock pay or add a one-time bonus to someone's
+    next paycheck by examining them.
