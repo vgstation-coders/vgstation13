@@ -86,7 +86,8 @@
 
 	var/passperpname = ""
 	for (var/datum/data/record/E in data_core.general)
-		var/perpname = perp.get_visible_name()
+		var/mob/living/carbon/human/H = perp
+		var/perpname = ishuman(H) ? H.get_visible_name() : perp.name
 
 		if(perp.wear_id)
 			var/obj/item/weapon/card/id/id = perp.wear_id.GetID()

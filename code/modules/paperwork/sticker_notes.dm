@@ -28,6 +28,8 @@
 		peel(user)
 		return
 	if(stuck_to)
+		if(ismob(stuck_to))
+			user.delayNextAttack(10)
 		return stuck_to.attack_hand(user)
 	return ..()
 
