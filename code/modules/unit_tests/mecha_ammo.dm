@@ -468,6 +468,12 @@
 	lockbox.locked = FALSE
 	TEST_ASSERT_EQUAL(G.feed_insert(lockbox), 1, "Shells loaded from an unlocked lockbox")
 
+	var/obj/item/weapon/storage/secure/briefcase/briefcase = allocate(/obj/item/weapon/storage/secure/briefcase, T)
+	new /obj/item/ammo_casing/shotgun/stunshell(briefcase)
+	TEST_ASSERT_EQUAL(G.feed_insert(briefcase), 0, "Shells loaded from a locked secure briefcase")
+	briefcase.code_locked = FALSE
+	TEST_ASSERT_EQUAL(G.feed_insert(briefcase), 1, "Shells loaded from an unlocked secure briefcase")
+
 /datum/unit_test/mecha_feed/loads_past_an_armor_booster/start()
 	var/turf/T = get_test_centre()
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
