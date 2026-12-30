@@ -59,6 +59,7 @@
 #include "maploader_pipe_directions.dm"
 #include "mech_pilot.dm"
 #include "mecha.dm"
+#include "mecha_construction.dm"
 #include "menu_state.dm"
 #include "mind_ui.dm"
 #include "mind_ui_schema.dm"
