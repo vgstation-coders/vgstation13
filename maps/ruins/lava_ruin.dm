@@ -159,8 +159,8 @@
 	desc = "A blood-red secure case with a five-digit lock. Whoever carried it never let go of it."
 	items_to_spawn = list(/obj/item/weapon/spacecash/c100 = 2)
 
-/obj/item/weapon/storage/secure/briefcase/syndicate_drop_pod/New()
-	..()
+/obj/item/weapon/storage/secure/briefcase/syndicate_drop_pod/initialize(mapload)
+	. = ..()
 	l_code = "[rand(10000, 99999)]"
 	l_set = 1
 
@@ -205,8 +205,8 @@
 	desc = "The landing buckled the frame, and the heat of re-entry welded the door shut."
 	welded = 1
 
-/obj/structure/closet/syndicate/syndicate_drop_pod/New()
-	..()
+/obj/structure/closet/syndicate/syndicate_drop_pod/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/effect/narration/ruin/syndicate_drop_pod_minefield

@@ -4,10 +4,9 @@
 	icon_state = "x"
 	w_type=NOT_RECYCLABLE
 
-/obj/effect/manifest/New()
-
+/obj/effect/manifest/initialize(mapload)
+	. = ..()
 	src.invisibility = 101
-	return
 
 /obj/effect/manifest/proc/manifest()
 	var/dat = "<B>Crew Manifest</B>:<BR>"

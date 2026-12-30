@@ -9,8 +9,8 @@
 	var/obj/item/weapon/storage/internal/hold
 	accessory_exclusion = STORAGE | HOLSTER
 
-/obj/item/clothing/accessory/storage/New()
-	..()
+/obj/item/clothing/accessory/storage/initialize(mapload)
+	. = ..()
 	hold = new (src)
 	hold.name = name //So that you don't just put things into "the storage"
 	hold.master_item = src
@@ -96,8 +96,8 @@
 	_color = "fannypack"
 	storage_slots = 1
 
-/obj/item/clothing/accessory/storage/fannypack/preloaded/assistant/New()
-	..()
+/obj/item/clothing/accessory/storage/fannypack/preloaded/assistant/initialize(mapload)
+	. = ..()
 	new /obj/item/clothing/accessory/assistantcard(hold)
 
 /obj/item/clothing/accessory/storage/bandolier
@@ -145,7 +145,7 @@
 			var/mob/living/carbon/human/H = U.loc
 			H.update_inv_w_uniform()
 
-/obj/item/clothing/accessory/storage/knifeharness/New()
-	..()
+/obj/item/clothing/accessory/storage/knifeharness/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/hatchet/unathiknife(hold)
 	new /obj/item/weapon/hatchet/unathiknife(hold)

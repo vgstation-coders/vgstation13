@@ -12,8 +12,8 @@
 	icon_classic = "blob_idle"
 
 //obj/effect/blob/shield/New(loc,newlook = "new")
-/obj/effect/blob/shield/New(turf/loc,newlook = null,no_morph = 0)
-	..()
+/obj/effect/blob/shield/initialize(mapload, newlook = null, no_morph = 0)
+	. = ..()
 	flick("morph_strong",src)
 
 /obj/effect/blob/shield/fire_act(datum/gas_mixture/air, exposed_temperature, exposed_volume)

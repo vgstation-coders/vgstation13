@@ -52,7 +52,8 @@ The "dust" will damage the hull of the station causin minor hull breaches.
 	life = 40
 
 
-/obj/effect/space_dust/New()
+/obj/effect/space_dust/initialize(mapload)
+	. = ..()
 	var/startx = 0
 	var/starty = 0
 	var/endy = 0
@@ -87,7 +88,6 @@ The "dust" will damage the hull of the station causin minor hull breaches.
 	spawn(0)
 		if(!gcDestroyed) // A walk started after Destroy() would hold it
 			walk_towards(src, goal, 1)
-	return
 
 
 /obj/effect/space_dust/to_bump(atom/A)

@@ -4,8 +4,8 @@
 	opacity = 1
 	anchored = 1
 
-/obj/effect/expl_particles/New()
-	..()
+/obj/effect/expl_particles/initialize(mapload)
+	. = ..()
 	spawn (15)
 		qdel(src)
 	return
@@ -45,8 +45,8 @@
 	pixel_x = -WORLD_ICON_SIZE
 	pixel_y = -WORLD_ICON_SIZE
 
-/obj/effect/explosion/New()
-	..()
+/obj/effect/explosion/initialize(mapload)
+	. = ..()
 	spawn (10)
 		src.forceMove(null)
 	return
@@ -77,8 +77,8 @@
 	pixel_x = -WORLD_ICON_SIZE
 	pixel_y = -WORLD_ICON_SIZE
 
-/obj/effect/small_explosion/New(turf/loc,var/ex_iconstate = "explosion_small", var/pX = 0, var/pY = 0)
-	..()
+/obj/effect/small_explosion/initialize(mapload, var/ex_iconstate = "explosion_small", var/pX = 0, var/pY = 0)
+	. = ..()
 	pixel_x += pX
 	pixel_y += pY
 	icon_state = ex_iconstate

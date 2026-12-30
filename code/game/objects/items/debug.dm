@@ -17,8 +17,8 @@
 	var/lang_id=LANGUAGE_GALACTIC_COMMON
 	var/list/things_to_say=list("FUCK","SHIT","PISS","BALLS","DICK","CUNT","ASS","PISS")
 
-/obj/item/debug/screamer/New(var/_loc)
-	..(_loc)
+/obj/item/debug/screamer/initialize(mapload)
+	. = ..(mapload)
 	update_icon()
 
 /obj/item/debug/screamer/update_icon()

@@ -7,6 +7,7 @@
 	nameShort = "Pack"
 	nameLong = "Packed Station"
 	map_dir = "packedstation"
+	file_dir = "packedstation"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,
@@ -42,7 +43,6 @@
 	research_shuttle.req_access = list() //It's shared by miners and researchers, so remove access requirements
 
 ////////////////////////////////////////////////////////////////
-#include "packedstation.dmm"
 
 #if !defined(MAP_OVERRIDE_FILES)
 	#define MAP_OVERRIDE_FILES

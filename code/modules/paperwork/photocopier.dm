@@ -24,7 +24,7 @@
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
 
-/obj/machinery/photocopier/New()
+/obj/machinery/photocopier/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

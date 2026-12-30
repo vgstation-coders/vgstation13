@@ -83,7 +83,7 @@
 		return ..()
 
 	if(istype(O, /obj/item/stack/))
-		var/obj/item/stack/N = new O.type(src, amount=1)
+		var/obj/item/stack/N = new O.type(src, 1)
 		var/obj/item/stack/S = O
 		S.use(1)
 		crushable = N

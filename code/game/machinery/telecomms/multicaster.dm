@@ -12,13 +12,13 @@ var/list/pda_multicasters = list()
 	var/obj/item/device/pda/camo/CAMO
 	var/on = TRUE
 
-/obj/machinery/pda_multicaster/New()
-	..()
+/obj/machinery/pda_multicaster/initialize(mapload)
+	. = ..()
 	CAMO = new(src)
 	pda_multicasters.Add(src)
 
-/obj/machinery/pda_multicaster/prebuilt/New()
-	..()
+/obj/machinery/pda_multicaster/prebuilt/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/pda_multicaster,

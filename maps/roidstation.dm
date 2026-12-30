@@ -7,6 +7,7 @@
 	nameShort = "roid"
 	nameLong = "Asteroid Station"
 	map_dir = "roidstation"
+	file_dir = "roidstation"
 	overmap_station_sprite = "station_roid"
 	zLevels = list(
 		/datum/zLevel/station,
@@ -42,5 +43,4 @@
 
 ////////////////////////////////////////////////////////////////
 #include "roidstation/areas.dm"
-#include "roidstation.dmm"
 #endif

@@ -115,7 +115,7 @@
 	sleep(20)
 	QDEL_NULL(animation)
 
-	var/mob/living/carbon/human/O = new /mob/living/carbon/human( user, delay_ready_dna=1 )
+	var/mob/living/carbon/human/O = new /mob/living/carbon/human(user, null, TRUE)
 	if (M.dna.GetUIState(DNA_UI_GENDER))
 		O.setGender(FEMALE)
 	else

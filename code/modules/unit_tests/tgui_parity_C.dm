@@ -34,6 +34,7 @@
 /datum/unit_test/supply_console_actions/start()
 	var/mob/living/carbon/human/user = parity_human()
 	var/obj/machinery/computer/supplycomp/console = allocate(/obj/machinery/computer/supplycomp)
+	console.stat = 0 // The test area may have no power
 	var/datum/money_account/account = allocate(/datum/money_account)
 	account.owner_name = "Parity Budget"
 	account.money = 100000

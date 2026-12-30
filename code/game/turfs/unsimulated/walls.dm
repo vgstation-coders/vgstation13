@@ -41,8 +41,8 @@
 	icon = 'icons/turf/walls.dmi'
 	icon_state = "snow_rock"
 
-/turf/unsimulated/wall/rock/ice/New()
-	..()
+/turf/unsimulated/wall/rock/ice/initialize(mapload)
+	. = ..()
 	var/image/img = image('icons/turf/rock_overlay.dmi', "snow_rock_overlay",layer = SIDE_LAYER)
 	img.pixel_x = -4*PIXEL_MULTIPLIER
 	img.pixel_y = -4*PIXEL_MULTIPLIER
@@ -73,7 +73,11 @@
 // Global var for fade-in
 var/icon/current_round_splashscreen
 
-/turf/unsimulated/wall/splashscreen/New()
+/turf/unsimulated/wall/splashscreen/initialize(mapload)
+	. = ..()
+	pick_splashscreen()
+
+/turf/unsimulated/wall/splashscreen/proc/pick_splashscreen()
 	if(SNOW_THEME)
 		icon = 'icons/splashworks_alt/snowstation.gif' // uses splashworks_alt folder instead of splashworks so it only appears when we want it to
 		return

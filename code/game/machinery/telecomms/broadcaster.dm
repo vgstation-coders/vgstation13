@@ -29,8 +29,8 @@ var/message_delay = 0 // To make sure restarting the recentmessages list is kept
 		/datum/malfhack_ability/oneuse/overload_quiet
 	)
 
-/obj/machinery/telecomms/broadcaster/New()
-	..()
+/obj/machinery/telecomms/broadcaster/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/telecomms/broadcaster,
 		/obj/item/weapon/stock_parts/subspace/filter,

@@ -7,6 +7,7 @@
 	nameShort = "wheel"
 	nameLong = "Wheelstation"
 	map_dir = "wheelstation"
+	file_dir = "wheelstation"
 	zLevels = list(
 		/datum/zLevel/station,
 		/datum/zLevel/centcomm,
@@ -37,5 +38,4 @@
 
 ////////////////////////////////////////////////////////////////
 // wheelstation/areas.dm is ticked in vgstation13.dme, because other maps use its areas.
-#include "wheelstation.dmm"
 #endif

@@ -177,8 +177,8 @@
 
 	holder_type = /obj/item/weapon/holder/animal //CAN pick up a single book!
 
-/mob/living/simple_animal/hostile/scarybat/book/New()
-	..()
+/mob/living/simple_animal/hostile/scarybat/book/initialize(mapload)
+	. = ..()
 	if(!book_cover)
 		book_cover = pick( list("red","purple","blue","green") )
 	icon_state = "bookbat_[book_cover]"

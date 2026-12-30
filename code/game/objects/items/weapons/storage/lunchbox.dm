@@ -385,8 +385,8 @@
 /obj/item/weapon/storage/lunchbox/discount/pre_filled
 	has_lunch = TRUE
 
-/obj/item/weapon/storage/lunchbox/discount/New()
-	..()
+/obj/item/weapon/storage/lunchbox/discount/initialize(mapload)
+	. = ..()
 	if(has_lunch == TRUE)
 		pickfood_discount()
 
@@ -413,8 +413,8 @@
 	icon_state = "lunchbox_nt"
 	item_state = "toolbox_lightblue"
 
-/obj/item/weapon/storage/lunchbox/plastic/nt/New()
-	..()
+/obj/item/weapon/storage/lunchbox/plastic/nt/initialize(mapload)
+	. = ..()
 	if(has_lunch == TRUE)
 		pickfood()
 
@@ -438,10 +438,8 @@
 	icon_state = "lunchbox_random"
 	disperse_coeff = 1
 
-/obj/item/weapon/storage/lunchbox/plastic/nt/random/New()
-	..()
-	if(has_lunch == TRUE)
-		pickfood()
+/obj/item/weapon/storage/lunchbox/plastic/nt/random/initialize(mapload)
+	. = ..() //The parent fills it if it has_lunch
 	switch(rand(1,18))
 		if(1)
 			name = "Ian lunchbox"
@@ -602,8 +600,8 @@
 /obj/item/weapon/storage/lunchbox/metal/syndie/pre_filled
 	has_lunch = TRUE
 
-/obj/item/weapon/storage/lunchbox/metal/syndie/New()
-	..()
+/obj/item/weapon/storage/lunchbox/metal/syndie/initialize(mapload)
+	. = ..()
 	if(has_lunch == TRUE)
 		pickfood_syndie()
 
@@ -617,8 +615,8 @@
 /obj/item/weapon/storage/lunchbox/metal/zam/dissolvable()
 	return FALSE
 
-/obj/item/weapon/storage/lunchbox/metal/zam/New()
-	..()
+/obj/item/weapon/storage/lunchbox/metal/zam/initialize(mapload)
+	. = ..()
 	if(has_lunch == TRUE)
 		pickfood_zam()
 
@@ -632,8 +630,8 @@
 	icon_state = "lunchbox_trader"
 	item_state = "toolbox_brown"
 
-/obj/item/weapon/storage/lunchbox/metal/trader/New()
-	..()
+/obj/item/weapon/storage/lunchbox/metal/trader/initialize(mapload)
+	. = ..()
 	if(has_lunch == TRUE)
 		pickfood_trader()
 

@@ -5,7 +5,8 @@
 	icon = 'icons/obj/mining.dmi'
 	icon_state = "crystal"
 
-/obj/machinery/crystal/New()
+/obj/machinery/crystal/initialize(mapload)
+	. = ..()
 	if(prob(50))
 		icon_state = "crystal2"
 
@@ -51,8 +52,8 @@
 /obj/item/weapon/blood_tesseract/xenoarchfind
 	mech_flags = MECH_SCAN_FAIL //Redundant flag, but adding it just in case.
 
-/obj/item/weapon/blood_tesseract/xenoarchfind/New()
-	..()
+/obj/item/weapon/blood_tesseract/xenoarchfind/initialize(mapload)
+	. = ..()
 	var/list/choices = pick(
 		35;list(/obj/item/clothing/head/magus, /obj/item/clothing/suit/magusred),
 		25;list(/obj/item/clothing/suit/cultrobes/old),

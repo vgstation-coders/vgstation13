@@ -77,8 +77,8 @@
 	offset_x = ZMAP_UI_SIZE/2
 	offset_y = ZMAP_UI_SIZE/2 - 70
 
-/obj/abstract/mind_ui_element/zmap_legend/New(turf/loc, var/datum/mind_ui/P)
-	. = ..(loc, P)
+/obj/abstract/mind_ui_element/zmap_legend/initialize(mapload, var/datum/mind_ui/P)
+	. = ..(mapload, P)
 
 	var/icon/legend = new /icon('icons/ui/zlevel_map/1x1.dmi', "pixel")
 	legend.Scale(80, 60)
@@ -121,9 +121,9 @@
 	element_flags = MINDUI_FLAG_TOOLTIP
 	var/datum/virtual_z/v
 
-/obj/abstract/mind_ui_element/hoverable/virtual_z_display/New(turf/loc, var/datum/mind_ui/P, var/datum/virtual_z/vz, var/is_current = FALSE)
+/obj/abstract/mind_ui_element/hoverable/virtual_z_display/initialize(mapload, var/datum/mind_ui/P, var/datum/virtual_z/vz, var/is_current = FALSE)
+	. = ..()
 	v = vz
-	. = ..(loc, P)
 
 	var/usable_size = ZMAP_UI_SIZE - 2 * ZMAP_UI_PADDING
 	var/scale_x = usable_size / world.maxx

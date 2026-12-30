@@ -33,9 +33,9 @@
 	name = "\improper Value-PAK Bridge Cartridge"
 	desc = "Now with 200% more value, and Hail Alerts for your ship."
 
-/obj/item/weapon/cartridge/captain/hailing/New()
+/obj/item/weapon/cartridge/captain/hailing/initialize(mapload)
 	starting_apps += /datum/pda_app/cart/hail_alerts
-	..()
+	. = ..()
 
 /obj/item/weapon/cartridge/captain/hailing/default_hail_shuttle()
 	return map.ship_shuttle

@@ -43,8 +43,8 @@
 	var/shown_state
 	var/shown_gauge
 
-/obj/machinery/power/ion_bank/New()
-	..()
+/obj/machinery/power/ion_bank/initialize(mapload)
+	. = ..()
 	engine = new(src)
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/ion_bank,
@@ -56,25 +56,16 @@
 		/obj/item/weapon/stock_parts/console_screen,
 	)
 	RefreshParts()
-	if(isnull(start_charged) ? (!ticker || ticker.current_state < GAME_STATE_PLAYING) : start_charged)
+	// A map loaded mid-round, like a vault or an encounter, brings its banks full too
+	if(isnull(start_charged) ? (mapload || !ticker || ticker.current_state < GAME_STATE_PLAYING) : start_charged)
 		charge = capacity
+	if(anchored)
+		connect_to_network()
 	update_icon()
 
 /obj/machinery/power/ion_bank/Destroy()
 	QDEL_NULL(engine)
 	..()
-
-/obj/machinery/power/ion_bank/initialize()
-	..()
-	if(anchored)
-		connect_to_network()
-
-// A map loaded mid-round, like a vault or an encounter, brings its banks full too
-/obj/machinery/power/ion_bank/spawned_by_map_element()
-	..()
-	if(isnull(start_charged))
-		charge = capacity
-		update_icon()
 
 /obj/machinery/power/ion_bank/RefreshParts()
 	var/capacitors = 0

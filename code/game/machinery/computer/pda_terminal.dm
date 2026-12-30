@@ -15,14 +15,12 @@
 	var/image/pda_icon
 	var/image/light_icon
 
-/obj/machinery/computer/pda_terminal/New()
-	..()
+/obj/machinery/computer/pda_terminal/initialize(mapload)
+	. = ..()
 	machine_id = "[station_name()] PDA Terminal #[multinum_display(num_pda_terminals,4)]"
 	num_pda_terminals++
 	pda_icon = image(icon = icon, icon_state = "pdaterm-full")
 	light_icon = image(icon = icon, icon_state = "pdaterm-light")
-	if(ticker)
-		initialize()
 
 /obj/machinery/computer/pda_terminal/proc/format_apps(var/obj/item/device/pda/pda_hardware)//makes a list of all the apps that aren't yet installed on the PDA
 	if(!istype(pda_hardware))

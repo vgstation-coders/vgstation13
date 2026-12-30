@@ -19,12 +19,12 @@
 
 	light_color = LIGHT_COLOR_CYAN
 
-/obj/machinery/computer/pod/New()
+/obj/machinery/computer/pod/initialize(mapload)
 	..()
-	spawn(5)
-		driver_sync()
-	machines += src
-	return
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/computer/pod/LateInitialize()
+	driver_sync()
 
 /obj/machinery/computer/pod/proc/driver_sync()
 	timings = list()

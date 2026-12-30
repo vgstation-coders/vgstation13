@@ -322,8 +322,8 @@ var/global/list/plantbag_colour_choices = list("plantbag", "green red stripe", "
 	can_only_hold = list("/obj/item/weapon/reagent_containers/food/snacks","/obj/item/weapon/reagent_containers/food/drinks","/obj/item/weapon/reagent_containers/food/condiment","/obj/item/weapon/kitchen/utensil","/obj/item/trash/soda_cans","/obj/item/trash/packet")
 	var/vending_update = FALSE
 
-/obj/item/weapon/storage/bag/food/New()
-	..()
+/obj/item/weapon/storage/bag/food/initialize(mapload)
+	. = ..()
 	for (var/obj/item/weapon/reagent_containers/food/snacks/F in contents)
 		if(F.trash)
 			can_only_hold |= "[F.trash]"
@@ -509,8 +509,8 @@ var/global/list/plantbag_colour_choices = list("plantbag", "green red stripe", "
 	name = "bag of treasure"
 	desc = "Some pirate must have spent a long time collecting this."
 
-/obj/item/weapon/storage/bag/money/treasure/New()
-	..()
+/obj/item/weapon/storage/bag/money/treasure/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to storage_slots)
 		new /obj/item/weapon/coin/gold(src)
 
@@ -536,8 +536,8 @@ var/global/list/plantbag_colour_choices = list("plantbag", "green red stripe", "
 	name = "Potion bundle"
 	desc = "What could potionly go wrong?"
 
-/obj/item/weapon/storage/bag/potion/bundle/New()
-	..()
+/obj/item/weapon/storage/bag/potion/bundle/initialize(mapload)
+	. = ..()
 	for(var/i=1 to 50)
 		new /obj/item/potion/random(src)
 
@@ -545,8 +545,8 @@ var/global/list/plantbag_colour_choices = list("plantbag", "green red stripe", "
 	name = "Lesser potion bundle"
 	desc = "What could potionly go slightly less wrong?"
 
-/obj/item/weapon/storage/bag/potion/lesser_bundle/New()
-	..()
+/obj/item/weapon/storage/bag/potion/lesser_bundle/initialize(mapload)
+	. = ..()
 	for(var/i=1 to 12)
 		new /obj/item/potion/random(src)
 
@@ -554,8 +554,8 @@ var/global/list/plantbag_colour_choices = list("plantbag", "green red stripe", "
 	name = "Predicted potion bundle"
 	desc = "What could potionly go right?"
 
-/obj/item/weapon/storage/bag/potion/predicted_potion_bundle/New()
-	..()
+/obj/item/weapon/storage/bag/potion/predicted_potion_bundle/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 40)
 		var/potiontype = pick(existing_typesof(/obj/item/potion))
 		new potiontype(src)
@@ -564,8 +564,8 @@ var/global/list/plantbag_colour_choices = list("plantbag", "green red stripe", "
 	name = "Lesser predicted potion bundle"
 	desc = "What could potionly go slightly more right?"
 
-/obj/item/weapon/storage/bag/potion/lesser_predicted_potion_bundle/New()
-	..()
+/obj/item/weapon/storage/bag/potion/lesser_predicted_potion_bundle/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 10)
 		var/potiontype = pick(existing_typesof(/obj/item/potion))
 		new potiontype(src)
@@ -574,8 +574,8 @@ var/global/list/plantbag_colour_choices = list("plantbag", "green red stripe", "
 	name = "Lucky potion bundle"
 	desc = "A bundle of potions for a lucky individual."
 
-/obj/item/weapon/storage/bag/potion/dice_potion_bundle/New()
-	..()
+/obj/item/weapon/storage/bag/potion/dice_potion_bundle/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 5)
 		var/potiontype = pick(existing_typesof(/obj/item/potion))
 		new potiontype(src)

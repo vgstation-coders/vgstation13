@@ -6,8 +6,8 @@
 	var/obj/item/assembly/shock_kit/part = null
 	var/last_time = 1.0
 
-/obj/structure/bed/chair/e_chair/New()
-	..()
+/obj/structure/bed/chair/e_chair/initialize(mapload)
+	. = ..()
 	buckle_overlay = image(icon, "echair_over", CHAIR_ARMREST_LAYER)
 
 /obj/structure/bed/chair/e_chair/Destroy()

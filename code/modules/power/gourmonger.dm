@@ -40,8 +40,8 @@ var/global/gourmonger_saturation = 0
 		/obj/machinery/power/treadmill,
 	)
 
-/mob/living/simple_animal/hostile/gourmonger/New()
-	..()
+/mob/living/simple_animal/hostile/gourmonger/initialize(mapload)
+	. = ..()
 	gourmonger_saturation++
 	growToSplit += gourmonger_saturation	//Adding on spawn so one doesn't die and cause an unexpected chain reaction
 

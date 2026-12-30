@@ -332,8 +332,8 @@
 			to_chat(user, "<span class='notice'>\The [loaded_crystal] is consumed by the eruption of bluespace energy.</span>")
 			QDEL_NULL(loaded_crystal)
 
-/obj/item/weapon/subspacetunneler/complete/New() //Comes with a flawless bluespace crystal and supermatter bin by default
-	..()
+/obj/item/weapon/subspacetunneler/complete/initialize(mapload)
+	. = ..()
 	loaded_crystal = new /obj/item/bluespace_crystal/flawless(src)
 	loaded_matter_bin = new /obj/item/weapon/stock_parts/matter_bin/adv/super(src)
 	update_icon()

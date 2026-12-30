@@ -149,8 +149,6 @@
 /datum/unit_test/jukebox/destroyed_radios/start()
 	var/obj/machinery/media/transmitter/broadcast/dj/transmitter = allocate(/obj/machinery/media/transmitter/broadcast/dj)
 	var/obj/machinery/media/receiver/boombox/wallmount/muzak/receiver = allocate(/obj/machinery/media/receiver/boombox/wallmount/muzak)
-	transmitter.initialize()
-	receiver.initialize()
 	qdel(transmitter)
 	qdel(receiver)
 	for(var/freq in media_transmitters)

@@ -730,8 +730,8 @@
 	icon_state = "belongings"
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/packobelongings/New()
-	..()
+/obj/item/packobelongings/initialize(mapload)
+	. = ..()
 	src.pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	src.pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 

@@ -44,8 +44,8 @@ var/global/list/igniters = list()
 	src.icon_state = text("igniter[]", src.on)
 	return
 
-/obj/machinery/igniter/New()
-	..()
+/obj/machinery/igniter/initialize(mapload)
+	. = ..()
 	icon_state = "igniter[on]"
 	igniters += src
 
@@ -91,8 +91,8 @@ var/global/list/igniters = list()
 	ghost_read = 0 // Deactivate ghost touching.
 	ghost_write = 0
 
-/obj/machinery/sparker/New()
-	..()
+/obj/machinery/sparker/initialize(mapload)
+	. = ..()
 	igniters += src
 
 /obj/machinery/sparker/Destroy()

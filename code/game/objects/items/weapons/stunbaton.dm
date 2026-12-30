@@ -28,8 +28,8 @@
 	to_chat(viewers(user), "<span class='danger'>[user] is putting the live [src.name] in \his mouth! It looks like \he's trying to commit suicide.</span>")
 	return (SUICIDE_ACT_FIRELOSS)
 
-/obj/item/weapon/melee/baton/New()
-	..()
+/obj/item/weapon/melee/baton/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/weapon/melee/baton/Destroy()
@@ -38,8 +38,8 @@
 
 	return ..()
 
-/obj/item/weapon/melee/baton/loaded/New() //this one starts with a cell pre-installed.
-	..()
+/obj/item/weapon/melee/baton/loaded/initialize(mapload)
+	. = ..()
 	bcell = new(src)
 	bcell.charge=bcell.maxcharge // Charge this shit
 	update_icon()
@@ -343,8 +343,8 @@
 		return
 	turning_dial(usr)
 
-/obj/item/weapon/melee/baton/harm/loaded/New() //starting cell, only really enough for dial 1
-	..()
+/obj/item/weapon/melee/baton/harm/loaded/initialize(mapload)
+	. = ..()
 	bcell = new(src)
 	bcell.charge=bcell.maxcharge
 	update_icon()

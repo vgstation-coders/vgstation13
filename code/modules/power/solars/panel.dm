@@ -32,14 +32,9 @@
 	var/pulse = 0.2	//color matrix stuff
 	var/glow_intensity = 100	//max alpha of the glow when the panel is aligned with the star
 
-/obj/machinery/power/solar/panel/New(loc, var/obj/machinery/power/solar_assembly/S)
-	..(loc)
+/obj/machinery/power/solar/panel/initialize(mapload, obj/machinery/power/solar_assembly/S)
+	. = ..()
 	make(S)
-	update_icon()
-	//initialize() called by the parent New()
-
-/obj/machinery/power/solar/panel/initialize()
-	..()
 	base = image(icon, src, "sp_base")
 	base.appearance_flags = RESET_TRANSFORM|RESET_ALPHA|RESET_COLOR
 	base.plane = relative_plane(OBJ_PLANE)

@@ -169,8 +169,8 @@ The required techs are the following:
 	icon_state = "disk_design"
 	var/datum/design/blueprint
 
-/obj/item/weapon/disk/design_disk/New()
-	..()
+/obj/item/weapon/disk/design_disk/initialize(mapload)
+	. = ..()
 	src.pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	src.pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 
@@ -178,6 +178,6 @@ The required techs are the following:
 /obj/item/weapon/disk/design_disk/ammolathe
 	name = "component design disk (Ammolathe)"
 
-/obj/item/weapon/disk/design_disk/ammolathe/New()
-	..()
+/obj/item/weapon/disk/design_disk/ammolathe/initialize(mapload)
+	. = ..()
 	blueprint = new/datum/design/ammolathe(src)

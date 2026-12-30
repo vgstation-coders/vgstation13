@@ -78,8 +78,8 @@ var/list/descriptive_sprites = list("I go for the classics", "A big donut", "A R
 	var/obj/structure/bed/chair/vehicle/secway/custom/baby
 	var/named = FALSE
 
-/obj/item/weapon/secway_kit/New()
-	..()
+/obj/item/weapon/secway_kit/initialize(mapload)
+	. = ..()
 	baby = new(src)
 
 /obj/item/weapon/secway_kit/examine(mob/user)
@@ -287,6 +287,6 @@ var/list/descriptive_sprites = list("I go for the classics", "A big donut", "A R
 	can_have_carts = TRUE
 	//Doesn't have ectoplasm upgrade since that renders the crash upgrades pointless
 
-/obj/structure/bed/chair/vehicle/secway/custom/everything/New()
-	..()
+/obj/structure/bed/chair/vehicle/secway/custom/everything/initialize(mapload)
+	. = ..()
 	new /datum/action/vehicle/toggle_headlights/siren(src)

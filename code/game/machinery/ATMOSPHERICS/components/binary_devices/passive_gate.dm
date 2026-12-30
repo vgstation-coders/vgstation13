@@ -14,8 +14,8 @@
 	var/datum/radio_frequency/radio_connection
 	machine_flags = MULTITOOL_MENU
 
-/obj/machinery/atmospherics/binary/passive_gate/New()
-	..()
+/obj/machinery/atmospherics/binary/passive_gate/initialize(mapload)
+	. = ..()
 	air1.volume = 1000
 
 /obj/machinery/atmospherics/binary/passive_gate/update_icon()
@@ -91,7 +91,7 @@
 
 	return 1
 
-/obj/machinery/atmospherics/binary/passive_gate/initialize()
+/obj/machinery/atmospherics/binary/passive_gate/atmos_init()
 	..()
 	if(frequency)
 		set_frequency(frequency)
@@ -168,7 +168,7 @@
 		var/newid = copytext(reject_bad_text(input(usr, "Specify the new ID tag for this machine", src, id_tag) as null|text),1,MAX_MESSAGE_LEN)
 		if(newid)
 			id_tag = newid
-			initialize()
+			atmos_init()
 	if("set_freq" in href_list)
 		var/newfreq=frequency
 		if(href_list["set_freq"]!="-1")
@@ -180,7 +180,7 @@
 				newfreq *= 10 // shift the decimal one place
 			if(newfreq < 10000)
 				frequency = newfreq
-				initialize()
+				atmos_init()
 
 	update_multitool_menu(usr)
 

@@ -74,8 +74,8 @@ var/list/boulders = list()
 	artifact_find = null
 	..()
 
-/obj/structure/boulder/New()
-	..()
+/obj/structure/boulder/initialize(mapload)
+	. = ..()
 	boulders += src
 	icon_state = "boulder[rand(1,4)]"
 	excavation_level = rand(5,50)

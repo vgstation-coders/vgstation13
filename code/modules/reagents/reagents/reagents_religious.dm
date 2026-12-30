@@ -127,8 +127,8 @@
 	layer = BELOW_OBJ_LAYER
 	var/lifetime = 3//seconds
 
-/obj/effect/overlay/sacred_flames/New()
-	..()
+/obj/effect/overlay/sacred_flames/initialize(mapload)
+	. = ..()
 	icon_state = pick("1","2","3")
 	add_particles(PS_CROSS_DUST)
 	adjust_particles(PVAR_VELOCITY, list(0,4), PS_CROSS_DUST)

@@ -22,8 +22,8 @@
 	var/skin_color = DEFAULT_FLESH
 
 
-/obj/item/stack/sheet/animalhide/human/New()
-	..()
+/obj/item/stack/sheet/animalhide/human/initialize(mapload)
+	. = ..()
 	color = skin_color
 
 /obj/item/stack/sheet/animalhide/human/copy_evidences(var/obj/item/stack/sheet/animalhide/human/from)
@@ -187,8 +187,8 @@
 		return 1
 	return ..()
 
-/obj/item/stack/sheet/wetleather/New()
-	..()
+/obj/item/stack/sheet/wetleather/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/stack/sheet/wetleather/Destroy()
@@ -212,9 +212,9 @@
 		return 1
 	return ..()
 
-/obj/item/stack/sheet/leather/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/leather/initialize(mapload, amount)
+	. = ..()
 	recipes = leather_recipes
-	return ..()
 
 
 

@@ -12,8 +12,8 @@
 
 	var/meatcolor //If set, the meat will be colored accordingly (hex string). This can be used to add colored meats for various species without making a new sprite.
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/New(atom/A, var/mob/M)
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/initialize(mapload, var/mob/M)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 3
 	if(M)
@@ -39,8 +39,8 @@
 /obj/item/weapon/reagent_containers/food/snacks/meat/animal/monkey
 	name = "monkey meat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/animal/monkey/New(atom/A, var/mob/M)
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/animal/monkey/initialize(mapload, var/mob/M)
+	. = ..()
 
 	if(M)
 		name = "[initial(M.name)] [meatword]"
@@ -48,8 +48,8 @@
 /obj/item/weapon/reagent_containers/food/snacks/meat/animal/corgi
 	desc = "Tastes like the tears of the station. Gives off the faint aroma of a valid salad. Just like mom used to make. This revelation horrifies you greatly."
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/animal/lizard/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/animal/lizard/initialize(mapload)
+	. = ..()
 
 	//ACIDSPIT is an alcoholic drink that also cures cockatrice petrification (lizard meat curing petrification is a nethack reference)
 	reagents.add_reagent(ACIDSPIT, 2)
@@ -61,8 +61,8 @@
 /obj/item/weapon/reagent_containers/food/snacks/meat/human
 	name = "human meat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/human/New(atom/A, var/mob/M)
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/human/initialize(mapload, var/mob/M)
+	. = ..()
 	if(ishuman(M))
 		if(uppertext(M.name) == "UNKNOWN")
 			var/mob/living/carbon/human/H = M
@@ -94,8 +94,8 @@
 	desc = "A slab of greyish meat, slightly acidic in taste."
 	icon_state = "greymeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/grey/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/grey/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SACID, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/meat/polyp
@@ -103,8 +103,8 @@
 	desc = "A lump of meat from the top of a polyp's bell. Somewhat salty in taste, but quite nutritious."
 	icon_state = "raw_jellyfish"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/polyp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/polyp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(POLYPGELATIN, 5)
 	bitesize = 1
@@ -114,8 +114,8 @@
 	desc = "A slab of gooey, white meat. It's still got traces of hardened chitin."
 	icon_state = "insectoidmeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/insectoid/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/insectoid/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LITHOTORCRAZINE, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/vox
@@ -129,8 +129,8 @@
 	icon_state = "raw_chicken"
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/raw_vox_chicken
@@ -139,8 +139,8 @@
 	icon_state = "raw_vox_chicken"
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/raw_vox_chicken/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/raw_vox_chicken/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/meat/crabmeat
@@ -149,8 +149,8 @@
 	icon_state = "raw_crab"
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/crabmeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/crabmeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/meat/carpmeat
@@ -158,8 +158,8 @@
 	desc = "A fillet of space carp meat."
 	icon_state = "fishfillet"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/carpmeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/carpmeat/initialize(mapload)
+	. = ..()
 	poisonsacs = new /obj/item/weapon/reagent_containers/food/snacks/carppoisongland
 	eatverb = pick("bite","chew","choke down","gnaw","swallow","chomp")
 	reagents.add_reagent(NUTRIMENT, 3)
@@ -177,8 +177,8 @@
 	name = "venomous spines"
 	desc = "The toxin-filled spines of a space carp."
 	icon_state = "toxicspine"
-/obj/item/weapon/reagent_containers/food/snacks/carppoisongland/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/carppoisongland/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CARPOTOXIN, 3)
 	bitesize = 3
 
@@ -186,8 +186,8 @@
 	name = "xenomeat"
 	desc = "A slab of xeno meat."
 	icon_state = "xenomeat"
-/obj/item/weapon/reagent_containers/food/snacks/meat/xenomeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/xenomeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	src.bitesize = 6
 
@@ -196,8 +196,8 @@
 	desc = "A slab of spider meat."
 	icon_state = "spidermeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/spidermeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/spidermeat/initialize(mapload)
+	. = ..()
 	poisonsacs = new /obj/item/weapon/reagent_containers/food/snacks/spiderpoisongland
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(TOXIN, 3)
@@ -208,8 +208,8 @@
 	desc = "The toxin-filled poison sac of a giant spider."
 	icon_state = "toxicsac"
 
-/obj/item/weapon/reagent_containers/food/snacks/spiderpoisongland/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spiderpoisongland/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(TOXIN, 3)
 	bitesize = 3
 
@@ -218,8 +218,8 @@
 	desc = "A very manly slab of meat."
 	icon_state = "bearmeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/bearmeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/bearmeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 12)
 	reagents.add_reagent(HYPERZINE, 5)
 	src.bitesize = 3
@@ -229,8 +229,8 @@
 	desc = "A cockroach's severed abdomen, small but nonetheless nutritious."
 	icon_state = "roachmeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/roach/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/roach/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 0.5)
 	reagents.add_reagent(ROACHSHELL, rand(2,6))
 	bitesize = 5
@@ -247,8 +247,8 @@
 	name = "Isopod meat"
 	desc = "A chunk of meat from an isopod."
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/roach/big/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/roach/big/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(ROACHSHELL, 16)
 
@@ -257,8 +257,8 @@
 	desc = "Tastes a bit like nuts, very earthy. Not much of a serving, though."
 	icon_state = "roachmeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/cricket/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/cricket/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(FLOUR, rand(4,10))
 	bitesize = 5
 
@@ -267,8 +267,8 @@
 	desc = "An oddly large slab of cricket meat. Tastes like nuts and protein. Very earthy and chewy."
 	icon_state = "bigroachmeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/cricket/big/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/cricket/big/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(FLOUR, 32)
 
@@ -277,8 +277,8 @@
 	desc = "A royal bloodline was felled to make this. Tastes like regicide."
 	icon_state = "bigroachmeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/cricket/king/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/cricket/king/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 25)
 	reagents.add_reagent(FLOUR, 75)
 
@@ -288,8 +288,8 @@
 	icon_state = "rottenmeat"
 	var/transformed = FALSE
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/mimic/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/mimic/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SPACE_DRUGS, rand(0,4))
 	reagents.add_reagent(MINDBREAKER, rand(0,2))
 	reagents.add_reagent(NUTRIMENT, rand(0,4))
@@ -374,14 +374,14 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	desc = "A long piece of rough, black tissue."
 	icon_state = "hivemeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/hive/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/hive/initialize(mapload)
+	. = ..()
 
 	reagents.add_reagent(CARBON, 5)
 	reagents.add_reagent(pick(IRON, GOLD, SILVER, URANIUM), rand(0,5))
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/hive/turret/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/hive/turret/initialize(mapload)
+	. = ..()
 
 	reagents.add_reagent(OXYGEN, rand(1,5))
 	reagents.add_reagent(ETHANOL, rand(1,5))
@@ -390,8 +390,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	name = "cockatrice meat"
 	desc = "A slab of cockatrice meat. It may still contain traces of a cockatrice's venom, making it very unsafe to eat."
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/cockatrice/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/rawchicken/cockatrice/initialize(mapload)
+	. = ..()
 
 	reagents.add_reagent(PETRITRICIN, 3)
 
@@ -401,8 +401,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	icon_state = "wendigo_meat"
 	bitesize = 30
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/wendigo/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/wendigo/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, rand(10,25))
 
 
@@ -418,8 +418,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	icon_state = "slime_meat"
 	meatword = "gelatin"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/slime/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/slime/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SLIMEJELLY, 10)
 
 
@@ -429,7 +429,7 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	desc = "How uncivilised! You cannot be expected to eat that without cooking it, mon Dieu!"
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/food.dmi', "right_hand" = 'icons/mob/in-hand/right/food.dmi')
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/snail/New()
+/obj/item/weapon/reagent_containers/food/snacks/meat/snail/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(NUTRIMENT,5)
 
@@ -438,8 +438,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	icon_state = "royal_gingjelly"
 	desc = "The sickly sweet smell wafting from this sticky glob triggers some primal fear. You absolutely should not eat this."
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/gingerbroodmother/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/gingerbroodmother/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent (CARAMEL, 10)
 
@@ -482,8 +482,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	desc = "A charred, dry piece of what you think is meant to be meat. It smells burnt."
 	icon_state = "plasmaman_meat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/plasmaman/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/plasmaman/initialize(mapload)
+	. = ..()
 	reagents.remove_reagent(NUTRIMENT, 2.5)
 	reagents.add_reagent(PLASMA, 5)
 	bitesize = 1
@@ -493,16 +493,16 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	desc = "Considered a delicacy by some, the edibility of this meat has long been a subject of debate amongst discerning gourmands."
 	meatcolor = GRUE_BLOOD
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/animal/grue/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/animal/grue/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(GRUE_BILE, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/meat/animal/dan
 	name = "meat"
 	desc = "A slab of \"meat\". Something's a little strange about this one."
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/animal/dan/New(atom/A, var/mob/M)
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/animal/dan/initialize(mapload, var/mob/M)
+	. = ..()
 	//A new blend of meat in every slab! Can be better than or worse than normal meat.
 	reagents.clear_reagents()
 	//No room for normal meat chems in here. We're going full DAN
@@ -529,8 +529,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	origin_tech = Tc_BIOTECH + "=2"
 	throw_impact_sound = 'sound/effects/attackblob.ogg'
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/blob/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/blob/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(BLOBANINE, 5)
 	reagents.add_reagent(NUTRIMENT, 5)
 
@@ -544,8 +544,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	origin_tech = Tc_BIOTECH + "=6"
 	throw_impact_sound = 'sound/effects/attackblob.ogg'
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/blob/core/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/blob/core/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(BLOB_ESSENCE, 1)
 
@@ -554,8 +554,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	desc = "Some leftover scraps of meat, probably trimmed off a bigger slab."
 	icon_state = "meat_scraps"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/scraps/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/scraps/initialize(mapload)
+	. = ..()
 	reagents.remove_reagent(NUTRIMENT, 1) // A bit less nutriment
 
 /obj/item/weapon/reagent_containers/food/snacks/meat/borer
@@ -566,8 +566,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	item_state = "borer"
 	crumb_icon = "dribbles"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/borer/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/borer/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(GREYGOO, 1)
 	reagents.add_reagent(PERIDAXON, 1) //yes you will eat the slugs for their valuable nutrients
 	bitesize = 2
@@ -585,8 +585,8 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	desc = "En algunos lugares, la tauromaquia es incruenta. Aqui no."
 	icon_state = "bearmeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/bullmeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/bullmeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 12)
 	reagents.add_reagent(BICARIDINE, 5)
 	bitesize = 3
@@ -597,7 +597,7 @@ var/global/list/valid_random_food_types = existing_typesof(/obj/item/weapon/reag
 	desc = "Ooga booga, boo. booga ooga ooga booga."
 	icon_state = "bearmeat"
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/oogabooga/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/oogabooga/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 12)
 	reagents.add_reagent(GRUGZONE, 4)

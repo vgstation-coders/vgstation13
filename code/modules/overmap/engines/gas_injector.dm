@@ -31,8 +31,8 @@
 	/// What its sprite showed when last drawn, from look(), so process() only redraws when that changes
 	var/shown_look
 
-/obj/machinery/atmospherics/unary/engine_injector/New()
-	..()
+/obj/machinery/atmospherics/unary/engine_injector/initialize(mapload)
+	. = ..()
 	engine = new(src)
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/engine_injector,
@@ -124,10 +124,10 @@
 		return
 	if(anchored)
 		update_dir()
-		initialize()
+		atmos_init()
 		build_network()
 		if(node1)
-			node1.initialize()
+			node1.atmos_init()
 			node1.build_network()
 	else
 		if(node1)

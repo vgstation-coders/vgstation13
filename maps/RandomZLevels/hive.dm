@@ -77,6 +77,9 @@
 /datum/map_element/away_mission/hive/initialize(list/objects)
 	..()
 
+	for(var/turf/unsimulated/wall/supermatter/no_spread/lake/L in objects)
+		L.hive = src
+
 	CPU = track_atom(locate(/obj/item/hive/cpu) in objects)
 	communicator = track_atom(locate(/obj/structure/hive/communicator) in objects)
 	replicator = track_atom(locate(/obj/structure/hive/cloner) in objects)
@@ -193,8 +196,8 @@
 ///////////////////////////////////////////****NARRATIONS****/////////////////////////////////////////////
 //Briefing
 
-/obj/item/weapon/photo/hive_map/New()
-	..()
+/obj/item/weapon/photo/hive_map/initialize(mapload)
+	. = ..()
 
 	img = icon('icons/effects/224x224.dmi', "hive_map")
 
@@ -434,8 +437,8 @@
 
 	var/additional_slowdown = 5
 
-/turf/unsimulated/floor/evil/breathing/New()
-	..()
+/turf/unsimulated/floor/evil/breathing/initialize(mapload)
+	. = ..()
 
 	icon_state = "breathingfloor_[rand(1,6)]"
 	additional_slowdown = rand(3,7)
@@ -464,6 +467,7 @@
 	//Dimmer light
 	light_range = 3
 	light_power = 1
+	var/datum/map_element/away_mission/hive/hive
 
 /turf/unsimulated/wall/supermatter/no_spread/lake/Bumped(atom/AM)
 	if(isliving(AM))
@@ -477,21 +481,18 @@
 
 	return ..()
 
-/turf/unsimulated/wall/supermatter/no_spread/lake/Consume(atom/A)
-	var/datum/map_element/away_mission/hive/hive
-	if(istype(map_element, /datum/map_element/away_mission/hive))
-		hive = map_element
 
+/turf/unsimulated/wall/supermatter/no_spread/lake/Consume(atom/A)
 	if(issilicon(A) || ishuman(A))
 		var/mob/living/L = A
 		if(L.ckey)
 			if(..())
-				hive.bluespace_deaths++
+				hive?.bluespace_deaths++
 			log_game("[key_name(L)] consumed by a supermatter lake [formatJumpTo(src)]")
 			return
 
 	else if(istype(A, /mob/living/simple_animal/hostile/hive_alien))
-		hive.bluespace_alien_kills++
+		hive?.bluespace_alien_kills++
 
 	return ..()
 
@@ -569,8 +570,8 @@ var/list/hive_pylons = list()
 
 	var/active = TRUE
 
-/obj/structure/hive/pylon/New()
-	..()
+/obj/structure/hive/pylon/initialize(mapload)
+	. = ..()
 
 	hive_pylons.Add(src)
 	processing_objects.Add(src)
@@ -642,8 +643,8 @@ var/list/hive_pylons = list()
 	var/create_cooldown = 90 SECONDS
 	var/last_create
 
-/obj/structure/hive/cloner/New()
-	..()
+/obj/structure/hive/cloner/initialize(mapload)
+	. = ..()
 
 	processing_objects.Add(src)
 
@@ -738,8 +739,8 @@ var/list/hive_pylons = list()
 	//In subtypes, either set the icon and icon state, or set this variable to the mob's path (e.g. /mob/living/simple_animal/hostile/creature)
 	var/mob_type = null
 
-/obj/structure/hive/husk/New()
-	..()
+/obj/structure/hive/husk/initialize(mapload)
+	. = ..()
 
 	if(mob_type)
 		var/atom/A = mob_type

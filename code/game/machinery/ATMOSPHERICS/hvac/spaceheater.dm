@@ -82,17 +82,16 @@
 	is_cooktop = FALSE
 	w_type = NOT_RECYCLABLE
 
-/obj/machinery/space_heater/New()
-
-	..()
+/obj/machinery/space_heater/initialize(mapload)
+	. = ..()
 	cell = new(src)
 	cell.charge = 1000
 	cell.maxcharge = 1000
 	update_icon()
 	return
 
-/obj/machinery/space_heater/campfire/stove/New()
-	..()
+/obj/machinery/space_heater/campfire/stove/initialize(mapload)
+	. = ..()
 	cell.charge = 0
 	update_icon()
 	return

@@ -18,8 +18,8 @@ var/obj/effect/airshield_overlay/AO
 	icon_state = "emancipation_grill_on"
 	plane = FLOAT_PLANE
 	
-/obj/structure/airshield/New()
-	..()
+/obj/structure/airshield/initialize(mapload)
+	. = ..()
 	if(!AO)
 		AO = new
 	vis_contents.Add(AO)
@@ -84,8 +84,8 @@ var/obj/effect/airshield_overlay/AO
 	use_auto_lights = 1
 	var/construction_step = WIRINGSECURE
 
-/obj/machinery/airshield/New()
-	..()
+/obj/machinery/airshield/initialize(mapload)
+	. = ..()
 	if(!AO)
 		AO = new
 	vis_contents.Add(AO)

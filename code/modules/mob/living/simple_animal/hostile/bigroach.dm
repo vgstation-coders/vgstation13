@@ -84,8 +84,8 @@
 
 	return ..()
 
-/mob/living/simple_animal/hostile/bigroach/New()
-	..()
+/mob/living/simple_animal/hostile/bigroach/initialize(mapload)
+	. = ..()
 
 	pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER

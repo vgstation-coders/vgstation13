@@ -470,8 +470,8 @@
 	emote_see = list("looks for presents.", "checks his list.")
 	desc = "He's very fond of milk and cookies."
 
-/mob/living/simple_animal/corgi/Ian/santa/New()
-	..()
+/mob/living/simple_animal/corgi/Ian/santa/initialize(mapload)
+	. = ..()
 
 	inventory_head = new/obj/item/clothing/head/christmas/santahat/red(src)
 	regenerate_icons()
@@ -512,8 +512,8 @@
 	minbodytemp = 0
 	maxbodytemp = 9001
 
-/mob/living/simple_animal/corgi/Ian/narsie/New()
-	..()
+/mob/living/simple_animal/corgi/Ian/narsie/initialize(mapload)
+	. = ..()
 	add_particles(PS_CULT_SMOKE)
 	add_particles(PS_CULT_SMOKE2)
 	adjust_particles(PVAR_SPAWNING,0.19,PS_CULT_SMOKE)

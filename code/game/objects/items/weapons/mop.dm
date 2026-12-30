@@ -14,7 +14,7 @@
 	flags = FPRINT
 	attack_verb = list("mops", "bashes", "bludgeons", "whacks", "slaps", "whips")
 
-/obj/item/weapon/mop/New()
+/obj/item/weapon/mop/initialize(mapload)
 	. = ..()
 	create_reagents(50)
 	mop_list.Add(src)

@@ -207,8 +207,8 @@
 	desc = "Unlocks the hidden, deadlier functions of a robot."
 	icon_state = "cyborg_upgrade3"
 
-/obj/item/borg/upgrade/syndicate/New()
-	..()
+/obj/item/borg/upgrade/syndicate/initialize(mapload)
+	. = ..()
 	required_modules = default_nanotrasen_robot_modules + emergency_nanotrasen_robot_modules + special_robot_modules //No MoMMI, i like it the way it is.
 
 /obj/item/borg/upgrade/syndicate/attempt_action(var/mob/living/silicon/robot/R,var/mob/living/user)
@@ -230,8 +230,8 @@
 	name = "cyborg Backdoor Rearranging Activation Protocol upgrade"
 	icon_state = "gooncode"
 
-/obj/item/borg/upgrade/bootyborg/New()
-	..()
+/obj/item/borg/upgrade/bootyborg/initialize(mapload)
+	. = ..()
 	required_modules = default_nanotrasen_robot_modules + emergency_nanotrasen_robot_modules
 
 /obj/item/borg/upgrade/bootyborg/attempt_action(var/mob/living/silicon/robot/R, var/mob/living/user)

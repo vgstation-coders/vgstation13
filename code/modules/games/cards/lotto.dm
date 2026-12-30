@@ -13,8 +13,8 @@
 	var/list/problist = list(0.0001, 0.0002, 0.001, 0.002, 0.01, 0.02, 0.04, 0.2, 1, 2.5, 5, 10, 12.5, 17, 20, 25)
 	var/tuning_value = 1/5 //Used to adjust expected values.
 
-/obj/item/toy/lotto_ticket/New()
-	..()
+/obj/item/toy/lotto_ticket/initialize(mapload)
+	. = ..()
 	pixel_y = rand(-8, 8) * PIXEL_MULTIPLIER
 	pixel_x = rand(-9, 9) * PIXEL_MULTIPLIER
 

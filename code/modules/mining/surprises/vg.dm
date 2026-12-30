@@ -138,6 +138,12 @@
 	file_path = "maps/misc/hoboshack.dmm"
 	can_rotate = TRUE
 
+/datum/map_element/hoboshack/initialize(list/objects)
+	..(objects)
+
+	for(var/area/shack/S in objects)
+		S.split_for_map_element(src)
+
 ///datum/map_element/hoboshack/type1 //it was a duplicate of the original just rotated
 //	name = "Space hobo shack"
 //

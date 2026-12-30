@@ -12,12 +12,12 @@
 
 	light_color = LIGHT_COLOR_BLUE
 
-/obj/machinery/computer/operating/New()
+/obj/machinery/computer/operating/initialize(mapload)
 	..()
-	spawn(5)
-		updatemodules()
-		return
-	return
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/computer/operating/LateInitialize()
+	updatemodules()
 
 /obj/machinery/computer/operating/proc/updatemodules()
 	src.optable = findoptable()

@@ -65,7 +65,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/chem_dispenser/New()
+/obj/machinery/chem_dispenser/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -465,7 +465,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 		SOYMILK = COOKTEMP_READY
 		)//everything is HOT out of here
 
-/obj/machinery/chem_dispenser/brewer/New()
+/obj/machinery/chem_dispenser/brewer/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/chem_dispenser/brewer,
@@ -503,7 +503,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	slime_reagents = list("black" = TRICORDRAZINE, "pyrite" = BANANA)
 	dispensable_reagents = list(SPACEMOUNTAINWIND, SODAWATER, LEMON_LIME, DR_GIBB, COLA, ICE = T0C, TONIC)
 
-/obj/machinery/chem_dispenser/soda_dispenser/New()
+/obj/machinery/chem_dispenser/soda_dispenser/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/chem_dispenser/soda_dispenser,
@@ -566,7 +566,7 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 		TONIC
 		)
 
-/obj/machinery/chem_dispenser/booze_dispenser/New()
+/obj/machinery/chem_dispenser/booze_dispenser/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/chem_dispenser/booze_dispenser,
@@ -670,8 +670,8 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	beaker_height = 1
 	max_beaker_size = W_CLASS_MEDIUM
 
-/obj/machinery/chem_dispenser/single/New()
-	..()
+/obj/machinery/chem_dispenser/single/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/chem_dispenser/single,
 		/obj/item/weapon/stock_parts/scanning_module,
@@ -761,8 +761,8 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	name = "\improper Mysterious Dispenser"
 	single_reagent = null
 
-/obj/machinery/chem_dispenser/single/loot/New()
-	..()
+/obj/machinery/chem_dispenser/single/loot/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/chem_dispenser/single/loot,
 		/obj/item/weapon/stock_parts/scanning_module,
@@ -783,8 +783,8 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	build_path = /obj/machinery/chem_dispenser/single
 	var/single_reagent = WATER
 
-/obj/item/weapon/circuitboard/chem_dispenser/single/New(var/loc, var/optional_reagent)
-	..()
+/obj/item/weapon/circuitboard/chem_dispenser/single/initialize(mapload, var/optional_reagent)
+	. = ..()
 	if(optional_reagent)
 		single_reagent = optional_reagent
 	if(istype(loc,/obj/machinery/chem_dispenser/single))
@@ -830,10 +830,9 @@ USE THIS CHEMISTRY DISPENSER FOR MAPS SO THEY START AT 100 ENERGY
 	build_path = /obj/machinery/chem_dispenser/single/loot
 	single_reagent = null
 
-/obj/item/weapon/circuitboard/chem_dispenser/single/loot/New()
-	..()
+/obj/item/weapon/circuitboard/chem_dispenser/single/loot/initialize(mapload)
+	. = ..()
 	if(!single_reagent)
 		single_reagent = pick(LOOT_REAGENTS)
 	var/datum/reagent/temp = chemical_reagents_list[single_reagent]
 	desc = "A circuit board used to run a strange dispensing machine. A faded label says [temp ? temp.name : single_reagent]."
-

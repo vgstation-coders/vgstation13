@@ -17,7 +17,7 @@
 	var/atom/target = null
 	var/open_panel = 0
 
-/obj/item/weapon/c4/New()
+/obj/item/weapon/c4/initialize(mapload)
 	. = ..()
 	wires = new(src)
 

@@ -47,8 +47,8 @@ var/global/list/available_paintings = list(
 	sheets_refunded = 2
 	var/paint = ""
 
-/obj/item/mounted/frame/painting/New()
-	..()
+/obj/item/mounted/frame/painting/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-6,6) * PIXEL_MULTIPLIER
 	pixel_y = rand(-6,6) * PIXEL_MULTIPLIER
 
@@ -212,8 +212,8 @@ var/global/list/available_paintings = list(
 	plane = ABOVE_HUMAN_PLANE
 	layer = CANVAS_LAYER
 
-/obj/structure/painting/New()
-	..()
+/obj/structure/painting/initialize(mapload)
+	. = ..()
 	update_painting()
 
 /obj/structure/painting/proc/update_painting()
@@ -352,7 +352,7 @@ var/global/list/available_paintings = list(
 /obj/structure/painting/narsie/cultify()
 	return
 
-/obj/structure/painting/random/New()
-	..()
+/obj/structure/painting/random/initialize(mapload)
+	. = ..()
 	icon_state = pick(available_paintings)
 	update_painting()

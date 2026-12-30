@@ -48,7 +48,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/cloning/clonepod/New()
+/obj/machinery/cloning/clonepod/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -95,7 +95,8 @@
 	var/list/datum/block_label/labels[DNA_SE_LENGTH] //This is not related to cloning, these are colored tabs for Genetics machinery. Multipurpose floppies, why not?
 	var/read_only = 0 //Well,it's still a floppy disk
 
-/obj/item/weapon/disk/data/New()
+/obj/item/weapon/disk/data/initialize(mapload)
+	. = ..()
 	for(var/i=1;i<=DNA_SE_LENGTH;i++)
 		labels[i] = new /datum/block_label
 
@@ -113,8 +114,8 @@
 	name = "data disk - 'God Emperor of Mankind'"
 	read_only = 1
 
-/obj/item/weapon/disk/data/demo/New()
-	..()
+/obj/item/weapon/disk/data/demo/initialize(mapload)
+	. = ..()
 	Initialize()
 	buf.types=DNA2_BUF_UE|DNA2_BUF_UI
 	//data = "066000033000000000AF00330660FF4DB002690"
@@ -129,8 +130,8 @@
 	name = "data disk - 'Mr. Muggles'"
 	read_only = TRUE
 
-/obj/item/weapon/disk/data/monkey/New()
-	..()
+/obj/item/weapon/disk/data/monkey/initialize(mapload)
+	. = ..()
 	Initialize()
 	buf.types=DNA2_BUF_SE
 	var/list/new_SE=list(0x098,0x3E8,0x403,0x44C,0x39F,0x4B0,0x59D,0x514,0x5FC,0x578,0x5DC,0x640,0x6A4)
@@ -138,7 +139,6 @@
 		new_SE += rand(1,1024)
 	buf.dna.SE=new_SE
 	buf.dna.SetSEValueRange(MONKEYBLOCK,0xDAC, 0xFFF)
-
 
 //Find a dead mob with a brain and client.
 /proc/find_dead_player(var/find_key)
@@ -233,9 +233,9 @@
 
 	var/mob/living/carbon/human/H
 	if(R.dna.species == "Vox") //Special case for vox so they get their feathers.
-		H = new /mob/living/carbon/human/vox(src, R.dna.species, delay_ready_dna = TRUE)
+		H = new /mob/living/carbon/human/vox(src, R.dna.species, TRUE)
 	else
-		H = new /mob/living/carbon/human(src, R.dna.species, delay_ready_dna = TRUE)
+		H = new /mob/living/carbon/human(src, R.dna.species, TRUE)
 	H.times_cloned = R.times_cloned + 1
 	H.talkcount = R.talkcount
 	if(R.clown)
@@ -299,9 +299,9 @@
 	var/original_in_cloner = (original in occupants)
 	var/mob/living/carbon/human/H
 	if(original.dna.species == "Vox") //Special case for vox so they get their feathers.
-		H = new /mob/living/carbon/human/vox(src, original.dna.species, delay_ready_dna = TRUE)
+		H = new /mob/living/carbon/human/vox(src, original.dna.species, TRUE)
 	else
-		H = new /mob/living/carbon/human(src, original.dna.species, delay_ready_dna = TRUE)
+		H = new /mob/living/carbon/human(src, original.dna.species, TRUE)
 	if(original_in_cloner)
 		H.times_cloned = original.times_cloned
 	else
@@ -789,7 +789,7 @@
 	name = "Diskette Box"
 	icon_state = "disk_kit"
 
-/obj/item/weapon/storage/box/disks/New()
+/obj/item/weapon/storage/box/disks/initialize(mapload)
 	. = ..()
 	new /obj/item/weapon/disk/data(src)
 	new /obj/item/weapon/disk/data(src)

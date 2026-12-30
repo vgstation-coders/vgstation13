@@ -12,8 +12,8 @@ included:
 	var/datum/fission_reactor_holder/associated_reactor=null
 	name="fission reactor part"
 	
-/obj/machinery/fissionreactor/New() //update surrounding so that they are colored
-	..()
+/obj/machinery/fissionreactor/initialize(mapload) //update surrounding so that they are colored
+	. = ..()
 	for(var/obj/machinery/fissionreactor/part in range(src,1) )
 		part.update_icon()
 		
@@ -61,12 +61,12 @@ included:
 				to_chat(usr,"The rod is nearly fully inserted.") 
 	to_chat(usr,"The structure is held together firmly, it'll have to be cut in order to part it.")
 
-/obj/machinery/fissionreactor/fissionreactor_controlrod/New()
+/obj/machinery/fissionreactor/fissionreactor_controlrod/initialize(mapload)
 	for(var/datum/fission_reactor_holder/r in fissionreactorlist)
 		if(r.turf_in_reactor(src.loc))
 			if(r.adopt_part(src))
 				break
-	..()
+	. = ..()
 
 /obj/machinery/fissionreactor/fissionreactor_controlrod/attackby(var/obj/item/O,var/mob/user)	
 	if(iswelder(O))
@@ -160,12 +160,12 @@ included:
 	
 	set_light(3,lightpow , "77ffffff")
 
-/obj/machinery/fissionreactor/fissionreactor_fuelrod/New()
+/obj/machinery/fissionreactor/fissionreactor_fuelrod/initialize(mapload)
 	for(var/datum/fission_reactor_holder/r in fissionreactorlist)
 		if(r.turf_in_reactor(src.loc))
 			if(r.adopt_part(src))
 				break
-	..()
+	. = ..()
 	set_light(3,0 , "77ffffff")
 
 /obj/machinery/fissionreactor/fissionreactor_fuelrod/examine()

@@ -42,12 +42,12 @@
 	paintable = 0
 	cell_type = /obj/item/weapon/cell/hyper
 
-/obj/mecha/combat/gygax/New()
-	..()
+/obj/mecha/combat/gygax/initialize(mapload)
+	. = ..()
 	intrinsic_spells = list(new /spell/mech/gygax/overload(src))
 
-/obj/mecha/combat/gygax/dark/New()
-	..()
+/obj/mecha/combat/gygax/dark/initialize(mapload)
+	. = ..()
 	new /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/scattershot(src)
 	new /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/clusterbang(src)
 	new /obj/item/mecha_parts/mecha_equipment/teleporter(src)

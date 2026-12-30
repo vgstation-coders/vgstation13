@@ -369,7 +369,7 @@ var/global/list/visible_spaces = list(/turf/simulated/open, /turf/simulated/floo
 
 	return global.space_area
 
-//Returns the area of exactly this type, making it if there is none. locate() also finds subtypes: locate(/area) can return any area at all
+//Returns the area of exactly this type, making it if there is none. An area made from a map's var edits doesn't count. locate() also finds subtypes: locate(/area) can return any area at all
 /proc/get_area_of_type(area_type)
 	if(!ispath(area_type, /area))
 		return null
@@ -380,10 +380,10 @@ var/global/list/visible_spaces = list(/turf/simulated/open, /turf/simulated/floo
 	if(A && !A.gcDestroyed)
 		return A
 	A = locate(area_type)
-	if(A?.type != area_type)
+	if(A?.type != area_type || (A in maploader.var_edited_areas))
 		A = null
 		for(var/area/other in world)
-			if(other.type == area_type)
+			if(other.type == area_type && !(other in maploader.var_edited_areas))
 				A = other
 				break
 		if(!A)

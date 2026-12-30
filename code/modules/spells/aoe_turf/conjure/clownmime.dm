@@ -162,8 +162,8 @@
 	cold_damage_per_tick = 10	//same as heat_damage_per_tick, only if the bodytemperature it's lower than minbodytemp
 	unsuitable_atmos_damage = 10
 
-/mob/living/simple_animal/hostile/clown/wizard/New()
-	..()
+/mob/living/simple_animal/hostile/clown/wizard/initialize(mapload)
+	. = ..()
 	if(prob(95))
 		var/temporaryiconholder = pick("pie spewer", "lube", "giggles", "scary clown", "fleshclown", "clown")
 		icon_state = temporaryiconholder

@@ -263,8 +263,8 @@
 	var/list/custom_forgery[3]
 	var/forging = 0
 
-/obj/item/device/detective_scanner/forger/New()
-	..()
+/obj/item/device/detective_scanner/forger/initialize(mapload)
+	. = ..()
 	custom_forgery[1] = list()
 	custom_forgery[2] = list()
 	custom_forgery[3] = list()

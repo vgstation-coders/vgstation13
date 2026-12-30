@@ -82,5 +82,4 @@
 
 	else
 		var/obj/item/weapon/paper/vox_paper/VP = new(src)
-		VP.initialize()
 		H.put_in_hands(VP)

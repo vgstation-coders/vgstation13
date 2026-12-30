@@ -94,8 +94,8 @@
 	var/detected = 0 //bitflags
 	var/cooldown = FALSE
 
-/obj/item/device/multitool/ai_detect/New()
-	..()
+/obj/item/device/multitool/ai_detect/initialize(mapload)
+	. = ..()
 	spawn() src.ticker()
 
 /obj/item/device/multitool/ai_detect/proc/ticker()

@@ -7,7 +7,8 @@
 	density = 0
 	anchored = 1
 
-/obj/effect/bhole/New()
+/obj/effect/bhole/initialize(mapload)
+	. = ..()
 	spawn(4)
 		controller()
 

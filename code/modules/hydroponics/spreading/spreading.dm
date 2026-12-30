@@ -57,8 +57,8 @@
 		var/turf/T = get_step(src, direc)
 		T.register_event(/event/density_change, src, nameof(src::proxDensityChange()))
 
-/obj/effect/plantsegment/New(var/newloc, var/datum/seed/newseed, var/turf/newepicenter, var/start_fully_mature = 0)
-	..()
+/obj/effect/plantsegment/initialize(mapload, var/datum/seed/newseed, var/turf/newepicenter, var/start_fully_mature = 0)
+	. = ..()
 
 	if(!newepicenter)
 		epicenter = get_turf(src)
@@ -66,15 +66,14 @@
 		epicenter = newepicenter
 
 	if(!SSplant)
-		qdel(src)
-		CRASH("<span class='danger'>SSplant does not exist and [type] requires it. Aborting.</span>")
+		stack_trace("<span class='danger'>SSplant does not exist and [type] requires it. Aborting.</span>")
+		return INITIALIZE_HINT_QDEL
 
 	if(!istype(newseed))
 		newseed = SSplant.seeds[DEFAULT_SEED]
 	seed = newseed
 	if(!seed)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	name = "[seed.seed_name] vines"
 	maxHealth = round(seed.endurance/2)

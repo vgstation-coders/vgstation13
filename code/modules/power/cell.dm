@@ -8,8 +8,8 @@
 /obj/item/weapon/cell/proc/get_charge()
 	return charge
 
-/obj/item/weapon/cell/New()
-	..()
+/obj/item/weapon/cell/initialize(mapload)
+	. = ..()
 	charge = maxcharge
 	spawn(5)
 		updateicon()

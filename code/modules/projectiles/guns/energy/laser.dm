@@ -30,8 +30,8 @@
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/guninhands_left.dmi', "right_hand" = 'icons/mob/in-hand/right/guninhands_right.dmi')
 	charge_cost = 100 // holds less "ammo" then the rifle variant.
 
-/obj/item/weapon/gun/energy/laser/pistol/New()
-	..()
+/obj/item/weapon/gun/energy/laser/pistol/initialize(mapload)
+	. = ..()
 	if((Holiday == APRIL_FOOLS_DAY) && (type == /obj/item/weapon/gun/energy/laser/pistol)) //Don't let it carry over to other laser pistols
 		gun_miss_chance_value = 150
 		gun_miss_message = "That's XCOM, baby!"
@@ -56,8 +56,8 @@
 	projectile_type = /obj/item/projectile/beam
 	charge_cost = 50
 
-/obj/item/weapon/gun/energy/laser/rifle/New()
-	..()
+/obj/item/weapon/gun/energy/laser/rifle/initialize(mapload)
+	. = ..()
 	if((Holiday == APRIL_FOOLS_DAY) && (type == /obj/item/weapon/gun/energy/laser/rifle))
 		gun_miss_chance_value = 150
 		gun_miss_message = "That's XCOM, baby!"
@@ -133,8 +133,8 @@
 	icon_state = "blaster"
 	fire_sound = "sound/weapons/blaster-storm.ogg"
 
-/obj/item/weapon/gun/energy/laser/blaster/New()
-	..()
+/obj/item/weapon/gun/energy/laser/blaster/initialize(mapload)
+	. = ..()
 	if(prob(50))
 		charge_cost = 0
 		projectile_type = /obj/item/projectile/beam/practice/stormtrooper
@@ -167,8 +167,8 @@
 /obj/item/weapon/gun/energy/laser/captain/isHandgun()
 	return TRUE
 
-/obj/item/weapon/gun/energy/laser/captain/New()
-	..()
+/obj/item/weapon/gun/energy/laser/captain/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 
@@ -195,8 +195,8 @@
 	projectile_type = "/obj/item/projectile/beam/heavylaser"
 	fire_delay = 2 SECONDS // 2 (TWO) seconds fire delay
 
-/obj/item/weapon/gun/energy/laser/cannon/empty/New()
-	..()
+/obj/item/weapon/gun/energy/laser/cannon/empty/initialize(mapload)
+	. = ..()
 
 	if(power_supply)
 		power_supply.charge = 0

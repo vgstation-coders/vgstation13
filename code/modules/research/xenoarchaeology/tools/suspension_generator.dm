@@ -29,6 +29,9 @@
 /obj/machinery/suspension_gen/New()
 	src.cell = new/obj/item/weapon/cell/high(src)
 	..()
+
+/obj/machinery/suspension_gen/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/suspension_gen,
 		/obj/item/weapon/stock_parts/manipulator,

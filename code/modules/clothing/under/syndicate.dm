@@ -9,8 +9,8 @@
 	siemens_coefficient = 0.9
 
 //We want our sensors to be off, sensors are not tactical
-/obj/item/clothing/under/syndicate/New()
-	..()
+/obj/item/clothing/under/syndicate/initialize(mapload)
+	. = ..()
 	sensor_mode = 0
 
 /obj/item/clothing/under/syndicate/combat
@@ -20,12 +20,12 @@
 	name = "tactical holosuit"
 	desc = "It's been fitted with some holographic localization devices. A measure the Syndicate judged necessary to improve teamwork among operatives."
 
-/obj/item/clothing/under/syndicate/holomap/New()
-	..()
+/obj/item/clothing/under/syndicate/holomap/initialize(mapload)
+	. = ..()
 	attach_accessory(new/obj/item/clothing/accessory/holomap_chip/operative(src))
 
-/obj/item/clothing/under/syndicate/commando/New()
-	..()
+/obj/item/clothing/under/syndicate/commando/initialize(mapload)
+	. = ..()
 	attach_accessory(new/obj/item/clothing/accessory/holomap_chip/elite(src))
 
 /obj/item/clothing/under/syndicate/tacticool

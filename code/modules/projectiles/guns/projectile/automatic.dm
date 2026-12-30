@@ -276,8 +276,8 @@
 /obj/item/weapon/gun/projectile/automatic/vector/isHandgun()
 	return FALSE
 
-/obj/item/weapon/gun/projectile/automatic/vector/New()
-	..()
+/obj/item/weapon/gun/projectile/automatic/vector/initialize(mapload)
+	. = ..()
 	receiver = new /obj/item/weapon/vectorreceiver(src)
 	update_icon()
 
@@ -369,8 +369,8 @@
 	var/list/mag_blacklist = list(/obj/item/ammo_storage/magazine/lawgiver, /obj/item/ammo_storage/magazine/a12ga, /obj/item/ammo_storage/magazine/a357, /obj/item/ammo_storage/magazine/a75, /obj/item/ammo_storage/magazine/uzi45, /obj/item/ammo_storage/magazine/c45, /obj/item/ammo_storage/magazine/a50, /obj/item/ammo_storage/magazine/a762)
 	//Insert unacceptable mags here ^^. The lawgiver makes error gas so always exclude it.
 
-/obj/item/weapon/vectorreceiver/New()
-	..()
+/obj/item/weapon/vectorreceiver/initialize(mapload)
+	. = ..()
 	do_desc()
 
 /obj/item/weapon/vectorreceiver/proc/do_desc()
@@ -399,8 +399,8 @@
 //Unrestricted versions.
 /obj/item/weapon/gun/projectile/automatic/vector/unlimited
 
-/obj/item/weapon/gun/projectile/automatic/vector/unlimited/New()
-	..()
+/obj/item/weapon/gun/projectile/automatic/vector/unlimited/initialize(mapload)
+	. = ..()
 	qdel(receiver)
 	receiver = new /obj/item/weapon/vectorreceiver/unlimited(src)
 	update_receiver()

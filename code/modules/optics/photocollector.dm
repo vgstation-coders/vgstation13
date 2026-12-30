@@ -14,9 +14,9 @@ var/list/obj/machinery/power/photocollector/photocollector_list = list()
 
 	machine_flags = WRENCHMOVE | FIXED2WORK
 
-/obj/machinery/power/photocollector/New()
+/obj/machinery/power/photocollector/initialize(mapload)
+	. = ..()
 	photocollector_list += src
-	..()
 
 /obj/machinery/power/photocollector/Destroy()
 	photocollector_list -= src

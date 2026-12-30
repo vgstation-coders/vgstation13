@@ -40,8 +40,8 @@
 /obj/item/weapon/reagent_containers/food/snacks/snackbar/nutriment
 	name = "nutriment snack bar"
 
-/obj/item/weapon/reagent_containers/food/snacks/snackbar/nutriment/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/snackbar/nutriment/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	update_icon()
 	update_name()

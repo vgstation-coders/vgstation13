@@ -10,9 +10,8 @@
 	var/snowballs = 0
 	var/global/list/icon_state_to_appearance = list()
 
-/turf/simulated/floor/plating/snow/New()
-
-	..()
+/turf/simulated/floor/plating/snow/initialize(mapload)
+	. = ..()
 	icon_state = "snow[rand(0, 6)]"
 	if(icon_state_to_appearance[icon_state])
 		appearance = icon_state_to_appearance[icon_state]

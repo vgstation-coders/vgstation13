@@ -38,7 +38,7 @@
 	update_icon()
 	usr.update_inv_wear_suit()	//so our overlays update
 
-/obj/item/clothing/suit/storage/labcoat/New()
+/obj/item/clothing/suit/storage/labcoat/initialize(mapload)
 	. = ..()
 	update_icon()
 

@@ -30,8 +30,8 @@
 	var/obj/structure/teleportwarp/warp = null
 	var/obj/machinery/media/jukebox/superjuke/adminbus/busjuke = null
 
-/obj/structure/bed/chair/vehicle/adminbus/New()
-	..()
+/obj/structure/bed/chair/vehicle/adminbus/initialize(mapload)
+	. = ..()
 	var/turf/T = get_turf(src)
 	T.turf_animation('icons/effects/160x160.dmi',"busteleport",-64,-WORLD_ICON_SIZE,MOB_LAYER+1,'sound/effects/busteleport.ogg',anim_plane = EFFECTS_PLANE)
 	var/image/underbus = image(icon,"underbus",MOB_LAYER-1)

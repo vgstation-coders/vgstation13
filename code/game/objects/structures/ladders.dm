@@ -19,16 +19,9 @@ var/list/ladders = list()
 	var/obj/structure/ladder/down = null	//the ladder below this one
 	var/obj/structure/ladder/up = null		//the ladder above this one
 
-/obj/structure/ladder/New()
-	..()
-
+/obj/structure/ladder/initialize(mapload)
+	. = ..()
 	ladders.Add(src)
-
-	spawn(10)
-		update_links()
-
-/obj/structure/ladder/spawned_by_map_element(datum/map_element/ME, list/objects)
-	..()
 	update_links()
 
 /obj/structure/ladder/variable_edited(variable_name, old_value, new_value)
@@ -48,7 +41,6 @@ var/list/ladders = list()
 	ladders.Remove(src)
 
 /obj/structure/ladder/proc/update_links()
-
 	for(var/obj/structure/ladder/L in ladders)
 		if(L == src)
 			continue
@@ -59,9 +51,11 @@ var/list/ladders = list()
 			if(L.height == (height - 1))
 				src.down = L
 				L.up = src
+				L.update_icon()
 			else if(L.height == (height + 1))
 				src.up = L
 				L.down = src
+				L.update_icon()
 
 		if(up && down)	//if both our connections are filled
 			break

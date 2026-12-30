@@ -114,7 +114,7 @@
 	mineral = "phazon"
 	var/spam_flag = 0
 
-/turf/simulated/wall/mineral/phazon/New()
+/turf/simulated/wall/mineral/phazon/initialize(mapload)
 	. = ..()
 	phazontiles += src
 	color = list(1,0,0,0,

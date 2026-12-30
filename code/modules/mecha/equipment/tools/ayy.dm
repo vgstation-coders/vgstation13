@@ -18,8 +18,8 @@
 	var/mob/living/occupant = null
 	var/mob/living/abducting
 
-/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/New()
-	..()
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/initialize(mapload)
+	. = ..()
 	pr_mech_abductor = new /datum/global_iterator/mech_abductor(list(src),0)
 	pr_mech_abductor.set_delay(equip_cooldown)
 	return

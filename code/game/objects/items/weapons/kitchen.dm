@@ -33,7 +33,7 @@
 	var/image/food_overlay
 	var/food_type
 
-/obj/item/weapon/kitchen/utensil/New()
+/obj/item/weapon/kitchen/utensil/initialize(mapload)
 	. = ..()
 
 	if (prob(60))
@@ -102,8 +102,8 @@
 	var/bendable = TRUE
 	var/bent = FALSE
 
-/obj/item/weapon/kitchen/utensil/spoon/New()
-	..()
+/obj/item/weapon/kitchen/utensil/spoon/initialize(mapload)
+	. = ..()
 	create_reagents(10)
 
 /obj/item/weapon/kitchen/utensil/spoon/examine(mob/user)
@@ -212,8 +212,8 @@
 	sharpness = 0.3
 	var/liquid_content = FALSE
 
-/obj/item/weapon/kitchen/utensil/spork/New()
-	..()
+/obj/item/weapon/kitchen/utensil/spork/initialize(mapload)
+	. = ..()
 	create_reagents(10)
 
 /obj/item/weapon/kitchen/utensil/spork/examine(mob/user)
@@ -321,8 +321,8 @@
 	melt_temperature = MELTPOINT_STEEL
 	surgerysound = 'sound/items/retractor.ogg'
 
-/obj/item/weapon/kitchen/utensil/fork/New()
-	..()
+/obj/item/weapon/kitchen/utensil/fork/initialize(mapload)
+	. = ..()
 	create_reagents(10)
 
 /obj/item/weapon/kitchen/utensil/fork/attack(var/mob/living/carbon/M, var/mob/living/carbon/user)

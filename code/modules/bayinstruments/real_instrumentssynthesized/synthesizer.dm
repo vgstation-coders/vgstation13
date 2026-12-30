@@ -104,8 +104,8 @@
 	density = 1
 	var/list/instruments = list()
 
-/obj/structure/synthesized_instrument/synthesizer/New()
-	..()
+/obj/structure/synthesized_instrument/synthesizer/initialize(mapload)
+	. = ..()
 	for (var/type in typesof(/datum/instrument))
 		var/datum/instrument/new_instrument = new type
 		if (!new_instrument.id) continue

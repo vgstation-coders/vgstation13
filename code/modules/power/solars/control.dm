@@ -27,9 +27,14 @@
 	light_range_on = 3
 	light_power_on = 2
 
-/obj/machinery/power/solar/control/initialize()
-	..()
+/obj/machinery/power/solar/control/initialize(mapload)
+	. = ..()
+	if(mapload)
+		return INITIALIZE_HINT_LATELOAD // Once the cables around it have made its powernet
+	if(get_powernet())
+		set_panels(cdir)
 
+/obj/machinery/power/solar/control/LateInitialize()
 	if(get_powernet())
 		set_panels(cdir)
 

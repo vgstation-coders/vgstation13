@@ -25,19 +25,19 @@
 	var/effectiverange = 25
 
 	// Borrows code from cloning computer
-/obj/machinery/computer/gravity_control_computer/New()
+/obj/machinery/computer/gravity_control_computer/initialize(mapload)
 	..()
-	spawn(5)
-		updatemodules()
-		return
-	return
+	return INITIALIZE_HINT_LATELOAD
 
-/obj/machinery/gravity_generator/New()
+/obj/machinery/computer/gravity_control_computer/LateInitialize()
+	updatemodules()
+
+/obj/machinery/gravity_generator/initialize(mapload)
 	..()
-	spawn(5)
-		locatelocalareas()
-		return
-	return
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/gravity_generator/LateInitialize()
+	locatelocalareas()
 
 
 

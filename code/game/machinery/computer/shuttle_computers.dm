@@ -46,7 +46,7 @@
 	if(L.len)
 		destination = pick(L)
 
-	..()
+	. = ..()
 
 	if(!destination)
 		name = "blank shuttle destination disk"
@@ -54,20 +54,16 @@
 
 //This disk will link to station's arrivals when spawned
 
-/obj/item/weapon/disk/shuttle_coords/New()
-	..()
-
-	if(ticker)
-		initialize()
-
-/obj/item/weapon/disk/shuttle_coords/initialize()
+/obj/item/weapon/disk/shuttle_coords/initialize(mapload)
+	. = ..()
 	if(ispath(destination))
-		spawn()
-			destination = locate(destination) in all_docking_ports
-			if(destination)
-				destination.disk_references.Add(src)
-	else
-		header = "ERROR"
+		return INITIALIZE_HINT_LATELOAD // Once the docking ports are there
+	header = "ERROR"
+
+/obj/item/weapon/disk/shuttle_coords/LateInitialize()
+	destination = locate(destination) in all_docking_ports
+	if(destination)
+		destination.disk_references.Add(src)
 
 /obj/item/weapon/disk/shuttle_coords/Destroy()
 	// If a disk is destroyed before initialize() runs, `destination` could
@@ -94,7 +90,7 @@
 	header = "FREE-MOVE DRIVER"
 
 /obj/item/weapon/disk/shuttle_coords/free_move/initialize()
-	..()
+	. = ..()
 	header = initial(header)
 
 /obj/item/weapon/disk/shuttle_coords/procedural
@@ -114,15 +110,13 @@
 	var/obj/docking_port/destination/destination
 	var/allowed_shuttle
 
-/obj/item/weapon/card/shuttle_pass/New()
-	..()
-	if(ticker)
-		initialize()
-
-/obj/item/weapon/card/shuttle_pass/initialize()
+/obj/item/weapon/card/shuttle_pass/initialize(mapload)
+	. = ..()
 	if(ispath(destination))
-		spawn()
-			destination = locate(destination) in all_docking_ports
+		return INITIALIZE_HINT_LATELOAD // Once the docking ports are there
+
+/obj/item/weapon/card/shuttle_pass/LateInitialize()
+	destination = locate(destination) in all_docking_ports
 
 /obj/item/weapon/card/shuttle_pass/Destroy()
 	destination = null

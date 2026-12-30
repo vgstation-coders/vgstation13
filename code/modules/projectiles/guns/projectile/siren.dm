@@ -25,8 +25,8 @@
 /obj/item/weapon/gun/siren/isHandgun()
 	return FALSE
 
-/obj/item/weapon/gun/siren/New()
-	..()
+/obj/item/weapon/gun/siren/initialize(mapload)
+	. = ..()
 	create_reagents(max_reagents)
 	reagents.add_reagent(WATER, max_reagents)
 
@@ -128,8 +128,8 @@
 	light_range = 6
 	light_color = LIGHT_COLOR_SLIME_LAMP
 
-/obj/item/weapon/gun/siren/caduceus/New()
-	..()
+/obj/item/weapon/gun/siren/caduceus/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 	create_reagents(max_reagents)
 	reagents.add_reagent(spawning_ammo, max_reagents)

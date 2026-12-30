@@ -49,8 +49,8 @@
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/cricket
 	held_items = list()
 
-/mob/living/simple_animal/cricket/New()
-	..()
+/mob/living/simple_animal/cricket/initialize(mapload)
+	. = ..()
 
 	pixel_x = rand(-15, 15) * PIXEL_MULTIPLIER
 	pixel_y = rand(-15, 15) * PIXEL_MULTIPLIER

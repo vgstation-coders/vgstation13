@@ -61,9 +61,7 @@
 /// This APC stays out of its area's power, so the area's real APC and its power are left as they were.
 /obj/machinery/power/apc/wirejack_test
 	name = "wirejack test APC"
-
-/obj/machinery/power/apc/wirejack_test/initialize()
-	return
+	claims_area = FALSE
 
 /obj/machinery/power/apc/wirejack_test/update()
 	return

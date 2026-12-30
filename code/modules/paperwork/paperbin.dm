@@ -18,8 +18,8 @@
 	var/image/paper = null
 	flammable = TRUE
 
-/obj/item/weapon/paper_bin/New()
-	..()
+/obj/item/weapon/paper_bin/initialize(mapload)
+	. = ..()
 	update_icon()
 	thermal_mass = initial_thermal_mass + amount * PAPER_THERMAL_MASS
 

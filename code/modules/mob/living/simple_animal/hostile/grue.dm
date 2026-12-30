@@ -299,8 +299,8 @@
 						wander_move(ourdest)
 						turns_since_move = 0
 
-/mob/living/simple_animal/hostile/grue/New()
-	..()
+/mob/living/simple_animal/hostile/grue/initialize(mapload)
+	. = ..()
 	if(!loop_active) //start the loop
 		loop_active = TRUE
 		spawn()
@@ -815,8 +815,8 @@
 	icon_state = "gruesparkles"
 	anchored = 1
 
-/obj/effect/gruesparkles/New()
-	..()
+/obj/effect/gruesparkles/initialize(mapload)
+	. = ..()
 	spawn(1.5 SECONDS)
 		fade()
 

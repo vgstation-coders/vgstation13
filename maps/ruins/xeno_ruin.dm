@@ -191,8 +191,12 @@ CYCLE 24: I am writing this from inside a specimen cage, which I have locked fro
 	name = "extract freezer"
 	desc = "The ranch's core freezer. Still humming, still keeping the rancher's best extracts cold for nobody."
 
-/obj/machinery/smartfridge/extract/slime_ranch/spawned_by_map_element(datum/map_element/ME, list/objects)
-	..()
+/obj/machinery/smartfridge/extract/slime_ranch/initialize(mapload)
+	. = ..()
+	if(mapload) // Once the loot spawners on its tile have spawned theirs
+		return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/smartfridge/extract/slime_ranch/LateInitialize()
 	for(var/obj/item/I in loc)
 		if(!accept_check(I))
 			continue
@@ -288,8 +292,8 @@ CYCLE 24: I am writing this from inside a specimen cage, which I have locked fro
 	var/units_ordered = 12
 	var/units_produced = 4211
 
-/obj/machinery/status_display/hivebot_assembly/New()
-	..()
+/obj/machinery/status_display/hivebot_assembly/initialize(mapload)
+	. = ..()
 	update_count()
 
 /obj/machinery/status_display/hivebot_assembly/proc/produced_text()
@@ -339,8 +343,8 @@ CYCLE 24: I am writing this from inside a specimen cage, which I have locked fro
 	icon_state = "basic"
 	color = "#8c8c8c"
 
-/obj/effect/decal/remains/hivebot_assembly_reject/New()
-	..()
+/obj/effect/decal/remains/hivebot_assembly_reject/initialize(mapload)
+	. = ..()
 	var/matrix/M = matrix()
 	M.Turn(pick(90, 180, 270))
 	transform = M

@@ -29,8 +29,8 @@
 	var/movetotarget = 1
 	var/moody_icon = 'icons/lighting/moody_lights.dmi'
 
-/obj/effect/accelerated_particle/New()
-	..()
+/obj/effect/accelerated_particle/initialize(mapload)
+	. = ..()
 	update_moody_light(moody_icon, "overlay_particle")
 
 /obj/effect/accelerated_particle/wide
@@ -57,12 +57,12 @@
 	icon_state="particle3"
 
 
-/obj/effect/accelerated_particle/New(loc, dir = 2, move = 0)
+/obj/effect/accelerated_particle/initialize(mapload, dir = 2, move = 0)
 	. = ..()
 	src.forceMove(loc)
 	src.dir = dir
 
-/obj/effect/accelerated_particle/wide/New()
+/obj/effect/accelerated_particle/wide/initialize(mapload)
 	. = ..()
 	if(dir in list(EAST, WEST))
 		bound_height = 3 * WORLD_ICON_SIZE

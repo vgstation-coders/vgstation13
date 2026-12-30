@@ -29,7 +29,7 @@
 	var/owner_name
 	var/datum/language/tongue //Looked up from language_name on first use, see get_tongue()
 	var/language_name //Name of the language this teaches, one of the LANGUAGE_* defines
-	var/desc_suffix //Added to the end of desc in New()
+	var/desc_suffix //Added to the end of desc in initialize()
 	var/progress = 0
 	var/progress_goal = 6 //How many times do you need to progress to master the language?
 	var/progress_time = 10 SECONDS //How much time does it take to progress a step?
@@ -44,8 +44,8 @@
 	name = "pidgin nanodictionary"
 	language_name = LANGUAGE_VOX
 
-/obj/item/dictionary/New()
-	..()
+/obj/item/dictionary/initialize(mapload)
+	. = ..()
 	if(desc_suffix)
 		desc += desc_suffix
 

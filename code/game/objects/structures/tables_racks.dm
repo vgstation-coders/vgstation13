@@ -41,10 +41,13 @@
 /obj/structure/table/clockworkify()
 	GENERIC_CLOCKWORK_CONVERSION(src, /obj/structure/table/reinforced/clockwork, CLOCKWORK_GENERIC_GLOW)
 
-/obj/structure/table/New()
-	..()
+/obj/structure/table/initialize(mapload)
+	. = ..()
+	// The newest table on a turf replaces the others
 	for(var/obj/structure/table/T in loc)
 		if(T != src)
+			if(mapload && !T.initialized) // Created after this one by the same map load, so it's the newer one
+				return INITIALIZE_HINT_QDEL
 			qdel(T)
 	for(var/obj/machinery/M in loc)
 		M.table_shift()

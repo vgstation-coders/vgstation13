@@ -3,8 +3,8 @@
 	desc = "A keyring with a small steel key, and a pink fob reading \"Pussy Wagon\"."
 	icon_state = "jani_keys"
 
-/obj/item/key/janicart/New()
-	..()
+/obj/item/key/janicart/initialize(mapload)
+	. = ..()
 	janikeys_list.Add(src)
 
 /obj/item/key/janicart/Destroy()
@@ -33,7 +33,7 @@
 	var/cleanmode = JANICLEAN_ALL
 	var/upgraded = 0
 
-/obj/structure/bed/chair/vehicle/janicart/New()
+/obj/structure/bed/chair/vehicle/janicart/initialize(mapload)
 	. = ..()
 	create_reagents(100)
 	janicart_list.Add(src)
@@ -187,7 +187,7 @@
 	icon_state = "pussywagon_upgraded"
 	upgraded = 1
 
-/obj/structure/bed/chair/vehicle/janicart/upgraded/New()
+/obj/structure/bed/chair/vehicle/janicart/upgraded/initialize(mapload)
 	. = ..()
 	verbs += /obj/structure/bed/chair/vehicle/janicart/proc/toggle_cleanmode
 

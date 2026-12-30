@@ -1,6 +1,6 @@
-// At round start SSobj calls initialize() on every atom in world order, then SSpipenet calls build_network() on every
-// machine in atmos_machines. A tank piped to an injector through an open valve has to end up in the injector's
-// network, so its gas reaches the injector, even when the valve or something else built a network early.
+// At round start SSpipenet calls atmos_init() on every machine in atmos_machines, then build_network() on each of them.
+// A tank piped to an injector through an open valve has to end up in the injector's network, so its gas reaches the
+// injector, even when the valve or something else built a network early.
 /datum/unit_test/pipenet_init
 	abstract_type = /datum/unit_test/pipenet_init
 	// West to east: injector, pipe, open valve, pipe, tank. Each faces along the row.
@@ -30,12 +30,12 @@
 	LAZYADD(row, thing)
 	return thing
 
-// What SSobj's pass does, in world order: the valve comes before the pipe next to the tank, and before the tank.
-/datum/unit_test/pipenet_init/proc/initialize_row()
+// SSpipenet.Initialize()'s first pass, in world order: the valve comes before the pipe next to the tank, and before the tank.
+/datum/unit_test/pipenet_init/proc/connect_row()
 	for(var/obj/machinery/atmospherics/thing in row)
-		thing.initialize()
+		thing.atmos_init()
 
-// What SSpipenet.Initialize() does.
+// Its second pass.
 /datum/unit_test/pipenet_init/proc/build_networks()
 	for(var/obj/machinery/atmospherics/thing in row)
 		if(thing in atmos_machines)
@@ -51,16 +51,16 @@
 
 /datum/unit_test/pipenet_init/valve_first/start()
 	build_row()
-	initialize_row()
+	connect_row()
 	build_networks()
 	check_tank_network()
 
 // Something builds a network through the valve while the pipe next to the tank has no nodes yet, the way a canister
-// connecting to its port during SSobj's pass would. The tank still has to join it in SSpipenet's pass.
+// connecting to its port during the first pass would. The tank still has to join it in the second.
 /datum/unit_test/pipenet_init/early_network/start()
 	build_row()
 	for(var/obj/machinery/atmospherics/thing in row)
-		thing.initialize()
+		thing.atmos_init()
 		if(thing == valve)
 			valve.build_network()
 	build_networks()

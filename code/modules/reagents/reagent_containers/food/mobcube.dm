@@ -7,8 +7,8 @@
 	valid_utensils = 0
 	var/contained_mob = /mob/living/carbon/monkey
 
-/obj/item/weapon/reagent_containers/food/snacks/monkeycube/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/monkeycube/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,10)
 
 /obj/item/weapon/reagent_containers/food/snacks/monkeycube/Destroy()

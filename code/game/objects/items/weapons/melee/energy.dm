@@ -75,8 +75,8 @@
 	attack_verb = list("attacks", "slashes", "stabs", "slices", "tears", "rips", "dices", "cuts")
 	var/dualsaber_type = /obj/item/weapon/melee/energy/sword/dualsaber
 
-/obj/item/weapon/melee/energy/sword/activated/New()
-	..()
+/obj/item/weapon/melee/energy/sword/activated/initialize(mapload)
+	. = ..()
 	active = 1
 	sterility = 100
 	force = 30
@@ -87,14 +87,13 @@
 	hitsound = "sound/weapons/blade1.ogg"
 	update_icon()
 
-
 /obj/item/weapon/melee/energy/sword/IsShield()
 	if(active)
 		return 1
 	return 0
 
-/obj/item/weapon/melee/energy/sword/New()
-	..()
+/obj/item/weapon/melee/energy/sword/initialize(mapload)
+	. = ..()
 	if(!_color)
 		_color = pick("red","blue","green","purple")
 	if(!active_state)
@@ -204,8 +203,8 @@
 	active_state = "cutlass1"
 	base_state = "cutlass"
 
-/obj/item/weapon/melee/energy/sword/pirate/New()
-	..()
+/obj/item/weapon/melee/energy/sword/pirate/initialize(mapload)
+	. = ..()
 	_color = "red"
 	update_icon()
 
@@ -289,8 +288,8 @@
 	else
 		return 0
 
-/obj/item/weapon/melee/energy/sword/dualsaber/New()
-	..()
+/obj/item/weapon/melee/energy/sword/dualsaber/initialize(mapload)
+	. = ..()
 	if(!colorset)
 		colorset = pick("redred","blueblue","greengreen","purplepurple")
 	update_icon()
@@ -437,8 +436,8 @@
 	user.put_in_hands(B)
 
 //Buggy if actually spawned and wielded, used by the holotool
-/obj/item/weapon/melee/energy/hfmachete/activated/New()
-	..()
+/obj/item/weapon/melee/energy/hfmachete/activated/initialize(mapload)
+	. = ..()
 	active = 1
 	sterility = 100
 	force = 25

@@ -4,17 +4,14 @@
 	var/window_path = /obj/structure/window
 	var/full_path
 
-/obj/structure/grille/window_spawner/spawned_by_map_element(datum/map_element/ME)
-	. = ..()
-	if(ticker?.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/structure/grille/window_spawner/initialize()
+/obj/structure/grille/window_spawner/initialize(mapload)
+	// Before ..(), which smooths it
 	icon = 'icons/obj/structures.dmi'
 	icon_state = "grille0"
 	. = ..()
 	if(full_path)
-		new full_path(loc)
+		var/obj/structure/window/full/full_window = new full_path(loc)
+		full_window.relativewall_neighbours()
 
 	for(var/direction in cardinal)
 		var/turf/there = get_step(src, direction)
@@ -22,6 +19,8 @@
 			continue
 		var/obj/structure/window/new_window = new window_path(loc)
 		new_window.change_dir(direction)
+		// On a map load, the windows beside it may have smoothed before it was there
+		new_window.relativewall_neighbours()
 
 /obj/structure/grille/window_spawner/full
 	icon_state = "windowgrille_full"

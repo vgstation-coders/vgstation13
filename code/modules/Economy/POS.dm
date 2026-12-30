@@ -152,15 +152,11 @@ var/const/POS_HEADER = {"<html>
 
 	machine_flags = PURCHASER
 
-/obj/machinery/pos/New()
-	..()
-	id = current_pos_id++
-	if(ticker)
-		initialize()
-	update_icon()
 
 /obj/machinery/pos/initialize()
-	..()
+	. = ..()
+	id = current_pos_id++
+	update_icon()
 	if(department)
 		linked_account = department_accounts[department]
 	else

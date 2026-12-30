@@ -52,11 +52,12 @@
 	icon_state = "unecard_down"
 	var/image/unecardimg
 
-/obj/item/toy/singlecard/une/New(NewLoc, cardsource, newcardname, truecardname, cardhexcolor)
+/obj/item/toy/singlecard/une/initialize(mapload, cardsource, newcardname, truecardname, cardhexcolor)
+	. = ..()
 	unecardimg = image('icons/obj/une_cards.dmi', truecardname)
 	if(cardhexcolor != BLACKCARD)
 		unecardimg.color = cardhexcolor
-	..()
+	update_icon() // The parent's update_icon() ran before we had our image
 
 /obj/item/toy/singlecard/une/update_icon()
 	if(flipped)

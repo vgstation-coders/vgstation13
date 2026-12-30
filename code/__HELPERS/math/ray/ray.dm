@@ -207,7 +207,7 @@ var/list/ray_draw_icon_cache = list()
 
 		var/turf/T = locate(point_floored.x, point_floored.y, z)
 
-		var/obj/effect/overlay/beam/I = new (T, lifetime=lifetime, fade=fade, src_icon = icon, icon_state = icon_state, base_damage = original_damage, col_override = color_override, col_shift = color_shift)
+		var/obj/effect/overlay/beam/I = new (T, lifetime, fade, icon, icon_state, original_damage, color_override, color_shift)
 		I.transform = matrix().Turn(angle)
 		I.pixel_x = pixels.x
 		I.pixel_y = pixels.y

@@ -15,8 +15,11 @@
 	pass_flags_self = PASSTABLE
 	var/obj/machinery/computer/operating/computer = null
 
-/obj/machinery/optable/New()
+/obj/machinery/optable/initialize(mapload)
 	..()
+	return INITIALIZE_HINT_LATELOAD // Once the computer is there
+
+/obj/machinery/optable/LateInitialize()
 	for(dir in list(NORTH,EAST,SOUTH,WEST))
 		computer = locate(/obj/machinery/computer/operating, get_step(src, dir))
 		if (computer)

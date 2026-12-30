@@ -32,13 +32,6 @@
 								/obj/item/dictionary)
 	var/list/starting_books
 
-/obj/structure/bookcase/New()
-	. = ..()
-	if(starting_books?.len)
-		for(var/type in starting_books)
-			new type(src)
-		update_icon()
-
 /obj/structure/bookcase/cultify()
 	return
 
@@ -46,7 +39,17 @@
 	..()
 	to_chat(user, "<span class='info'>It contains [english_list(contents)].</span>")
 
-/obj/structure/bookcase/initialize()
+/obj/structure/bookcase/initialize(mapload)
+	. = ..()
+	if(starting_books?.len)
+		for(var/type in starting_books)
+			new type(src)
+	update_icon()
+	if(mapload)
+		return INITIALIZE_HINT_LATELOAD
+
+// A bookcase on the map holds the books mapped on its tile, those the spawners there made included
+/obj/structure/bookcase/LateInitialize()
 	for(var/obj/item/I in loc)
 		if(is_type_in_list(I, valid_types))
 			I.forceMove(src)
@@ -453,8 +456,8 @@
 	"The Necronomicon", "The Funniest Joke in the World", "Woody Got Wood", "Peggy's Revenge", "House of Leaves", "A True and Accurate History of the Shadowless Kings", "The Book of Nod",
 	"Atlas Shrugged", "The Serenity of the Black Wood", "The World Does Not Weep")
 
-/obj/item/weapon/book/occult/New()
-	..()
+/obj/item/weapon/book/occult/initialize(mapload)
+	. = ..()
 	name = pick(possible_names)
 	title = name
 	icon_state = "book[rand(1, 9)]"
@@ -470,11 +473,6 @@
 /obj/item/weapon/book/library_randomized/dangerous/
 	//not safe
 	worksafe = FALSE
-
-/obj/item/weapon/book/library_randomized/New()
-	. = ..()
-	if(SSobj && SSobj.initialized)
-		initialize()
 
 /obj/item/weapon/book/library_randomized/initialize()
 	. = ..()

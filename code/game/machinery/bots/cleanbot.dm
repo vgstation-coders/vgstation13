@@ -43,8 +43,8 @@
 	can_take_pai = TRUE
 	commanding_radios = list(/obj/item/radio/integrated/signal/bot/janitor)
 
-/obj/machinery/bot/cleanbot/New()
-	..()
+/obj/machinery/bot/cleanbot/initialize(mapload)
+	. = ..()
 	cleanbot_list.Add(src)
 	src.get_targets()
 	src.icon_state = "[src.icon_initial][src.on]"

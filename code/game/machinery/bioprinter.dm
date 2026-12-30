@@ -38,8 +38,8 @@
 		"tooth"	           = list(/obj/item/stack/teeth, 10)
 	)
 
-/obj/machinery/bioprinter/New()
-	..()
+/obj/machinery/bioprinter/initialize(mapload)
+	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 

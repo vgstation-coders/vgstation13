@@ -12,8 +12,8 @@
 
 
 
-/obj/item/weapon/paper/nano/New()
-	..()
+/obj/item/weapon/paper/nano/initialize(mapload)
+	. = ..()
 	pixel_y = rand(-8, 8) * PIXEL_MULTIPLIER
 	pixel_x = rand(-9, 9) * PIXEL_MULTIPLIER
 	spawn(2)

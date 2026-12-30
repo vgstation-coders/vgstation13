@@ -16,8 +16,8 @@ other cargo stuff related to reactors
 	contents=null
 	..()
 	
-/obj/item/weapon/storage/box/fissionsupply_controller/New()
-	..()
+/obj/item/weapon/storage/box/fissionsupply_controller/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/circuitboard/fission_reactor(src)
 	new /obj/item/weapon/stock_parts/scanning_module(src)
 	new /obj/item/weapon/stock_parts/matter_bin(src)
@@ -38,8 +38,8 @@ other cargo stuff related to reactors
 	contents=null
 	..()
 	
-/obj/item/weapon/storage/box/fissionsupply_genericassembly/New()
-	..()
+/obj/item/weapon/storage/box/fissionsupply_genericassembly/initialize(mapload)
+	. = ..()
 	new /obj/item/stack/sheet/plasteel(src,5)//5 plasteel
 	new /obj/item/stack/rods(src,2)//2 rods
 	new /obj/item/stack/cable_coil(src,5)//5 wire
@@ -59,8 +59,8 @@ other cargo stuff related to reactors
 	..()
 	
 	
-/obj/item/weapon/storage/box/fissionsupply_casing/New()
-	..()
+/obj/item/weapon/storage/box/fissionsupply_casing/initialize(mapload)
+	. = ..()
 	new /obj/item/stack/sheet/plasteel(src,6)//6 plasteel
 	new /obj/item/stack/rods(src,4) //4 rods
 	new /obj/item/pipe(src,0) //1 pipe (optional)
@@ -75,8 +75,8 @@ other cargo stuff related to reactors
 	contents=null
 	..()
 	
-/obj/item/weapon/storage/box/fissionsupply_fuelmaker/New()
-	..()
+/obj/item/weapon/storage/box/fissionsupply_fuelmaker/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/circuitboard/fission_fuelmaker(src)
 	new /obj/item/stack/sheet/metal(src,5)//5 metal
 	new /obj/item/weapon/stock_parts/scanning_module(src)
@@ -90,8 +90,8 @@ other cargo stuff related to reactors
 /obj/item/weapon/fuelrod/small/starter
 	icon_state="i_fuelrod_s"
 
-/obj/item/weapon/fuelrod/small/starter/New()
-	..()
+/obj/item/weapon/fuelrod/small/starter/initialize(mapload)
+	. = ..()
 	fueldata.add_shit_to(URANIUM,units_of_storage,fueldata.fuel)
 	fueldata.rederive_stats()
 	fueldata.life=1
@@ -100,8 +100,8 @@ other cargo stuff related to reactors
 /obj/item/weapon/fuelrod/randomized
 	icon_state="i_fuelrod"
 
-/obj/item/weapon/fuelrod/randomized/New()
-	..()	
+/obj/item/weapon/fuelrod/randomized/initialize(mapload)
+	. = ..()
 	var/list/mats_std	=	list(URANIUM,THORIUM) //conventional nuclear fuel
 	var/list/mats_uncommon=	list(PLUTONIUM,RADIUM) // exotic fuels or nuclear things
 	var/list/mats_rare	=	list(RADON) // reactor adjacent things or stuff notable to engineering
@@ -136,8 +136,8 @@ other cargo stuff related to reactors
 	name = "flatpack (fission reactor controller)"
 	override_icon_state=TRUE
 
-/obj/structure/closet/crate/flatpack/fission_controller/New()
-	..()
+/obj/structure/closet/crate/flatpack/fission_controller/initialize(mapload)
+	. = ..()
 	icon_state = "flatpackeng"
 	machine = new /obj/machinery/fissioncontroller(src)
 
@@ -155,8 +155,8 @@ other cargo stuff related to reactors
 	override_icon_state=TRUE
 	var/intact = TRUE //atmospherics code. oof.
 
-/obj/structure/closet/crate/flatpack/configurable/fission_exterior/New()
-	..()
+/obj/structure/closet/crate/flatpack/configurable/fission_exterior/initialize(mapload)
+	. = ..()
 	icon_state = "flatpackeng"
 
 /obj/structure/closet/crate/flatpack/configurable/fission_exterior/after_machine_placed()
@@ -200,8 +200,8 @@ other cargo stuff related to reactors
 	name = "configurable flatpack (fission reactor internal assembly)"
 	override_icon_state=TRUE
 
-/obj/structure/closet/crate/flatpack/configurable/fission_interior/New()
-	..()
+/obj/structure/closet/crate/flatpack/configurable/fission_interior/initialize(mapload)
+	. = ..()
 	icon_state = "flatpackeng"
 
 /obj/structure/closet/crate/flatpack/configurable/fission_interior/after_machine_placed()
@@ -232,8 +232,8 @@ other cargo stuff related to reactors
 	..()
 	icon_state="challenge_fuelrod"
 
-/obj/item/weapon/fuelrod/challenge/New()
-	..()
+/obj/item/weapon/fuelrod/challenge/initialize(mapload)
+	. = ..()
 	fueldata.add_shit_to(AGENT_W,units_of_storage,fueldata.fuel)
 	fueldata.rederive_stats()
 	fueldata.life=1
@@ -246,8 +246,8 @@ other cargo stuff related to reactors
 	icon_closed = "ayysecurecrate"
 	locked = 0
 	
-/obj/structure/closet/crate/secure/loot/ultramegameltdown_reactor_fuel/New()
-	..()
+/obj/structure/closet/crate/secure/loot/ultramegameltdown_reactor_fuel/initialize(mapload)
+	. = ..()
 	icon_state = "ayysecurecrate"
 	icon_opened = "ayysecurecrateopen"
 	icon_closed = "ayysecurecrate"

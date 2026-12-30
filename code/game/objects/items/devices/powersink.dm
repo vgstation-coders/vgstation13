@@ -25,7 +25,7 @@
 
 	var/datum/power_connection/consumer/cable/power_connection = null
 
-/obj/item/device/powersink/New()
+/obj/item/device/powersink/initialize(mapload)
 	. = ..()
 	power_connection = new(src)
 	power_connection.power_priority = POWER_PRIORITY_BYPASS

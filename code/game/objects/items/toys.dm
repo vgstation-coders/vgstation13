@@ -34,7 +34,7 @@
 	icon_state = "waterballoon-e"
 	item_state = "balloon-empty"
 
-/obj/item/toy/waterballoon/New()
+/obj/item/toy/waterballoon/initialize(mapload)
 	. = ..()
 	create_reagents(10)
 
@@ -421,8 +421,8 @@
 	attack_verb = list("attacks", "strikes", "hits")
 	var/dualsaber_type = /obj/item/toy/sword/dualsaber
 
-/obj/item/toy/sword/New()
-	..()
+/obj/item/toy/sword/initialize(mapload)
+	. = ..()
 	_color = pick("red","blue","green","purple")
 	if(!active_state)
 		active_state = base_state + _color
@@ -568,8 +568,8 @@
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/tanks.dmi', "right_hand" = 'icons/mob/in-hand/right/tanks.dmi')
 	var/image/rendered
 
-/obj/item/toy/bomb/New()
-	..()
+/obj/item/toy/bomb/initialize(mapload)
+	. = ..()
 	overlays += image(icon = icon, icon_state = "plasma")
 	var/icon/J = new(icon, icon_state = "oxygen")
 	J.Shift(WEST, 13)
@@ -604,8 +604,8 @@
 	var/style_type = /datum/writing_style/crayon
 	var/datum/writing_style/style
 
-/obj/item/toy/crayon/New()
-	..()
+/obj/item/toy/crayon/initialize(mapload)
+	. = ..()
 
 	style = new style_type
 
@@ -694,7 +694,7 @@
 	item_state = "sunflower"
 	flags = OPENCONTAINER
 
-/obj/item/clothing/accessory/waterflower/New()
+/obj/item/clothing/accessory/waterflower/initialize(mapload)
 	. = ..()
 	create_reagents(10)
 	reagents.add_reagent(WATER, 10)
@@ -1270,8 +1270,8 @@
 	var/inflated_type = /obj/item/toy/balloon/inflated
 	var/volume = 12	//liters
 
-/obj/item/toy/balloon/New(atom/A, var/chosen_col)
-	..(A)
+/obj/item/toy/balloon/initialize(mapload, var/chosen_col)
+	. = ..(mapload)
 	if(col)
 		if(chosen_col)
 			col = chosen_col
@@ -1698,7 +1698,8 @@ var/list/living_balloons = list()
 	var/toysay = "What the fuck did you do?"
 	var/toysound = 'sound/machines/click.ogg'
 
-/obj/item/toy/figure/New()
+/obj/item/toy/figure/initialize(mapload)
+    . = ..()
     desc = "A \"Space Life\" brand [name]."
 
 /obj/item/toy/figure/attack_self(mob/user)

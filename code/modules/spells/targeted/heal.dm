@@ -116,8 +116,9 @@
 	icon_state = "shieldsparkles"
 	layer = LIGHTING_LAYER
 
-/obj/effect/overlay/heal/New(var/mob/M)
-	..()
+/obj/effect/overlay/heal/initialize(mapload)
+	. = ..()
+	var/mob/M = loc
 	plane = relative_plane_to_plane(ABOVE_HUMAN_PLANE, M.plane)
 	animate(src, alpha = 0, time = 10)
 	spawn(10)

@@ -148,7 +148,7 @@
 	var/manipulator_rating = 0
 	var/matterbin_rating = 0
 
-/obj/machinery/electric_loom/New()
+/obj/machinery/electric_loom/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

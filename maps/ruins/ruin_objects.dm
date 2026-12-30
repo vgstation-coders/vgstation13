@@ -78,11 +78,10 @@
 	for(var/i = 1; i <= amount && spots.len; i++)
 		new mob_type(pick_n_take(spots))
 
-// A cocoon that wraps up whatever was mapped onto its tile. Cutting it open spills it all out again.
+// A cocoon that wraps up whatever was mapped onto its tile, once its ruin has loaded. Cutting it open spills it all out again.
 /obj/effect/spider/cocoon/ruin
 
-/obj/effect/spider/cocoon/ruin/spawned_by_map_element(datum/map_element/ME, list/objects)
-	..()
+/obj/effect/spider/cocoon/ruin/proc/wrap_tile()
 	for(var/obj/item/I in loc)
 		I.forceMove(src)
 	for(var/mob/living/M in loc)
@@ -105,8 +104,8 @@ var/list/ruin_narration_seen = list()
 	name = "ruin narration"
 	var/shared = FALSE
 
-/obj/effect/narration/ruin/New()
-	..()
+/obj/effect/narration/ruin/initialize(mapload)
+	. = ..()
 	if(shared)
 		if(!ruin_narration_seen[type])
 			ruin_narration_seen[type] = list()

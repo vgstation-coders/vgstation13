@@ -50,8 +50,8 @@
 	//baby carps follow the source and holocarps don't give a shit
 	held_items = list()
 
-/mob/living/simple_animal/hostile/carp/New()
-	.=..()
+/mob/living/simple_animal/hostile/carp/initialize(mapload)
+	. = ..()
 	gender = pick(MALE, FEMALE)
 	if(gender==FEMALE)
 		child_amount = rand(4,6) //Mother explodes on death, so letting it leave 5 child carps (that can't breed) behind is fair

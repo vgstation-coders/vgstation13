@@ -15,9 +15,8 @@
     maptype = /datum/map_element/fixedvault/derelict_old
 
 //Pick from the list of maps
-/obj/effect/landmark/map_element/randomderelict/New()
-    maptype = pick(/datum/map_element/fixedvault/derelict_old, /datum/map_element/fixedvault/derelictpool, /datum/map_element/fixedvault/derelict_syn, /datum/map_element/fixedvault/derelict_cult)
-    ..() 
+/obj/effect/landmark/map_element/randomderelict/choose_maptype()
+    return pick(/datum/map_element/fixedvault/derelict_old, /datum/map_element/fixedvault/derelictpool, /datum/map_element/fixedvault/derelict_syn, /datum/map_element/fixedvault/derelict_cult)
 
 //This part rotates the derelict. Fucks up decals though.
 /*

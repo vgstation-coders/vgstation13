@@ -9,8 +9,8 @@
 
 	light_color = LIGHT_COLOR_PINK
 
-/obj/machinery/computer/aifixer/New()
-	..()
+/obj/machinery/computer/aifixer/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/computer/aifixer/attackby(I as obj, user as mob)

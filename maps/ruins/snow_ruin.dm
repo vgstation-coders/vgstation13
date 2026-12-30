@@ -176,8 +176,8 @@ Observer: I. Halvorsen (sole staff)<br><br>
 /obj/machinery/space_heater/weather_station
 	desc = "The station's only heater. Its cell ran flat days ago, and nobody went outside for another one."
 
-/obj/machinery/space_heater/weather_station/New()
-	..()
+/obj/machinery/space_heater/weather_station/initialize(mapload)
+	. = ..()
 	cell.charge = 0
 	update_icon()
 
@@ -189,8 +189,8 @@ Observer: I. Halvorsen (sole staff)<br><br>
 	name = "observer's thermos"
 	desc = "Full of cocoa and still piping hot. The observer was saving it for a special occasion."
 
-/obj/item/weapon/reagent_containers/food/drinks/thermos/weather_station/New()
-	..()
+/obj/item/weapon/reagent_containers/food/drinks/thermos/weather_station/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HOT_COCO, 60)
 	reagents.chem_temp = COOKTEMP_READY
 
@@ -203,8 +203,8 @@ Observer: I. Halvorsen (sole staff)<br><br>
 	name = "Gordon"
 	desc = "The first one, pressed right up against the glass. He has a carrot nose and a very familiar hat."
 
-/obj/structure/snowman/weather_station/gordon/New()
-	..()
+/obj/structure/snowman/weather_station/gordon/initialize(mapload)
+	. = ..()
 	hat = new /obj/item/clothing/head/ushanka(src)
 	overlays += image('icons/mob/head.dmi', hat.icon_state)
 

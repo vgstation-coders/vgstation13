@@ -102,13 +102,28 @@
 	var/obj/machinery/smartfridge/fridge
 	var/amount = 1
 	var/shelf = 2
-	var/mini_icon
+	var/mini_icon // Made the first time the fridge's window shows it, see get_mini_icon()
+	var/datum/weakref/sample // An item of the pile, to draw mini_icon from
 
-/datum/fridge_pile/New(var/name, var/fridge, var/amount, var/mini_icon)
+/datum/fridge_pile/New(var/name, var/fridge, var/amount, var/obj/item/sample_item)
 	src.name = name
 	src.fridge = fridge
 	src.amount = amount
-	src.mini_icon = mini_icon
+	sample = makeweakref(sample_item)
+
+// Drawing the icon can sleep (getFlatIconDeluxe() checks the tick), which a fridge filled in initialize() mustn't do
+/datum/fridge_pile/proc/get_mini_icon()
+	if(!mini_icon)
+		var/obj/item/drawn = sample?.get()
+		if(!drawn || drawn.loc != fridge) // Taken out since: any other item of the pile looks the same
+			drawn = null
+			for(var/obj/item/I in fridge)
+				if(format_text(I.name) == name)
+					drawn = I
+					break
+		if(drawn)
+			mini_icon = costly_bicon(drawn)
+	return mini_icon
 
 /datum/fridge_pile/Destroy()
 	fridge.piles -= src.name
@@ -126,7 +141,7 @@
 /********************************************************************
 **   Adding Stock Parts to VV so preconstructed shit has its candy **
 ********************************************************************/
-/obj/machinery/smartfridge/New()
+/obj/machinery/smartfridge/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -185,8 +200,8 @@
 							/obj/item/weapon/storage/pill_bottle,
 							/obj/item/weapon/reagent_containers/pill)
 
-/obj/machinery/smartfridge/secure/medbay/New()
-	..()
+/obj/machinery/smartfridge/secure/medbay/initialize(mapload)
+	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 
@@ -218,8 +233,8 @@
 	accepted_types = list(	/obj/item/weapon/storage/pill_bottle,
 							/obj/item/weapon/reagent_containers)
 
-/obj/machinery/smartfridge/chemistry/New()
-	..()
+/obj/machinery/smartfridge/chemistry/initialize(mapload)
+	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 
@@ -238,7 +253,7 @@
 
 	RefreshParts()
 
-/obj/machinery/smartfridge/condiments/New()
+/obj/machinery/smartfridge/condiments/initialize(mapload)
 	. = ..()
 
 	for(var/i = 0 to 2)
@@ -274,7 +289,7 @@
 		/obj/item/weapon/slimeres
 	)
 
-/obj/machinery/smartfridge/extract/New()
+/obj/machinery/smartfridge/extract/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -304,7 +319,7 @@
 
 	accepted_types = list(/obj/item/weapon/reagent_containers/blood)
 
-/obj/machinery/smartfridge/bloodbank/New()
+/obj/machinery/smartfridge/bloodbank/initialize(mapload)
 	. = ..()
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
@@ -337,11 +352,6 @@
 	for(var/i = 0 to 5)
 		insert_item(new /obj/item/weapon/reagent_containers/blood/empty(src))
 
-/obj/machinery/smartfridge/bloodbank/filled/New()
-	. = ..()
-	if (ticker?.current_state == GAME_STATE_PLAYING)
-		initialize()
-
 /obj/machinery/smartfridge/mini
 	name = "\improper Minifridge"
 	desc = "A refrigerated storage unit for just about anything, with limited space."
@@ -361,7 +371,7 @@
 							/obj/item/seeds,
 							/obj/item/weapon/storage/pill_bottle,)
 
-/obj/machinery/smartfridge/mini/New()
+/obj/machinery/smartfridge/mini/initialize(mapload)
 	. = ..()
 	if(map.nameShort == "deff")
 		icon_state = "minifridge_black"
@@ -457,7 +467,7 @@
 	if(istype(thisPile))
 		thisPile.addAmount(1)
 	else
-		piles[formatted_name] = new/datum/fridge_pile(formatted_name, src, 1, costly_bicon(O))
+		piles[formatted_name] = new/datum/fridge_pile(formatted_name, src, 1, O)
 
 
 /obj/machinery/smartfridge/proc/dump_bag(var/obj/item/weapon/storage/bag/B, var/mob/user)
@@ -608,7 +618,7 @@
 				var/color = pilecounter % 2 == 0 ? "#e6e6e6" : "#f2f2f2"
 				dat += "<tr style='background-color:[color]'>"
 				if(display_miniicons)
-					dat += "<td class='fridgeIcon [display_miniicons == MINIICONS_UNCROPPED ? "" : "cropped"]'>[P.mini_icon]</td>"
+					dat += "<td class='fridgeIcon [display_miniicons == MINIICONS_UNCROPPED ? "" : "cropped"]'>[P.get_mini_icon()]</td>"
 				dat += "<td class='pileName'><TT>"
 				dat += "<FONT color = 'blue'><B>[sanitize(P.name)]</B>: [P.amount] </font>"
 				dat += "<a href='byond://?src=\ref[src];pile=[escaped_name];amount=1'>Vend</A> "

@@ -13,10 +13,13 @@
 
 	var/list/stacker_data
 
-/obj/machinery/computer/stacking_unit/New()
+/obj/machinery/computer/stacking_unit/initialize(mapload)
 	. = ..()
-	if(ticker)
-		initialize()
+	multitool_reinit()
+
+/obj/machinery/computer/stacking_unit/multitool_reinit()
+	if(frequency)
+		set_frequency(frequency)
 
 /obj/machinery/computer/stacking_unit/attack_hand(mob/user)
 	add_fingerprint(user)
@@ -80,10 +83,6 @@
 
 	radio_connection.post_signal(src, signal)
 
-/obj/machinery/computer/stacking_unit/initialize()
-	if(frequency)
-		set_frequency(frequency)
-
 /obj/machinery/computer/stacking_unit/proc/set_frequency(var/new_frequency)
 	radio_controller.remove_object(src, frequency)
 	frequency = new_frequency
@@ -136,8 +135,6 @@
 	var/obj/item/stack/stack
 	var/stack_amt = 50 //amount to stack before releassing.
 
-	var/datum/radio_frequency/radio_connection
-
 /obj/machinery/mineral/stacking_machine/RefreshParts()
 	var/T = 0
 	for(var/obj/item/weapon/stock_parts/matter_bin/bin in component_parts)
@@ -149,7 +146,7 @@
 		T += C.rating - 1
 	idle_power_usage = initial(idle_power_usage) - (T * (initial(idle_power_usage) / 4))//25% power usage reduction for an advanced capacitor, 50% for a super one.
 
-/obj/machinery/mineral/stacking_machine/New()
+/obj/machinery/mineral/stacking_machine/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -247,11 +244,6 @@
 	data["stack_amt"] = stack_amt
 
 	send_signal(data)
-
-/obj/machinery/mineral/stacking_machine/proc/set_frequency(var/new_frequency)
-	radio_controller.remove_object(src, frequency)
-	frequency = new_frequency
-	radio_connection = radio_controller.add_object(src, frequency)
 
 /obj/machinery/mineral/stacking_machine/receive_signal(var/datum/signal/signal)
 	if(stat & (FORCEDISABLE | NOPOWER|BROKEN))

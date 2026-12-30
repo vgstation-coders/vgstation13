@@ -9,8 +9,8 @@
     layer = ABOVE_OBJ_LAYER
     var/list/dir_icon_states = list("N-S","N-S",null,"E-W",null,null,null,"E-W") // Occupies 1, 2, 4 and 8 for dir as an array pointer
 
-/obj/structure/transit_tube_frame/New(var/loc, var/dir_override = null)
-    ..()
+/obj/structure/transit_tube_frame/initialize(mapload, var/dir_override = null)
+    . = ..()
 
     if(dir_override)
         dir = dir_override

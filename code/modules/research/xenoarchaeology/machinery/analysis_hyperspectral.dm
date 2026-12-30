@@ -6,7 +6,7 @@
 	light_power = 0.75
 	light_color = LIGHT_COLOR_GREEN
 
-/obj/machinery/anomaly/hyperspectral/New()
+/obj/machinery/anomaly/hyperspectral/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

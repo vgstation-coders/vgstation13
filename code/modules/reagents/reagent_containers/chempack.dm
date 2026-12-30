@@ -298,14 +298,14 @@
 /obj/item/weapon/reagent_containers/chempack/override
 	safety = 1
 
-/obj/item/weapon/reagent_containers/chempack/override/New()
-	..()
+/obj/item/weapon/reagent_containers/chempack/override/initialize(mapload)
+	. = ..()
 	icon_state = "[initial(icon_state)]1"
 
 /obj/item/weapon/reagent_containers/chempack/override/fully_loaded
 
-/obj/item/weapon/reagent_containers/chempack/override/fully_loaded/New()
-	..()
+/obj/item/weapon/reagent_containers/chempack/override/fully_loaded/initialize(mapload)
+	. = ..()
 	beaker = new /obj/item/weapon/reagent_containers/glass/beaker/large
 	var/obj/item/weapon/reagent_containers/glass/B = beaker
 	B.reagents.add_reagent(CREATINE,100)

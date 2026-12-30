@@ -20,7 +20,8 @@
 /obj/machinery/cooking/icemachine/splashable()
 	return FALSE
 
-/obj/machinery/cooking/icemachine/New()
+/obj/machinery/cooking/icemachine/initialize(mapload)
+	. = ..()
 	create_reagents(500)
 	flags |= NOREACT
 	to_add = new/datum/reagents(30)
@@ -28,7 +29,6 @@
 	soda = pick(COLA,DR_GIBB,SPACE_UP,SPACEMOUNTAINWIND)
 	alcohol = pick(KAHLUA,VODKA,RUM,GIN)
 	generate_icecream_reagents(51)
-	..()
 
 /obj/machinery/cooking/icemachine/Destroy()
 	QDEL_NULL(reagents)

@@ -13,8 +13,8 @@ var/global/list/obj/item/beacon/beacons = list()
 	w_type = RECYK_PLASTIC
 	flammable = FALSE
 
-/obj/item/beacon/New()
-	..()
+/obj/item/beacon/initialize(mapload)
+	. = ..()
 	frequency = format_frequency(sanitize_frequency(frequency))
 	beacons += src
 
@@ -79,8 +79,8 @@ var/global/list/obj/item/beacon/beacons = list()
 	layer = BELOW_OBJ_LAYER
 	anchored = 1
 
-/obj/item/beacon/bluespace_beacon/New()
-	..()
+/obj/item/beacon/bluespace_beacon/initialize(mapload)
+	. = ..()
 	var/turf/T = loc
 	hide(T.intact)
 
@@ -104,8 +104,8 @@ var/global/list/obj/item/beacon/beacons = list()
 
 var/global/list/emergency_beacons = list()
 
-/obj/item/beacon/bluespace_beacon/emergency/New()
-	..()
+/obj/item/beacon/bluespace_beacon/emergency/initialize(mapload)
+	. = ..()
 	emergency_beacons += src
 
 /obj/item/beacon/bluespace_beacon/emergency/Destroy()

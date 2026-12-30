@@ -2,8 +2,8 @@
 	name = "Beach"
 	icon = 'icons/misc/beach.dmi'
 
-/turf/unsimulated/beach/New()
-	..()
+/turf/unsimulated/beach/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_sand
 	footstep_sound_barefoot = sounds_sand
 	footstep_sound_claw = sounds_sand
@@ -38,8 +38,8 @@
 var/obj/effect/beach_water/BW
 var/obj/effect/beach_water/unsimmed/BWU
 
-/turf/unsimulated/beach/water/New()
-	..()
+/turf/unsimulated/beach/water/initialize(mapload)
+	. = ..()
 	if(!BWU)
 		BWU = new
 	vis_contents.Add(BWU)
@@ -70,8 +70,8 @@ var/obj/effect/beach_water/unsimmed/BWU
 	var/image/wading_water // Over what wades in it, on its own plane
 	turf_flags = NO_RUINS|NO_FLORA|NO_LOOT
 
-/turf/unsimulated/beach/shallows/New()
-	..()
+/turf/unsimulated/beach/shallows/initialize(mapload)
+	. = ..()
 	water = image("icon"='icons/misc/beach.dmi',"icon_state"="shallow-water","layer"=CHAIR_LEG_LAYER+0.1)
 	water.plane = relative_plane(OBJ_PLANE)
 	wading_water = image("icon"='icons/misc/beach.dmi',"icon_state"="shallow-water","layer"=MOB_LAYER+0.1)

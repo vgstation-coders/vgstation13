@@ -38,8 +38,8 @@
 			/obj/item/ammo_casing/rocket_rpg = 3,
 		)
 
-/obj/structure/closet/secure_closet/vault/armory/lawgiver/New()
-	..()
+/obj/structure/closet/secure_closet/vault/armory/lawgiver/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/storage/lockbox/lawgiver(src)
 
 /obj/structure/closet/secure_closet/vault/vault

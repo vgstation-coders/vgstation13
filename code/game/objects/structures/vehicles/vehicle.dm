@@ -7,12 +7,21 @@
 	var/obj/structure/bed/chair/vehicle/paired_to = null
 	var/vin = null
 
-/obj/item/key/initialize()
+/obj/item/key/initialize(mapload)
+	. = ..()
 	if(vin)
-		for(var/obj/structure/bed/chair/vehicle/V in vehicle_list)
-			if(V.vin == vin)
-				paired_to = V
-				V.mykey = src
+		return INITIALIZE_HINT_LATELOAD // Once the vehicles are in vehicle_list
+
+/obj/item/key/LateInitialize()
+	pair()
+
+/obj/item/key/proc/pair()
+	if(!vin)
+		return
+	for(var/obj/structure/bed/chair/vehicle/V in vehicle_list)
+		if(V.vin == vin)
+			paired_to = V
+			V.mykey = src
 
 /obj/item/key/dropped(mob/user)
 	..()
@@ -88,8 +97,8 @@
 /obj/structure/bed/chair/vehicle/can_apply_inertia()
 	return 1 //No anchored check - so that vehicles can fly off into space
 
-/obj/structure/bed/chair/vehicle/New()
-	..()
+/obj/structure/bed/chair/vehicle/initialize(mapload)
+	. = ..()
 	processing_objects |= src
 	vehicle_list.Add(src)
 	if(!nick)

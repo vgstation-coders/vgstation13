@@ -41,8 +41,8 @@ var/list/holopads = list()
 	)
 
 
-/obj/machinery/hologram/holopad/New()
-	..()
+/obj/machinery/hologram/holopad/initialize(mapload)
+	. = ..()
 	holopads += src
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/holopad,
@@ -315,8 +315,8 @@ For the other part of the code, check silicon say.dm. Particularly robot talk.*/
 	anchored = 1//So space wind cannot drag it.
 	alpha = 200
 
-/obj/effect/overlay/hologram/New()
-	..()
+/obj/effect/overlay/hologram/initialize(mapload)
+	. = ..()
 	set_light(2)
 
 /obj/effect/overlay/holoray
@@ -402,8 +402,8 @@ Holographic project of everything else.
 	var/mob/camera/aiEye/eye
 	var/obj/machinery/hologram/holopad/parent
 
-/obj/effect/overlay/hologram/lifelike/New(var/loc, var/mob/living/mob_to_copy, var/mob/eyeobj, var/obj/machinery/hologram/holopad/H)
-	..()
+/obj/effect/overlay/hologram/lifelike/initialize(mapload, var/mob/living/mob_to_copy, var/mob/eyeobj, var/obj/machinery/hologram/holopad/H)
+	. = ..()
 	steal_appearance(mob_to_copy)
 	eye = eyeobj
 	parent = H

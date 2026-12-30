@@ -11,13 +11,13 @@
 	species_type = /mob/living/carbon/alien/humanoid
 
 //This is fine right now, if we're adding organ specific damage this needs to be updated
-/mob/living/carbon/alien/humanoid/New()
+/mob/living/carbon/alien/humanoid/initialize(mapload)
+	. = ..()
 	create_reagents(100)
 	if(name == "alien")
 		name = text("alien ([rand(1, 1000)])")
 	real_name = name
 	add_spells_and_verbs()
-	..()
 
 /mob/living/carbon/alien/humanoid/proc/add_spells_and_verbs()
 	add_spell(new /spell/aoe_turf/alienregurgitate, "alien_spell_ready", /obj/abstract/screen/movable/spell_master/alien)

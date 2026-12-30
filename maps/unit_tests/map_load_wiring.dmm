@@ -1,0 +1,25 @@
+"a" = (/turf/simulated/floor,/area/vault/unit_test_map_load)
+"c" = (/obj/machinery/computer/rdconsole/core,/obj/machinery/r_n_d/destructive_analyzer,/turf/simulated/floor,/area/vault/unit_test_map_load/rnd)
+"l" = (/obj/machinery/r_n_d/fabricator/protolathe,/turf/simulated/floor,/area/vault/unit_test_map_load/rnd)
+"k" = (/obj/item/key/tractor{vin = "unit_test_key_first"},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"v" = (/obj/structure/bed/chair/vehicle/tractor{vin = "unit_test_key_first"},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"w" = (/obj/structure/bed/chair/vehicle/tractor{vin = "unit_test_vehicle_first"},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"j" = (/obj/item/key/tractor{vin = "unit_test_vehicle_first"},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"L" = (/obj/structure/ladder{height = 0; id = "unit_test_map_load"},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"M" = (/obj/structure/ladder{height = 1; id = "unit_test_map_load"},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"A" = (/obj/machinery/door/airlock{closeOtherId = "unit_test_map_load"},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"B" = (/obj/machinery/door/airlock{closeOtherId = "unit_test_map_load"},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"g" = (/obj/item/weapon/reagent_containers/food/drinks/cult/gamer{volume = 100},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"p" = (/obj/structure/cable{icon_state = "0-4"},/obj/machinery/power/apc{dir = 1},/turf/simulated/floor,/area/vault/unit_test_map_load/apc_cable_first)
+"q" = (/obj/machinery/power/apc{dir = 1},/obj/structure/cable{icon_state = "0-4"},/turf/simulated/floor,/area/vault/unit_test_map_load/apc_first)
+"t" = (/obj/machinery/atmospherics/unary/tank/air,/turf/simulated/floor,/area/vault/unit_test_map_load)
+"s" = (/obj/machinery/atmospherics/pipe/simple{dir = 1},/turf/simulated/floor,/area/vault/unit_test_map_load)
+"i" = (/obj/machinery/atmospherics/pipe/simple{dir = 4},/turf/simulated/floor,/area/vault/unit_test_map_load)
+
+(1,1,1) = {"
+claaaaa
+kvawjaa
+LMaABag
+paqatai
+aaaasaa
+"}

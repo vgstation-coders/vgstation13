@@ -14,8 +14,8 @@
 	max_n2 = 0
 	minbodytemp = 0
 
-/mob/living/simple_animal/hostile/necro/New(loc, mob/living/Owner, var/mob/living/Victim, datum/mind/Controller)
-	..()
+/mob/living/simple_animal/hostile/necro/initialize(mapload, mob/living/Owner, var/mob/living/Victim, datum/mind/Controller)
+	. = ..()
 	if(Victim && Victim.mind)
 		Victim.mind.transfer_to(src)
 		var/mob/dead/observer/ghost = get_ghost_from_mind(mind)
@@ -200,8 +200,8 @@
 		see_in_dark = 8
 		check_dark_vision()
 
-/mob/living/simple_animal/hostile/necro/zombie/New(loc, mob/living/Owner, var/mob/living/Victim, datum/mind/Controller, var/cannot_evolve)
-	..()
+/mob/living/simple_animal/hostile/necro/zombie/initialize(mapload, mob/living/Owner, var/mob/living/Victim, datum/mind/Controller, var/cannot_evolve)
+	. = ..()
 	hud_list[STATUS_HUD]      = new/image/hud('icons/mob/hud.dmi', src, "hudundead")
 	if(cannot_evolve)
 		can_evolve = FALSE
@@ -698,8 +698,8 @@
 	var/obj/item/clothing/mask/facehugger/headcrab/crab //The crab controlling it.
 	environment_smash_flags = SMASH_LIGHT_STRUCTURES | SMASH_CONTAINERS | OPEN_DOOR_WEAK | OPEN_DOOR_SMART
 
-/mob/living/simple_animal/hostile/necro/zombie/headcrab/New(loc, mob/living/Owner, var/mob/living/Victim, datum/mind/Controller)
-	..()
+/mob/living/simple_animal/hostile/necro/zombie/headcrab/initialize(mapload, mob/living/Owner, var/mob/living/Victim, datum/mind/Controller)
+	. = ..()
 	if (!Victim)
 		icon_state = "zombie_headcrab_clothed"
 		icon_living = "zombie_headcrab_clothed"

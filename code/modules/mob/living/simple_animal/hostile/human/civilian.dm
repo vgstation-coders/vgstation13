@@ -65,8 +65,8 @@
 
 	visible_items = list('icons/mob/in-hand/right/items_righthand.dmi' = "chemsprayer", 'icons/mob/in-hand/left/items_lefthand.dmi' = "gun")
 
-/mob/living/simple_animal/hostile/humanoid/janitor/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/janitor/initialize(mapload)
+	. = ..()
 	CS = new /obj/item/weapon/reagent_containers/spray/chemsprayer/lube(src)
 	CS.reagents.add_reagent(LUBE, 600)
 

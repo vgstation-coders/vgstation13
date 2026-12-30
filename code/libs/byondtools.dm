@@ -11,8 +11,7 @@
 	alpha = 64
 	color = "#ff0000"
 
-/obj/effect/byondtools/changed/New()
-	layer = TURF_LAYER
-	plane = TURF_PLANE
+/obj/effect/byondtools/changed/initialize(mapload)
+	. = ..()
 	warning("Some dipshit left a [type] at [x],[y],[z].  Might want to fix that (dmmfix map.dmm)")
-	del(src)
+	return INITIALIZE_HINT_QDEL

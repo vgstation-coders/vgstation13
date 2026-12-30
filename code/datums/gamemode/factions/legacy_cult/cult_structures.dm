@@ -70,7 +70,8 @@
 /obj/effect/gateway/active/cult/cultify()
 	return
 
-/obj/effect/gateway/active/New()
+/obj/effect/gateway/active/initialize(mapload)
+	. = ..()
 	flick("hole-appear", src)
 	set_light(3)
 	// A timer, not a spawn(): Destroy() cancels it, where a spawn() would hold the gateway for up to a minute

@@ -243,8 +243,8 @@
 /obj/item/clothing/gloves/powerfist/splashable()
 	return FALSE
 
-/obj/item/clothing/gloves/powerfist/New()
-	..()
+/obj/item/clothing/gloves/powerfist/initialize(mapload)
+	. = ..()
 
 	if(ispath(vial))
 		vial = new vial(src)

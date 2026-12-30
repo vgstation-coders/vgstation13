@@ -61,8 +61,8 @@
 	icon_state = "anom"
 	alpha = 0
 
-/obj/effect/old_vendotron_entrance/New()
-	..()
+/obj/effect/old_vendotron_entrance/initialize(mapload)
+	. = ..()
 	for(var/mob/dead/observer/people in observers)
 		to_chat(people, "<span class = 'notice'>\A [src] has been thrown at the station, [formatFollow(src,"Follow it")]</span>")
 

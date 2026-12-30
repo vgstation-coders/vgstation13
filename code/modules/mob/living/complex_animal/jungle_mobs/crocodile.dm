@@ -73,8 +73,8 @@
 	max_local_population=0
 
 
-/mob/living/simple_animal/complex/crocodile/schnapps/New()
-	..()
+/mob/living/simple_animal/complex/crocodile/schnapps/initialize(mapload)
+	. = ..()
 	gender = MALE
 
 /mob/living/simple_animal/complex/crocodile/schnapps/can_offspring()

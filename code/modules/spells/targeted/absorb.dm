@@ -114,11 +114,11 @@
 	flags = PROXMOVE
 	var/mob/living/caster = null
 
-/obj/effect/absorb_effect/New(var/turf/loc, var/mob/living/user)
-	..()
+/obj/effect/absorb_effect/initialize(mapload, var/mob/living/user)
+	. = ..()
 	caster = user
 	if (!caster)
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 
 /obj/effect/absorb_effect/Destroy()
 	caster = null

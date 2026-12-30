@@ -41,8 +41,8 @@
 
 	size = SIZE_BIG
 
-/mob/living/simple_animal/slime/adult/New()
-	..()
+/mob/living/simple_animal/slime/adult/initialize(mapload)
+	. = ..()
 	overlays += image(icon = icon, icon_state = "aslime-:33")
 
 

@@ -20,8 +20,8 @@
 	var/datum/recruiter/recruiter = null
 
 #ifdef DEBUG_ROLESELECT
-/obj/item/device/mmi/posibrain/test/New()
-	..()
+/obj/item/device/mmi/posibrain/test/initialize(mapload)
+	. = ..()
 	search_for_candidates()
 #endif
 
@@ -133,8 +133,8 @@
 				src.brainmob.emp_damage += rand(0,10)
 	..()
 
-/obj/item/device/mmi/posibrain/New()
-
+/obj/item/device/mmi/posibrain/initialize(mapload)
+	. = ..()
 	src.brainmob = new(src)
 	src.brainmob.name = "[pick(list("PBU","HIU","SINA","ARMA","OSI"))]-[rand(100, 999)]"
 	src.brainmob.real_name = src.brainmob.name
@@ -143,8 +143,6 @@
 	src.brainmob.stat = 0
 	src.brainmob.silent = 0
 	dead_mob_list -= src.brainmob
-
-	..()
 
 /obj/item/device/mmi/posibrain/attackby(var/obj/item/O as obj, var/mob/user as mob)
 	if(try_handling_mommi_construction(O,user))

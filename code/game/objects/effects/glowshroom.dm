@@ -22,8 +22,8 @@
 /obj/effect/glowshroom/single
 	spreadChance = 0
 
-/obj/effect/glowshroom/New()
-	..()
+/obj/effect/glowshroom/initialize(mapload)
+	. = ..()
 	dir = CalcDir()
 
 	if(!floor)

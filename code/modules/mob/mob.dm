@@ -237,8 +237,9 @@
 /mob/proc/clockworkify()
 	return
 
-/mob/New()
+/mob/initialize(mapload, ...)
 	. = ..()
+
 	original_density = density
 
 	mob_list += src

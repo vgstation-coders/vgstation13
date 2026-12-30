@@ -5,6 +5,7 @@
 
 /datum/unit_test/docking
 	abstract_type = /datum/unit_test/docking
+	uses_test_area = FALSE // See above: they fly the map's real shuttles, and the ship maps they need have no test area
 
 // Every shuttle that allows docking must be able to dock alongside the map's ship (map.ship_shuttle, like the Odyssey
 // or the Theseus) while the ship sits at its parking port, and undock again without either hull losing turfs.
@@ -65,10 +66,10 @@
 	return FALSE
 
 // The biggest shuttle that docks at a free destination port aboard the ship, among those the ship carries along when it
-// moves (see will_carry_along()) or among those it sends away first: list(shuttle, port), or null if there's none.
+// moves (see will_carry_along()) or among those it sends away first: list(shuttle, ports), with every free port aboard
+// the ship it docks at, or null if there's none.
 /datum/unit_test/docking/ship_shuttle/proc/find_shuttle_aboard(datum/shuttle/ship, carried_along)
 	var/datum/shuttle/found
-	var/obj/docking_port/destination/found_port
 	for(var/obj/docking_port/destination/D in ship.docking_ports_aboard)
 		if(D.docked_with)
 			continue
@@ -77,9 +78,13 @@
 				continue
 			if(!found || count_turfs(S) > count_turfs(found))
 				found = S
-				found_port = D
-	if(found)
-		return list(found, found_port)
+	if(!found)
+		return
+	var/list/ports = list()
+	for(var/obj/docking_port/destination/D in ship.docking_ports_aboard)
+		if(!D.docked_with && (D in found.docking_ports))
+			ports += D
+	return list(found, ports)
 
 // The ship docks with another shuttle while a third is docked to a destination port aboard the ship. One it carries along
 // and one it sends away first are both tried, if the map has them.
@@ -98,11 +103,13 @@
 	if(sent_away)
 		check_shuttle_aboard(ship, sent_away[1], sent_away[2], FALSE)
 
-// The ship docks with another shuttle while carried is docked to carry_port, a destination port aboard the ship.
+// The ship docks with another shuttle while carried is docked to one of carry_ports, destination ports aboard the ship.
+// The first port that leaves the ship room to dock is used: a shuttle carried along at another may be in the way, and
+// the order of the ports depends on how the map was loaded.
 // If comes_along, like a vox raid at a breach, move_to_dock() carries it along: its hull must count toward the room the
 // ship needs, and land clear of the vLevel's edges along with the ship's.
 // If not, like the Odyssey's transfer shuttle, the ship sends it away before moving: it must not count toward that room.
-/datum/unit_test/docking/ship_shuttle/proc/check_shuttle_aboard(datum/shuttle/ship, datum/shuttle/carried, obj/docking_port/destination/carry_port, comes_along)
+/datum/unit_test/docking/ship_shuttle/proc/check_shuttle_aboard(datum/shuttle/ship, datum/shuttle/carried, list/carry_ports, comes_along)
 
 	var/datum/shuttle/target
 	for(var/datum/shuttle/S in shuttles)
@@ -115,7 +122,7 @@
 
 	var/obj/docking_port/destination/carried_home = carried.current_port
 	var/obj/docking_port/destination/target_home = target.current_port
-	var/label = "[ship.name] [comes_along ? "carrying" : "sending away"] [carried.name] ([carried.type]) at [carry_port.areaname]"
+	var/label = "[ship.name] [comes_along ? "carrying" : "sending away"] [carried.name] ([carried.type])"
 
 	// Park the target in a vLevel with room for the ship and what it carries on any side. The test needs open space
 	// around the target, so it parks it in the middle of a parking vLevel made for it, not in the test area.
@@ -126,17 +133,20 @@
 	var/datum/virtual_z/vz = create_parking_vlevel(target, side, side, "docking test parking")
 	var/obj/docking_port/destination/park = create_destination_port_facing(locate(vz.x_min + round(side / 2), vz.y_min + round(side / 2), vz.z()), target.linked_port.dir, "docking test parking")
 	// Whatever goes wrong, everything is put back below
+	var/list/attempt
 	if(!target.move_to_dock(park, ignore_innacuracy = TRUE))
 		TEST_FAIL("[label]: couldn't park [target.name] in a [side]x[side] vLevel")
-	else if(!carried.move_to_dock(carry_port, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(carry_port) != carried)
-		TEST_FAIL("[label]: [carried.name] couldn't dock aboard [ship.name]")
 	else
+		attempt = dock_carried_aboard(ship, carried, target, carry_ports, label)
+	if(attempt)
+		var/obj/docking_port/destination/carry_port = attempt[1]
+		var/list/pair = attempt[2]
+		var/list/errors = attempt[3]
+		label += " at [carry_port.areaname]"
 		var/ship_turfs = count_turfs(ship)
 		var/carried_turfs = comes_along ? count_turfs(carried) : 0
-		var/list/errors = list(SDR_ERR_NO_COMPATIBLE_PORT)
-		var/list/pair = ship.find_dock_pair(target, errors)
 		if(!pair)
-			TEST_FAIL("[label]: no room alongside [target.name] in a [side]x[side] vLevel: [ship.dock_request_error_message(errors[1])]")
+			TEST_FAIL("[label]: no room alongside [target.name] in a [side]x[side] vLevel at any of its [length(carry_ports)] ports aboard: [ship.dock_request_error_message(errors[1])]")
 		else
 			var/list/footprint = pair[3]
 			if(footprint.len != ship_turfs + carried_turfs)
@@ -170,6 +180,20 @@
 		TEST_FAIL("Couldn't put [target.name] back at [target_home.areaname]")
 	if(!park.docked_with)
 		qdel(park)
+
+// Docks carried at each of carry_ports in turn, until one leaves the ship room to dock alongside target.
+// Returns list(port, pair, errors): pair is find_dock_pair()'s, null if no port left room. Null if carried couldn't dock.
+/datum/unit_test/docking/ship_shuttle/proc/dock_carried_aboard(datum/shuttle/ship, datum/shuttle/carried, datum/shuttle/target, list/carry_ports, label)
+	var/list/attempt
+	for(var/obj/docking_port/destination/D in carry_ports)
+		if(!carried.move_to_dock(D, ignore_innacuracy = TRUE) || ship.carried_shuttle_at(D) != carried)
+			TEST_FAIL("[label]: [carried.name] couldn't dock aboard [ship.name] at [D.areaname]")
+			return
+		var/list/errors = list(SDR_ERR_NO_COMPATIBLE_PORT)
+		attempt = list(D, ship.find_dock_pair(target, errors), errors)
+		if(attempt[2])
+			break
+	return attempt
 
 /datum/unit_test/docking/ship_shuttle/proc/check_docking(datum/shuttle/S, datum/shuttle/ship, ship_turfs, check_release)
 	var/label = "[S.name] ([S.type])"

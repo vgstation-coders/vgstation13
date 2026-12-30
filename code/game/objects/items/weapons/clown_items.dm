@@ -222,8 +222,8 @@
 	var/teleport_range = 5
 	var/last_teleport
 
-/obj/item/weapon/bikehorn/rubberducky/quantum/New()
-	..()
+/obj/item/weapon/bikehorn/rubberducky/quantum/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/bikehorn/rubberducky/quantum/Destroy()

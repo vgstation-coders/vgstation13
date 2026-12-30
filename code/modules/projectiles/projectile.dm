@@ -121,8 +121,8 @@ var/list/impact_master = list()
 	var/projectile_miss_message //If it has an unique miss message then it will be appended upon missing a hit
 	var/projectile_miss_message_replace //If toggled on, the miss message will completely replace the message for missing targets instead
 
-/obj/item/projectile/New()
-	..()
+/obj/item/projectile/initialize(mapload)
+	. = ..()
 	initial_pixel_x = pixel_x
 	initial_pixel_y = pixel_y
 

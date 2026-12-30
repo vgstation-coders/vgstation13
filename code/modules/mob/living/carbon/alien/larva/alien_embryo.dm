@@ -11,7 +11,8 @@
 	var/picked=null
 	var/stage = 0
 
-/obj/item/alien_embryo/New()
+/obj/item/alien_embryo/initialize(mapload)
+	. = ..()
 	if(istype(loc, /mob/living))
 		affected_mob = loc
 		processing_objects.Add(src)
@@ -29,7 +30,7 @@
 		larva_corpse.oxyloss = 26
 		larva_corpse.death()
 
-		qdel(src)
+		return INITIALIZE_HINT_QDEL
 
 /obj/item/alien_embryo/Topic(href,href_list)
 	if("signup" in href_list)

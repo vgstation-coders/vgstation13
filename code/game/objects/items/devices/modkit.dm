@@ -10,8 +10,8 @@
 	var/list/finished = list()	//the finished products
 	toolsounds = list('sound/items/Screwdriver.ogg')
 
-/obj/item/device/modkit/New()
-	..()
+/obj/item/device/modkit/initialize(mapload)
+	. = ..()
 	parts = new/list(2)
 	original = new/list(2)
 	finished = new/list(2)
@@ -66,8 +66,8 @@
 /obj/item/device/modkit/storm_rig
 	name = "stormtrooper hardsuit modification kit"
 
-/obj/item/device/modkit/storm_rig/New()
-	..()
+/obj/item/device/modkit/storm_rig/initialize(mapload)
+	. = ..()
 	parts = new/list(3)
 	original = new/list(3)
 	finished = new/list(3)
@@ -83,8 +83,8 @@
 /obj/item/device/modkit/gold_rig
 	name = "gold atmos hardsuit modification kit"
 
-/obj/item/device/modkit/gold_rig/New()
-	..()
+/obj/item/device/modkit/gold_rig/initialize(mapload)
+	. = ..()
 	parts = new/list(2)
 	original = new/list(2)
 	finished = new/list(2)
@@ -96,8 +96,8 @@
 /obj/item/device/modkit/fatsec_rig
 	name = "gut expansion hardsuit modification kit"
 
-/obj/item/device/modkit/fatsec_rig/New()
-	..()
+/obj/item/device/modkit/fatsec_rig/initialize(mapload)
+	. = ..()
 	parts = new/list(1)
 	original = new/list(1)
 	finished = new/list(1)
@@ -110,8 +110,8 @@
 	name = "syndicate commander hardsuit modification kit"
 	desc = "For showing who's the boss. Apply to hardsuit."
 
-/obj/item/device/modkit/syndi_commander/New()
-	..()
+/obj/item/device/modkit/syndi_commander/initialize(mapload)
+	. = ..()
 
 	parts =	list(1) //less shitcode when you only got one part
 	original = list(/obj/item/clothing/suit/space/rig/syndi)
@@ -122,8 +122,8 @@
 	desc = "You can identify what looks like a gun barrel and various other miscellaneous parts. Clearly these must have some use..."
 	icon_state = "spur_parts"
 
-/obj/item/device/modkit/spur_parts/New()
-	..()
+/obj/item/device/modkit/spur_parts/initialize(mapload)
+	. = ..()
 	parts = new/list(1)
 	original = new/list(1)
 	finished = new/list(1)
@@ -137,8 +137,8 @@
 	desc = "A kit containing all the needed tools and parts to modify an energy gun into an advanced energy gun, granting it the ability to recharge itself."
 	icon_state = "modkit"
 
-/obj/item/device/modkit/aeg_parts/New()
-	..()
+/obj/item/device/modkit/aeg_parts/initialize(mapload)
+	. = ..()
 	parts = new/list(1)
 	original = new/list(1)
 	finished = new/list(1)
@@ -151,8 +151,8 @@
 	name = "advanced plasma cutter conversion kit"
 	desc = "A set of tools that enables conversion of a plasma cutter into a more advanced form. Needs to be loaded with the parts of a proto-kinetic accelerator first."
 
-/obj/item/device/modkit/plasmacutter/New()
-	..()
+/obj/item/device/modkit/plasmacutter/initialize(mapload)
+	. = ..()
 	parts = new/list(1)
 	original = new/list(1)
 	finished = new/list(1)
@@ -176,8 +176,8 @@
 	desc = "A kit containing all the needed tools and parts to modify the Lawgiver into the demolition variant, granting it access to high explosive and double whammy rounds."
 	icon_state = "modkit"
 
-/obj/item/device/modkit/demolition/New()
-	..()
+/obj/item/device/modkit/demolition/initialize(mapload)
+	. = ..()
 	parts = new/list(1)
 	original = new/list(1)
 	finished = new/list(1)
@@ -190,8 +190,8 @@
 	name = "antimatter axe kit"
 	desc = "A matter inverter from the secret labs of the Cloud IX engineering facility. It will turn your ordinary axe into an antimatter axe."
 
-/obj/item/device/modkit/antiaxe_kit/New()
-	..()
+/obj/item/device/modkit/antiaxe_kit/initialize(mapload)
+	. = ..()
 	parts = new/list(1)
 	original = new/list(1)
 	finished = new/list(1)
@@ -206,8 +206,8 @@
 	icon_state = "modkit_kinetic"
 	item_state = "modkit"
 
-/obj/item/device/modkit/kineticshotgun/New()
-	..()
+/obj/item/device/modkit/kineticshotgun/initialize(mapload)
+	. = ..()
 	parts = new/list(1)
 	original = new/list(1)
 	finished = new/list(1)
@@ -221,8 +221,8 @@
 	name = "Exosuit radiation shielding kit"
 	desc = "A set of pre-cut plates, fasteners and joints that can be applied to an exosuit for increased radiation shielding at the cost of reduced movement."
 
-/obj/item/device/modkit/suitradshielding/New()
-	..()
+/obj/item/device/modkit/suitradshielding/initialize(mapload)
+	. = ..()
 	parts = new/list(1)
 	original = new/list(1)
 	finished = new/list(1)

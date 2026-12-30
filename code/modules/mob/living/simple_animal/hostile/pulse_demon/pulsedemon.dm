@@ -71,8 +71,8 @@
 	var/list/possible_spells = list()								// To be purchasable from ability menu
 	var/list/datum/pulse_demon_upgrade/possible_upgrades = list()	// To be purchasable from ability menu
 
-/mob/living/simple_animal/hostile/pulse_demon/New()
-	..()
+/mob/living/simple_animal/hostile/pulse_demon/initialize(mapload)
+	. = ..()
 	// Must be spawned on a power source or cable, or else die
 	PCC = new(src)
 	current_power = locate(/obj/machinery/power) in loc
@@ -113,8 +113,8 @@
 	takeover_time = 1
 	move_divide = 1
 
-/mob/living/simple_animal/hostile/pulse_demon/maxedout/New()
-	..()
+/mob/living/simple_animal/hostile/pulse_demon/maxedout/initialize(mapload)
+	. = ..()
 	for(var/spell/S in possible_spells)
 		add_spell(S, "pulsedemon_spell_ready", /obj/abstract/screen/movable/spell_master/pulse_demon)
 		while(S.can_improve(SP_POWER))

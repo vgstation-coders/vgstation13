@@ -44,6 +44,7 @@
 
 	screen = MECH_SCREEN_MAIN
 
+
 	part_sets = list(//set names must be unique
 		"Robot"=list(
 		),
@@ -86,8 +87,7 @@
 		)
 	)
 
-
-/obj/machinery/r_n_d/fabricator/mech/New()
+/obj/machinery/r_n_d/fabricator/mech/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

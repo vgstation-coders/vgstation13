@@ -15,8 +15,8 @@
 	var/hardness = 3
 	var/oreAmount = 7
 
-/obj/machinery/door/mineral/New(location)
-	..()
+/obj/machinery/door/mineral/initialize(mapload)
+	. = ..()
 	icon_state = "[prefix]door_closed"
 	if(name == "mineral door") //preserve mapped names
 		name = "[prefix] door"
@@ -217,8 +217,8 @@
 	animation_delay = 0
 	var/try_closing = FALSE //while true, repeatedly try to close
 
-/obj/machinery/door/mineral/wood/log/New()
-	..()
+/obj/machinery/door/mineral/wood/log/initialize(mapload)
+	. = ..()
 	fast_machines += src
 
 /obj/machinery/door/mineral/wood/log/Destroy()
@@ -302,8 +302,8 @@
 	icon_state = "door_closed"
 	hardness = 1 //very weak
 
-/obj/machinery/door/mineral/hive/New()
-	..()
+/obj/machinery/door/mineral/hive/initialize(mapload)
+	. = ..()
 
 	dir = pick(cardinal)
 	//Random direction for a more chaotic look
@@ -330,8 +330,8 @@
 	icon_state = "iciclehorizontaldoor_closed"
 	prefix = "iciclehorizontal"
 
-/obj/machinery/door/mineral/transparent/icicle/horizontal/New(location)
-	..()
+/obj/machinery/door/mineral/transparent/icicle/horizontal/initialize(mapload)
+	. = ..()
 	icon_state = "[prefix]door_closed"
 	name = "icicle door"
 
@@ -347,8 +347,8 @@
 	health = 100
 	maxHealth = 100
 
-/obj/machinery/door/mineral/cult/New()
-	..()
+/obj/machinery/door/mineral/cult/initialize(mapload)
+	. = ..()
 	update_icon()
 	playsound(src, soundeffect, 100, 1)
 	flick("cultdoor_spawn", src)

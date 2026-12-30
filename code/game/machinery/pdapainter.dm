@@ -57,8 +57,8 @@ Feel free to do whatever with this if you think it lacks.
 
 	return
 
-/obj/machinery/pdapainter/New()
-	..()
+/obj/machinery/pdapainter/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 							/obj/item/weapon/circuitboard/pdapainter,

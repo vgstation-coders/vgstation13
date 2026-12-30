@@ -191,14 +191,14 @@
 /obj/item/weapon/grenade/iedcasing/preassembled/withshrapnel
 	name = "shrapnel loaded improvised explosive"
 
-/obj/item/weapon/grenade/iedcasing/preassembled/withshrapnel/New()
-	..()
+/obj/item/weapon/grenade/iedcasing/preassembled/withshrapnel/initialize(mapload)
+	. = ..()
 	for(var/i = 1, i<=4,i++)
 		add_shrapnel(new /obj/item/weapon/shard(src), null)
 
 
-/obj/item/weapon/grenade/iedcasing/preassembled/New()
-    ..()
+/obj/item/weapon/grenade/iedcasing/preassembled/initialize(mapload)
+    . = ..()
     underlays += image('icons/obj/drinks.dmi', icon_state = "greyshitvodka")
     det_time = rand(30,80)
     overlays += image('icons/obj/grenade.dmi', icon_state = "improvised_grenade_filled")

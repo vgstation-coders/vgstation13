@@ -33,7 +33,7 @@
 	fire_delay = 1
 	delay_user = 2
 
-/obj/item/weapon/gun/energy/gatling/New()
+/obj/item/weapon/gun/energy/gatling/initialize(mapload)
 	. = ..()
 
 	if (prob(50))

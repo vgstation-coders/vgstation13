@@ -67,7 +67,7 @@ max volume of plasma storeable by the field = the total volume of a number of ti
 	anchored = 0
 	machine_flags = SCREWTOGGLE | CROWDESTROY | WRENCHMOVE | FIXED2WORK | WELD_FIXED | MULTITOOL_MENU
 
-/obj/machinery/power/rust_core/New()
+/obj/machinery/power/rust_core/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -79,17 +79,13 @@ max volume of plasma storeable by the field = the total volume of a number of ti
 		/obj/item/weapon/stock_parts/console_screen
 	)
 
-	if(ticker)
-		initialize()
+	if(!id_tag)
+		assign_uid()
+		id_tag = uid
 
 /obj/machinery/power/rust_core/Destroy()
 	qdel(owned_field)
 	..()
-
-/obj/machinery/power/rust_core/initialize()
-	if(!id_tag)
-		assign_uid()
-		id_tag = uid
 
 /obj/machinery/power/rust_core/process()
 	if(stat & BROKEN || state != 2 || (!powernet && active_power_usage))

@@ -47,7 +47,7 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	if(!weather_image_type)
 		return
 	if(!weather_image)
-		weather_image = new weather_image_type(src)
+		weather_image = new weather_image_type(null, src)
 	if(current_weather)
 		weather_image.UpdatePrecipitation(current_weather.precip_intensity)
 	else

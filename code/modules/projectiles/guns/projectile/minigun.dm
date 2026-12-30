@@ -102,8 +102,8 @@
 	w_class = W_CLASS_TINY
 	w_type = RECYK_METAL
 
-/obj/item/ammo_casing_gatling/New()
-	..()
+/obj/item/ammo_casing_gatling/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-10.0, 10) * PIXEL_MULTIPLIER
 	pixel_y = rand(-10.0, 10) * PIXEL_MULTIPLIER
 	dir = pick(cardinal)

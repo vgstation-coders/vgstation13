@@ -609,7 +609,7 @@
 	var/obj/item/weapon/paper/paper_item = locate(/obj/item/weapon/paper) in container
 	if(paper_item.info)
 		passedletter = strip_html_properly(paper_item.info)
-	var/obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/result_obj = new /obj/item/weapon/reagent_containers/food/snacks/chocoladeletter(loc=container,letterfood=passedletter)
+	var/obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/result_obj = new /obj/item/weapon/reagent_containers/food/snacks/chocoladeletter(container, passedletter)
 
 	for(var/obj/O in (container.contents - result_obj))
 		if(O.arcanetampered && istype(container,/obj/machinery/microwave))

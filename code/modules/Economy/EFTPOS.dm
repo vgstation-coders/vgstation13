@@ -13,8 +13,8 @@
 	var/obj/machinery/account_database/linked_db
 	var/datum/money_account/linked_account
 
-/obj/item/device/eftpos/New()
-	..()
+/obj/item/device/eftpos/initialize(mapload)
+	. = ..()
 	machine_id = "[station_name()] EFTPOS #[num_financial_terminals++]"
 	access_code = rand(1111,111111)
 	reconnect_database()

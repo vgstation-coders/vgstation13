@@ -62,9 +62,9 @@
 	origin_tech = Tc_MATERIALS + "=1"
 	rglass = /obj/item/stack/sheet/glass/rglass
 
-/obj/item/stack/sheet/glass/glass/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/glass/glass/initialize(mapload, amount)
+	. = ..()
 	recipes = glass_recipes
-	..()
 
 /obj/item/stack/sheet/glass/glass/cyborg
 	starting_materials = null
@@ -101,9 +101,9 @@
 	glass_quality = 1
 	shealth = 10
 
-/obj/item/stack/sheet/glass/rglass/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/glass/rglass/initialize(mapload, amount)
+	. = ..()
 	recipes = rglass_recipes
-	..()
 
 
 /obj/item/stack/sheet/glass/rglass/cyborg
@@ -128,9 +128,9 @@
 	shealth = 20
 	shard_type = /obj/item/weapon/shard/plasma
 
-/obj/item/stack/sheet/glass/plasmaglass/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/glass/plasmaglass/initialize(mapload, amount)
+	. = ..()
 	recipes = plasmaglass_recipes
-	..()
 
 
 /*
@@ -151,9 +151,9 @@
 	shealth = 30
 	shard_type = /obj/item/weapon/shard/plasma
 
-/obj/item/stack/sheet/glass/plasmarglass/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/glass/plasmarglass/initialize(mapload, amount)
+	. = ..()
 	recipes = plasmarglass_recipes
-	..()
 
 var/list/datum/stack_recipe/glass_recipes = list (
 	new/datum/stack_recipe("window", /obj/structure/window/loose, 1, time = 10, on_floor = TRUE),

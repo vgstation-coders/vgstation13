@@ -100,8 +100,19 @@ var/list/LOGGED_SPLASH_REAGENTS = list(FUEL, THERMITE)
 	return
 
 /obj/item/weapon/reagent_containers/New()
-	..()
+	// Before ..(): /atom/New runs initialize(), which subtypes use to fill their reagents.
+	// Apply map var edits first, as /atom/New would, so a mapped volume sizes the holder.
+	if(use_preloader && (src.type == _preloader.target_path))
+		_preloader.load(src)
+	volume = pick_volume()
 	create_reagents(volume)
+	..()
+
+/obj/item/weapon/reagent_containers/proc/pick_volume()
+	return volume
+
+/obj/item/weapon/reagent_containers/initialize(mapload)
+	. = ..()
 	all_reagent_containers.Add(src)
 
 	if(!is_open_container(src))

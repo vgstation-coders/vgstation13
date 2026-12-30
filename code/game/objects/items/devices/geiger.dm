@@ -11,8 +11,8 @@
 	var/last_call = 0
 	var/last_sound = 0
 
-/obj/item/device/geiger_counter/New()
-	..()
+/obj/item/device/geiger_counter/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/item/device/geiger_counter/pickup(mob/user)

@@ -12,9 +12,9 @@
 	active_power_usage = 500
 	var/stage = 0
 
-/obj/machinery/telepad_cargo/New()
+/obj/machinery/telepad_cargo/initialize(mapload)
+	. = ..()
 	global.cargo_telepads += src
-	..()
 
 /obj/machinery/telepad_cargo/Destroy()
 	global.cargo_telepads -= src
@@ -86,8 +86,8 @@
 /obj/item/weapon/rcs/get_cell()
 	return cell
 
-/obj/item/weapon/rcs/New()
-	..()
+/obj/item/weapon/rcs/initialize(mapload)
+	. = ..()
 	cell = new (src)
 
 /obj/item/weapon/rcs/examine(mob/user)

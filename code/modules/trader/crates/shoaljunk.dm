@@ -21,8 +21,8 @@ var/global/list/shoal_stuff = list(
 	name = "Shoal junk crate"
 	desc = "What? It fell off a spacetruck."
 
-/obj/structure/closet/crate/shoaljunk/New()
-	..()
+/obj/structure/closet/crate/shoaljunk/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 10)
 		if(!shoal_stuff.len)
 			return
@@ -63,8 +63,8 @@ var/global/list/shoal_stuff = list(
 	icon_state = "box_of_doom"
 	item_state = "box_of_doom"
 
-/obj/item/weapon/storage/bluespace_crystal/New()
-	..()
+/obj/item/weapon/storage/bluespace_crystal/initialize(mapload)
+	. = ..()
 	for(var/amount = 1 to 6)
 		new /obj/item/bluespace_crystal(src)
 	new /obj/item/weapon/reagent_containers/food/snacks/grown/bluespacetomato(src)
@@ -80,7 +80,7 @@ var/global/list/shoal_stuff = list(
 	icon = 'icons/obj/storage/smallboxes.dmi'
 	icon_state = "box"
 
-/obj/item/weapon/storage/gachabox/New()
-	..()
+/obj/item/weapon/storage/gachabox/initialize(mapload)
+	. = ..()
 	for(var/amount = 1 to 60)
 		new /obj/item/weapon/capsule(src)

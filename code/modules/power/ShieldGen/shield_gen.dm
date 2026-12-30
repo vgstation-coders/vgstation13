@@ -38,10 +38,8 @@
 	var/board_path = /obj/item/weapon/circuitboard/shield_gen // overridden by subtype
 	var/icon_prefix = "regular" // used in update_icon and animations
 
-/obj/machinery/shield_gen/New()
-	spawn(10)
-		find_capacitor()
-	..()
+/obj/machinery/shield_gen/initialize(mapload)
+	. = ..()
 
 	component_parts = newlist(
 		board_path,
@@ -54,6 +52,10 @@
 	)
 
 	RefreshParts()
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/shield_gen/LateInitialize()
+	find_capacitor()
 
 /obj/machinery/shield_gen/RefreshParts()
 	var/T = 0

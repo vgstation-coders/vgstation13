@@ -24,17 +24,20 @@ var/list/pager_list = list()
 	var/last_alert = ""
 	var/list/covered_areas = list()
 
-/obj/item/device/pager/New()
-	..()
+/obj/item/device/pager/initialize(mapload)
+	. = ..()
 	pager_list += src
-	var/blockedtypes = typesof(/area/derelict,/area/djstation,/area/vox_trading_post,/area/tcommsat)
-	for(var/atype in (typesof(/area) - blockedtypes))
-		var/area/B = locate(atype) in areas
-		covered_areas += B
 	//default pager settings
 	prefs["Power"] = "quiet"
 	prefs["Fire"] = "loud"
 	prefs["Atmosphere"] = "quiet"
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/item/device/pager/LateInitialize()
+	var/blockedtypes = typesof(/area/derelict,/area/djstation,/area/vox_trading_post,/area/tcommsat)
+	for(var/atype in (typesof(/area) - blockedtypes))
+		var/area/B = locate(atype) in areas
+		covered_areas += B
 
 /obj/item/device/pager/Destroy()
 	pager_list -= src

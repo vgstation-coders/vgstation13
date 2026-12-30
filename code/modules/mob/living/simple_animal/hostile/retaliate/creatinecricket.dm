@@ -49,8 +49,8 @@
 	var/icon_aggro = "cricket_creatine-angry"
 	var/wander_icon = "cricket_creatine-hop"
 
-/mob/living/simple_animal/hostile/retaliate/creatinecricket/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/creatinecricket/initialize(mapload)
+	. = ..()
 
 	pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
@@ -120,8 +120,8 @@
 	wander_icon = "cricket_creatine_king-hop"
 	meat_type = /obj/item/weapon/reagent_containers/food/snacks/meat/cricket/king
 
-/mob/living/simple_animal/hostile/retaliate/creatinecricket/king/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/creatinecricket/king/initialize(mapload)
+	. = ..()
 	name = pick(
 		"The Undercricket",
 		"'Macho Crick' Chirping Savage",

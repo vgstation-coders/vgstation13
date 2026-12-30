@@ -24,8 +24,8 @@
 	)
 	paintable = 1
 
-/obj/mecha/working/clarke/New()
-	..()
+/obj/mecha/working/clarke/initialize(mapload)
+	. = ..()
 	thruster_overlay = image('icons/mecha/mecha.dmi', src, "[initial_icon]-thruster_overlay")
 	scrubber = new(src)
 	mech_parts.Add(scrubber)

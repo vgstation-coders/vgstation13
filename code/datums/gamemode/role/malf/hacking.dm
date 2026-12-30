@@ -234,7 +234,8 @@
 // An invisible effect object is created, which carries an image object for the "hack particles"
 // The effect object is added to the machines vis_contents and to a list in the malf's role datum.
 
-/obj/effect/hack_overlay/New(var/turf/loc, var/mob/living/silicon/ai/malf, var/obj/machinery/new_machine)
+/obj/effect/hack_overlay/initialize(mapload, var/mob/living/silicon/ai/malf, var/obj/machinery/new_machine)
+	. = ..()
 	machine = new_machine
 	name = new_machine.name
 	particleimg = image('icons/effects/malf.dmi',src,"hacking")

@@ -75,7 +75,7 @@
 	var/build_step = 0
 	var/created_name = "Securitron" //To preserve the name if it's a unique securitron I guess
 
-/obj/machinery/bot/secbot/New()
+/obj/machinery/bot/secbot/initialize(mapload)
 	. = ..()
 	icon_state = "[src.icon_initial][src.on]"
 	botcard = new /obj/item/weapon/card/id(src)

@@ -11,11 +11,11 @@
 
 
 
-/obj/item/mounted/poster/New(turf/loc, var/datum/poster/predesign=null)
+/obj/item/mounted/poster/initialize(mapload, var/datum/poster/predesign=null)
+	. = ..()
 	design = predesign
 	if(!design)
 		pick_design()
-	..()
 
 /obj/item/mounted/poster/examine(mob/user)
 	..()
@@ -60,8 +60,8 @@
 	var/ruined = 0
 
 
-/obj/structure/sign/poster/New(loc, var/datum/poster/predesign)
-	..()
+/obj/structure/sign/poster/initialize(mapload, var/datum/poster/predesign)
+	. = ..()
 	if(!design)
 		if(predesign)
 			design = predesign

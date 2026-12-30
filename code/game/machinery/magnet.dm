@@ -28,15 +28,11 @@
 	var/center_y = 0
 	var/max_dist = 20 // absolute value of center_x,y cannot exceed this integer
 
-/obj/machinery/magnetic_module/New()
-	..()
+/obj/machinery/magnetic_module/initialize(mapload)
+	. = ..()
 	var/turf/T = loc
 	hide(T.intact)
 	center = T
-	if (ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/magnetic_module/initialize()
 	if(radio_controller)
 		radio_controller.add_object(src, freq, RADIO_MAGNETS)
 
@@ -214,26 +210,17 @@
 
 	var/datum/radio_frequency/radio_connection
 
+/obj/machinery/magnetic_controller/initialize(mapload)
+	. = ..()
+	radio_connection = radio_controller.add_object(src, frequency, RADIO_MAGNETS)
 
-/obj/machinery/magnetic_controller/New()
-	..()
+	if(path) // check for default path
+		filter_path() // renders rpath
 
 	if(autolink)
 		for(var/obj/machinery/magnetic_module/M in machines)
 			if(M.freq == frequency && M.code == code)
 				magnets.Add(M)
-
-	if (ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/magnetic_controller/initialize()
-	if(radio_controller)
-		radio_connection = radio_controller.add_object(src, frequency, RADIO_MAGNETS)
-
-
-	if(path) // check for default path
-		filter_path() // renders rpath
-
 
 /obj/machinery/magnetic_controller/process()
 	if(magnets.len == 0 && autolink)

@@ -5,9 +5,9 @@
 	var/activation_emote = "chuckle"
 	var/uses = 5
 
-/obj/item/weapon/implant/freedom/New()
+/obj/item/weapon/implant/freedom/initialize(mapload)
+	. = ..()
 	activation_emote = pick("blink", "blink_r", "eyebrow", "chuckle", "twitch_s", "frown", "nod", "blush", "giggle", "grin", "groan", "shrug", "smile", "pale", "sniff", "whimper", "wink")
-	..()
 
 /obj/item/weapon/implant/freedom/trigger(emote, mob/living/carbon/source)
 	if (uses < 1)

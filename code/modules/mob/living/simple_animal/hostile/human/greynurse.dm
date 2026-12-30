@@ -124,8 +124,8 @@
 /mob/living/simple_animal/hostile/humanoid/greynurse/GetAccess()
 	return list(access_mothership_general, access_mothership_maintenance, access_mothership_military, access_mothership_research, access_mothership_leader)
 
-/mob/living/simple_animal/hostile/humanoid/greynurse/New() // she can also speak quack
-	..()
+/mob/living/simple_animal/hostile/humanoid/greynurse/initialize(mapload)
+	. = ..()
 	languages += all_languages[LANGUAGE_GREY]
 
 ///////////////////////////////////////////////////////////////////ANGRY NURSE///////////
@@ -436,6 +436,6 @@
 /mob/living/simple_animal/hostile/humanoid/nurseunit/GetAccess()
 	return list(access_mothership_general, access_mothership_maintenance, access_mothership_military, access_mothership_research, access_mothership_leader)
 
-/mob/living/simple_animal/hostile/humanoid/nurseunit/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/nurseunit/initialize(mapload)
+	. = ..()
 	languages += all_languages[LANGUAGE_GREY]

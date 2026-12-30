@@ -117,14 +117,9 @@
 	var/start_seed
 	var/dormant = TRUE
 
-/obj/machinery/portable_atmospherics/hydroponics/prize_greenhouse/New()
-	..()
+/obj/machinery/portable_atmospherics/hydroponics/prize_greenhouse/initialize(mapload)
+	. = ..()
 	prize_greenhouse_plant()
-
-/obj/machinery/portable_atmospherics/hydroponics/prize_greenhouse/spawned_by_map_element(datum/map_element/ME, list/objects)
-	..()
-	if(!seed)
-		prize_greenhouse_plant()
 
 /obj/machinery/portable_atmospherics/hydroponics/prize_greenhouse/proc/prize_greenhouse_plant()
 	if(!start_seed || !SSplant)
@@ -187,8 +182,8 @@
 	melee_damage_lower = 8
 	melee_damage_upper = 12
 
-/mob/living/simple_animal/hostile/retaliate/tomato/prize_greenhouse/big_red/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/tomato/prize_greenhouse/big_red/initialize(mapload)
+	. = ..()
 	var/matrix/M = matrix()
 	M.Scale(1.6)
 	transform = M
@@ -300,8 +295,8 @@
 		/obj/item/weapon/coin/silver = 5,
 	)
 
-/obj/item/weapon/storage/secure/safe/shipwreck_cove/New()
-	..()
+/obj/item/weapon/storage/secure/safe/shipwreck_cove/initialize(mapload)
+	. = ..()
 	l_code = "[rand(10000, 99999)]"
 	l_set = 1
 	if(prob(40))
@@ -390,8 +385,8 @@
 	layer = FLY_LAYER
 	plane = ABOVE_HUMAN_PLANE
 
-/obj/structure/shipwreck_cove_mast/New()
-	..()
+/obj/structure/shipwreck_cove_mast/initialize(mapload)
+	. = ..()
 	// The pole sprite is grey metal; this colour matrix turns its greys into weathered wood without darkening them.
 	color = list(0.47, 0.32, 0.18, 0.47, 0.32, 0.18, 0.47, 0.32, 0.18)
 
@@ -399,8 +394,8 @@
 	name = "rum cask"
 	desc = "A cask of the smugglers' cargo. It still sloshes."
 
-/obj/structure/reagent_dispensers/cauldron/barrel/wood/shipwreck_cove/New()
-	..()
+/obj/structure/reagent_dispensers/cauldron/barrel/wood/shipwreck_cove/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(RUM, 200)
 
 /obj/item/weapon/sword/scimitar/shipwreck_cove

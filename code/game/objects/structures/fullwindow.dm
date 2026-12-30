@@ -19,11 +19,6 @@
 	pass_flags_self = PASSGLASS
 	bordersmooth_override = 1
 
-/obj/structure/window/full/New(loc)
-
-	..(loc)
-	flow_flags |= ON_BORDER
-
 /obj/structure/window/full/canSmoothWith()
 	var/static/list/smoothables = list(/obj/structure/window/full)
 	return smoothables

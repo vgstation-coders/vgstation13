@@ -168,8 +168,8 @@ var/list/virusdishes = list()
 	var/mob/last_openner
 
 
-/obj/item/weapon/virusdish/New(loc)
-	..()
+/obj/item/weapon/virusdish/initialize(mapload)
+	. = ..()
 	create_reagents(10)
 	virusdishes.Add(src)
 
@@ -306,8 +306,8 @@ var/list/virusdishes = list()
 /obj/item/weapon/virusdish/random
 	name = "growth dish"
 
-/obj/item/weapon/virusdish/random/New(loc)
-	..(loc)
+/obj/item/weapon/virusdish/random/initialize(mapload)
+	. = ..(mapload)
 	if (loc)//because fuck you /datum/subsystem/supply_shuttle/Initialize()
 		contained_virus = get_random_weighted_disease(WDISH)
 		var/list/anti = list(
@@ -334,16 +334,16 @@ var/list/virusdishes = list()
 /obj/item/weapon/virusdish/open
 	icon_state = "virusdish1"
 
-/obj/item/weapon/virusdish/open/New(loc)
-	..()
+/obj/item/weapon/virusdish/open/initialize(mapload)
+	. = ..()
 	open = TRUE
 	update_icon()
 
 /obj/item/weapon/virusdish/random/open
 	icon_state = "virusdish1"
 
-/obj/item/weapon/virusdish/random/open/New(loc)
-	..()
+/obj/item/weapon/virusdish/random/open/initialize(mapload)
+	. = ..()
 	open = TRUE
 	update_icon()
 	processing_objects.Add(src)
@@ -459,7 +459,8 @@ var/list/virusdishes = list()
 	var/datum/disease2/effect/effect = null
 	var/stage = 1
 
-/obj/item/weapon/disk/disease/premade/New()
+/obj/item/weapon/disk/disease/premade/initialize(mapload)
+	. = ..()
 	name = "blank GNA disk (stage: [stage])"
 	effect = new /datum/disease2/effect
 
@@ -471,8 +472,8 @@ var/list/virusdishes = list()
 
 /////////////TRAITOR STUFF//////////////////
 
-/obj/item/weapon/storage/lockbox/diskettebox/syndisease/New()
-	..()
+/obj/item/weapon/storage/lockbox/diskettebox/syndisease/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/disk/disease/invisible(src)
 	new /obj/item/weapon/disk/disease/spoof/premade(src)
 
@@ -499,8 +500,8 @@ var/list/virusdishes = list()
 /obj/item/weapon/disk/disease/spoof
 	desc = "A disk for storing the structure of a pathogen's Glycol Nucleic Acid pertaining to a specific symptom. <span class='warning'>This one has some strange wiring on its back.</span>"
 
-/obj/item/weapon/disk/disease/spoof/premade/New()
-	..()
+/obj/item/weapon/disk/disease/spoof/premade/initialize(mapload)
+	. = ..()
 	var/list/potential_nice_symptoms = list()
 
 	for (var/diseasetype in subtypesof(/datum/disease2/effect))

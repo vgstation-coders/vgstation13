@@ -16,8 +16,8 @@
 
 	var/list/metrics_monitored = list("pressure", "temperature", GAS_OXYGEN, GAS_PLASMA, GAS_NITROGEN, GAS_CARBON)
 
-/obj/machinery/meter/New(newloc, new_target, freq, id)
-	..(newloc)
+/obj/machinery/meter/initialize(mapload, new_target, freq, id)
+	. = ..()
 	src.target = new_target
 	if(target)
 		setAttachLayer(target.piping_layer)
@@ -25,9 +25,9 @@
 		frequency = freq
 	if (id != null)
 		id_tag = id
-	return 1
+	atmos_init()
 
-/obj/machinery/meter/initialize()
+/obj/machinery/meter/proc/atmos_init()
 	if (!target)
 		for(var/obj/machinery/atmospherics/pipe/pipe in src.loc)
 			if(pipe.piping_layer == target_layer)
@@ -198,13 +198,7 @@
 
 // TURF METER - REPORTS A TILE'S AIR CONTENTS
 
-/obj/machinery/meter/turf/New()
-	..()
-	src.target = loc
-	return 1
-
-
-/obj/machinery/meter/turf/initialize()
+/obj/machinery/meter/turf/atmos_init()
 	if (!target)
 		src.target = loc
 

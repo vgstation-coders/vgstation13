@@ -33,7 +33,7 @@
 
 /obj/machinery/embedded_controller/radio/advanced_airlock_controller/ui_data(mob/user)
 	if(!program)
-		initialize()
+		setup_program()
 	var/list/data = list(
 		"kind" = "advanced",
 		"chamber_pressure" = round(program.memory["chamber_sensor_pressure"]),
@@ -201,7 +201,7 @@
 
 /obj/machinery/embedded_controller/radio/airlock_controller/ui_data(mob/user)
 	if(!program)
-		initialize()
+		setup_program()
 	var/list/data = list(
 		"kind" = "simple",
 		"chamber_pressure" = round(program.memory["chamber_sensor_pressure"]),
@@ -357,7 +357,7 @@
 
 /obj/machinery/embedded_controller/radio/access_controller/ui_data(mob/user)
 	if(!program)
-		initialize()
+		setup_program()
 	var/list/data = list(
 		"kind" = "door",
 		"exterior_status" = program.memory["exterior_status"],
@@ -460,7 +460,7 @@
 
 /obj/machinery/embedded_controller/radio/pressure_regulator/ui_data(mob/user)
 	if(!program)
-		initialize()
+		setup_program()
 	var/list/data = list(
 		"kind" = "pressure",
 		"chamber_pressure" = round(program.memory["chamber_sensor_pressure"]),

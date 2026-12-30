@@ -169,7 +169,7 @@
 		reagents.trans_to(user, amount_per_transfer_from_this)
 		return(SUICIDE_ACT_TOXLOSS)
 
-/obj/structure/reagent_dispensers/New()
+/obj/structure/reagent_dispensers/initialize(mapload)
 	. = ..()
 	create_reagents(1000)
 
@@ -190,7 +190,7 @@
 	icon_state = "watertank"
 	amount_per_transfer_from_this = 10
 
-/obj/structure/reagent_dispensers/watertank/New()
+/obj/structure/reagent_dispensers/watertank/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(WATER, 1000)
 
@@ -198,7 +198,7 @@
 	name = "holy watertank"
 	desc = "A storage tank containing holy water."
 
-/obj/structure/reagent_dispensers/watertank/holy/New()
+/obj/structure/reagent_dispensers/watertank/holy/initialize(mapload)
 	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(HOLYWATER, 1000)
@@ -281,7 +281,7 @@
 	if(src)
 		qdel(src)
 
-/obj/structure/reagent_dispensers/fueltank/New()
+/obj/structure/reagent_dispensers/fueltank/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(FUEL, 1000)
 
@@ -289,8 +289,8 @@
 	name = "Bulk Welding Fuel Tank"
 	desc = "Massive welding fuel tank used to refill other welding fuel tanks."
 
-/obj/structure/reagent_dispensers/fueltank/bulk/New()
-	..()
+/obj/structure/reagent_dispensers/fueltank/bulk/initialize(mapload)
+	. = ..()
 	create_reagents(1000000)
 	reagents.add_reagent(FUEL, 1000000)
 	transform *= 2 //haha big tank
@@ -304,7 +304,7 @@
 	density = 0
 	amount_per_transfer_from_this = 45
 
-/obj/structure/reagent_dispensers/peppertank/New()
+/obj/structure/reagent_dispensers/peppertank/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(CONDENSEDCAPSAICIN, 1000)
 
@@ -325,7 +325,7 @@
 	var/paper_cups = 10
 
 
-/obj/structure/reagent_dispensers/water_cooler/New()
+/obj/structure/reagent_dispensers/water_cooler/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(WATER, addedliquid)
 	desc = "[initial(desc)] There's [paper_cups] paper cups stored inside."
@@ -372,7 +372,7 @@
 	icon_state = "beertank"
 	amount_per_transfer_from_this = 10
 
-/obj/structure/reagent_dispensers/beerkeg/New()
+/obj/structure/reagent_dispensers/beerkeg/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(BEER, 1000)
 
@@ -511,7 +511,7 @@
 				src.reagents.add_reagent(pick(safeingredients), rand(125,175))
 		reagents.add_reagent(basechem, 1000) //fill the remaining space with beer
 
-/obj/structure/reagent_dispensers/brewerybeerkeg/New()
+/obj/structure/reagent_dispensers/brewerybeerkeg/initialize(mapload)
 	. = ..()
 	makerandomkeg() //selects name, desc, randomized chems, etc
 
@@ -539,7 +539,7 @@
 	icon_state = "bloodkeg"
 	amount_per_transfer_from_this = 10
 
-/obj/structure/reagent_dispensers/bloodkeg/New()
+/obj/structure/reagent_dispensers/bloodkeg/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(BLOOD, 1000)
 
@@ -558,7 +558,7 @@
 	anchored = TRUE
 	density = FALSE
 
-/obj/structure/reagent_dispensers/virusfood/New()
+/obj/structure/reagent_dispensers/virusfood/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(VIRUSFOOD, 1000)
 
@@ -569,7 +569,7 @@
 	icon_state = "cornoiltank"
 	amount_per_transfer_from_this = 50
 
-/obj/structure/reagent_dispensers/corn_oil_tank/New()
+/obj/structure/reagent_dispensers/corn_oil_tank/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(CORNOIL, 1000)
 
@@ -580,7 +580,7 @@
 	icon_state = "silicate tank"
 	amount_per_transfer_from_this = 50
 
-/obj/structure/reagent_dispensers/silicate/New()
+/obj/structure/reagent_dispensers/silicate/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(SILICATE, 1000)
 
@@ -613,7 +613,7 @@
 	icon_state = "sacidtank"
 	amount_per_transfer_from_this = 50
 
-/obj/structure/reagent_dispensers/sacid/New()
+/obj/structure/reagent_dispensers/sacid/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(SACID, 1000)
 
@@ -649,7 +649,7 @@
 	icon_state = "degreasertank"
 	amount_per_transfer_from_this = 5
 
-/obj/structure/reagent_dispensers/degreaser/New()
+/obj/structure/reagent_dispensers/degreaser/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(ETHANOL, 1000)
 
@@ -665,7 +665,7 @@
 	icon_state = "spooktank"
 	amount_per_transfer_from_this = 10
 
-/obj/structure/reagent_dispensers/spooktank/New()
+/obj/structure/reagent_dispensers/spooktank/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(MONSTERMASH, 1000)
 
@@ -677,8 +677,8 @@
 
 	var/allows_dyeing = TRUE
 
-/obj/structure/reagent_dispensers/cauldron/New()
-	..()
+/obj/structure/reagent_dispensers/cauldron/initialize(mapload)
+	. = ..()
 	all_reagent_containers.Add(src)
 
 /obj/structure/reagent_dispensers/cauldron/Destroy()

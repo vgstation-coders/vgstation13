@@ -18,17 +18,13 @@
 // cannot create one, so the window tests run with the distance/consciousness gate
 // stubbed and the gate itself is pinned separately below.
 /obj/machinery/power/apc/unit_test
+	claims_area = FALSE // The test area already has an APC, and a second one in the same area deletes itself
 	var/mock_can_use = TRUE
 
 /obj/machinery/power/apc/unit_test/can_use(mob/user, loud = 0)
 	if(mock_can_use)
 		return TRUE
 	return ..()
-
-// The test area already has an APC, and initialize() deletes a second one in the same area.
-// These tests only drive the window, so this one doesn't register with the area.
-/obj/machinery/power/apc/unit_test/initialize()
-	return
 
 /datum/unit_test/parity_a/apc/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
@@ -724,7 +720,6 @@
 
 /datum/unit_test/parity_a/advanced_airlock/start()
 	var/obj/machinery/embedded_controller/radio/advanced_airlock_controller/console = allocate(/obj/machinery/embedded_controller/radio/advanced_airlock_controller)
-	console.initialize()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/datum/tgui/ui = parity_ui(user, console, "AirlockConsole")
 	usr = user
@@ -755,7 +750,6 @@
 
 /datum/unit_test/parity_a/simple_airlock/start()
 	var/obj/machinery/embedded_controller/radio/airlock_controller/console = allocate(/obj/machinery/embedded_controller/radio/airlock_controller)
-	console.initialize()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/datum/tgui/ui = parity_ui(user, console, "AirlockConsole")
 	usr = user
@@ -784,7 +778,6 @@
 
 /datum/unit_test/parity_a/door_access/start()
 	var/obj/machinery/embedded_controller/radio/access_controller/console = allocate(/obj/machinery/embedded_controller/radio/access_controller)
-	console.initialize()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/datum/tgui/ui = parity_ui(user, console, "AirlockConsole")
 	usr = user
@@ -812,7 +805,6 @@
 
 /datum/unit_test/parity_a/pressure_regulator/start()
 	var/obj/machinery/embedded_controller/radio/pressure_regulator/console = allocate(/obj/machinery/embedded_controller/radio/pressure_regulator)
-	console.initialize()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/datum/tgui/ui = parity_ui(user, console, "AirlockConsole")
 	usr = user

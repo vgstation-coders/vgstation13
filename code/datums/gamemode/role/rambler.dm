@@ -65,8 +65,8 @@
 	if(user!=M && M.reagents && !M.reagents.has_reagent(CHILLWAX,1))
 		M.reagents.add_reagent(CHILLWAX,0.3)
 
-/obj/item/weapon/reagent_containers/food/snacks/quiche/frittata/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/quiche/frittata/initialize(mapload)
+	. = ..()
 	name = "frittata"
 	desc = "Now you have no need to eat balls for breakfast."
 	reagents.add_reagent(DOCTORSDELIGHT,37)

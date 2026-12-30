@@ -273,7 +273,9 @@
 	H.drop_item(screwdriver, H.loc)
 	var/obj/item/tool/wirecutters/cutters = allocate(/obj/item/tool/wirecutters, H.loc)
 	H.put_in_hands(cutters)
-	var/colour = V.wires.wires[1]
+	// The ID scan wire: wire colours are shuffled every round, and cutting the shock wire would electrify the machine and
+	// stun the test's mob on its next try, or the firing wire start throwing stock at it
+	var/colour = V.wires.GetColour(VENDING_WIRE_IDSCAN)
 	if(!V.wires.CanReach(H))
 		TEST_FAIL("[H] at ([H.x], [H.y], [H.z]) in [H.loc] can't reach the wires of [V] at ([V.x], [V.y], [V.z]) in [V.loc].")
 	if(!V.wires.CanUse(H))
@@ -462,6 +464,10 @@
 	var/datum/mind/M = new("vending_mind_ui_every_machine_unit_test") // Not allocate()d: minds must never be deleted
 	M.current = H
 	H.mind = M
+	// A new machine in an unpowered area shuts down up to 1.5 seconds later, which this long test could be in the middle of
+	var/area/A = get_area(beside)
+	var/old_requires_power = A.requires_power
+	A.requires_power = FALSE
 	for(var/vending_type in typesof(/obj/machinery/vending))
 		var/obj/machinery/vending/prototype = vending_type
 		if(!initial(prototype.mind_ui_schema))
@@ -484,6 +490,7 @@
 				TEST_FAIL("[vending_type]: [problem].")
 			qdel(W)
 		qdel(V)
+	A.requires_power = old_requires_power
 
 // Hacks V and puts a coin in it so every shelf it has shows, then pages through each shelf of W.
 // Returns the failures, so the test can name the machine they come from.

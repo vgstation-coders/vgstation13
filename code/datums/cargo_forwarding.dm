@@ -175,7 +175,7 @@
 	var/next_sound = 0
 	var/sound_delay = 20
 
-/obj/machinery/crate_weigher/New()
+/obj/machinery/crate_weigher/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(

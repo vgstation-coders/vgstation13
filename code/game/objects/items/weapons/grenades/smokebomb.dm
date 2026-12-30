@@ -10,8 +10,8 @@
 	var/datum/effect/system/smoke_spread/bad/smoke
 	mech_flags = null
 
-/obj/item/weapon/grenade/smokebomb/New()
-	..()
+/obj/item/weapon/grenade/smokebomb/initialize(mapload)
+	. = ..()
 	smoke = new /datum/effect/system/smoke_spread/bad
 	smoke.attach(src)
 

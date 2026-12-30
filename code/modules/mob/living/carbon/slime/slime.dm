@@ -70,13 +70,17 @@
 /mob/living/carbon/slime/New()
 	lifestage_updates() //Set values according to whether the slime is a baby or an adult.
 	create_reagents(100)
-	name = "[colour] slime ([rand(1, 1000)])"
 	desc = "\An [lifestage_name()] [colour] slime."
 	icon_state = "[iconstate_color()] [lifestage_name()] slime"
-	real_name = name
 	spawn (0)
 		regenerate_icons()
 	..()
+
+/mob/living/carbon/slime/initialize(mapload)
+	. = ..()
+	if(name == initial(name))
+		name = "[colour] slime ([rand(1, 1000)])"
+	real_name = name
 
 /mob/living/carbon/slime/proc/lifestage_updates()
 	switch (slime_lifestage)
@@ -108,8 +112,8 @@
 		return S.slime_lifestage == SLIME_ADULT
 	return FALSE
 
-/mob/living/carbon/slime/adult/New()
-	..()
+/mob/living/carbon/slime/adult/initialize(mapload)
+	. = ..()
 	slime_mutation[1] = /mob/living/carbon/slime/orange
 	slime_mutation[2] = /mob/living/carbon/slime/metal
 	slime_mutation[3] = /mob/living/carbon/slime/blue
@@ -525,8 +529,8 @@
 		if (uses <= 0)
 			qdel(src)
 
-/obj/item/slime_extract/New()
-	..()
+/obj/item/slime_extract/initialize(mapload)
+	. = ..()
 	create_reagents(100)
 	icon_state_backup = icon_state
 	if (uses > 1)
@@ -949,8 +953,8 @@
 	persistent_type_replacement = /obj/effect/decal/cleanable/golem_rune/persistent
 	reagent = SLIMEJELLY
 
-/obj/effect/decal/cleanable/golem_rune/New()
-	..()
+/obj/effect/decal/cleanable/golem_rune/initialize(mapload)
+	. = ..()
 	if(!recruiter)
 		recruiter = new(src)
 		recruiter.display_name = "adamantine golem"
@@ -965,7 +969,6 @@
 		recruiter.recruited = new /callback(src, nameof(src::recruiter_recruited()))
 	spawn(5 SECONDS)
 		try_recruit()
-
 
 /obj/effect/decal/cleanable/golem_rune/proc/try_recruit()
 	if(recruiting || !src)
@@ -1097,8 +1100,8 @@
 	var/Flush = 30
 	var/uses = 5 // uses before it goes inert
 
-/obj/item/slime_core/New()
-		..()
+/obj/item/slime_core/initialize(mapload)
+		. = ..()
 		create_reagents(100)
 		POWERFLAG = rand(1,10)
 		uses = rand(7, 25)
@@ -1128,8 +1131,8 @@
 	origin_tech = Tc_BIOTECH + "=4"
 	var/grown = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/egg/slime/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/egg/slime/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(SLIMEJELLY, 1)
 	spawn(rand(1200,1500))//the egg takes a while to "ripen"

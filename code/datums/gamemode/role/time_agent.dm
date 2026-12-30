@@ -213,8 +213,8 @@
 	caliber = list(MM12 = 1)
 	var/logo
 
-/obj/item/weapon/gun/projectile/automatic/rewind/New()
-	..()
+/obj/item/weapon/gun/projectile/automatic/rewind/initialize(mapload)
+	. = ..()
 	logo = "<img src='data:image/png;base64,[icon2base64(icon('icons/logos.dmi', "time-logo"))]'/>"
 
 /obj/item/weapon/gun/projectile/automatic/rewind/examine(mob/user)
@@ -271,8 +271,8 @@
 				to_chat(user, "<span class='info'>This device has been destroyed many, many times and it shows. Through sheer luck or just extremely advanced technology it still thankfully works as intended, but such damage will raise a brow or two, or three, or the entirety of the Time Agency's.</span>")
 //Behavior shamelessly stolen from nuclear disks
 
-/obj/item/device/jump_charge/New()
-	..()
+/obj/item/device/jump_charge/initialize(mapload)
+	. = ..()
 	logo = "<img src='data:image/png;base64,[icon2base64(icon('icons/logos.dmi', "time-logo"))]'/>"
 	processing_objects.Add(src)
 
@@ -347,8 +347,8 @@
 	storage_slots = 6
 	can_only_hold = list("/obj/item/weapon/grenade")
 
-/obj/item/weapon/storage/belt/grenade/chrono/New()
-	..()
+/obj/item/weapon/storage/belt/grenade/chrono/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/grenade/chronogrenade(src)
 	new /obj/item/weapon/grenade/chronogrenade(src)
 	new /obj/item/weapon/grenade/chronogrenade/future(src)
@@ -373,8 +373,8 @@
 		if(charge < 5)
 			to_chat(user, "<span class='warning'>It is still recharging.</span>")
 
-/obj/item/device/timeline_eraser/New()
-	..()
+/obj/item/device/timeline_eraser/initialize(mapload)
+	. = ..()
 	logo = "<img src='data:image/png;base64,[icon2base64(icon('icons/logos.dmi', "time-logo"))]'/>"
 
 /obj/item/device/timeline_eraser/Destroy()
@@ -462,20 +462,22 @@
 	mode = 2
 	var/logo
 
-/obj/item/weapon/pinpointer/advpinpointer/time_agent/New()
-	..()
+/obj/item/weapon/pinpointer/advpinpointer/time_agent/initialize(mapload)
+	. = ..()
 	logo = "<img src='data:image/png;base64,[icon2base64(icon('icons/logos.dmi', "time-logo"))]'/>"
+	item_paths["Jump Charge"] = /obj/item/device/jump_charge
+	item_paths["Time Anomaly"] = /obj/effect/time_anomaly
+	for(var/path in potential_locate_objects)
+		var/obj/dpath = new path
+		item_paths[dpath.name] = path
+		qdel(dpath)
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/item/weapon/pinpointer/advpinpointer/time_agent/LateInitialize()
+	target = locate(/obj/item/device/jump_charge)
 
 /obj/item/weapon/pinpointer/advpinpointer/time_agent/examine(mob/user)
 	..()
 	if(istimeagent(user))
 		to_chat(user, "[logo] <span class='info'>This allows you to search for the jump charge and the time anomaly when set.</span>")
 
-/obj/item/weapon/pinpointer/advpinpointer/time_agent/New()
-	item_paths["Jump Charge"] = /obj/item/device/jump_charge
-	item_paths["Time Anomaly"] = /obj/effect/time_anomaly
-	target = locate(/obj/item/device/jump_charge)
-	for(var/path in potential_locate_objects)
-		var/obj/dpath = new path
-		item_paths[dpath.name] = path
-		qdel(dpath)

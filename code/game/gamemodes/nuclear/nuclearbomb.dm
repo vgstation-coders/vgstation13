@@ -29,8 +29,8 @@ var/list/nuclear_bombs = list()
 		/datum/malfhack_ability/oneuse/nuke_bolt,
 	)
 
-/obj/machinery/nuclearbomb/New()
-	..()
+/obj/machinery/nuclearbomb/initialize(mapload)
+	. = ..()
 	nuclear_bombs += src
 	r_code = "[rand(10000, 99999)]"//Creates a random code upon object spawn.
 	update_moody_light('icons/lighting/moody_lights.dmi', "overlay_nuclearbomb")
@@ -345,8 +345,8 @@ var/area/nuked_area
 	flags = FPRINT | TIMELESS
 	var/respawned = 0
 
-/obj/item/weapon/disk/nuclear/New()
-	..()
+/obj/item/weapon/disk/nuclear/initialize(mapload)
+	. = ..()
 	if(!nukedisk)
 		nukedisk = src
 	processing_objects.Add(src)

@@ -184,9 +184,7 @@
 
 /// Adds a z-level to the world and the map. Dynamic ones start empty, for vLevels to be packed onto. Others get one vLevel, spanning them.
 /datum/level_manager/proc/create_zlevel(zlevel_type, name)
-	skip_turf_init = TRUE
 	world.maxz++
-	skip_turf_init = FALSE
 
 	var/datum/zLevel/new_z = new zlevel_type()
 	new_z.name = name

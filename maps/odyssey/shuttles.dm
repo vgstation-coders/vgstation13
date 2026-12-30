@@ -444,8 +444,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 // Things named after the ship follow_ship_name() when they're made: BYOND doesn't allow non-constant strings at
 // type level, and the ship can be renamed during the round.
-/obj/item/weapon/circuitboard/shuttle_control/odyssey/New()
-	..()
+/obj/item/weapon/circuitboard/shuttle_control/odyssey/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/item/weapon/circuitboard/shuttle_control/odyssey/name_after_ship()
@@ -457,7 +457,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/machinery/computer/shuttle_control/odyssey/New()
 	link_to(odyssey_shuttle)
-	.=..()
+	..()
+
+/obj/machinery/computer/shuttle_control/odyssey/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/machinery/computer/shuttle_control/odyssey/name_after_ship()
@@ -543,15 +546,15 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 		return "The [map.get_ship_name()] is departing."
 	return "The [map.get_ship_name()] has left deep space."
 
-/obj/docking_port/destination/odyssey_transfer/transfer/New()
-	..()
+/obj/docking_port/destination/odyssey_transfer/transfer/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/docking_port/destination/odyssey_transfer/transfer/name_after_ship()
 	areaname = "[map.get_ship_name()] Crew Transfer Dock"
 
-/obj/docking_port/destination/odyssey_transfer/nt_outpost/New()
-	..()
+/obj/docking_port/destination/odyssey_transfer/nt_outpost/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/docking_port/destination/odyssey_transfer/nt_outpost/name_after_ship()
@@ -564,8 +567,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 /obj/machinery/docklight/odyssey_transfer
 	name = "Transfer Shuttle Docking Light"
 
-/obj/machinery/docklight/odyssey_transfer/New()
-	..()
+/obj/machinery/docklight/odyssey_transfer/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/machinery/docklight/odyssey_transfer/name_after_ship()
@@ -576,7 +579,10 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer/New()
 	link_to(odyssey_transfer_shuttle)
-	.=..()
+	..()
+
+/obj/machinery/computer/shuttle_control/odyssey_transfer/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/machinery/computer/shuttle_control/odyssey_transfer/name_after_ship()
@@ -597,8 +603,8 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	build_path = /obj/machinery/computer/communications/odyssey
 
 // On this map every communications board builds the ship's bridge console
-/obj/item/weapon/circuitboard/communications/New()
-	..()
+/obj/item/weapon/circuitboard/communications/initialize(mapload)
+	. = ..()
 	if(build_path == /obj/machinery/computer/communications)
 		build_path = /obj/machinery/computer/communications/odyssey
 	if(build_path == /obj/machinery/computer/communications/odyssey)
@@ -1016,15 +1022,14 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	speed_band = band
 	update_icon()
 
-/turf/space/breach/New()
-	..()
-	update_icon()
-
-/turf/space/breach/initialize()
+/turf/space/breach/initialize(mapload)
+	SHOULD_CALL_PARENT(FALSE)
 	if(loc)
 		var/area/A = loc
 		A.area_turfs += src
 	update_icon()
+	initialized = TRUE
+	return INITIALIZE_HINT_NORMAL
 
 /turf/space/breach/update_icon()
 	var/dira = "ns"
@@ -1056,15 +1061,15 @@ var/global/datum/shuttle/odyssey_transfer/odyssey_transfer_shuttle = new(startin
 	file_path = "maps/odyssey/voxshuttle.dmm"
 	unique = TRUE
 
-/obj/docking_port/destination/vox/starboard_breach/New()
-	..()
+/obj/docking_port/destination/vox/starboard_breach/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/docking_port/destination/vox/starboard_breach/name_after_ship()
 	areaname = "breach into the [map.get_ship_name()] from the starboard side"
 
-/obj/docking_port/destination/vox/port_breach/New()
-	..()
+/obj/docking_port/destination/vox/port_breach/initialize(mapload)
+	. = ..()
 	follow_ship_name()
 
 /obj/docking_port/destination/vox/port_breach/name_after_ship()

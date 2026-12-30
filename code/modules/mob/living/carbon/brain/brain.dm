@@ -14,6 +14,9 @@
 /mob/living/carbon/brain/New()
 	create_reagents(1000)
 	..()
+
+/mob/living/carbon/brain/initialize(mapload)
+	. = ..()
 	verbs -= /mob/living/carbon/verb/mob_sleep
 
 /mob/living/carbon/brain/Destroy()

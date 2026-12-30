@@ -22,8 +22,8 @@ var/list/mass_drivers = list()
 		/datum/malfhack_ability/oneuse/emag
 	)
 
-/obj/machinery/mass_driver/New()
-	..()
+/obj/machinery/mass_driver/initialize(mapload)
+	. = ..()
 	mass_drivers += src
 	check_competition()
 
@@ -130,7 +130,7 @@ var/list/mass_drivers = list()
 	alt_click_rotates = TRUE
 	var/datum/construction/reversible/construct
 
-/obj/machinery/mass_driver_frame/New()
+/obj/machinery/mass_driver_frame/initialize(mapload)
 	. = ..()
 	construct = new /datum/construction/reversible/mass_driver(src)
 

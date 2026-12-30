@@ -26,8 +26,8 @@ var/anomaly_report_num = 0
 	var/scan_duration = 120
 	var/atom/movable/scanned_atom
 
-/obj/machinery/artifact_analyser/New()
-	..()
+/obj/machinery/artifact_analyser/initialize(mapload)
+	. = ..()
 	reconnect_scanner()
 	update_icon()
 

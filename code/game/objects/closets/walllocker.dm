@@ -63,8 +63,8 @@
 	icon_closed = "medical_wall"
 	var/obj/item/weapon/melee/defibrillator/defib
 
-/obj/structure/closet/walllocker/defiblocker/New()
-	..()
+/obj/structure/closet/walllocker/defiblocker/initialize(mapload)
+	. = ..()
 	defib = new /obj/item/weapon/melee/defibrillator(src)
 
 /obj/structure/closet/walllocker/defiblocker/take_contents() //we don't want these to hoover up items below them

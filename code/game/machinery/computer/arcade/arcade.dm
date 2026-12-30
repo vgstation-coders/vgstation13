@@ -27,9 +27,10 @@
 	icon_state = "arcadeh"
 
 /obj/machinery/computer/arcade/New()
-	..()
+	// Before ..(), which may initialize the arcade and load a board's saved game into it.
 	game = new /datum/arcade_game/space_villain(src)
 	name = game.name
+	..()
 
 /obj/machinery/computer/arcade/Destroy()
 	if(game)
@@ -87,11 +88,15 @@
 	if(game.is_cheater(user))
 		return
 
-	var/obj/item/weapon/circuitboard/arcade/A
-	if(circuit)
-		A = new
-		export_game_data(A)
-	..(toggleitem, user, A)
+	..()
+
+/obj/machinery/computer/arcade/apply_board(obj/item/weapon/circuitboard/board)
+	if(istype(board, /obj/item/weapon/circuitboard/arcade))
+		import_game_data(board)
+
+/obj/machinery/computer/arcade/save_to_board(obj/item/weapon/circuitboard/board)
+	if(istype(board, /obj/item/weapon/circuitboard/arcade))
+		export_game_data(board)
 
 /obj/machinery/computer/arcade/kick_act()
 	..()

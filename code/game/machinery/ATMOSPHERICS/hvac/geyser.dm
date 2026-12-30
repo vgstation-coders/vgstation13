@@ -17,8 +17,8 @@
 	var/preparing_smoke = 0
 	var/busy = FALSE //used for filling in geysers
 
-/obj/structure/geyser/New()
-	..()
+/obj/structure/geyser/initialize(mapload)
+	. = ..()
 	if(istype(loc,/turf/simulated/floor/beach) || istype(loc,/turf/unsimulated/beach))
 		icon_state = "geyser-sandy"
 	processing_objects += src
@@ -122,8 +122,8 @@
 	smoke_probability = 0
 	stability = "critical"
 
-/obj/structure/geyser/critical/New()
-	..()
+/obj/structure/geyser/critical/initialize(mapload)
+	. = ..()
 	overlays += image(icon = icon, icon_state = "geyser-critical")
 
 // -- Termal vent
@@ -142,8 +142,8 @@
 	icon = 'icons/misc/beach.dmi'
 	icon_state = "geyser"
 
-/obj/structure/sealedgeyser/New()
-	..()
+/obj/structure/sealedgeyser/initialize(mapload)
+	. = ..()
 	overlays += image(icon = icon, icon_state = "geyser-sealed")
 
 /obj/structure/sealedgeyser/attackby(var/obj/item/W, var/mob/user)

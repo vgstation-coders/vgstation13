@@ -407,11 +407,13 @@
 	var/obj/machinery/power/ion_bank/bank = allocate(/obj/machinery/power/ion_bank, get_test_turf(2, 5))
 	if(bank.charge)
 		TEST_FAIL("An ion bank built in the round should start empty, has [bank.charge] J")
-	bank.spawned_by_map_element(null, list(bank))
-	if(bank.charge != bank.capacity)
-		TEST_FAIL("An ion bank loaded with a map should start full, has [bank.charge] of [bank.capacity] J")
+	var/batch = "unit test batch [type]"
+	SSatoms.map_loader_begin(batch)
+	var/obj/machinery/power/ion_bank/mapped = allocate(/obj/machinery/power/ion_bank, get_test_turf(3, 5))
 	var/obj/machinery/power/ion_bank/unit_test_drained/drained = allocate(/obj/machinery/power/ion_bank/unit_test_drained, get_test_turf(4, 5))
-	drained.spawned_by_map_element(null, list(drained))
+	SSatoms.map_loader_stop(batch)
+	if(mapped.charge != mapped.capacity)
+		TEST_FAIL("An ion bank loaded with a map should start full, has [mapped.charge] of [mapped.capacity] J")
 	if(drained.charge)
 		TEST_FAIL("An ion bank mapped to start empty has [drained.charge] J")
 

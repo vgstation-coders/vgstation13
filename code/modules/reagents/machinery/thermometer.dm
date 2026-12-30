@@ -14,8 +14,8 @@
 	var/last_temperature
 	var/last_temperature_string
 
-/obj/item/weapon/thermometer/New()
-	..()
+/obj/item/weapon/thermometer/initialize(mapload)
+	. = ..()
 	initial_thermometer()
 
 /obj/item/weapon/thermometer/proc/initial_thermometer()

@@ -103,6 +103,11 @@
 	ruin_type = RUIN_TYPE_GENERIC|RUIN_TYPE_URBAN
 	cost = RUIN_COST_HEAVY
 
+/datum/map_element/ruin/fastfoodjoint/initialize(list/objects)
+	..(objects)
+	for(var/mob/living/simple_animal/hostile/retaliate/cookbot/C in objects)
+		C.set_restaurant(objects)
+
 /datum/map_element/ruin/geode_ruin
 	name="Geode"
 	file_path = "maps/ruins/generic/geode_ruin.dmm"
@@ -122,7 +127,7 @@
 	cost = RUIN_COST_MEDIUM
 
 /datum/map_element/ruin/laundromat
-	file_path = "maps/ruins/generic/laundromat_ruin.dmm"
+	file_path = "maps/ruins/generic/Laundromat_ruin.dmm"
 	ruin_type = RUIN_TYPE_GENERIC|RUIN_TYPE_URBAN
 	cost = RUIN_COST_HEAVY
 
@@ -293,8 +298,8 @@ ADDENDUM: The specimen crate is open. From the inside. Moller went out to check 
 	desc = "Frozen mid-gesture, one finger raised, mouth open on the first word of what was clearly going to be a very long lecture."
 	speak_when_spawned = FALSE
 
-/mob/living/simple_animal/hostile/humanoid/wizard/apprentice_tower/New()
-	..()
+/mob/living/simple_animal/hostile/humanoid/wizard/apprentice_tower/initialize(mapload)
+	. = ..()
 	name = "Master Ambrosius"
 
 // A podium draws above mobs, which would hide the book on it.
@@ -330,8 +335,8 @@ ADDENDUM: The specimen crate is open. From the inside. Moller went out to check 
 	icon_state = "scroll"
 	w_class = W_CLASS_TINY
 
-/obj/item/apprentice_tower_scroll/New()
-	..()
+/obj/item/apprentice_tower_scroll/initialize(mapload)
+	. = ..()
 	name = "scroll of [pick("Mild Levitation", "Self-Folding Laundry", "Lukewarm Tea", "Finding Socks", "Polite Silence", "Minor Warmth")]"
 
 /obj/item/apprentice_tower_scroll/attack_self(mob/user)

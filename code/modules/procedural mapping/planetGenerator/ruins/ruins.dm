@@ -22,6 +22,10 @@
 	for(var/turf/new_turf in objects)
 		new_turf.turf_flags |= NO_MINIMAP
 
+	// Not from their own LateInitialize(): the corpses mapped with them are only made in theirs
+	for(var/obj/effect/spider/cocoon/ruin/C in objects)
+		C.wrap_tile()
+
 /proc/get_ruin_list(var/whitelist = 0, var/blacklist = 0)
 	var/list/ruin_list = list()
 	var/list/added_types = list()

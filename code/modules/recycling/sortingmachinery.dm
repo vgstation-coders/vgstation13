@@ -24,16 +24,12 @@ var/list/tagger_locations = list()
 /obj/item/device/destTagger/panel
 	panel = 1
 
-/obj/item/device/destTagger/panel/New()
+/obj/item/device/destTagger/panel/initialize(mapload)
 	. = ..()
 	update_icon()
 
-/obj/item/device/destTagger/New()
+/obj/item/device/destTagger/initialize(mapload)
 	. = ..()
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/item/device/destTagger/initialize()
 	if(!tagger_locations.len)
 		setup_tagger_locations()
 	destinations = tagger_locations.Copy()
@@ -138,13 +134,15 @@ var/list/tagger_locations = list()
 /obj/machinery/disposal/deliveryChute/no_deconstruct
 	deconstructable = FALSE
 
-/obj/machinery/disposal/deliveryChute/New()
-	..()
+/obj/machinery/disposal/deliveryChute/initialize(mapload)
+	. = ..()
 	processing_objects.Remove(src)
-	spawn(5)
-		trunk = locate() in src.loc
-		if(trunk)
-			trunk.linked = src	// link the pipe trunk to self
+
+/obj/machinery/disposal/deliveryChute/LateInitialize()
+	..()
+	trunk = locate() in src.loc
+	if(trunk)
+		trunk.linked = src	// link the pipe trunk to self
 
 /obj/machinery/disposal/deliveryChute/update_icon()
 	return
@@ -281,7 +279,7 @@ var/list/tagger_locations = list()
 
 	var/max_items_moved = 100
 
-/obj/machinery/sorting_machine/New()
+/obj/machinery/sorting_machine/initialize(mapload)
 	. = ..()
 
 	mover = new
@@ -400,7 +398,7 @@ var/list/tagger_locations = list()
 	var/list/selected_types = list("Glasses", "Metals/Minerals", "Electronics", "Plastic", "Fabric", "Wax", "Cardboard")
 	var/list/types[10]
 
-/obj/machinery/sorting_machine/recycling/New()
+/obj/machinery/sorting_machine/recycling/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -518,7 +516,7 @@ var/list/tagger_locations = list()
 	var/list/sorting[0]
 	var/unwrapped = 0 //Whatever unwrapped packages should be picked from the line.
 
-/obj/machinery/sorting_machine/destination/New()
+/obj/machinery/sorting_machine/destination/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -530,10 +528,6 @@ var/list/tagger_locations = list()
 	)
 	RefreshParts()
 
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/sorting_machine/destination/initialize()
 	if(!tagger_locations.len)
 		setup_tagger_locations()
 	destinations = tagger_locations.Copy()
@@ -619,7 +613,7 @@ var/list/tagger_locations = list()
 	desc = "Sort specific items off a conveyor belt."
 	var/obj/item/sort_item = null
 
-/obj/machinery/sorting_machine/item/New()
+/obj/machinery/sorting_machine/item/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -667,7 +661,7 @@ var/list/tagger_locations = list()
 	machine_flags = SCREWTOGGLE | CROWDESTROY | WRENCHMOVE | EMAGGABLE
 	var/list/access = list()
 
-/obj/machinery/logistics_machine/crate_opener/New()
+/obj/machinery/logistics_machine/crate_opener/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -744,7 +738,7 @@ var/list/tagger_locations = list()
 	icon_state = "inactive"
 	var/list/access = list()
 
-/obj/machinery/logistics_machine/crate_closer/New()
+/obj/machinery/logistics_machine/crate_closer/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -798,7 +792,7 @@ var/list/tagger_locations = list()
 
 	var/max_items_moved = 100
 
-/obj/machinery/autoprocessor/New()
+/obj/machinery/autoprocessor/initialize(mapload)
 	. = ..()
 	component_parts = newlist(
 		circuitpath,
@@ -914,12 +908,8 @@ var/list/tagger_locations = list()
 		/obj/structure/stackopacks
 		)
 
-/obj/machinery/autoprocessor/wrapping/New()
+/obj/machinery/autoprocessor/wrapping/initialize(mapload)
 	. = ..()
-	if(ticker && ticker.current_state == GAME_STATE_PLAYING)
-		initialize()
-
-/obj/machinery/autoprocessor/wrapping/initialize()
 	if(!tagger_locations.len)
 		setup_tagger_locations()
 	destinations = tagger_locations.Copy()
@@ -1136,8 +1126,8 @@ var/list/tagger_locations = list()
 	var/outfit_type = /datum/outfit/assistant
 	var/datum/outfit/outfit_datum
 
-/obj/machinery/autoprocessor/outfit/New()
-	..()
+/obj/machinery/autoprocessor/outfit/initialize(mapload)
+	. = ..()
 	outfit_datum = new outfit_type()
 
 /obj/machinery/autoprocessor/outfit/Destroy()

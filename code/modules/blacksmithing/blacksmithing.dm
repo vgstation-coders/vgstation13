@@ -23,8 +23,8 @@
 	materials = null
 	..()
 
-/obj/item/smithing_placeholder/New(loc, var/obj/item/stack/S, var/obj/R, var/required_strikes)
-	..()
+/obj/item/smithing_placeholder/initialize(mapload, var/obj/item/stack/S, var/obj/R, var/required_strikes)
+	. = ..()
 	// Copy materials from result
 	material_type = R.material_type
 	materials.addFrom(R.materials)

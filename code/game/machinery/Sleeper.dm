@@ -68,11 +68,16 @@
 		set_light(0)
 	update_icon()
 
-/obj/machinery/sleeper/New()
-	..()
+/obj/machinery/sleeper/initialize(mapload)
+	. = ..()
+	choose_look()
 	if(deff_icon && map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'
 	RefreshParts()
+
+// Sets the sprite set (base_icon, deff_icon...) before setup uses it
+/obj/machinery/sleeper/proc/choose_look()
+	return
 
 /obj/machinery/sleeper/Destroy()
 	go_out() //Eject everything
@@ -814,13 +819,15 @@
 	var/galize = 0
 	accepts_plugins = FALSE
 
-/obj/machinery/sleeper/mancrowave/New()
+/obj/machinery/sleeper/mancrowave/choose_look()
 	if(Holiday == APRIL_FOOLS_DAY)
 		base_icon = "galo"
 		icon_state = "galo_open"
 		galize = 1
 		deff_icon = FALSE
-	..()
+
+/obj/machinery/sleeper/mancrowave/initialize(mapload)
+	. = ..()
 	update_icon()
 
 /obj/machinery/sleeper/mancrowave/go_out(var/exit = loc, var/ejector)

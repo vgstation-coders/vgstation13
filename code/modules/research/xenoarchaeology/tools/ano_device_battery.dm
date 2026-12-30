@@ -18,7 +18,7 @@
 	throw_range = 5
 	w_class = W_CLASS_SMALL
 
-/obj/item/weapon/anobattery/New()
+/obj/item/weapon/anobattery/initialize(mapload)
 	. = ..()
 	battery_effect = new()
 
@@ -50,7 +50,7 @@ var/list/anomaly_power_utilizers = list()
 	var/obj/item/weapon/anobattery/inserted_battery
 	var/turf/archived_loc
 
-/obj/item/weapon/anodevice/New()
+/obj/item/weapon/anodevice/initialize(mapload)
 	. = ..()
 	anomaly_power_utilizers += src
 	processing_objects.Add(src)

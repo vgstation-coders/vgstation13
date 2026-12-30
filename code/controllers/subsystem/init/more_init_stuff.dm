@@ -27,13 +27,6 @@ var/datum/subsystem/more_init/SSmore_init
 	create_global_parallax_icons()
 	log_debug("  Finished caching space parallax simulation in [stop_watch(watch)]s.", FALSE)
 
-	if (!config.skip_holominimap_generation)
-		watch=start_watch()
-		generateHoloMinimaps()
-		log_debug("  Finished holominimaps in [stop_watch(watch)]s.", FALSE)
-	else
-		//holomaps_initialized = 1 //Assume holominimaps were prerendered, the worst thing that happens if they're missing is that the minimap consoles don't show a minimap - NO IT'S NOT YOU DUMBFUCK, THOSE VARS EXIST FOR A REASON
-		log_startup_progress("Not generating holominimaps - SKIP_HOLOMINIMAP_GENERATION found in config/config.txt")
 
 	if(config.media_base_url)
 		watch = start_watch()

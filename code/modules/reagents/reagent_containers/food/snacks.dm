@@ -222,8 +222,8 @@
 	extinguish()
 	qdel(src)
 
-/obj/item/weapon/reagent_containers/food/snacks/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/initialize(mapload)
+	. = ..()
 	dip = new/datum/reagents(1)
 	dip.my_atom = src
 	extra_food_overlay = image('icons/effects/32x32.dmi',null,"blank")
@@ -851,8 +851,8 @@
 	filling_color = "#005369"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/aesirsalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/aesirsalad/initialize(mapload)
+	. = ..()
 	eatverb = pick("crunch", "devour", "nibble", "gnaw", "gobble", "chomp")
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(TRICORDRAZINE, 8)
@@ -866,8 +866,8 @@
 	food_flags = FOOD_SWEET
 	filling_color = "#603000"
 
-/obj/item/weapon/reagent_containers/food/snacks/candy/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/candy/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	reagents.add_reagent(SUGAR, 3)
 	bitesize = 2
@@ -878,8 +878,8 @@
 	trash = /obj/item/trash/candy
 	food_flags = FOOD_SWEET
 
-/obj/item/weapon/reagent_containers/food/snacks/candy/donor/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/candy/donor/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(SUGAR, 3)
 	bitesize = 5
@@ -890,8 +890,8 @@
 	icon_state = "candy_corn"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/candy_corn/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/candy_corn/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(SUGAR, 2)
 	bitesize = 2
@@ -903,8 +903,8 @@
 	icon_state = "candycane"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/candy_cane/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/candy_cane/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(SUGAR, 2)
 	bitesize = 2
@@ -916,8 +916,8 @@
 	base_crumb_chance = 20
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/cookie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cookie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 1
 
@@ -925,8 +925,8 @@
 	name = "Seasonal Cookies"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/cookie/holiday
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/holidaycookie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/holidaycookie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(SUGAR, 6)
 
@@ -937,8 +937,8 @@
 	base_crumb_chance = 5
 	food_flags = FOOD_SWEET | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/cookie/holiday/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cookie/holiday/initialize(mapload)
+	. = ..()
 
 	var/NM = time2text(world.realtime,"Month")
 	var/cookiecutter
@@ -965,8 +965,8 @@
 	name = "Candy Hearts"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/candyheart
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/candyheart/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/candyheart/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(SUGAR, 15)
 
@@ -974,8 +974,8 @@
 	name = "candy heart"
 	icon = 'icons/obj/food.dmi'
 
-/obj/item/weapon/reagent_containers/food/snacks/candyheart/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/candyheart/initialize(mapload)
+	. = ..()
 
 	var/heartphrase = pick( list("SO FINE","B TRU","U ROCK","HELLO","SOUL MATE","ME + U","2 CUTE","SWEET LUV","IM URS","XOXO","B MINE","LUV BUG","I &lt;3 U","PDA ME","U LEAVE ME BREATHLESS") )
 
@@ -991,8 +991,8 @@
 	food_flags = FOOD_SWEET
 	bitesize = 10
 
-/obj/item/weapon/reagent_containers/food/snacks/chocostrawberry/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chocostrawberry/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(SUGAR, 5)
 	reagents.add_reagent(COCO, 5)
@@ -1005,8 +1005,8 @@
 	food_flags = FOOD_DIPPABLE
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/gingerbread_man/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/gingerbread_man/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(SUGAR, 4)
 	bitesize = 2
@@ -1015,8 +1015,8 @@
 	name = "taaitaai mannetjes"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/taaitaai
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/taaitaai/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/taaitaai/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(CINNAMON, 5)
 	reagents.add_reagent(FLOUR, 5)
@@ -1028,8 +1028,8 @@
 	icon_state = "taaitaai_1"
 	bitesize = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/taaitaai/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/taaitaai/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	reagents.add_reagent(CINNAMON, 2)
 	var/taai = pick(list("taaitaai_1","taaitaai_2","taaitaai_3"))
@@ -1045,8 +1045,8 @@
 	throwforce = 3
 	throw_speed = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/kruidnoten/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/kruidnoten/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	reagents.add_reagent(CINNAMON, 2)
 
@@ -1059,8 +1059,8 @@
 	harmfultocorgis = TRUE
 	var/letterletter = "S"
 
-/obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/New(loc,var/letterfood = letterletter)
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chocoladeletter/initialize(mapload, var/letterfood = letterletter)
+	. = ..()
 	var/list/lettermaker = list("letter_message" = letterfood,
 								"letter_color" = "#35220d",
 								"letter_size" = "12",
@@ -1079,8 +1079,8 @@
 	food_flags = FOOD_SWEET
 	base_crumb_chance = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(SUGAR, 5)
 	reagents.add_reagent(COCO, 5)
@@ -1109,19 +1109,18 @@
 	icon_state = "valentinebar"
 	wrapped = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/initialize(mapload)
+	. = ..()
 	if(Holiday != VALENTINES_DAY)
 		new /obj/item/weapon/reagent_containers/food/snacks/badrecipe(get_turf(src))
-		qdel(src)
-		return FALSE
-	return TRUE
+		return INITIALIZE_HINT_QDEL
 
 /obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/syndicate
 	desc = "Bought (or made) with love!"
 
-/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/syndicate/New()
-	if(..())
+/obj/item/weapon/reagent_containers/food/snacks/chocolatebar/wrapped/valentine/syndicate/initialize(mapload)
+	. = ..()
+	if(. != INITIALIZE_HINT_QDEL)
 		reagents.add_reagent(BICARODYNE, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/chocolateegg
@@ -1131,8 +1130,8 @@
 	food_flags = FOOD_SWEET | FOOD_ANIMAL //eggs are used
 	base_crumb_chance = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/chocolateegg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chocolateegg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(SUGAR, 2)
 	reagents.add_reagent(COCO, 2)
@@ -1165,8 +1164,8 @@
 	name = "donut"
 	desc = "Goes great with Robust Coffee."
 	icon_state = "donut1"
-/obj/item/weapon/reagent_containers/food/snacks/donut/normal/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donut/normal/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(SPRINKLES, 1)
 	src.bitesize = 3
@@ -1182,8 +1181,8 @@
 	name = "Chaos Donut"
 	desc = "Like life, it never quite tastes the same."
 	icon_state = "donut1"
-/obj/item/weapon/reagent_containers/food/snacks/donut/chaos/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donut/chaos/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(SPRINKLES, 1)
 	bitesize = 10
@@ -1222,8 +1221,8 @@
 	icon_state = "jdonut1"
 	bitesize = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/donut/jelly/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donut/jelly/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(SPRINKLES, 1)
 	reagents.add_reagent(BERRYJUICE, 5)
@@ -1240,8 +1239,8 @@
 	desc = "You jelly?"
 	icon_state = "jdonut1"
 	bitesize = 5
-/obj/item/weapon/reagent_containers/food/snacks/donut/slimejelly/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donut/slimejelly/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(SPRINKLES, 1)
 	reagents.add_reagent(SLIMEJELLY, 5)
@@ -1260,8 +1259,8 @@
 	desc = "An ironman donut will keep you cool when things heat up."
 	bitesize = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/donutiron/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donutiron/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(LEPORAZINE, 6)
 	reagents.add_reagent(IRON, 6)
@@ -1271,8 +1270,8 @@
 	desc = "You jelly?"
 	icon_state = "jdonut1"
 	bitesize = 5
-/obj/item/weapon/reagent_containers/food/snacks/donut/cherryjelly/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donut/cherryjelly/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(SPRINKLES, 1)
 	reagents.add_reagent(CHERRYJELLY, 5)
@@ -1290,8 +1289,8 @@
 	icon_state = "bagel"
 	food_flags = FOOD_ANIMAL | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/bagel/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bagel/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 // Eggs
@@ -1303,8 +1302,8 @@
 	food_flags = FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/friedegg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/friedegg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(SODIUMCHLORIDE, 1)
 	reagents.add_reagent(BLACKPEPPER, 1)
@@ -1317,8 +1316,8 @@
 	food_flags = FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/boiledegg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/boiledegg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/organ
@@ -1329,8 +1328,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/organ/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/organ/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, rand(3,5))
 	reagents.add_reagent(TOXIN,	rand(1,3))
 	src.bitesize = 3
@@ -1340,8 +1339,8 @@
 	name = "Tofu"
 	icon_state = "tofu"
 	desc = "We all love tofu."
-/obj/item/weapon/reagent_containers/food/snacks/tofu/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/tofu/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	src.bitesize = 3
 	base_crumb_chance = 0
@@ -1350,8 +1349,8 @@
 	name = "Tofurkey"
 	desc = "A fake turkey made from tofu."
 	icon_state = "tofurkey"
-/obj/item/weapon/reagent_containers/food/snacks/tofurkey/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/tofurkey/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 12)
 	reagents.add_reagent(STOXIN, 3)
 	bitesize = 3
@@ -1361,8 +1360,8 @@
 	name = "Stuffing"
 	desc = "Moist, peppery breadcrumbs for filling the body cavities of dead birds. Dig in!"
 	icon_state = "stuffing"
-/obj/item/weapon/reagent_containers/food/snacks/stuffing/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/stuffing/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 1
 
@@ -1372,8 +1371,8 @@
 	icon_state = "fishfingers"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/fishfingers/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fishfingers/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(CARPPHEROMONES, 3)
 	bitesize = 3
@@ -1385,14 +1384,14 @@
 	base_crumb_chance = 0
 	food_flags = FOOD_SKELETON_FRIENDLY
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/hugemushroomslice/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/hugemushroomslice/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(PSILOCYBIN, 3)
 	src.bitesize = 6
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/hugemushroomslice/mushroom_man/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/hugemushroomslice/mushroom_man/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(TRICORDRAZINE, rand(1,5))
 
 /obj/item/weapon/reagent_containers/food/snacks/meat/tomatomeat
@@ -1402,8 +1401,8 @@
 	base_crumb_chance = 0
 	food_flags = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/tomatomeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/tomatomeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(KILLERPHEROMONES, 3)
 	src.bitesize = 6
@@ -1415,8 +1414,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/spiderleg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/spiderleg/initialize(mapload)
+	. = ..()
 	poisonsacs = new /obj/item/weapon/reagent_containers/food/snacks/spiderpoisongland
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(TOXIN, 2)
@@ -1429,8 +1428,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 15
 
-/obj/item/weapon/reagent_containers/food/snacks/meat/clownleg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meat/clownleg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(BANANA, 1)
 	reagents.add_reagent(HONKSERUM, 1)
@@ -1445,13 +1444,13 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/faggot/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/faggot/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/faggot/processed/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/faggot/processed/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 
 /obj/item/weapon/reagent_containers/food/snacks/sausage
@@ -1461,8 +1460,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sausage/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sausage/initialize(mapload)
+	. = ..()
 	eatverb = pick("bite","chew","nibble","deep throat","gobble","chomp")
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
@@ -1474,8 +1473,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sausage/dan/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sausage/dan/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	for(var/blendedmeat = 1 to 6)
 		switch(rand(1,3))
@@ -1502,8 +1501,8 @@
 
 	var/warm = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/donkpocket/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donkpocket/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 
 /obj/item/weapon/reagent_containers/food/snacks/donkpocket/process()
@@ -1563,8 +1562,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/brainburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/brainburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(ALKYSINE, 6)
 	bitesize = 2
@@ -1576,8 +1575,8 @@
 	base_crumb_chance = 0
 	ghost_edible = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/ghostburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/ghostburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 2
 
@@ -1595,8 +1594,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/human/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/human/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -1607,8 +1606,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/monkeyburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/monkeyburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -1628,8 +1627,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/novaburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/novaburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HELL_RAMEN, 3)
 	reagents.add_reagent(NOVAFLOUR, 5)
 	bitesize = 2
@@ -1639,8 +1638,8 @@
 	desc = "The apex of spice culinary achievement."
 	icon_state = "c_burger_nova"
 
-/obj/item/weapon/reagent_containers/food/snacks/customizable/burger/nova/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/customizable/burger/nova/initialize(mapload)
+	. = ..()
 	bitesize = 2
 
 /obj/item/weapon/reagent_containers/food/snacks/monkeyburger/synth
@@ -1658,8 +1657,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/appendixburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/appendixburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -1670,8 +1669,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/fishburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fishburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(CARPPHEROMONES, 3)
 	bitesize = 3
@@ -1682,8 +1681,8 @@
 	icon_state = "tofuburger"
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/tofuburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/tofuburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -1694,8 +1693,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/chickenburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chickenburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -1705,8 +1704,8 @@
 	icon_state = "veggieburger"
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/veggieburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/veggieburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -1717,8 +1716,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/veggieburgernymph/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/veggieburgernymph/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -1727,8 +1726,8 @@
 	desc = "The lettuce is the only organic component. Beep."
 	icon_state = "roburger"
 
-/obj/item/weapon/reagent_containers/food/snacks/roburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/roburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NANITES, 2)
 	bitesize = 2
 
@@ -1743,8 +1742,8 @@
 	icon_state = "roburger"
 	volume = 100
 
-/obj/item/weapon/reagent_containers/food/snacks/roburgerbig/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/roburgerbig/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NANITES, 100)
 	bitesize = 0.1
 
@@ -1755,8 +1754,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/xenoburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/xenoburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -1789,8 +1788,8 @@
 	icon_state = "mimeburger"
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/mimeburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mimeburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(SILENCER, 6)
 	bitesize = 2
@@ -1800,8 +1799,8 @@
 	desc = "The apex of nothing."
 	icon_state = "c_burger_mime"
 
-/obj/item/weapon/reagent_containers/food/snacks/nothingburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/nothingburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(NOTHING, 6)
 	bitesize = 2
@@ -1819,8 +1818,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/donutburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donutburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(SPRINKLES, 6)
 	bitesize = 2
@@ -1840,8 +1839,8 @@
 	base_crumb_chance = 20
 	harmfultocorgis = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/avocadoburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/avocadoburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -1852,8 +1851,8 @@
 	food_flags = FOOD_MEAT | FOOD_SWEET
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/caramelburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/caramelburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(CARAMEL, 4)
 	bitesize = 2
@@ -1865,8 +1864,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/bearburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bearburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	reagents.add_reagent(HYPERZINE, 8)
 	src.bitesize = 4
@@ -1878,8 +1877,8 @@
 	filling_color = "#92CEE9"
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/glassburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/glassburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(DIAMONDDUST, 4) //It's the closest we have to eating raw glass, causes some brute and screaming
 	bitesize = 2
@@ -1891,8 +1890,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/polypburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/polypburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -1904,8 +1903,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/dinonuggies/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/dinonuggies/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(GRUGZONE, 2)
 	bitesize = 2
@@ -1917,8 +1916,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/blobburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/blobburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(BLOBANINE, 5)
 
@@ -1935,8 +1934,8 @@
 	icon_state = "blobkabob"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/blobkabob/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/blobkabob/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(BLOBANINE, 5)
 
@@ -1949,8 +1948,8 @@
 	crumb_icon = "dribbles"
 	valid_utensils = UTENSILE_FORK | UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/blobpudding/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/blobpudding/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(BLOBANINE, 5)
 
@@ -1963,8 +1962,8 @@
 	crumb_icon = "dribbles"
 	valid_utensils = UTENSILE_FORK | UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/blobegg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/blobegg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	reagents.add_reagent(BLOBANINE, 5)
 	bitesize = 3
@@ -1978,8 +1977,8 @@
 	crumb_icon = "dribbles"
 	valid_utensils = UTENSILE_FORK | UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/blobsoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/blobsoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 	reagents.add_reagent(BLOBANINE, 5)
 	bitesize = 3
@@ -1991,8 +1990,8 @@
 	food_flags = FOOD_ANIMAL //made from eggs
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/omelette/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/omelette/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 1
 
@@ -2002,8 +2001,8 @@
 	icon_state = "muffin"
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/muffin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/muffin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -2029,8 +2028,8 @@
 	trash = /obj/item/trash/pietin
 	food_flags = FOOD_SWEET
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(BANANA,5)
 	bitesize = 3
@@ -2080,8 +2079,8 @@
 
 /obj/item/weapon/reagent_containers/food/snacks/pie/empty //so the H.O.N.K. cream pie mortar can't generate free nutriment
 	trash = null
-/obj/item/weapon/reagent_containers/food/snacks/pie/empty/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/empty/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 
 /obj/item/weapon/reagent_containers/food/snacks/pie/empty/no_throwforce
@@ -2094,8 +2093,8 @@
 	trash = /obj/item/trash/pietin
 	food_flags = FOOD_SWEET
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/clovercreampie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/clovercreampie/initialize(mapload)
+	. = ..()
 	bitesize = 3
 	if(prob(25))
 		reagents.add_reagent(NUTRIMENT, 8) //Lucky pie is more nutritious
@@ -2110,8 +2109,8 @@
 	trash = /obj/item/trash/pietin
 	food_flags = FOOD_SWEET
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/caramelpie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/caramelpie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(CARAMEL, 3)
@@ -2123,8 +2122,8 @@
 	icon_state = "pie"
 	food_flags = FOOD_SWEET
 
-/obj/item/weapon/reagent_containers/food/snacks/explosive_pie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/explosive_pie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(BANANA,3)
@@ -2158,8 +2157,8 @@
 	icon_state = "berryclafoutis"
 	food_flags = FOOD_SWEET
 
-/obj/item/weapon/reagent_containers/food/snacks/berryclafoutis/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/berryclafoutis/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(BERRYJUICE, 5)
 	bitesize = 3
@@ -2170,8 +2169,8 @@
 	icon_state = "waffles"
 	trash = /obj/item/trash/waffles
 	food_flags = FOOD_ANIMAL | FOOD_DIPPABLE
-/obj/item/weapon/reagent_containers/food/snacks/waffles/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/waffles/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -2181,8 +2180,8 @@
 	icon_state = "eggplantparm"
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/eggplantparm/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/eggplantparm/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -2192,8 +2191,8 @@
 	icon_state = "soylent_green"
 	trash = /obj/item/trash/waffles
 
-/obj/item/weapon/reagent_containers/food/snacks/soylentgreen/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/soylentgreen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
 
@@ -2203,8 +2202,8 @@
 	icon_state = "soylent_yellow"
 	trash = /obj/item/trash/waffles
 
-/obj/item/weapon/reagent_containers/food/snacks/soylenviridians/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/soylenviridians/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
 
@@ -2214,8 +2213,8 @@
 	desc = "Regulatory laws prevent us from lying to you in the technical sense, so you know this has to contain at least some meat!"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/discount/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/discount/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT,2)
 	reagents.add_reagent(DISCOUNT,2)
@@ -2228,8 +2227,8 @@
 	desc = "An old barber recipe, very delicious!"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/meatpie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/meatpie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
@@ -2239,8 +2238,8 @@
 	icon_state = "meatpie"
 	desc = "A delicious tofu pie."
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/tofupie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/tofupie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
@@ -2250,8 +2249,8 @@
 	desc = "Sweet and tasty poison pie."
 	icon_state = "amanita_pie"
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/amanita_pie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/amanita_pie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(AMATOXIN, 3)
@@ -2264,8 +2263,8 @@
 	icon_state = "plump_pie"
 	var/exceptionalprob = 10
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/plump_pie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/plump_pie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	if(prob(exceptionalprob))
 		name = "exceptional plump pie"
@@ -2286,8 +2285,8 @@
 	desc = "A delicious meatpie. Probably heretical."
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/xemeatpie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/xemeatpie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
@@ -2299,8 +2298,8 @@
 	trash = /obj/item/trash/snack_bowl
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/wingfangchu/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/wingfangchu/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -2313,8 +2312,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/human/kabob/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/human/kabob/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -2326,8 +2325,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/monkeykabob/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/monkeykabob/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -2347,8 +2346,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/corgikabob/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/corgikabob/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -2359,8 +2358,8 @@
 	trash = /obj/item/stack/rods
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/tofukabob/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/tofukabob/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -2370,8 +2369,8 @@
 	icon_state = "cubancarp"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/cubancarp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cubancarp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(CARPPHEROMONES, 3)
 	reagents.add_reagent(CAPSAICIN, 3)
@@ -2388,8 +2387,8 @@
 	filling_color = "#EFE5D4"
 	valid_utensils = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/popcorn/New()
-		..()
+/obj/item/weapon/reagent_containers/food/snacks/popcorn/initialize(mapload)
+		. = ..()
 		eatverb = pick("bite","crunch","nibble","gnaw","gobble","chomp")
 		unpopped = rand(unpopped_min,unpopped_max)
 		reagents.add_reagent(NUTRIMENT, 2)
@@ -2416,8 +2415,8 @@
 	valid_utensils = 0
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sosjerky/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sosjerky/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	bitesize = 2
 
@@ -2430,8 +2429,8 @@
 	valid_utensils = 0
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/no_raisin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/no_raisin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/cheap_raisins
@@ -2443,8 +2442,8 @@
 	valid_utensils = 0
 	base_crumb_chance = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/cheap_raisins/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cheap_raisins/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(GRAPEJUICE, 2) //Overall, these are 9x less nutritious than 4no raisins
 	reagents.add_reagent(WATER, 2)
 	reagents.add_reagent(DISCOUNT, 2)
@@ -2458,8 +2457,8 @@
 	valid_utensils = 0
 	base_crumb_chance = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/bustanuts/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bustanuts/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(BUSTANUT, 6)
 	reagents.add_reagent(SODIUMCHLORIDE, 6)
@@ -2472,8 +2471,8 @@
 	base_crumb_chance = 30
 	valid_utensils = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/oldempirebar/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/oldempirebar/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, rand(2,6))
 	reagents.add_reagent(ROGAN, 6)
 	bitesize = 2
@@ -2485,8 +2484,8 @@
 	valid_utensils = 0
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/spacetwinkie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spacetwinkie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SUGAR, 4)
 	bitesize = 2
 
@@ -2500,8 +2499,8 @@
 	base_crumb_chance = 30
 	valid_utensils = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/cheesiehonkers/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cheesiehonkers/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	bitesize = 2
 
@@ -2513,8 +2512,8 @@
 	base_crumb_chance = 30
 	valid_utensils = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/syndicake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/syndicake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(DOCTORSDELIGHT, 5)
 	bitesize = 3
@@ -2529,8 +2528,8 @@
 	base_crumb_chance = 20
 	valid_utensils = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/discountchocolate/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/discountchocolate/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(DISCOUNT, 4)
 	reagents.add_reagent(MOONROCKS, 4)
@@ -2547,8 +2546,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/discountburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/discountburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(DISCOUNT, 4)
 	reagents.add_reagent(BEFF, 4)
@@ -2566,8 +2565,8 @@
 	filling_color = "#C06800"
 	base_crumb_chance = 30
 
-/obj/item/weapon/reagent_containers/food/snacks/donitos/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donitos/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	reagents.add_reagent(SPRINKLES, 10)
 
@@ -2577,8 +2576,8 @@
 	icon_state = "donitos_coolranch"
 	trash = /obj/item/trash/chips/donitos_coolranch
 
-/obj/item/weapon/reagent_containers/food/snacks/donitos/coolranch/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/donitos/coolranch/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SPRINKLES, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/danitos
@@ -2589,8 +2588,8 @@
 	filling_color = "#FF9933"
 	base_crumb_chance = 30
 
-/obj/item/weapon/reagent_containers/food/snacks/danitos/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/danitos/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(DISCOUNT, 4)
 	reagents.add_reagent(BONEMARROW, 4)
@@ -2607,10 +2606,6 @@
 	base_crumb_chance = 30
 	var/image/lid_overlay
 	var/popped
-
-/obj/item/weapon/reagent_containers/food/snacks/dangles/New()
-	..()
-	lid_overlay = image(icon, null, "dangles_lid")
 
 /obj/item/weapon/reagent_containers/food/snacks/dangles/can_consume(mob/user)
 	return popped
@@ -2638,8 +2633,9 @@
 		extra_food_overlay.overlays += lid_overlay
 	..()
 
-/obj/item/weapon/reagent_containers/food/snacks/dangles/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/dangles/initialize(mapload)
+	. = ..()
+	lid_overlay = image(icon, null, "dangles_lid")
 	update_icon()
 	switch(pick(1,2,3,4))
 		if(1)
@@ -2683,8 +2679,8 @@
 	var/list/ddname = list("Spooky Dan's BOO-ritos - Texas Toast Chainsaw Massacre Flavor","Sconto Danilo's Burritos - 50% Real Mozzarella Pepperoni Pizza Party Flavor","Descuento Danito's Burritos - Pancake Sausage Brunch Flavor","Descuento Danito's Burritos - Homestyle Comfort Flavor","Spooky Dan's BOO-ritos - Nightmare on Elm Meat Flavor","Descuento Danito's Burritos - Strawberrito Churro Flavor","Descuento Danito's Burritos - Beff and Bean Flavor")
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/discountburrito/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/discountburrito/initialize(mapload)
+	. = ..()
 	name = pick(ddname)
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(DISCOUNT, 6)
@@ -2705,8 +2701,8 @@
 	plate_offset_y = -5
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/loadedbakedpotato/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/loadedbakedpotato/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -2717,8 +2713,8 @@
 	plate_offset_y = -2
 	filling_color = "#FFCF62"
 
-/obj/item/weapon/reagent_containers/food/snacks/fries/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fries/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	bitesize = 2
 
@@ -2728,8 +2724,8 @@
 	reagents.add_reagent(SODIUMCHLORIDE, original_total_volume/2)
 	reagents.add_reagent(DIAMONDDUST, original_total_volume/2)
 
-/obj/item/weapon/reagent_containers/food/snacks/fries/processed/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fries/processed/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 
 /obj/item/weapon/reagent_containers/food/snacks/fries/cone
@@ -2746,13 +2742,13 @@
 	icon_state = "soydope"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/soydope/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/soydope/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/soydope/processed/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/soydope/processed/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 
 /obj/item/weapon/reagent_containers/food/snacks/butter
@@ -2762,8 +2758,8 @@
 	food_flags = FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/butter/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/butter/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(LIQUIDBUTTER, 10)
 	bitesize = 5
 
@@ -2785,8 +2781,8 @@
 	var/max_pancakes = 10 // leaving badmins a way to raise it if they're ready to assume the consequences
 	base_crumb_chance = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/pancake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pancake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 2
 
@@ -2818,8 +2814,8 @@
 	icon_state = "paincake"
 	food_flags = FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/pancake/pain/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pancake/pain/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(PAINCAKE, 5)
 	bitesize = 2
@@ -2830,8 +2826,8 @@
 	icon_state = "spaghetti"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/spaghetti/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spaghetti/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	bitesize = 1
 
@@ -2843,8 +2839,8 @@
 	plate_offset_y = -3
 	filling_color = "#FFEB3B"
 
-/obj/item/weapon/reagent_containers/food/snacks/cheesyfries/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cheesyfries/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -2869,8 +2865,8 @@
 	icon_state = "fortune_cookie"
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/fortunecookie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fortunecookie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 2
 
@@ -2879,8 +2875,8 @@
 	desc = "Someone should be demoted from chef for this."
 	icon_state = "badrecipe"
 
-/obj/item/weapon/reagent_containers/food/snacks/badrecipe/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/badrecipe/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(TOXIN, 1)
 	reagents.add_reagent(CARBON, 3)
 	bitesize = 2
@@ -2892,8 +2888,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/meatsteak/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meatsteak/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(SODIUMCHLORIDE, 1)
 	reagents.add_reagent(BLACKPEPPER, 1)
@@ -2915,8 +2911,8 @@
 	random_filling_colors = list("#FFB2AE","#FFB2E4","#EDB2FB","#BBB2FB","#B2D3FB","#B2FFF8","#BDF6B7","#D9E37F","#FBD365")
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/spacylibertyduff/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spacylibertyduff/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(PSILOCYBIN, 6)
 	bitesize = 3
@@ -2928,8 +2924,8 @@
 	trash = /obj/item/trash/snack_bowl
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/amanitajelly/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/amanitajelly/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(AMATOXIN, 6)
 	reagents.add_reagent(PSILOCYBIN, 3)
@@ -2941,8 +2937,8 @@
 	icon_state = "jectie_red"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/jectie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jectie/initialize(mapload)
+	. = ..()
 	if(prob(40)) //approximate solo antag winrate
 		icon_state = "jectie_green"
 		desc = "<font color='green'><B>The jectie was successful!</B></font color>"
@@ -2964,8 +2960,8 @@
 	filling_color = "#F4BC77"
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/meatballsoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meatballsoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(WATER, 5)
 	bitesize = 5
@@ -2979,8 +2975,8 @@
 	filling_color = "#B2B2B2"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/slimesoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/slimesoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SLIMEJELLY, 5)
 	reagents.add_reagent(WATER, 10)
 	bitesize = 5
@@ -2994,8 +2990,8 @@
 	filling_color = "#FF3300"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/bloodsoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bloodsoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(BLOOD, 10)
 	reagents.add_reagent(WATER, 5)
@@ -3010,8 +3006,8 @@
 	random_filling_colors = list("#FF0000","#FFFF00","#00CCFF","#33CC00")
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/clownstears/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/clownstears/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(BANANA, 5)
 	reagents.add_reagent(WATER, 10)
@@ -3026,8 +3022,8 @@
 	random_filling_colors = list("#5A01EF", "#4B2A7F", "#826BA7", "#573D80")
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/roboticiststears/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/roboticiststears/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 60) //You're using phazon here, that's the good shit.
 	reagents.add_reagent(PHAZON, 1)
 	reagents.add_reagent(WATER, 5) //water turned into nutriment via phazon magic fuckery
@@ -3043,8 +3039,8 @@
 	filling_color = "#FAA810"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/vegetablesoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/vegetablesoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(WATER, 5)
 	bitesize = 5
@@ -3059,8 +3055,8 @@
 	filling_color = "#C1E212"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/nettlesoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/nettlesoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(WATER, 5)
 	reagents.add_reagent(TRICORDRAZINE, 5)
@@ -3076,8 +3072,8 @@
 	filling_color = "#97479B"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/mysterysoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mysterysoup/initialize(mapload)
+	. = ..()
 	var/mysteryselect = pick(1,2,3,4,5,6,7,8,9,10)
 	switch(mysteryselect)
 		if(1)
@@ -3128,8 +3124,8 @@
 	filling_color = "#D7DE77"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/monkeysoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/monkeysoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(WATER, 5)
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(VINEGAR, 4)
@@ -3146,8 +3142,8 @@
 	valid_utensils = UTENSILE_SPOON
 	var/wishprob = 25
 
-/obj/item/weapon/reagent_containers/food/snacks/wishsoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/wishsoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(WATER, 10)
 	bitesize = 5
 	if(prob(wishprob))
@@ -3168,8 +3164,8 @@
 	valid_utensils = UTENSILE_SPOON
 	harmfultocorgis = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/avocadosoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/avocadosoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(LIMEJUICE, 5)
 	bitesize = 5
@@ -3183,8 +3179,8 @@
 	filling_color = "#C5C5FF"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/silicatesoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/silicatesoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(WATER, 10)
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(SILICATE, 5)
@@ -3200,8 +3196,8 @@
 	food_flags = FOOD_LIQUID | FOOD_MEAT
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/hotchili/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/hotchili/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(CAPSAICIN, 3)
 	reagents.add_reagent(TOMATOJUICE, 2)
@@ -3217,8 +3213,8 @@
 	food_flags = FOOD_LIQUID | FOOD_MEAT
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/coldchili/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/coldchili/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(FROSTOIL, 3)
 	reagents.add_reagent(TOMATOJUICE, 2)
@@ -3234,8 +3230,8 @@
 	food_flags = FOOD_LIQUID | FOOD_MEAT
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/plasmastew/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/plasmastew/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 12)
 	reagents.add_reagent(TOMATOJUICE, 2)
 	bitesize = 5
@@ -3248,8 +3244,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/telebacon/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/telebacon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	baconbeacon = new /obj/item/beacon/bacon(src)
 
@@ -3263,8 +3259,8 @@
 	desc = "This is absolutely Ei Nath."
 	icon_state = "spellburger"
 
-/obj/item/weapon/reagent_containers/food/snacks/spellburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spellburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -3280,8 +3276,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/bigbiteburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bigbiteburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 14)
 	bitesize = 3
 
@@ -3302,8 +3298,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/enchiladas/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/enchiladas/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,8)
 	reagents.add_reagent(CAPSAICIN, 6)
 	bitesize = 4
@@ -3315,8 +3311,8 @@
 	trash = /obj/item/trash/tray
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/monkeysdelight/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/monkeysdelight/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(BANANA, 5)
 	reagents.add_reagent(BLACKPEPPER, 1)
@@ -3329,8 +3325,8 @@
 	icon_state = "baguette"
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/baguette/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/baguette/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(BLACKPEPPER, 1)
 	reagents.add_reagent(SODIUMCHLORIDE, 1)
@@ -3343,8 +3339,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/fishandchips/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fishandchips/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(CARPPHEROMONES, 3)
 	bitesize = 3
@@ -3356,8 +3352,8 @@
 	food_flags = FOOD_MEAT
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/crab_sticks/New()
-		..()
+/obj/item/weapon/reagent_containers/food/snacks/crab_sticks/initialize(mapload)
+		. = ..()
 		reagents.add_reagent(NUTRIMENT, 4)
 		reagents.add_reagent(SUGAR, 1)
 		reagents.add_reagent(SODIUMCHLORIDE, 1)
@@ -3371,8 +3367,8 @@
 	bitesize = 2
 	base_crumb_chance = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/crabcake/New()
-		..()
+/obj/item/weapon/reagent_containers/food/snacks/crabcake/initialize(mapload)
+		. = ..()
 		reagents.add_reagent(NUTRIMENT, 4)
 
 /obj/item/weapon/reagent_containers/food/snacks/sandwich
@@ -3381,8 +3377,8 @@
 	icon_state = "sandwich"
 	food_flags = FOOD_MEAT | FOOD_LACTOSE | FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/sandwich/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sandwich/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -3392,8 +3388,8 @@
 	icon_state = "toastedsandwich"
 	food_flags = FOOD_MEAT | FOOD_LACTOSE | FOOD_ANIMAL //This is made from a sandwich, which contains meat!
 
-/obj/item/weapon/reagent_containers/food/snacks/toastedsandwich/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/toastedsandwich/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(CARBON, 2)
 	bitesize = 2
@@ -3404,8 +3400,8 @@
 	icon_state = "toastedsandwich"
 	food_flags = FOOD_MEAT | FOOD_LACTOSE | FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/grilledcheese/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/grilledcheese/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 7)
 	bitesize = 2
 
@@ -3415,8 +3411,8 @@
 	icon_state = "polypwich"
 	food_flags = FOOD_MEAT | FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/polypwich/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/polypwich/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
 
@@ -3432,8 +3428,8 @@
 	food_flags = FOOD_LIQUID
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/tomatosoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/tomatosoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(TOMATO_SOUP, 10)
 	bitesize = 3
@@ -3445,8 +3441,8 @@
 	trash = /obj/item/trash/waffles
 	food_flags = FOOD_ANIMAL | FOOD_DIPPABLE //eggs, can be dipped
 
-/obj/item/weapon/reagent_containers/food/snacks/rofflewaffles/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/rofflewaffles/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(PSILOCYBIN, 8)
 	bitesize = 4
@@ -3460,8 +3456,8 @@
 	crumb_icon = "dribbles"
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/stew/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/stew/initialize(mapload)
+	. = ..()
 	eatverb = pick("slurp","sip","suck","inhale",DRINK)
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(TOMATOJUICE, 5)
@@ -3475,21 +3471,21 @@
 	icon_state = "jellytoast"
 	food_flags = FOOD_SWEET | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/jelliedtoast/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jelliedtoast/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	bitesize = 3
 
 /obj/item/weapon/reagent_containers/food/snacks/jelliedtoast/cherry
 
-/obj/item/weapon/reagent_containers/food/snacks/jelliedtoast/cherry/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jelliedtoast/cherry/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHERRYJELLY, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/jelliedtoast/slime
 
-/obj/item/weapon/reagent_containers/food/snacks/jelliedtoast/slime/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jelliedtoast/slime/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SLIMEJELLY, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/avocadotoast
@@ -3499,8 +3495,8 @@
 	food_flags = FOOD_DIPPABLE
 	harmfultocorgis = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/avocadotoast/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/avocadotoast/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 3
 
@@ -3509,15 +3505,15 @@
 	desc = "Culinary delight..?"
 	icon_state = "jellyburger"
 
-/obj/item/weapon/reagent_containers/food/snacks/jellyburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jellyburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 2
 
 /obj/item/weapon/reagent_containers/food/snacks/jellyburger/slime
 
-/obj/item/weapon/reagent_containers/food/snacks/jellyburger/slime/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jellyburger/slime/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SLIMEJELLY, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/jellyburger/gelatin
@@ -3525,14 +3521,14 @@
 	desc = "It's a bit soggy."
 	food_flags = FOOD_MEAT | FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/jellyburger/gelatin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jellyburger/gelatin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 
 /obj/item/weapon/reagent_containers/food/snacks/jellyburger/cherry
 
-/obj/item/weapon/reagent_containers/food/snacks/jellyburger/cherry/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jellyburger/cherry/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHERRYJELLY, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/milosoup
@@ -3543,8 +3539,8 @@
 	food_flags = FOOD_LIQUID
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/milosoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/milosoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(WATER, 5)
 	bitesize = 4
@@ -3555,8 +3551,8 @@
 	icon_state = "stewedsoymeat"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/stewedsoymeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/stewedsoymeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -3566,8 +3562,8 @@
 	icon_state = "mommispaghetti"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/mommispaghetti/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mommispaghetti/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(AUTISTNANITES, 2)
 	bitesize = 2
 
@@ -3579,8 +3575,8 @@
 	toolsounds = list('sound/weapons/cablecuff.ogg')
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/boiledspaghetti/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/boiledspaghetti/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 2
 
@@ -3591,8 +3587,8 @@
 	trash = /obj/item/trash/snack_bowl
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/boiledrice/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/boiledrice/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 2
 
@@ -3605,8 +3601,8 @@
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/ricepudding/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/ricepudding/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	bitesize = 2
 
@@ -3616,8 +3612,8 @@
 	icon_state = "riceball"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/riceball/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/riceball/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 1
 
@@ -3627,8 +3623,8 @@
 	icon_state = "eggplantsushi"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/eggplantsushi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/eggplantsushi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(CAPSAICIN, 2)
 	bitesize = 3
@@ -3639,8 +3635,8 @@
 	icon_state = "pastatomato"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/pastatomato/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pastatomato/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(TOMATOJUICE, 10)
 	bitesize = 4
@@ -3651,8 +3647,8 @@
 	icon_state = "copypasta"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/copypasta/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/copypasta/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 12)
 	reagents.add_reagent(TOMATOJUICE, 20)
 	bitesize = 1
@@ -3664,8 +3660,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/meatballspaghetti/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meatballspaghetti/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -3676,8 +3672,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/crabspaghetti/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/crabspaghetti/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -3687,8 +3683,8 @@
 	icon_state = "spesslaw"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/spesslaw/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spesslaw/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -3699,8 +3695,8 @@
 	food_flags = FOOD_DIPPABLE
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/poppypretzel/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/poppypretzel/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/carrotfries
@@ -3710,14 +3706,14 @@
 	plate_offset_y = -2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/carrotfries/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/carrotfries/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(IMIDAZOLINE, 3)
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/carrotfries/processed/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/carrotfries/processed/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 
 /obj/item/weapon/reagent_containers/food/snacks/diamondfries
@@ -3728,12 +3724,12 @@
 	plate_offset_y = -2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/diamondfries/processed/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/diamondfries/processed/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 
-/obj/item/weapon/reagent_containers/food/snacks/diamondfries/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/diamondfries/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
 
@@ -3744,8 +3740,8 @@
 	food_flags = FOOD_MEAT | FOOD_LACTOSE | FOOD_ANIMAL
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/superbiteburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/superbiteburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 40)
 	bitesize = 10
 
@@ -3756,8 +3752,8 @@
 	food_flags = FOOD_SWEET
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/candiedapple/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/candiedapple/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 3
 
@@ -3767,8 +3763,8 @@
 	icon_state = "applepie"
 	food_flags = FOOD_SWEET
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/applepie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/applepie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 4)
 	bitesize = 3
@@ -3780,8 +3776,8 @@
 	food_flags = FOOD_SWEET
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/caramelapple/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/caramelapple/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(CARAMEL, 2)
 	bitesize = 3
@@ -3792,8 +3788,8 @@
 	icon_state = "cherrypie"
 	food_flags = FOOD_SWEET
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/cherrypie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/cherrypie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 4)
 	bitesize = 3
@@ -3805,8 +3801,8 @@
 	icon_state = "mincepie"
 	food_flags = FOOD_SWEET | FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/mincepie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/mincepie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 3
@@ -3816,8 +3812,8 @@
 	desc = "It is very bitter and winy."
 	icon_state = "twobread"
 
-/obj/item/weapon/reagent_containers/food/snacks/twobread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/twobread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 3
 
@@ -3826,21 +3822,21 @@
 	desc = "You wish you had some peanut butter to go with this..."
 	icon_state = "jellysandwich"
 
-/obj/item/weapon/reagent_containers/food/snacks/jellysandwich/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jellysandwich/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 3
 
 /obj/item/weapon/reagent_containers/food/snacks/jellysandwich/slime
 
-/obj/item/weapon/reagent_containers/food/snacks/jellysandwich/slime/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jellysandwich/slime/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SLIMEJELLY, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/jellysandwich/cherry
 
-/obj/item/weapon/reagent_containers/food/snacks/jellysandwich/cherry/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/jellysandwich/cherry/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHERRYJELLY, 5)
 
 /*
@@ -3850,8 +3846,8 @@
 	icon_state = "boiledslimecore"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/boiledslimecore/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/boiledslimecore/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SLIMEJELLY, 5)
 	bitesize = 3
 */
@@ -3861,8 +3857,8 @@
 	icon_state = "mint"
 	base_crumb_chance = 0
 	var/safeforfat = FALSE
-/obj/item/weapon/reagent_containers/food/snacks/mint/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mint/initialize(mapload)
+	. = ..()
 	if(!safeforfat)
 		reagents.add_reagent(MINTTOXIN, 1)
 		bitesize = 1
@@ -3910,8 +3906,8 @@
 	trash = /obj/item/trash/snack_bowl
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/mushroomsoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mushroomsoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 3
 
@@ -3922,8 +3918,8 @@
 	food_flags = FOOD_DIPPABLE
 	var/exceptionalprob = 10
 
-/obj/item/weapon/reagent_containers/food/snacks/plumphelmetbiscuit/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/plumphelmetbiscuit/initialize(mapload)
+	. = ..()
 	if(prob(exceptionalprob))
 		name = "exceptional plump helmet biscuit"
 		desc = "Microwave is taken by a fey mood! It has cooked an exceptional plump helmet biscuit!"
@@ -3945,8 +3941,8 @@
 	food_flags = FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/chawanmushi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chawanmushi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 1
 
@@ -3960,8 +3956,8 @@
 	filling_color = "#E00000"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/beetsoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/beetsoup/initialize(mapload)
+	. = ..()
 	eatverb = pick("slurp","sip","suck","inhale",DRINK)
 	name = pick("borsch","bortsch","borstch","borsh","borshch","borscht")
 	reagents.add_reagent(NUTRIMENT, 8)
@@ -3975,8 +3971,8 @@
 	filling_color = "#306900"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/herbsalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/herbsalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 3
 
@@ -3989,8 +3985,8 @@
 	filling_color = "#306900"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/validsalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/validsalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(DOCTORSDELIGHT, 5)
 	bitesize = 3
@@ -4002,8 +3998,8 @@
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/appletart/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/appletart/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(GOLD, 5)
 	bitesize = 3
@@ -4023,8 +4019,8 @@
 	food_flags = FOOD_MEAT | FOOD_ANIMAL | FOOD_LACTOSE
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/meatbread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/meatbread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 30)
 	bitesize = 2
 
@@ -4046,8 +4042,8 @@
 	food_flags = FOOD_MEAT | FOOD_ANIMAL | FOOD_LACTOSE
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/xenomeatbread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/xenomeatbread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 30)
 	bitesize = 2
 
@@ -4069,8 +4065,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_MEAT | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/spidermeatbread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/spidermeatbread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 30) //If the meat is toxic, it will inherit that
 	bitesize = 2
 
@@ -4092,8 +4088,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_MEAT | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/meatbread/synth/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/meatbread/synth/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 30)
 	bitesize = 2
 
@@ -4114,8 +4110,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/bananabread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/bananabread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(BANANA, 20)
 	reagents.add_reagent(NUTRIMENT, 20)
 	bitesize = 2
@@ -4137,8 +4133,8 @@
 	food_flags = FOOD_MEAT | FOOD_ANIMAL | FOOD_LACTOSE
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/tofubread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/tofubread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 30)
 	bitesize = 2
 
@@ -4160,8 +4156,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/carrotcake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/carrotcake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 25)
 	reagents.add_reagent(IMIDAZOLINE, 10)
 	bitesize = 2
@@ -4184,8 +4180,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/braincake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/braincake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 25)
 	reagents.add_reagent(ALKYSINE, 10)
 	bitesize = 2
@@ -4207,8 +4203,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE //cheese
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/cheesecake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/cheesecake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 25)
 	bitesize = 2
 
@@ -4229,8 +4225,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE //milk and eggs
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/plaincake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/plaincake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 
 /obj/item/weapon/reagent_containers/food/snacks/plaincakeslice
@@ -4241,8 +4237,8 @@
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 	plate_offset_y = -1
 
-/obj/item/weapon/reagent_containers/food/snacks/plaincakeslice/full/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/plaincakeslice/full/initialize(mapload)
+	. = ..()
 
 	reagents.add_reagent(NUTRIMENT, 4)
 
@@ -4256,8 +4252,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/orangecake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/orangecake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 
 /obj/item/weapon/reagent_containers/food/snacks/orangecakeslice
@@ -4278,8 +4274,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/limecake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/limecake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 
 /obj/item/weapon/reagent_containers/food/snacks/limecakeslice
@@ -4300,8 +4296,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/lemoncake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/lemoncake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 
 /obj/item/weapon/reagent_containers/food/snacks/lemoncakeslice
@@ -4322,8 +4318,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/chocolatecake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/chocolatecake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 
 /obj/item/weapon/reagent_containers/food/snacks/chocolatecakeslice
@@ -4344,8 +4340,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/caramelcake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/caramelcake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 	reagents.add_reagent(CARAMEL, 5)
 
@@ -4369,8 +4365,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/cheesewheel/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/cheesewheel/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	bitesize = 2
 
@@ -4395,8 +4391,8 @@
 	candles_state = CANDLES_UNLIT
 	always_candles = "birthdaycake"
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/birthdaycake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/birthdaycake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	reagents.add_reagent(SPRINKLES, 10)
 	bitesize = 3
@@ -4420,8 +4416,8 @@
 	storage_slots = 3
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/bread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/bread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -4431,8 +4427,8 @@
 	icon_state = "novabread"
 	slice_path = /obj/item/weapon/reagent_containers/food/snacks/breadslice/nova
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/bread/nova/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/bread/nova/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HELL_RAMEN, 3)
 	reagents.add_reagent(NOVAFLOUR, 1)
 	bitesize = 3
@@ -4462,8 +4458,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_LACTOSE | FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/creamcheesebread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/creamcheesebread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	bitesize = 2
 
@@ -4494,8 +4490,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/applecake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/applecake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 
 /obj/item/weapon/reagent_containers/food/snacks/applecakeslice
@@ -4517,8 +4513,8 @@
 	trash = /obj/item/trash/pietin
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/pumpkinpie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/pumpkinpie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 
 /obj/item/weapon/reagent_containers/food/snacks/pumpkinpieslice
@@ -4539,8 +4535,8 @@
 	trash = /obj/item/trash/pietin
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/cloverpie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/cloverpie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 
 /obj/item/weapon/reagent_containers/food/snacks/cloverpieslice
@@ -4556,8 +4552,8 @@
 	icon_state = "cracker"
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/cracker/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cracker/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 
 /////////////////////////////////////////////////PIZZA////////////////////////////////////////
@@ -4580,8 +4576,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE //cheese
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/margherita/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/margherita/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 40)
 	reagents.add_reagent(TOMATOJUICE, 6)
 	bitesize = 2
@@ -4619,8 +4615,8 @@
 	bitesize = 2
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/margheritaslice/rocket/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/margheritaslice/rocket/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 7)
 	reagents.add_reagent(TOMATOJUICE, 1)
 	bitesize = 2
@@ -4633,8 +4629,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_MEAT | FOOD_ANIMAL | FOOD_LACTOSE //It has cheese!
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/meatpizza/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/meatpizza/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 50)
 	reagents.add_reagent(TOMATOJUICE, 6)
 	bitesize = 2
@@ -4690,8 +4686,8 @@
 	slice_path = /obj/item/weapon/reagent_containers/food/snacks/meatpizzaslice/synth
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/meatpizza/synth/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/meatpizza/synth/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 50)
 	reagents.add_reagent(TOMATOJUICE, 6)
 	bitesize = 2
@@ -4710,8 +4706,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/mushroompizza/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/mushroompizza/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 35)
 	bitesize = 2
 
@@ -4739,8 +4735,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/vegetablepizza/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/vegetablepizza/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 30)
 	reagents.add_reagent(TOMATOJUICE, 6)
 	reagents.add_reagent(IMIDAZOLINE, 12)
@@ -4765,8 +4761,8 @@
 	slice_path = /obj/item/weapon/reagent_containers/food/snacks/blingpizzaslice
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/blingpizza/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/blingpizza/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 50)
 	reagents.add_reagent(HELL_RAMEN, 3) //the novaflour turns into hellramen like in novabread
 	reagents.add_reagent(GOLD, 3)
@@ -4977,27 +4973,27 @@
 		return
 	..()
 
-/obj/item/pizzabox/margherita/New()
+/obj/item/pizzabox/margherita/initialize(mapload)
 	. = ..()
 	pizza = new /obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/margherita(src)
 	boxtag = "Margherita Deluxe"
 
-/obj/item/pizzabox/vegetable/New()
+/obj/item/pizzabox/vegetable/initialize(mapload)
 	. = ..()
 	pizza = new /obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/vegetablepizza(src)
 	boxtag = "Gourmet Vegetable"
 
-/obj/item/pizzabox/mushroom/New()
+/obj/item/pizzabox/mushroom/initialize(mapload)
 	. = ..()
 	pizza = new /obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/mushroompizza(src)
 	boxtag = "Mushroom Special"
 
-/obj/item/pizzabox/meat/New()
+/obj/item/pizzabox/meat/initialize(mapload)
 	. = ..()
 	pizza = new /obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/meatpizza(src)
 	boxtag = "Meatlover's Supreme"
 
-/obj/item/pizzabox/blingpizza/New()
+/obj/item/pizzabox/blingpizza/initialize(mapload)
 	. = ..()
 	pizza = new /obj/item/weapon/reagent_containers/food/snacks/sliceable/pizza/blingpizza(src)
 	boxtag = "Centcomm Selects"
@@ -5011,8 +5007,8 @@
 	food_flags = FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/wrap/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/wrap/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 2
 
@@ -5023,8 +5019,8 @@
 	filling_color = "#982424"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/beans/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/beans/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
 
@@ -5035,8 +5031,8 @@
 	food_flags = FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/benedict/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/benedict/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 3
 
@@ -5046,8 +5042,8 @@
 	icon_state = "hotdog"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/hotdog/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/hotdog/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(KETCHUP, 3)
 	bitesize = 3
@@ -5058,8 +5054,8 @@
 	icon_state = "meatbun"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/meatbun/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/meatbun/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 6
 
@@ -5070,8 +5066,8 @@
 	food_flags = FOOD_SWEET
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/icecreamsandwich/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/icecreamsandwich/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(ICE, 2, reagtemp = T0C)
 	bitesize = 2
@@ -5082,8 +5078,8 @@
 	icon_state = "notasandwich"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/notasandwich/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/notasandwich/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -5093,8 +5089,8 @@
 	icon_state = "sugarcookie"
 	food_flags = FOOD_SWEET | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/sugarcookie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sugarcookie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(SUGAR, 5)
 	bitesize = 2
@@ -5105,8 +5101,8 @@
 	icon_state = "caramelcookie"
 	food_flags = FOOD_SWEET | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/caramelcookie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/caramelcookie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(CARAMEL, 5)
 	bitesize = 2
@@ -5119,8 +5115,8 @@
 	plate_offset_y = -5
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/boiledspiderleg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/boiledspiderleg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 3
 
@@ -5131,8 +5127,8 @@
 	food_flags = FOOD_ANIMAL //eggs are eggs
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/spidereggs/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spidereggs/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(TOXIN, 1)
 	bitesize = 2
@@ -5144,8 +5140,8 @@
 	food_flags = FOOD_MEAT | FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/spidereggsham/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spidereggsham/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(SODIUMCHLORIDE, 1)
 	bitesize = 4
@@ -5157,8 +5153,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sashimi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sashimi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(CARPPHEROMONES, 5)
 	bitesize = 3
@@ -5169,8 +5165,8 @@
 	icon_state = "assburger"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/assburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/assburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(MINDBREAKER, 10) // Screaming
 	reagents.add_reagent(MERCURY,       10) // Idiot
@@ -5187,8 +5183,8 @@
 	icon_state = "asspie"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/asspie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/asspie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(MINDBREAKER, 10) // Screaming
@@ -5206,8 +5202,8 @@
 	base_crumb_chance = 0
 	var/image/filling
 
-/obj/item/weapon/reagent_containers/food/snacks/icecream/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/icecream/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	reagents.add_reagent(SUGAR,1)
 	bitesize = 1
@@ -5227,8 +5223,8 @@
 	volume = 500
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/icecream/icecreamcone/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/icecream/icecreamcone/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(SUGAR,6)
 	reagents.add_reagent(ICE,2, reagtemp = T0C)
@@ -5241,8 +5237,8 @@
 	volume = 500
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/icecream/icecreamcup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/icecream/icecreamcup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(SUGAR,8)
 	reagents.add_reagent(ICE,2, reagtemp = T0C)
@@ -5255,8 +5251,8 @@
 	icon_state = "cereal_box"
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/cereal/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cereal/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/deepfryholder
@@ -5266,8 +5262,8 @@
 	bitesize = 2
 	deepfried = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/deepfryholder/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/deepfryholder/initialize(mapload)
+	. = ..()
 	if(deepFriedNutriment)
 		reagents.add_reagent(NUTRIMENT,deepFriedNutriment)
 
@@ -5283,8 +5279,8 @@
 	bitesize = 2
 	food_flags = FOOD_ANIMAL //eggs
 
-/obj/item/weapon/reagent_containers/food/snacks/dough/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/dough/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 // Dough + rolling pin = flat dough
@@ -5311,8 +5307,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_ANIMAL //eggs
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/flatdough/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/flatdough/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/doughslice
@@ -5323,8 +5319,8 @@
 	bitesize = 2
 	food_flags = FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/doughslice/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/doughslice/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 
 /obj/item/weapon/reagent_containers/food/snacks/nova_dough
@@ -5335,8 +5331,8 @@
 	bitesize = 2
 	food_flags = FOOD_ANIMAL //eggs
 
-/obj/item/weapon/reagent_containers/food/snacks/nova_dough/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/nova_dough/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NOVAFLOUR, 1)
 
 /obj/item/weapon/reagent_containers/food/snacks/bun
@@ -5346,8 +5342,8 @@
 	icon_state = "bun"
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/bun/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bun/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 
 /obj/item/weapon/reagent_containers/food/snacks/bun/nova
@@ -5356,8 +5352,8 @@
 	icon_state = "bun_nova"
 	custom_burger_path = /obj/item/weapon/reagent_containers/food/snacks/customizable/burger/nova
 
-/obj/item/weapon/reagent_containers/food/snacks/bun/nova/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bun/nova/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HELL_RAMEN, 3)
 	reagents.add_reagent(NOVAFLOUR, 3)
 	bitesize = 2
@@ -5368,8 +5364,8 @@
 	icon_state = "bun_robo"
 	custom_burger_path = /obj/item/weapon/reagent_containers/food/snacks/customizable/burger/robo
 
-/obj/item/weapon/reagent_containers/food/snacks/bun/robo/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bun/robo/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NANITES, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/bun/ass
@@ -5378,8 +5374,8 @@
 	icon_state = "bun_ass"
 	custom_burger_path = /obj/item/weapon/reagent_containers/food/snacks/customizable/burger/ass
 
-/obj/item/weapon/reagent_containers/food/snacks/bun/ass/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bun/ass/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MINDBREAKER, 10) // Screaming
 	reagents.add_reagent(MERCURY,       10) // Idiot
 
@@ -5389,8 +5385,8 @@
 	icon_state = "bun_clown"
 	custom_burger_path = /obj/item/weapon/reagent_containers/food/snacks/customizable/burger/clown
 
-/obj/item/weapon/reagent_containers/food/snacks/bun/clown/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bun/clown/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HONKSERUM, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/bun/mime
@@ -5399,8 +5395,8 @@
 	icon_state = "bun_mime"
 	custom_burger_path = /obj/item/weapon/reagent_containers/food/snacks/customizable/burger/mime
 
-/obj/item/weapon/reagent_containers/food/snacks/bun/mime/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bun/mime/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SILENCER, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/bun/ghost
@@ -5436,8 +5432,8 @@
 	trash = /obj/item/trash/tray
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE //eggs
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/buchedenoel/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/buchedenoel/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	reagents.add_reagent(SUGAR, 9)
 	reagents.add_reagent(COCO, 5)
@@ -5463,8 +5459,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/turkey/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/turkey/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	reagents.add_reagent(BLACKPEPPER, 1)
 	reagents.add_reagent(SODIUMCHLORIDE, 1)
@@ -5493,8 +5489,8 @@
 	base_crumb_chance = 3
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/chicken_nuggets/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chicken_nuggets/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/chicken_drumstick
@@ -5506,8 +5502,8 @@
 	base_crumb_chance = 0
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/chicken_drumstick/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chicken_drumstick/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/chicken_tenders
@@ -5518,8 +5514,8 @@
 	base_crumb_chance = 3
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/chicken_tenders/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chicken_tenders/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CORNOIL, 3)
 	reagents.add_reagent(TENDIES, 3)
 
@@ -5537,8 +5533,8 @@
 	base_crumb_chance = 3
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/vox_nuggets/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/vox_nuggets/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/vox_chicken_drumstick
@@ -5550,8 +5546,8 @@
 	base_crumb_chance = 0
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/vox_chicken_drumstick/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/vox_chicken_drumstick/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/vox_chicken_tenders
@@ -5562,8 +5558,8 @@
 	base_crumb_chance = 3
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/vox_chicken_tenders/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/vox_chicken_tenders/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CORNOIL, 3)
 	reagents.add_reagent(TENDIES, 3)
 
@@ -5578,8 +5574,8 @@
 	valid_utensils = UTENSILE_SPOON
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/curry/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/curry/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	bitesize = 3
 
@@ -5591,8 +5587,8 @@
 	bitesize = 3
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/curry/vindaloo/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/curry/vindaloo/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CAPSAICIN, 10)
 
 /obj/item/weapon/reagent_containers/food/snacks/curry/crab
@@ -5631,8 +5627,8 @@
 	base_crumb_chance = 30
 	valid_utensils = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 1
 
@@ -5643,8 +5639,8 @@
 	item_state = "plain_chips"
 	trash = null
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 1
 
@@ -5654,8 +5650,8 @@
 	icon_state = "salt_vinegar_chips"
 	item_state = "salt_vinegar_chips"
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/vinegar/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/vinegar/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 1
 
@@ -5666,8 +5662,8 @@
 	item_state = "cheddar_chips"
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/cheddar/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/cheddar/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 1
 
@@ -5677,8 +5673,8 @@
 	icon_state = "clown_chips"
 	item_state = "clown_chips"
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/clown/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/clown/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(HONKSERUM, 5)
 	bitesize = 2
@@ -5689,8 +5685,8 @@
 	icon_state = "nuclear_chips"
 	item_state = "nuclear_chips"
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/nuclear/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/nuclear/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(NUKA_COLA, 5)
 	bitesize = 2
@@ -5701,8 +5697,8 @@
 	icon_state = "commie_chips"
 	item_state = "commie_chips"
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/communist/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/communist/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(VODKA, 5)
 	bitesize = 2
@@ -5714,8 +5710,8 @@
 	item_state = "xeno_chips"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/xeno/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/xeno/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 2
 
@@ -5726,8 +5722,8 @@
 	item_state = "hot_chips"
 	trash = null
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/hot/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/hot/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(CAPSAICIN, 7)
 	bitesize = 2
@@ -5739,8 +5735,8 @@
 	item_state = "nova_chips"
 	trash = null
 
-/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/nova/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chips/cookable/nova/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(NOVAFLOUR, 4)
 	reagents.add_reagent(HELL_RAMEN, 2)
@@ -5753,8 +5749,8 @@
 	icon_state = "zamitos_original"
 	filling_color = "#F7CE7B"
 
-/obj/item/weapon/reagent_containers/food/snacks/zamitos/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zamitos/initialize(mapload)
+	. = ..()
 	if(prob(30))
 		name = "Zamitos: Blue Goo Flavor"
 		desc = "Not as filling as the original flavor, and the texture is strange."
@@ -5776,8 +5772,8 @@
 	icon_state = "zamitos_stokjerky"
 	filling_color = "#A66626"
 
-/obj/item/weapon/reagent_containers/food/snacks/zamitos_stokjerky/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zamitos_stokjerky/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(ZAMSPICES, 2)
 	reagents.add_reagent(SOYSAUCE, 2)
@@ -5793,8 +5789,8 @@
 	filling_color = "#FFEC4D"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/gigapuddi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/gigapuddi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	bitesize = 2
 
@@ -5816,8 +5812,8 @@
 	filling_color = "#FFEC4D"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/flan/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/flan/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
 
@@ -5831,8 +5827,8 @@
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/honeyflan/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/honeyflan/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(CINNAMON, 5)
 	reagents.add_reagent(HONEY, 6)
@@ -5848,8 +5844,8 @@
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/omurice/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/omurice/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 1
 
@@ -5873,8 +5869,8 @@
 	food_flags = FOOD_SWEET | FOOD_ANIMAL //egg
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/yellowcake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/yellowcake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 40)
 	reagents.add_reagent(RADIUM, 10)
 	reagents.add_reagent(URANIUM, 5)
@@ -5886,8 +5882,8 @@
 	icon_state = "yellowcupcake"
 	food_flags = FOOD_SWEET | FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/yellowcupcake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/yellowcupcake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 	reagents.add_reagent(RADIUM, 5)
 	reagents.add_reagent(URANIUM, 2)
@@ -5899,8 +5895,8 @@
 	icon_state = "cookiebowl"
 	trash = /obj/item/trash/snack_bowl
 
-/obj/item/weapon/reagent_containers/food/snacks/cookiebowl/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cookiebowl/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(SUGAR, 5)
 	bitesize = 2
@@ -5915,8 +5911,8 @@
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/chococherrycake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/chococherrycake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 
 /obj/item/weapon/reagent_containers/food/snacks/chococherrycakeslice
@@ -5939,8 +5935,8 @@
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/fruitcake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/fruitcake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 
 /obj/item/weapon/reagent_containers/food/snacks/fruitcakeslice
@@ -5958,8 +5954,8 @@
 	icon_state = "christmascake"
 	slice_path = /obj/item/weapon/reagent_containers/food/snacks/fruitcakeslice/christmascakeslice
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/fruitcake/christmascake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/fruitcake/christmascake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 
 /obj/item/weapon/reagent_containers/food/snacks/fruitcakeslice/christmascakeslice
@@ -5978,8 +5974,8 @@
 
 
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/pumpkinbread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/pumpkinbread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 
 /obj/item/weapon/reagent_containers/food/snacks/pumpkinbreadslice
@@ -5996,8 +5992,8 @@
 	food_flags = FOOD_MEAT | FOOD_ANIMAL //eggs
 	base_crumb_chance = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/corndog/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/corndog/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 5
 
@@ -6009,8 +6005,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/cornydog/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cornydog/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 	bitesize = 5
 
@@ -6021,8 +6017,8 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider
 	child_volume = 2.5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10) //spawns 4
 
 /obj/item/weapon/reagent_containers/food/snacks/slider
@@ -6036,9 +6032,6 @@
 	name = "synth sliders"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/synth
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/synth/New()
-	..()
-
 /obj/item/weapon/reagent_containers/food/snacks/slider/synth
 	name = "synth slider"
 	desc = "It's made to be tiny!"
@@ -6048,8 +6041,8 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/xeno
 	child_volume = 3.5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/xeno/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/xeno/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4) //spawns 4
 
 /obj/item/weapon/reagent_containers/food/snacks/slider/xeno
@@ -6062,8 +6055,8 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/chicken
 	child_volume = 3.5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/chicken/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/chicken/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4) //spawns 4
 
 /obj/item/weapon/reagent_containers/food/snacks/slider/chicken
@@ -6076,8 +6069,8 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/carp
 	child_volume = 3.5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/carp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/carp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4) //spawns 4
 
 /obj/item/weapon/reagent_containers/food/snacks/slider/carp
@@ -6090,8 +6083,8 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/toxiccarp
 	child_volume = 5.5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/toxiccarp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/toxiccarp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4) //spawns 4
 	reagents.add_reagent(CARPOTOXIN, 8)
 
@@ -6105,8 +6098,8 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/spider
 	child_volume = 3.5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/spider/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/spider/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4) //spawns 4
 
 /obj/item/weapon/reagent_containers/food/snacks/slider/spider
@@ -6119,8 +6112,8 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/clown
 	child_volume = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/clown/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/clown/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HONKSERUM, 10) //spawns 4
 
 /obj/item/weapon/reagent_containers/food/snacks/slider/clown
@@ -6133,8 +6126,8 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/mime
 	child_volume = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/mime/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/mime/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SILENCER, 10) //spawns 4
 
 /obj/item/weapon/reagent_containers/food/snacks/slider/mime
@@ -6152,17 +6145,14 @@
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/nothing
 	child_volume = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/nothing/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/nothing/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NOTHING, 10)
 
 /obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/slippery
 	name = "slippery sliders"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/slider/slippery
 	child_volume = 5
-
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/slippery/New()
-	..() //spawns 2
 
 /obj/item/weapon/reagent_containers/food/snacks/slider/slippery
 	name = "slippery slider"
@@ -6187,8 +6177,8 @@
 	crumb_icon = "dribbles"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/higashikata/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/higashikata/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(SUGAR, 10)
 	reagents.add_reagent(ICE, 10, reagtemp = T0C)
@@ -6204,8 +6194,8 @@
 	crumb_icon = "dribbles"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/sundae/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sundae/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(SUGAR, 5)
 	reagents.add_reagent(ICE, 5, reagtemp = T0C)
@@ -6223,8 +6213,8 @@
 	valid_utensils = UTENSILE_SPOON
 	harmfultocorgis = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/avocadomilkshake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/avocadomilkshake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(SUGAR, 5)
 	reagents.add_reagent(ICE, 5, reagtemp = T0C)
@@ -6238,8 +6228,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/potatosalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/potatosalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 2
 
@@ -6250,8 +6240,8 @@
 	plate_offset_y = 1
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/coleslaw/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/coleslaw/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	bitesize = 2
 
@@ -6262,8 +6252,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/risotto/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/risotto/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(WINE, 2)
 	bitesize = 2
@@ -6275,8 +6265,8 @@
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 	plate_offset_y = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/cinnamonroll/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cinnamonroll/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(CINNAMON,5)
 	bitesize = 3
@@ -6288,8 +6278,8 @@
 	trash = /obj/item/trash/pietin
 	food_flags = FOOD_SWEET | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/cinnamonpie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cinnamonpie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(CINNAMON,5)
 	bitesize = 3
@@ -6301,8 +6291,8 @@
 	food_flags = FOOD_SWEET
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sundaeramen/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sundaeramen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(DISCOUNT, 2)
 	bitesize = 2
@@ -6314,8 +6304,8 @@
 	food_flags = FOOD_SWEET | FOOD_ANIMAL //uses puddi in recipe
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sweetsundaeramen/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sweetsundaeramen/initialize(mapload)
+	. = ..()
 	bitesize = 4
 	while(reagents.total_volume<70)
 		generatecontents()
@@ -6363,8 +6353,8 @@
 	base_crumb_chance = 0
 	var/jump_cd
 
-/obj/item/weapon/reagent_containers/food/snacks/chocofrog/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chocofrog/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,2)
 	reagents.add_reagent(HYPERZINE,1)
 
@@ -6409,8 +6399,8 @@
 	volume = 1
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/potentham/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/potentham/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HAMSERUM, 1)
 	bitesize = 2
 
@@ -6422,8 +6412,8 @@
 	icon = 'icons/obj/candymachine.dmi'
 	bitesize = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/sweet/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sweet/initialize(mapload)
+	. = ..()
 	var/list/possible_reagents=list(NUTRIMENT=5, SUGAR=10, CORNOIL=5, BANANA=15, LIQUIDBUTTER=5, NUTRIMENT=10, CARAMEL=10, LEMONJUICE=10, APPLEJUICE=10, WATERMELONJUICE=10, GRAPEJUICE=10, ORANGEJUICE=10, TOMATOJUICE=10, LIMEJUICE=10, CARROTJUICE=10, BERRYJUICE=10, GGRAPEJUICE=10, POTATO=10, PLUMPHJUICE=10, COCO=10, SPRINKLES=10, NUTRIMENT=20)
 	var/list/flavors = list("\improper strawberry","\improper lime","\improper blueberry","\improper banana","\improper grape","\improper lemonade","\improper bubblegum","\improper raspberry","\improper orange","\improper liquorice","\improper apple","\improper cranberry")
 	var/reagent=pick(possible_reagents)
@@ -6435,8 +6425,8 @@
 /obj/item/weapon/reagent_containers/food/snacks/sweet/strange
 	desc = "Something about this sweet doesn't seem right."
 
-/obj/item/weapon/reagent_containers/food/snacks/sweet/strange/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sweet/strange/initialize(mapload)
+	. = ..()
 	var/list/possible_reagents=list(ZOMBIEPOWDER=5, MINDBREAKER=5, PACID=5, HYPERZINE=5, CHLORALHYDRATE=5, TRICORDRAZINE=5, DOCTORSDELIGHT=5, MUTATIONTOXIN=5, MERCURY=5, ANTI_TOXIN=5, SPACE_DRUGS=5, HOLYWATER=5,  RYETALYN=5, CRYPTOBIOLIN=5, DEXALINP=5, HAMSERUM=1,
 	LEXORIN=5, GRAVY=5, DETCOFFEE=5, AMUTATIONTOXIN=5, GYRO=5, SILENCER= 5, URANIUM=5, WATER=5, DIABEETUSOL =5, SACID=5, LITHIUM=5, CHILLWAX=5, OXYCODONE=5, VOMIT=5, BLEACH=5, HEARTBREAKER=5, NANITES=5, CORNOIL=5, NOVAFLOUR=5, DEGENERATECALCIUM = 5, COLORFUL_REAGENT = 5, LIQUIDBUTTER = 5)
 	var/reagent=pick(possible_reagents)
@@ -6462,8 +6452,8 @@
 	volume = 20 //not a lotta room for poison
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/lollipop/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/lollipop/initialize(mapload)
+	. = ..()
 	eatverb = pick("bite","crunch","chomp")
 	for (var/reagent in reagents_to_add)
 		reagents.add_reagent(reagent, reagents_to_add[reagent])
@@ -6532,8 +6522,8 @@
 /obj/item/weapon/reagent_containers/food/snacks/chococoin/wrapped/is_screwdriver(var/mob/user)
 	return user.a_intent == I_HURT
 
-/obj/item/weapon/reagent_containers/food/snacks/chococoin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chococoin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(SUGAR, 2)
 	reagents.add_reagent(COCO, 3)
@@ -6575,8 +6565,8 @@
 	base_crumb_chance = 0
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/eucharist/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/eucharist/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HOLYWATER, 5)
 
 /obj/item/weapon/reagent_containers/food/snacks/eclair
@@ -6585,8 +6575,8 @@
 	icon_state = "eclair"
 	bitesize = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/eclair/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/eclair/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(CREAM, 2)
 
@@ -6597,8 +6587,8 @@
 	bitesize = 30
 	w_class = 5
 
-/obj/item/weapon/reagent_containers/food/snacks/eclair/big/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/eclair/big/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 27)
 	reagents.add_reagent(CREAM, 18)
 
@@ -6608,8 +6598,8 @@
 	icon_state = "ijzerkoekje"
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/ijzerkoekje/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/ijzerkoekje/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(IRON, 5)
 	bitesize = 2
@@ -6620,8 +6610,8 @@
 	icon_state = "vreemdkoekje"
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/vreemdkoekje/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/vreemdkoekje/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(ZETADUST, 5)
 	bitesize = 2
@@ -6636,8 +6626,8 @@
 	var/current_path = null
 	var/counter = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/nofruitpie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/nofruitpie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NOTHING, 20)
 	bitesize = 10
 	available_snacks = existing_typesof(/obj/item/weapon/reagent_containers/food/snacks) - typesof(/obj/item/weapon/reagent_containers/food/snacks/grown) - typesof(/obj/item/weapon/reagent_containers/food/snacks/customizable)
@@ -6700,8 +6690,8 @@
 	bitesize = 3
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sundayroast/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sundayroast/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 20)
 	reagents.add_reagent(CORNOIL, 4)
 	reagents.add_reagent(GRAVY, 4)
@@ -6713,8 +6703,8 @@
 	bitesize = 3
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/risenshiny/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/risenshiny/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(GRAVY, 2)
 
@@ -6727,8 +6717,8 @@
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/mushnslush/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mushnslush/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(GRAVY, 4)
 
@@ -6741,8 +6731,8 @@
 	filling_color = "#70054E"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/woodapplejam/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/woodapplejam/initialize(mapload)
+	. = ..()
 	eatverb = pick("slurp","sip","suck","inhale",DRINK)
 	reagents.add_reagent(HYPERZINE, 4)
 	reagents.add_reagent(NUTRIMENT, 1)
@@ -6753,8 +6743,8 @@
 	icon_state = "voxpie"
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/breadfruit/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/breadfruit/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 6)
 
@@ -6765,8 +6755,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/candiedwoodapple/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/candiedwoodapple/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SUGAR, 4)
 	reagents.add_reagent(WINE, 20)
 
@@ -6778,8 +6768,8 @@
 	filling_color = "#89441E"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/voxstew/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/voxstew/initialize(mapload)
+	. = ..()
 	eatverb = pick("slurp","sip","suck","inhale",DRINK)
 	reagents.add_reagent(NUTRIMENT, 15)
 	reagents.add_reagent(IMIDAZOLINE, 5)
@@ -6792,8 +6782,8 @@
 	food_flags = FOOD_DIPPABLE
 	harmfultocorgis = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/garlicbread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/garlicbread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(HOLYWATER, 2)
 
@@ -6804,8 +6794,8 @@
 	bitesize = 4
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/flammkuchen/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/flammkuchen/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 30)
 	reagents.add_reagent(HOLYWATER, 10)
 
@@ -6816,8 +6806,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/frog_leg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/frog_leg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 
 
@@ -6827,8 +6817,8 @@
 	icon_state = "welcomepie"
 	bitesize = 4
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/welcomepie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/welcomepie/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SACID,6)
 	reagents.add_reagent(NUTRIMENT,2)
 
@@ -6839,8 +6829,8 @@
 	bitesize = 3
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/zhulongcaofan/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zhulongcaofan/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,6)
 	reagents.add_reagent(IRON,6)
 
@@ -6851,8 +6841,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/bacon/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bacon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,6)
 
 /obj/item/weapon/reagent_containers/food/snacks/porktenderloin
@@ -6862,8 +6852,8 @@
 	bitesize = 4
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/porktenderloin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/porktenderloin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,10) //Competitive with chicken buckets
 	reagents.add_reagent(GRAVY, 4)
 
@@ -6875,8 +6865,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE | FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/hoboburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/hoboburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,14) //Competitive with big bite burger
 
 /obj/item/weapon/reagent_containers/food/snacks/sweetandsourpork
@@ -6886,8 +6876,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sweetandsourpork/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sweetandsourpork/initialize(mapload)
+	. = ..()
 	//3 nutriment inherited from the meat
 	reagents.add_reagent(LITHIUM,2) //Random movement for a short period
 	reagents.add_reagent(SYNAPTIZINE,1) //Stay on your feet, loads of toxins
@@ -6898,8 +6888,8 @@
 	icon_state = "monkeycubewrap"
 	bitesize = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/reclaimed/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/reclaimed/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,3)
 
 /obj/item/weapon/reagent_containers/food/snacks/poachedaloe
@@ -6909,8 +6899,8 @@
 	bitesize = 1
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/poachedaloe/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/poachedaloe/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,2)
 
 /obj/item/weapon/reagent_containers/food/snacks/vanishingstew
@@ -6922,8 +6912,8 @@
 	filling_color = "#FF9933"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/vanishingstew/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/vanishingstew/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,3)
 
 /obj/item/weapon/reagent_containers/food/snacks/threebeanburrito
@@ -6933,8 +6923,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/threebeanburrito/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/threebeanburrito/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,5)
 
 /obj/item/weapon/reagent_containers/food/snacks/midnightsnack
@@ -6946,8 +6936,8 @@
 	random_filling_colors = list("#0683FF","#00CC28","#FF8306","#8600C6","#306900","#9F5F2D")
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/midnightsnack/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/midnightsnack/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,2)
 	set_light(2)
 
@@ -6961,8 +6951,8 @@
 	filling_color = "#720D00"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/primordialsoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/primordialsoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,8)
 
 /obj/item/weapon/reagent_containers/food/snacks/starrynightsalad
@@ -6974,8 +6964,8 @@
 	random_filling_colors = list("#8600C6","#306900","#9F5F2D")
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/starrynightsalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/starrynightsalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,4)
 	reagents.add_reagent(INACUSIATE,1)
 
@@ -6988,8 +6978,8 @@
 	filling_color = "#E00000"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/rosolli/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/rosolli/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,6)
 
 /obj/item/weapon/reagent_containers/food/snacks/fruitsalad
@@ -7001,8 +6991,8 @@
 	random_filling_colors = list("#FFFF00","#FF9933","#FF3366","#CC0000")
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/fruitsalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fruitsalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,4)
 
 /obj/item/weapon/reagent_containers/food/snacks/nofruitsalad
@@ -7013,8 +7003,8 @@
 	trash = /obj/item/trash/snack_bowl
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/nofruitsalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/nofruitsalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NOTHING,20)
 
 /obj/item/weapon/reagent_containers/food/snacks/spicycoldnoodles
@@ -7024,8 +7014,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/spicycoldnoodles/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/spicycoldnoodles/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,5)
 
 /obj/item/weapon/reagent_containers/food/snacks/chinesecoldsalad
@@ -7036,8 +7026,8 @@
 	random_filling_colors = list("#009900","#0066FF","#F7D795")
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/chinesecoldsalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chinesecoldsalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,8)
 	reagents.add_reagent(FROSTOIL,2)
 
@@ -7049,8 +7039,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/honeycitruschicken/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/honeycitruschicken/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,8)
 	reagents.add_reagent(HONEY,4)
 	reagents.add_reagent(SUGAR,4)
@@ -7062,8 +7052,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/pimiento/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pimiento/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SUGAR,1)
 
 /obj/item/weapon/reagent_containers/food/snacks/confederatespirit
@@ -7074,8 +7064,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/confederatespirit/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/confederatespirit/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,8)
 
 /obj/item/weapon/reagent_containers/food/snacks/fishtacosupreme
@@ -7086,8 +7076,8 @@
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/fishtacosupreme/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fishtacosupreme/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,6)
 
 /obj/item/weapon/reagent_containers/food/snacks/chiliconcarne
@@ -7098,8 +7088,8 @@
 	food_flags = FOOD_LIQUID | FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/chiliconcarne/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chiliconcarne/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,10)
 	reagents.add_reagent(CAPSAICIN,2)
 
@@ -7110,8 +7100,8 @@
 	bitesize = 3
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE | FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/cloverconcarne/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cloverconcarne/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,5)
 
 /obj/item/weapon/reagent_containers/food/snacks/chilaquiles
@@ -7122,8 +7112,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/chilaquiles/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chilaquiles/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,8)
 
 /obj/item/weapon/reagent_containers/food/snacks/quiche
@@ -7135,8 +7125,8 @@
 	plate_offset_y = -1
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/quiche/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/quiche/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,8)
 	reagents.add_reagent(METHYLIN,5)
 
@@ -7147,8 +7137,8 @@
 	bitesize = 4
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/minestrone/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/minestrone/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,8)
 	reagents.add_reagent(IMIDAZOLINE,2)
 
@@ -7160,8 +7150,8 @@
 	plate_offset_y = 1
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/poissoncru/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/poissoncru/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,4)
 
 /obj/item/weapon/reagent_containers/food/snacks/chickensalad
@@ -7171,8 +7161,8 @@
 	bitesize = 4
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/chickensalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/chickensalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,12)
 
 /obj/item/weapon/reagent_containers/food/snacks/grapesalad
@@ -7183,8 +7173,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/grapesalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/grapesalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,4)
 
 /obj/item/weapon/reagent_containers/food/snacks/orzosalad
@@ -7194,8 +7184,8 @@
 	bitesize = 4
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/orzosalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/orzosalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,2)
 	reagents.add_reagent(LUBE,14)
 
@@ -7207,8 +7197,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/mexicansalad/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mexicansalad/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,6)
 
 /obj/item/weapon/reagent_containers/food/snacks/gazpacho
@@ -7220,8 +7210,8 @@
 	filling_color = "#FF3300"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/gazpacho/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/gazpacho/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,12)
 	reagents.add_reagent(FROSTOIL,6)
 
@@ -7232,8 +7222,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/bruschetta/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bruschetta/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,3)
 
 /obj/item/weapon/reagent_containers/food/snacks/gelatin
@@ -7243,8 +7233,8 @@
 	bitesize = 1
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/gelatin/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/gelatin/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,1)
 	reagents.add_reagent(WATER,9)
 
@@ -7258,8 +7248,8 @@
 	crumb_icon = "dribbles"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/yogurt/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/yogurt/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,2)
 	reagents.add_reagent(SUGAR,2)
 	reagents.add_reagent(MILK,2)
@@ -7272,8 +7262,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/pannacotta/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pannacotta/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SUGAR,10)
 	reagents.add_reagent(OXYCODONE,2)
 
@@ -7285,8 +7275,8 @@
 	base_crumb_chance = 0
 	filling_color = "#D60000"
 
-/obj/item/weapon/reagent_containers/food/snacks/hauntedjam/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/hauntedjam/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(HELL_RAMEN,8) //This should be enough to at least seriously wound, if not kill, someone.
 
 /obj/item/weapon/reagent_containers/food/snacks/hauntedjam/spook(mob/dead/observer/O)
@@ -7303,8 +7293,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE | FOOD_DIPPABLE
 	base_crumb_chance = 40 // Croissants are literal crumb-making machines
 
-/obj/item/weapon/reagent_containers/food/snacks/croissant/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/croissant/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 2
 
@@ -7315,8 +7305,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE //cheese
 	plate_offset_y = -3
 
-/obj/item/weapon/reagent_containers/food/snacks/poutine/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/poutine/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 2
 
@@ -7326,8 +7316,8 @@
 	icon_state = "poutinedangerous"
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE //cheese
 
-/obj/item/weapon/reagent_containers/food/snacks/poutinedangerous/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/poutinedangerous/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHEESYGLOOP, 3) //need 2+ wheels to reach overdose, which will stop the heart until all is removed
 	bitesize = 3
 
@@ -7337,8 +7327,8 @@
 	icon_state = "poutinebarrel"
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE //cheese
 
-/obj/item/weapon/reagent_containers/food/snacks/poutinebarrel/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/poutinebarrel/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CHEESYGLOOP, 5)
 	bitesize = 4
 
@@ -7348,8 +7338,8 @@
 	icon_state = "mapleleaf"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/mapleleaf/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mapleleaf/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MAPLESYRUP, 10)
 	bitesize = 2
 
@@ -7360,8 +7350,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE //cheese
 	plate_offset_y = -3
 
-/obj/item/weapon/reagent_containers/food/snacks/poutinesyrup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/poutinesyrup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(MAPLESYRUP, 5)
 	bitesize = 2
@@ -7375,8 +7365,8 @@
 	bitesize = 2
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/bleachkipper/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bleachkipper/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(FISHBLEACH, 1)
 
 /obj/item/weapon/reagent_containers/food/snacks/pie/mudpie
@@ -7385,8 +7375,8 @@
 	icon_state = "mud_pie"
 	filling_color = "#462B20"
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/mudpie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/mudpie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, rand(0,2))
 	reagents.add_reagent(TOXIN, rand(1,5))
@@ -7404,8 +7394,8 @@
 	<br>Warning: not suitable for those with heart conditions or on medication, consult your doctor before consuming this product. Cheese dust may stain or dissolve fabrics."
 	icon_state = "magbites"
 
-/obj/item/weapon/reagent_containers/food/snacks/magbites/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/magbites/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(MEDCORES, 6)
 	reagents.add_reagent(SODIUMCHLORIDE, 6)
 	reagents.add_reagent(NUTRIMENT, 4)
@@ -7421,8 +7411,8 @@
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE //cheese
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/lasagna/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/lasagna/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(TOMATOJUICE, 15)
 
@@ -7439,8 +7429,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "tontesdepelouse"
 	bitesize = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/tontesdepelouse/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/tontesdepelouse/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,1)
 
 // fishtank stuff
@@ -7454,8 +7444,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/salmonmeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/salmonmeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 6
 
@@ -7468,8 +7458,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/salmonsteak/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/salmonsteak/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 7)
 	bitesize = 3
 
@@ -7482,8 +7472,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/catfishmeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/catfishmeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 6
 
@@ -7494,8 +7484,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	filling_color = "#FF1C1C"
 	bitesize = 1
 
-/obj/item/weapon/reagent_containers/food/snacks/shrimp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/shrimp/initialize(mapload)
+	. = ..()
 	desc = pick("Anyway, like I was sayin', shrimp is the fruit of the sea.", "You can barbecue it, boil it, broil it, bake it, saute it.")
 	reagents.add_reagent(NUTRIMENT, 1)
 
@@ -7508,8 +7498,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/glofishmeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/glofishmeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 2
 
@@ -7522,8 +7512,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/goldfishmeat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/goldfishmeat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 2
 
@@ -7535,8 +7525,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/fried_shrimp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/fried_shrimp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 3
 
@@ -7548,8 +7538,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/boiled_shrimp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/boiled_shrimp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 3
 
@@ -7564,8 +7554,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Ebi Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Ebi
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Ebi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Ebi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Ebi
@@ -7579,8 +7569,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Ikura Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Ikura
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Ikura/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Ikura/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Ikura
@@ -7594,8 +7584,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Sake Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Sake
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Sake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Sake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Sake
@@ -7609,8 +7599,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Smoked Salmon Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_SmokedSalmon
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_SmokedSalmon/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_SmokedSalmon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_SmokedSalmon
@@ -7624,8 +7614,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Tamago Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Tamago
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Tamago/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Tamago/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Tamago
@@ -7639,8 +7629,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Inari Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Inari
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Inari/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Inari/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Inari
@@ -7654,8 +7644,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Masago Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Masago
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Masago/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Masago/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Masago  																																			/*Every night I watch the skies from inside my bunker. They'll come back. If I watch they'll come. I can hear their voices from the sky. Calling out my name. There's the ridge. The guns in the jungle. Screaming. Smoke. The blood. All over my hands. */
@@ -7669,8 +7659,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Tobiko Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Tobiko
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Tobiko/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Tobiko/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Tobiko
@@ -7688,8 +7678,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "sushi_TobikoEgg"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/sushi_TobikoEgg/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sushi_TobikoEgg/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 3
 
@@ -7697,8 +7687,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Tai Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Tai
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Tai/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Tai/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Tai
@@ -7713,8 +7703,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Unagi Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Unagi
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Unagi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_Unagi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_Unagi // i have seen the face of god and it was weeping
@@ -7728,8 +7718,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	name = "Avocado Sushi"
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_avocado
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_avocado/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sushi_avocado/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 
 /obj/item/weapon/reagent_containers/food/snacks/sushi/sushi_avocado
@@ -7749,8 +7739,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	bitesize = 3
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/friedshrimp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/friedshrimp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CORNOIL, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/soyscampi
@@ -7762,8 +7752,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/soyscampi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/soyscampi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	reagents.add_reagent(SOYSAUCE, 2)
 
@@ -7776,8 +7766,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/shrimpcocktail/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/shrimpcocktail/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	if(prob(50))
 		desc += " This one is ironic."
@@ -7794,8 +7784,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	bitesize = 3
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/friedcatfish/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/friedcatfish/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(CORNOIL, 3)
 
 /obj/item/weapon/reagent_containers/food/snacks/catfishgumbo
@@ -7807,8 +7797,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/catfishgumbo/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/catfishgumbo/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/catfishcourtbouillon
@@ -7819,8 +7809,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	bitesize = 3
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/catfishcourtbouillon/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/catfishcourtbouillon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(CAPSAICIN, 3)
 
@@ -7833,8 +7823,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/smokedsalmon/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/smokedsalmon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/planksalmon
@@ -7847,8 +7837,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	trash = /obj/item/stack/sheet/wood
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/planksalmon/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/planksalmon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/citrussalmon
@@ -7860,8 +7850,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/citrussalmon/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/citrussalmon/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 
 /obj/item/weapon/reagent_containers/food/snacks/salmonavocado
@@ -7873,8 +7863,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/salmonavocado/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/salmonavocado/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 
 /obj/item/weapon/reagent_containers/food/snacks/rumshark
@@ -7886,8 +7876,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/rumshark/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/rumshark/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(RUM, 15)
 
@@ -7901,8 +7891,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT | FOOD_SWEET | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/akutaq/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/akutaq/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 	reagents.add_reagent(SUGAR, 6)
 
@@ -7915,8 +7905,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/carpcurry/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/carpcurry/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 
 /obj/item/weapon/reagent_containers/food/snacks/carpconsomme
@@ -7928,8 +7918,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/carpconsomme/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/carpconsomme/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	reagents.add_reagent(METHYLIN,5)
 
@@ -7950,8 +7940,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 			new/obj/effect/decal/cleanable/smashed_butter(src.loc)
 			qdel(src)
 
-/obj/item/weapon/reagent_containers/food/snacks/butterstick/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/butterstick/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 
 /obj/item/weapon/reagent_containers/food/snacks/sliceable/ambrosia_brownies
@@ -7964,8 +7954,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_SWEET | FOOD_ANIMAL
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/ambrosia_brownies/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/ambrosia_brownies/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/ambrosia_brownie
@@ -7982,8 +7972,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	plate_offset_y = -3
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/butterfingers_r/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/butterfingers_r/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/butterfingers_r/Crossed(atom/movable/O)
@@ -8001,8 +7991,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	plate_offset_y = -3
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/butterfingers_l/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/butterfingers_l/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/butterfingers_l/Crossed(atom/movable/O)
@@ -8018,8 +8008,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "butteredtoast"
 	food_flags = FOOD_ANIMAL | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/butteredtoast/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/butteredtoast/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 /obj/item/weapon/reagent_containers/food/snacks/pierogi
@@ -8028,8 +8018,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "pierogi"
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/pierogi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pierogi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 
 
@@ -8040,8 +8030,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	trash = /obj/item/trash/snack_bowl
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sauerkraut/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sauerkraut/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 1)
 
 /obj/item/weapon/reagent_containers/food/snacks/pickledpears
@@ -8051,8 +8041,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_SWEET
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/pickledpears/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pickledpears/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 5
 
@@ -8062,8 +8052,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "pickledbeets"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/pickledbeets/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pickledbeets/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	bitesize = 5
 
@@ -8074,8 +8064,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_SWEET | FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/bulgogi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bulgogi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	bitesize = 10
 
@@ -8085,8 +8075,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "candiedpear"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/candiedpear/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/candiedpear/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 2)
 	bitesize = 2
 
@@ -8096,8 +8086,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "bakedpears"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/bakedpears/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/bakedpears/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	bitesize = 3
 
@@ -8107,8 +8097,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "winepear"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/winepear/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/winepear/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 2
 
@@ -8122,8 +8112,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	w_class = W_CLASS_MEDIUM
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/suppermatter/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/suppermatter/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 48)
 	bitesize = 12
 	set_light(1.4,2,"#FFFF00")
@@ -8136,8 +8126,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	trash = null
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/suppermattershard/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/suppermattershard/initialize(mapload)
+	. = ..()
 	set_light(1.4,1.4,"#FFFF00")
 
 /obj/item/weapon/reagent_containers/food/snacks/sliceable/excitingsuppermatter
@@ -8150,8 +8140,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	w_class = W_CLASS_MEDIUM
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/excitingsuppermatter/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/excitingsuppermatter/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 60)
 	bitesize = 12
 	set_light(1.4,2,"#FF0000")
@@ -8164,8 +8154,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	trash = null
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/excitingsuppermattershard/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/excitingsuppermattershard/initialize(mapload)
+	. = ..()
 	set_light(1.4,1.4,"#FF0000")
 
 /obj/item/weapon/reagent_containers/food/snacks/grapejelly
@@ -8175,8 +8165,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "grapejelly"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/grapejelly/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/grapejelly/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 2)
 	reagents.add_reagent (SUGAR, 2)
 	bitesize = 2
@@ -8189,8 +8179,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	base_crumb_chance = 0
 	harmfultocorgis = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/peanutbutter/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/peanutbutter/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 3)
 	bitesize = 2
 
@@ -8202,8 +8192,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	base_crumb_chance = 0
 	harmfultocorgis = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/saltednuts/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/saltednuts/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 2)
 	reagents.add_reagent (SODIUMCHLORIDE, 2)
 	bitesize = 1
@@ -8216,8 +8206,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	base_crumb_chance = 0
 	harmfultocorgis = TRUE
 
-/obj/item/weapon/reagent_containers/food/snacks/pbj/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pbj/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 4)
 	bitesize = 3
 
@@ -8227,8 +8217,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon = 'icons/obj/food2.dmi'
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/PAIcookie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/PAIcookie/initialize(mapload)
+	. = ..()
 	icon_state = "paicookie[pick(1,2,3)]"
 	reagents.add_reagent(NUTRIMENT,5)
 	bitesize = 1
@@ -8240,8 +8230,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	desc = "A slice of bread. Browned onto it is the image of a familiar friend."
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/breadslice/paibread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/breadslice/paibread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT,5)
 	bitesize = 1
 
@@ -8256,7 +8246,7 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	bitesize = 1
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/escargot/New()
+/obj/item/weapon/reagent_containers/food/snacks/escargot/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(NUTRIMENT,10)
 	reagents.add_reagent(SODIUMCHLORIDE, 2)
@@ -8271,7 +8261,7 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	var/open = FALSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/es_cargo/New()
+/obj/item/weapon/reagent_containers/food/snacks/es_cargo/initialize(mapload)
 	. = ..()
 	reagents.add_reagent(NUTRIMENT,10)
 	reagents.add_reagent(SODIUMCHLORIDE, 2)
@@ -8312,8 +8302,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/raw_lobster_tail/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/raw_lobster_tail/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 
 /obj/item/weapon/reagent_containers/food/snacks/raw_lobster_meat
@@ -8324,8 +8314,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/raw_lobster_meat/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/raw_lobster_meat/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 
 
@@ -8338,8 +8328,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	trash = /obj/item/trash/plate
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/steamed_lobster_deluxe/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/steamed_lobster_deluxe/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 6)
 	reagents.add_reagent (LEMONJUICE, 1)
 	reagents.add_reagent (LIQUIDBUTTER, 3)
@@ -8355,8 +8345,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	base_crumb_chance = 0
 
 
-/obj/item/weapon/reagent_containers/food/snacks/steamed_lobster_simple/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/steamed_lobster_simple/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 6)
 	bitesize = 2 //lobster takes a long time to eat
 
@@ -8369,8 +8359,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 
 
-/obj/item/weapon/reagent_containers/food/snacks/lobster_roll/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/lobster_roll/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 1)
 	reagents.add_reagent (MAYO, 5)
 	bitesize = 3
@@ -8382,8 +8372,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "lobster_roll" //it dont need trash, its a hot dog, lobster edition
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/lobster_roll_butter/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/lobster_roll_butter/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 1)
 	bitesize = 3
 
@@ -8396,8 +8386,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	trash = /obj/item/trash/plate
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/lobster_tail_baked/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/lobster_tail_baked/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 2)
 	bitesize = 3
 
@@ -8409,8 +8399,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/lobster_dumplings/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/lobster_dumplings/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 2)
 	bitesize = 3
 
@@ -8422,8 +8412,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/lobster_sushi/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/lobster_sushi/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 2)
 	bitesize = 2
 
@@ -8434,8 +8424,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "sweetroll"
 	food_flags = FOOD_ANIMAL | FOOD_SWEET | FOOD_LACTOSE | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/sweetroll/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sweetroll/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 2)
 	reagents.add_reagent (SUGAR, 6)
 	bitesize = 2
@@ -8446,8 +8436,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "sosigroll"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/sosigroll/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sosigroll/initialize(mapload)
+	. = ..()
 	reagents.add_reagent (NUTRIMENT, 3)
 	bitesize = 3
 
@@ -8458,8 +8448,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	bitesize = 1
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/dorfbiscuit/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/dorfbiscuit/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SOFTCORES, 3)
 	reagents.add_reagent(NUTRIMENT, 5)
 
@@ -8499,8 +8489,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	empty = 1
 	icon_state = "zambiscuitbox0"
 
-/obj/item/weapon/storage/fancy/zam_biscuits/New()
-	..()
+/obj/item/weapon/storage/fancy/zam_biscuits/initialize(mapload)
+	. = ..()
 	if(empty)
 		update_icon() //Make it look actually empty
 		return
@@ -8516,8 +8506,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	w_class = W_CLASS_MEDIUM
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/zamdinnerclassic/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zamdinnerclassic/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 7)
 	reagents.add_reagent(SACID, 4)
 	bitesize = 4
@@ -8530,8 +8520,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/greytvdinnerclassic/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/greytvdinnerclassic/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 11)
 	reagents.add_reagent(DOCTORSDELIGHT, 5)
 	reagents.add_reagent(SACID, 4)
@@ -8546,8 +8536,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	base_crumb_chance = 0
 	wrapped = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/greytvdinner1/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/greytvdinner1/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 18)
 	reagents.add_reagent(SACID, 8)
 	bitesize = 4
@@ -8582,8 +8572,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	base_crumb_chance = 0
 	wrapped = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/greytvdinner2/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/greytvdinner2/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 15)
 	reagents.add_reagent(SACID, 7)
 	bitesize = 4
@@ -8618,8 +8608,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	base_crumb_chance = 0
 	wrapped = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/greytvdinner3/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/greytvdinner3/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 12)
 	reagents.add_reagent(SACID, 6)
 	bitesize = 4
@@ -8653,8 +8643,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "greygreens"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/greygreens/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/greygreens/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(SOYSAUCE, 10)
 	bitesize = 4
@@ -8667,8 +8657,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_ANIMAL
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/stuffedpitcher/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/stuffedpitcher/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	bitesize = 4
 
@@ -8679,8 +8669,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "yahireatsbugs"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/nymphsperil/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/nymphsperil/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(SACID, 5)
 	bitesize = 4
@@ -8691,8 +8681,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "zambiscuit"
 	food_flags = FOOD_SWEET | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/zambiscuit/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zambiscuit/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(HYRONALIN, 3)
 	reagents.add_reagent(COCO, 2)
@@ -8706,8 +8696,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "zambiscuit_buttery"
 	food_flags = FOOD_ANIMAL | FOOD_SWEET | FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/zambiscuit_butter/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zambiscuit_butter/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(HYRONALIN, 3)
 	reagents.add_reagent(LIQUIDBUTTER, 2)
@@ -8721,8 +8711,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "zambiscuit_radical"
 	food_flags = FOOD_DIPPABLE
 
-/obj/item/weapon/reagent_containers/food/snacks/zambiscuit_radical/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zambiscuit_radical/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 4)
 	reagents.add_reagent(MUTAGEN, 4)
 	reagents.add_reagent(URANIUM, 3)
@@ -8736,8 +8726,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "zam_notraisins"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/zam_notraisins/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zam_notraisins/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	bitesize = 3
 
@@ -8750,8 +8740,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	bitesize = 3
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/zam_mooncheese/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zam_mooncheese/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	reagents.add_reagent(MOONROCKS, 2)
 
@@ -8782,8 +8772,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	wrapped = 0
 	bitesize = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/zam_spiderslider/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/zam_spiderslider/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(SACID, 3)
 
@@ -8819,8 +8809,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	valid_utensils = UTENSILE_SPOON
 	var/abductionchance = 10
 
-/obj/item/weapon/reagent_containers/food/snacks/mothershipbroth/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mothershipbroth/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	if(prob(abductionchance))
 		name = "Abducted Mothership Broth"
@@ -8849,8 +8839,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	valid_utensils = UTENSILE_SPOON
 	var/abductionchance = 10
 
-/obj/item/weapon/reagent_containers/food/snacks/mothershipbroth_spicy/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/mothershipbroth_spicy/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	if(prob(abductionchance))
 		name = "Abducted Mothership Spicy Broth"
@@ -8878,8 +8868,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	filling_color = "#FFEB3B"
 	valid_utensils = UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/cheesybroth/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cheesybroth/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(ZAMMILD, 5)
 	bitesize = 3
@@ -8894,8 +8884,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	filling_color = "#B38B26"
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/swimmingcarp/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/swimmingcarp/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(ZAMMILD, 5)
 	bitesize = 3
@@ -8910,8 +8900,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	filling_color = "#D35A0D"
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/swimmingcarp_spicy/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/swimmingcarp_spicy/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 9)
 	reagents.add_reagent(ZAMSPICYTOXIN, 5)
 	bitesize = 3
@@ -8958,8 +8948,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	filling_color = "#00FFFF"
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/polyppudding/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/polyppudding/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(POLYPGELATIN, 5)
 	bitesize = 3
@@ -8972,8 +8962,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "dionaroast"
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/dionaroast/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/dionaroast/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 10)
 	reagents.add_reagent(BLACKPEPPER, 1)
 	reagents.add_reagent(SODIUMCHLORIDE, 1)
@@ -8989,8 +8979,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_ANIMAL | FOOD_LACTOSE
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/cheesewedge_scraps/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/cheesewedge_scraps/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 3)
 	bitesize = 3
 
@@ -9001,8 +8991,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	var/skitterdelay = 30
 	var/skitterchance = 50
 
-/obj/item/weapon/reagent_containers/food/snacks/skitter/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/skitter/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/item/weapon/reagent_containers/food/snacks/skitter/pickup(mob/user)
@@ -9028,8 +9018,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/skitter/gunkburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/skitter/gunkburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 6)
 	reagents.add_reagent(ROACHSHELL, 5)
 	if(prob(30))
@@ -9044,8 +9034,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/skitter/deluxegunkburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/skitter/deluxegunkburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 12)
 	reagents.add_reagent(ROACHSHELL, 10)
 	if(prob(30))
@@ -9062,8 +9052,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	skitterchance = 40
 	skitterdelay = 60 //takes longer for super gunkburgers to walk and they walk less, muh weight or something
 
-/obj/item/weapon/reagent_containers/food/snacks/skitter/supergunkburger/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/skitter/supergunkburger/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 40)
 	reagents.add_reagent(ROACHSHELL, 15)
 	if(prob(30))
@@ -9081,8 +9071,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	skitterdelay = 20 //Opposite to the super gunk burger, this one wakes up fast and moves a lot
 	base_crumb_chance = 20
 
-/obj/item/weapon/reagent_containers/food/snacks/skitter/gunkslider/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/skitter/gunkslider/initialize(mapload)
+	. = ..()
 	if(prob(30))
 		reagents.add_reagent(SALTWATER, 1)
 		desc = "Horrors beyond your comprehension to-go!."
@@ -9092,8 +9082,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/skitter/gunkslider
 	child_volume = 2
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/gunk/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/slider/gunk/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(ROACHSHELL, 10)
 	reagents.add_reagent(NUTRIMENT, 10)	//spawns 10
 
@@ -9105,8 +9095,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/gunkkabob/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/gunkkabob/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(ROACHSHELL, 5)
 	reagents.add_reagent(SALINE, 0.5) //just a taste
@@ -9150,8 +9140,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	filling_color = "#6D4930"
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/gunksoup/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/gunksoup/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 8)
 	reagents.add_reagent(ROACHSHELL, 5)
 	reagents.add_reagent(WATER, 5)
@@ -9167,8 +9157,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	filling_color = "#6D4930"
 	valid_utensils = UTENSILE_FORK|UTENSILE_SPOON
 
-/obj/item/weapon/reagent_containers/food/snacks/gunksoupembassy/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/gunksoupembassy/initialize(mapload)
+	. = ..()
 	if(prob(50))  //two flag waving styles
 		icon_state = "gunksoup_embassy_1"
 	else
@@ -9204,8 +9194,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT | FOOD_ANIMAL | FOOD_LACTOSE
 	w_class = W_CLASS_MEDIUM
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/gunkbread/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/gunkbread/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 30)
 	reagents.add_reagent(ROACHSHELL, 5)
 	reagents.add_reagent(CHEMICAL_WASTE, 5)
@@ -9225,8 +9215,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	icon_state = "gunkpie"
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/pie/gunk_pie/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/pie/gunk_pie/initialize(mapload)
+	. = ..()
 	reagents.clear_reagents()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(ROACHSHELL, 5)
@@ -9246,8 +9236,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	w_class = W_CLASS_MEDIUM
 	food_flags = FOOD_MEAT | FOOD_ANIMAL | FOOD_LACTOSE
 
-/obj/item/weapon/reagent_containers/food/snacks/sliceable/gunkcake/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/sliceable/gunkcake/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 25)
 	reagents.add_reagent(ROACHSHELL, 10)
 	bitesize = 2
@@ -9267,8 +9257,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	food_flags = FOOD_MEAT
 	base_crumb_chance = 0
 
-/obj/item/weapon/reagent_containers/food/snacks/roachesonstick/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/roachesonstick/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(ROACHSHELL, 5)
 	bitesize = 5
@@ -9282,8 +9272,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	base_crumb_chance = 0
 	food_flags = FOOD_MEAT
 
-/obj/item/weapon/reagent_containers/food/snacks/grandpatiks/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/grandpatiks/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(NUTRIMENT, 5)
 	reagents.add_reagent(ROACHSHELL, 1)
 
@@ -9296,8 +9286,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/saltcube
 	child_volume = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/saltcube/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/saltcube/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SODIUMCHLORIDE, 15) //spawns 5
 
 /obj/item/weapon/reagent_containers/food/snacks/saltcube
@@ -9311,8 +9301,8 @@ var/global/list/bomb_like_items = list(/obj/item/device/transfer_valve, /obj/ite
 	child_type = /obj/item/weapon/reagent_containers/food/snacks/sugarcube
 	child_volume = 3
 
-/obj/item/weapon/reagent_containers/food/snacks/multispawner/sugarcube/New()
-	..()
+/obj/item/weapon/reagent_containers/food/snacks/multispawner/sugarcube/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(SUGAR, 15) //spawns 5
 
 /obj/item/weapon/reagent_containers/food/snacks/sugarcube

@@ -47,8 +47,8 @@
 	icon_state = "capsule"
 	item_state = "capsule"
 
-/obj/item/weapon/capsule/New()
-	..()
+/obj/item/weapon/capsule/initialize(mapload)
+	. = ..()
 	icon_state = "capsule[rand(1,12)]"
 	pixel_x = rand(-10,10) * PIXEL_MULTIPLIER
 	pixel_y = rand(-10,10) * PIXEL_MULTIPLIER

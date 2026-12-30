@@ -5,9 +5,13 @@
 	icon_state = "gravestone_wood"
 	anchored = 1
 
-/obj/effect/gravestone/New()
+/obj/effect/gravestone/initialize(mapload)
+	. = ..()
+	icon_state = pick_icon_state()
 	gravestone_flick()
-	..()
+
+/obj/effect/gravestone/proc/pick_icon_state()
+	return icon_state
 
 /obj/effect/gravestone/proc/gravestone_flick()
 	return
@@ -38,10 +42,12 @@ var/list/halloween_spawns = list(
 /obj/effect/gravestone/halloween
 	name = "strange gravestone"
 
-/obj/effect/gravestone/halloween/New()
-	icon_state = pick("gravestone_wood","gravestone_stone")
-	..()
+/obj/effect/gravestone/halloween/initialize(mapload)
+	. = ..()
 	spawn_enemies()
+
+/obj/effect/gravestone/halloween/pick_icon_state()
+	return pick("gravestone_wood","gravestone_stone")
 
 /obj/effect/gravestone/halloween/gravestone_flick()
 	flick("[icon_state]_new", src)

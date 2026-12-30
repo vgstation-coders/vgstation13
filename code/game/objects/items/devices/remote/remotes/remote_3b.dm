@@ -5,8 +5,8 @@
 	name = "three-button remote"
 	icon_state = "remote_3b"
 
-/obj/item/device/remote/three_button/New()
-	..()
+/obj/item/device/remote/three_button/initialize(mapload)
+	. = ..()
 	controller = new/datum/context_click/remote_control/three_button(src)
 
 /datum/context_click/remote_control/three_button

@@ -57,8 +57,8 @@
 			findNullRod(A)
 	return 0
 
-/obj/item/weapon/paper/talisman/New()
-	..()
+/obj/item/weapon/paper/talisman/initialize(mapload)
+	. = ..()
 	pixel_x=0
 	pixel_y=0
 

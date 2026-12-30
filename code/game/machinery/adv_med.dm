@@ -24,8 +24,8 @@
 
 	flags = FPRINT | HEAR
 
-/obj/machinery/bodyscanner/New()
-	..()
+/obj/machinery/bodyscanner/initialize(mapload)
+	. = ..()
 	immune = new
 	if(map.nameShort == "deff")
 		icon = 'maps/defficiency/medbay.dmi'

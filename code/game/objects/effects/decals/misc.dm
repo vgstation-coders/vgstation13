@@ -5,8 +5,8 @@
 	plane = ABOVE_TURF_PLANE
 	mouse_opacity = 1 //So we can actually click these
 
-/obj/effect/decal/New()
-	..()
+/obj/effect/decal/initialize(mapload)
+	. = ..()
 	decals += src
 
 /obj/effect/decal/Destroy()

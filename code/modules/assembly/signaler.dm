@@ -26,8 +26,8 @@
 		VALUE_CODE = "code;"+VT_NUMBER+";1;100",\
 		VALUE_FREQUENCY = "frequency;"+VT_NUMBER)
 
-/obj/item/device/assembly/signaler/New()
-	..()
+/obj/item/device/assembly/signaler/initialize(mapload)
+	. = ..()
 	spawn(40)//delay so the radio_controller has time to initialize
 		set_frequency(frequency)
 	return
@@ -263,8 +263,8 @@
 	ghost_read = 0 // Deactivate ghost touching.
 	ghost_write = 0
 
-/obj/item/device/assembly/signaler/signaler_button/New(turf/loc, var/w_dir=null)
-	..()
+/obj/item/device/assembly/signaler/signaler_button/initialize(mapload, var/w_dir=null)
+	. = ..()
 	switch(w_dir)
 		if(NORTH)
 			pixel_y = 25 * PIXEL_MULTIPLIER

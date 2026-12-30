@@ -77,8 +77,8 @@
 /mob/living/simple_animal/hostile/wolf/alpha
 	name = "feral wolf alpha"
 
-/mob/living/simple_animal/hostile/wolf/alpha/New()
-	..()
+/mob/living/simple_animal/hostile/wolf/alpha/initialize(mapload)
+	. = ..()
 	pack_alpha = src
 	name += " ([rand(0,999)])"
 	spawn(5)

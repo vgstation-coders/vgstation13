@@ -103,8 +103,8 @@
 
 /turf/unsimulated/floor/planetary/cave/xeno
 
-/turf/unsimulated/floor/planetary/cave/xeno/New()
-	..()
+/turf/unsimulated/floor/planetary/cave/xeno/initialize(mapload)
+	. = ..()
 	new /obj/effect/alien/weeds(src)
 
 /turf/unsimulated/mineral/cave
@@ -138,8 +138,8 @@
 	edge_priority = GRASS_EDGE_PRIORITY
 	edge_flags = ALL_EDGES
 
-/turf/unsimulated/floor/planetary/grass/New()
-	..()
+/turf/unsimulated/floor/planetary/grass/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_grass
 	footstep_sound_barefoot = sounds_grass
 	footstep_sound_claw = sounds_grass
@@ -205,8 +205,8 @@
 /turf/unsimulated/floor/planetary/toxic/mob_life_effects(mob/living/affected)
 	affected.apply_radiation(0.5, RAD_EXTERNAL)
 
-/turf/unsimulated/floor/planetary/toxic/New()
-	..()
+/turf/unsimulated/floor/planetary/toxic/initialize(mapload)
+	. = ..()
 	if(prob(variance))
 		set_light(2, 1, "#00ff00")
 
@@ -271,7 +271,7 @@
 	var/particle_emitter = /obj/effect/particle_emitter/lava
 	var/particle_prob = 15
 
-/turf/unsimulated/floor/planetary/lava/New()
+/turf/unsimulated/floor/planetary/lava/initialize(mapload)
 	. = ..()
 	if(prob(particle_prob) && ispath(particle_emitter, /obj/effect/particle_emitter))
 		particle_emitter = new particle_emitter(src)
@@ -364,8 +364,8 @@
 	var/backing_trurf_state=null //it's also very flexible, since you can use any icon on either, as long as water_overlay_icon has trasparency.
 	var/obj/effect/overlay/water_turf/wateroverlay=null
 
-/turf/unsimulated/floor/planetary/water/New()
-	..()
+/turf/unsimulated/floor/planetary/water/initialize(mapload)
+	. = ..()
 	update_icon()
 	footstep_sound = sounds_water
 	footstep_sound_barefoot = sounds_water
@@ -387,12 +387,11 @@
 	icon = 'icons/misc/beach.dmi'
 	icon_state = "sand"
 
-/turf/unsimulated/floor/planetary/sand/New()
-	..()
+/turf/unsimulated/floor/planetary/sand/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_sand
 	footstep_sound_barefoot = sounds_sand
 	footstep_sound_claw = sounds_sand
-
 
 /turf/unsimulated/floor/planetary/mud
 	name="Mud"
@@ -403,12 +402,11 @@
 	edge_priority = 1
 	turf_speed_multiplier=1.75 //mud is difficult to travel over
 
-/turf/unsimulated/floor/planetary/mud/New()
-	..()
+/turf/unsimulated/floor/planetary/mud/initialize(mapload)
+	. = ..()
 	footstep_sound = sounds_water
 	footstep_sound_barefoot = sounds_water
 	footstep_sound_claw = sounds_water
-
 
 /turf/unsimulated/floor/planetary/concrete
 	name="Concrete"

@@ -58,8 +58,8 @@
 	var/datum/speech_filter/speech_filter
 	var/bookgib = 1
 
-/mob/living/simple_animal/hostile/retaliate/cluwne/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/cluwne/initialize(mapload)
+	. = ..()
 	// Set up wordfilter
 	speech_filter = new /datum/speech_filter/cluwne
 

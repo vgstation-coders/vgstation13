@@ -160,7 +160,7 @@
 	controller.id_tag = "door_status_control"
 	controller.tag_interior_door = door.id_tag
 	controller.frequency = AIRLOCK_TEST_FREQUENCY
-	controller.initialize()
+	controller.setup_program()
 	var/datum/computer/file/embedded_program/program = controller.program
 
 	program.receive_user_command("cycle_int")
@@ -203,9 +203,8 @@
 
 // Alarm airlocks open when the round starts. The initialization of the whole map must not wait for that.
 /datum/unit_test/airlock_controller/alarmlock_initialize/start()
-	var/obj/machinery/door/airlock/alarmlock/door = allocate(/obj/machinery/door/airlock/alarmlock, get_test_turf(4, 4))
 	var/time = world.time
-	door.initialize()
+	var/obj/machinery/door/airlock/alarmlock/door = allocate(/obj/machinery/door/airlock/alarmlock, get_test_turf(4, 4))
 	TEST_ASSERT_EQUAL(world.time, time, "An alarm airlock's initialize() slept.")
 	sleep(door.animation_delay + world.tick_lag)
 	TEST_ASSERT(!door.density, "An alarm airlock didn't open when it was initialized.")

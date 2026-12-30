@@ -18,8 +18,8 @@ var/list/obj/machinery/light_switch/lightswitches = list()
 /obj/machinery/light_switch/supports_holomap()
 	return TRUE
 
-/obj/machinery/light_switch/New(var/loc, var/ndir, var/building = 2)
-	..()
+/obj/machinery/light_switch/initialize(mapload, var/ndir, var/building = 2)
+	. = ..()
 	controlled_area = get_area(src)
 	name = "[controlled_area.name] light switch"
 	buildstage = building
@@ -32,7 +32,8 @@ var/list/obj/machinery/light_switch/lightswitches = list()
 		dir = ndir
 	updateicon()
 	update_moody_light('icons/lighting/moody_lights.dmi', "overlay_lightswitch")
-	add_self_to_holomap()
+	if(mapload)
+		add_self_to_holomap()
 
 /obj/machinery/light_switch/Destroy()
 	lightswitches -= src

@@ -33,8 +33,8 @@
 	..()
 	update()
 
-/turf/simulated/open/initialize()
-	..()
+/turf/simulated/open/initialize(mapload)
+	. = ..()
 	ASSERT(HasBelow(z))
 	update()
 
@@ -226,8 +226,8 @@ var/list/open_overlay_depths
 	var/obj/effect/glass_open_overlay/damage/overdamage
 	var/list/obj/effect/glass_open_overlay/decal/overdecals
 
-/turf/simulated/floor/glass/New(loc)
-	..(loc)
+/turf/simulated/floor/glass/initialize(mapload)
+	. = ..()
 	if(get_base_turf(src.z) == /turf/simulated/open)
 		icon_state = ""
 		plane = OPENSPACE_PLANE_START

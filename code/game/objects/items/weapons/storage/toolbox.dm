@@ -65,8 +65,8 @@
 		/obj/item/weapon/extinguisher/mini,
 	)
 
-/obj/item/weapon/storage/toolbox/emergency/New()
-	..()
+/obj/item/weapon/storage/toolbox/emergency/initialize(mapload)
+	. = ..()
 	var/lighting = pick( //emergency lighting yay
 		20;/obj/item/device/flashlight,
 		30;/obj/item/weapon/storage/fancy/flares,
@@ -103,8 +103,8 @@
 		/obj/item/stack/cable_coil/random/etoolbox = 2,
 	)
 
-/obj/item/weapon/storage/toolbox/electrical/New()
-	..()
+/obj/item/weapon/storage/toolbox/electrical/initialize(mapload)
+	. = ..()
 	if(prob(5))
 		new /obj/item/clothing/gloves/yellow(src)
 	else

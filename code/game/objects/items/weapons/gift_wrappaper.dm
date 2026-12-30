@@ -20,8 +20,8 @@
 	flammable = TRUE
 
 
-/obj/item/weapon/gift/New(turf/loc, var/obj/item/target, var/W)
-	..()
+/obj/item/weapon/gift/initialize(mapload, var/obj/item/target, var/W)
+	. = ..()
 	w_class = W
 	gift = target
 	update_icon()
@@ -82,8 +82,8 @@
 	flammable = TRUE
 
 
-/obj/item/weapon/winter_gift/New()
-	..()
+/obj/item/weapon/winter_gift/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-10,10) * PIXEL_MULTIPLIER
 	pixel_y = rand(-10,10) * PIXEL_MULTIPLIER
 

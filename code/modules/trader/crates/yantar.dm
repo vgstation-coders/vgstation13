@@ -27,8 +27,8 @@ var/global/list/yantar_freebies = list(
 	/obj/item/weapon/storage/firstaid/adv
 )
 
-/obj/structure/closet/crate/medical/yantar/New()
-	..()
+/obj/structure/closet/crate/medical/yantar/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 6)
 		if(!yantar_stuff.len)
 			return
@@ -48,8 +48,8 @@ var/global/list/yantar_freebies = list(
 	icon_state = "box_of_doom"
 	item_state = "box_of_doom"
 
-/obj/item/weapon/storage/trader_chemistry/New()
-	..()
+/obj/item/weapon/storage/trader_chemistry/initialize(mapload)
+	. = ..()
 	new /obj/item/weapon/reagent_containers/glass/bottle/peridaxon(src)
 	new /obj/item/weapon/reagent_containers/glass/bottle/rezadone(src)
 	new /obj/item/weapon/reagent_containers/glass/bottle/nanobotssmall(src)
@@ -130,8 +130,8 @@ var/global/list/yantar_freebies = list(
 	var/max_charge = 150 //1 processing tick = 2 seconds. 150 ticks = 300 seconds = 5 minutes
 	var/charge = 150 //Once it is equal to max_charge it is ready to inject
 
-/obj/item/weapon/reagent_containers/hypospray/autoinjector/self_refilling/New()
-	..()
+/obj/item/weapon/reagent_containers/hypospray/autoinjector/self_refilling/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/reagent_containers/hypospray/autoinjector/self_refilling/process()
@@ -174,8 +174,8 @@ var/global/list/yantar_freebies = list(
 	var/tick = 0
 	var/ticks_required = 10 //20 seconds
 
-/obj/item/weapon/melee/defibrillator/advanced/New()
-	..()
+/obj/item/weapon/melee/defibrillator/advanced/initialize(mapload)
+	. = ..()
 	processing_objects.Add(src)
 
 /obj/item/weapon/melee/defibrillator/advanced/process()
@@ -221,8 +221,8 @@ var/global/list/yantar_freebies = list(
 	desc = "Created to solve the medical dilemma of a beneficial disease not spreading fast enough, this dish contains an anomalous variant of a memetic disease that is able to cause a far wider variety of symptoms."
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/item/weapon/virusdish/super_meme/New(loc)
-	..()
+/obj/item/weapon/virusdish/super_meme/initialize(mapload)
+	. = ..()
 	contained_virus = new /datum/disease2/disease/meme/super
 	//Copypaste the random virus dish, except that antigens can only be the rare sort
 	var/list/anti = list(
@@ -272,8 +272,8 @@ var/global/list/yantar_freebies = list(
 	icon_state = "pill_panacea"
 	mech_flags = MECH_SCAN_FAIL
 
-/obj/item/weapon/reagent_containers/pill/panacea/New()
-	..()
+/obj/item/weapon/reagent_containers/pill/panacea/initialize(mapload)
+	. = ..()
 	reagents.add_reagent(PANACEA, 0.2)
 	set_light(1, 1, "#EECE19") //It glows!
 

@@ -52,9 +52,8 @@
 		icon_state = "dartgun-[cartridge.darts]"
 	return 1
 
-/obj/item/weapon/gun/dartgun/New()
-
-	..()
+/obj/item/weapon/gun/dartgun/initialize(mapload)
+	. = ..()
 	if(starting_chems)
 		for(var/chem in starting_chems)
 			var/obj/item/weapon/reagent_containers/glass/beaker/B = new(src)

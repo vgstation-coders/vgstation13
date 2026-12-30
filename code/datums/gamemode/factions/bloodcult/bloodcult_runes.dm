@@ -40,8 +40,8 @@ var/list/rune_appearances_cache = list()
 	//Prevents the same rune from being concealed/revealed several times on a row.
 	var/conceal_cooldown = 0
 
-/obj/effect/rune/New()
-	..()
+/obj/effect/rune/initialize(mapload)
+	. = ..()
 	blood_image = image(src)
 
 	//AI cannot see runes, instead they see blood splatters.
@@ -59,7 +59,6 @@ var/list/rune_appearances_cache = list()
 	holomarker.y = src.y
 	holomarker.z = src.z
 	holomap_markers[HOLOMAP_MARKER_CULT_RUNE+"_\ref[src]"] = holomarker
-
 
 /obj/effect/rune/Destroy()
 	for(var/mob/living/silicon/ai/AI in player_list)

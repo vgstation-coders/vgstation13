@@ -80,7 +80,7 @@
 	layer = BELOW_TABLE_LAYER
 	icon_state = "stickyweb1"
 
-/obj/effect/spider/stickyweb/New()
+/obj/effect/spider/stickyweb/initialize(mapload)
 	. = ..()
 
 	if (prob(50))
@@ -105,8 +105,8 @@
 	icon_state = "eggs"
 	var/amount_grown = 0
 
-/obj/effect/spider/eggcluster/New()
-	..()
+/obj/effect/spider/eggcluster/initialize(mapload)
+	. = ..()
 	pixel_x = rand(3,-3) * PIXEL_MULTIPLIER
 	pixel_y = rand(3,-3) * PIXEL_MULTIPLIER
 	processing_objects.Add(src)
@@ -141,8 +141,8 @@
 	icon_state = "cocoon1"
 	health = 30
 
-/obj/effect/spider/cocoon/New()
-	..()
+/obj/effect/spider/cocoon/initialize(mapload)
+	. = ..()
 	icon_state = pick("cocoon1","cocoon2","cocoon3")
 
 /obj/effect/spider/cocoon/Destroy()

@@ -14,7 +14,7 @@
 	var/delay = 10
 	req_access = list(access_rd) //Only the R&D can change server settings.
 
-/obj/machinery/r_n_d/server/New()
+/obj/machinery/r_n_d/server/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -27,19 +27,7 @@
 	icon_state_open = icon_state // needs to be here to override what's done in the parent's New()
 
 	RefreshParts()
-	src.initialize(); //Agouri
 
-/obj/machinery/r_n_d/server/Destroy()
-	griefProtection()
-	..()
-
-/obj/machinery/r_n_d/server/RefreshParts()
-	var/tot_rating = 0
-	for(var/obj/item/weapon/stock_parts/SP in src)
-		tot_rating += SP.rating
-	heat_gen /= max(1, tot_rating)
-
-/obj/machinery/r_n_d/server/initialize()
 	if(!files)
 		files = new /datum/research(src)
 	var/list/temp_list
@@ -53,6 +41,16 @@
 		temp_list = splittext(id_with_download_string, ";")
 		for(var/N in temp_list)
 			id_with_download += text2num(N)
+
+/obj/machinery/r_n_d/server/Destroy()
+	griefProtection()
+	..()
+
+/obj/machinery/r_n_d/server/RefreshParts()
+	var/tot_rating = 0
+	for(var/obj/item/weapon/stock_parts/SP in src)
+		tot_rating += SP.rating
+	heat_gen /= max(1, tot_rating)
 
 /obj/machinery/r_n_d/server/process()
 	var/datum/gas_mixture/environment = loc.return_air()
@@ -134,8 +132,14 @@
 	name = "Centcom Central R&D Database"
 	server_id = -1
 
-/obj/machinery/r_n_d/server/centcom/initialize()
-	..()
+/obj/machinery/r_n_d/server/centcom/initialize(mapload)
+	. = ..()
+	return INITIALIZE_HINT_LATELOAD // Once every server is there
+
+/obj/machinery/r_n_d/server/centcom/LateInitialize()
+	assign_server_ids()
+
+/obj/machinery/r_n_d/server/centcom/proc/assign_server_ids()
 	var/list/no_id_servers = list()
 	var/list/server_ids = list()
 	for(var/obj/machinery/r_n_d/server/S in machines)
@@ -164,6 +168,7 @@
 /obj/machinery/computer/rdservercontrol
 	name = "R&D Server Controller"
 	icon_state = "rdcomp"
+	circuit = /obj/item/weapon/circuitboard/rdservercontrol
 	var/screen = 0
 	var/obj/machinery/r_n_d/server/temp_server
 	var/list/servers = list()
@@ -313,39 +318,9 @@
 	return
 
 /obj/machinery/computer/rdservercontrol/attackby(var/obj/item/weapon/D as obj, var/mob/user as mob)
-
 	add_fingerprint(user)
 	updateUsrDialog()
-	if(D.is_screwdriver(user))
-		D.playtoolsound(src, 50)
-		if(do_after(user, src, 20))
-			if (src.stat & BROKEN)
-				to_chat(user, "<span class='notice'>The broken glass falls out.</span>")
-				var/obj/structure/computerframe/A = new /obj/structure/computerframe( src.loc )
-				new /obj/item/weapon/shard(loc)
-				var/obj/item/weapon/circuitboard/rdservercontrol/M = new /obj/item/weapon/circuitboard/rdservercontrol( A )
-				for (var/obj/C in src)
-					C.forceMove(src.loc)
-				A.circuit = M
-				A.state = 3
-				A.icon_state = "3"
-				A.anchored = 1
-				src.transfer_fingerprints_to(A)
-				qdel(src)
-			else
-				to_chat(user, "<span class='notice'>You disconnect the monitor.</span>")
-				var/obj/structure/computerframe/A = new /obj/structure/computerframe( src.loc )
-				var/obj/item/weapon/circuitboard/rdservercontrol/M = new /obj/item/weapon/circuitboard/rdservercontrol( A )
-				for (var/obj/C in src)
-					C.forceMove(src.loc)
-				A.circuit = M
-				A.state = 4
-				A.icon_state = "4"
-				A.anchored = 1
-				src.transfer_fingerprints_to(A)
-				qdel(src)
-	else
-		return ..()
+	return ..()
 
 /obj/machinery/computer/rdservercontrol/emag_act(mob/user)
 	if(!emagged)

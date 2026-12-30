@@ -24,8 +24,8 @@
 	var/sound_modulo = 0.8 SECONDS //How often the sound effect plays, every X seconds, current audio file lasts ~0.8 seconds
 
 
-/obj/item/weapon/armblade/New()
-	..()
+/obj/item/weapon/armblade/initialize(mapload)
+	. = ..()
 	spin_last_used = world.timeofday //Always the latest on New() so that one can't just remake the armblade.
 
 /obj/item/weapon/armblade/IsShield()

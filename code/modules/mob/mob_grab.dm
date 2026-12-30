@@ -23,17 +23,15 @@
 		return affecting
 	..()
 
-/obj/item/weapon/grab/New(atom/loc, mob/living/victim)
-	..()
+/obj/item/weapon/grab/initialize(mapload, mob/living/victim)
+	. = ..()
 	assailant = loc
 	affecting = victim
 
 	if(!victim.can_be_grabbed(assailant))
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 	if(affecting && affecting.anchored)
-		qdel(src)
-		return
+		return INITIALIZE_HINT_QDEL
 
 	hud = new /obj/abstract/screen/grab
 	hud.icon_state = "reinforce"

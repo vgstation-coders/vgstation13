@@ -22,8 +22,8 @@
 /obj/item/weapon/gun/stickybomb/isHandgun()
 	return FALSE
 
-/obj/item/weapon/gun/stickybomb/New()
-	..()
+/obj/item/weapon/gun/stickybomb/initialize(mapload)
+	. = ..()
 	loaded = list(
 		new /obj/item/stickybomb(src),
 		new /obj/item/stickybomb(src),
@@ -111,8 +111,8 @@
 	var/image/self_overlay = null
 	var/signal = 0
 
-/obj/item/stickybomb/New()
-	..()
+/obj/item/stickybomb/initialize(mapload)
+	. = ..()
 	pixel_x = rand(-10, 10) * PIXEL_MULTIPLIER
 	pixel_y = rand(-10, 10) * PIXEL_MULTIPLIER
 

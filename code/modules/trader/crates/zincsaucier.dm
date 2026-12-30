@@ -21,8 +21,8 @@ var/global/list/chef_stuff = list(
 	name = "Zinc Saucier's crate"
 	desc = "Experimental service equipment from the famous gameshow 'Zinc Saucier'. Considered a lesser title by some, but it has double prize money."
 
-/obj/structure/closet/crate/freezer/zincsaucier/New()
-	..()
+/obj/structure/closet/crate/freezer/zincsaucier/initialize(mapload)
+	. = ..()
 	for(var/i = 1 to 6)
 		if(!chef_stuff.len)
 			return
@@ -64,8 +64,8 @@ var/list/acceptable_sushi_inputs = list()
 	desc = "Since the 1800s, top researchers, clowns, and magicians have known that there are alternate dimensions full of one object repeated forever. Previously this was thought to be limited to just dimensions of colorful handkerchiefs, doves, etc. -- but this mat connects to limitless rice to feed your sushi addiction."
 	rice = -1
 
-/obj/item/sushimat/New()
-	..()
+/obj/item/sushimat/initialize(mapload)
+	. = ..()
 	if(!sushi_recipes.len)
 		for(var/type in subtypesof(/datum/recipe))
 			var/datum/recipe/validrecipe = new type
@@ -127,7 +127,8 @@ var/global/global_cricket_population = 0
 	var/eggs = 5
 	var/flourmode = TRUE
 
-/obj/item/cricketfarm/New()
+/obj/item/cricketfarm/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/item/cricketfarm/Destroy()
@@ -251,8 +252,8 @@ var/global/global_cricket_population = 0
 	var/effective_range = 7
 	var/active = FALSE
 
-/obj/structure/dishwasher/New()
-	..()
+/obj/structure/dishwasher/initialize(mapload)
+	. = ..()
 	processing_objects += src
 
 /obj/structure/dishwasher/Destroy()
@@ -369,8 +370,8 @@ var/global/global_cricket_population = 0
 	perfect_sight = TRUE
 	var/obj/item/device/analyzer/plant_analyzer/my_analyzer
 
-/obj/item/clothing/glasses/hud/hydro/New()
-	..()
+/obj/item/clothing/glasses/hud/hydro/initialize(mapload)
+	. = ..()
 	my_analyzer = new /obj/item/device/analyzer/plant_analyzer(src)
 
 /obj/item/clothing/glasses/hud/hydro/Destroy()

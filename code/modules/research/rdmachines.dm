@@ -38,9 +38,9 @@ var/global/list/rnd_machines = list()
 	)
 
 
-/obj/machinery/r_n_d/New()
+/obj/machinery/r_n_d/initialize(mapload)
+	. = ..()
 	rnd_machines |= src
-	..()
 
 	wires = new(src)
 
@@ -49,9 +49,6 @@ var/global/list/rnd_machines = list()
 
 	if(research_flags & TAKESMATIN && !materials)
 		materials = new /datum/materials(src)
-
-	if(ticker)
-		initialize()
 
 /obj/machinery/r_n_d/Destroy()
 	if(linked_console)

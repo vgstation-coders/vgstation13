@@ -3,8 +3,8 @@
 	desc = "Track with this."
 	var/id = 1
 
-/obj/item/weapon/implant/tracking/New()
-	..()
+/obj/item/weapon/implant/tracking/initialize(mapload)
+	. = ..()
 	tracking_implants += src
 
 /obj/item/weapon/implant/tracking/Destroy()
@@ -72,8 +72,8 @@ var/list/locator_holomap_cache = list()
 	var/bogus = 0
 	var/lastZ
 
-/obj/item/device/locator_holomap/New()
-	..()
+/obj/item/device/locator_holomap/initialize(mapload)
+	. = ..()
 	holomap_datum = new()
 	lastZ = map.zMainStation
 

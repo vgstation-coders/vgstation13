@@ -29,8 +29,8 @@
 	var/atom/movable/hurdler = null
 	health = 100
 
-/obj/structure/railing/New(loc)
-	..(loc)
+/obj/structure/railing/initialize(mapload)
+	. = ..(mapload)
 	setup_border_dummy()
 	desc = "A [railingtype] railing, for protecting people from going too far over ledges."
 	update_icon()

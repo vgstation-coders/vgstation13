@@ -31,8 +31,8 @@
 	body_parts_visible_override = EYES|BEARD
 	var/state = 1
 
-/obj/item/clothing/head/helmet/visor/New()
-	..()
+/obj/item/clothing/head/helmet/visor/initialize(mapload)
+	. = ..()
 	initial_armor = armor.Copy()
 	update_icon()
 

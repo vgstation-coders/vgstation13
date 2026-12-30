@@ -4,8 +4,8 @@
 	icon_state = "crystal"
 	density = 1
 
-/obj/structure/crystal/New()
-	..()
+/obj/structure/crystal/initialize(mapload)
+	. = ..()
 
 	icon_state = pick("ano70","ano80")
 

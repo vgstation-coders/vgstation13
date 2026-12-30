@@ -46,8 +46,8 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	0,0,0,0,
 	1,1,1,1)
 
-/obj/abstract/screen/plane_master/parallax_spacemaster/New()
-	..()
+/obj/abstract/screen/plane_master/parallax_spacemaster/initialize(mapload)
+	. = ..()
 	overlays += image(icon = 'icons/mob/screen1.dmi', icon_state = "blank")
 	if(universe)
 		universe.convert_parallax(src)
@@ -331,8 +331,8 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	plane = FLOAT_PLANE
 	layer = AREA_LAYER - 0.4
 
-/obj/abstract/screen/parallax/planet_part/New(loc, map, mask, period, map_color)
-	..()
+/obj/abstract/screen/parallax/planet_part/initialize(mapload, map, mask, period, map_color)
+	. = ..()
 	var/slide = map_color ? filter(type = "layer", icon = filter_icon('icons/turf/planet_maps.dmi', map), x = -PLANET_MAP_SCROLL, color = map_color) : filter(type = "layer", icon = filter_icon('icons/turf/planet_maps.dmi', map), x = -PLANET_MAP_SCROLL)
 	filters = list(
 		slide,
@@ -359,8 +359,8 @@ var/list/cult_parallax[(GRID_WIDTH**2)]
 	layer = AREA_LAYER - 0.3
 	appearance_flags = NO_CLIENT_COLOR | RESET_COLOR // A planet dimmed by update_parallax() must not dim the white around this
 
-/obj/abstract/screen/parallax/planet_part/sunlight/New()
-	..()
+/obj/abstract/screen/parallax/planet_part/sunlight/initialize(mapload)
+	. = ..()
 	filters += filter(type = "layer", icon = filter_icon('icons/turf/planet_parts.dmi', "white"), flags = FILTER_UNDERLAY)
 
 /// Light added on top: the atmosphere's rim and halo on the sunlit side, or what glows at night

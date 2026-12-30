@@ -323,8 +323,8 @@ datum/tech/robotics
 	icon_state = "disk_tech"
 	var/datum/tech/stored
 
-/obj/item/weapon/disk/tech_disk/New()
-	..()
+/obj/item/weapon/disk/tech_disk/initialize(mapload)
+	. = ..()
 	src.pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER
 	src.pixel_y = rand(-5, 5) * PIXEL_MULTIPLIER
 
@@ -338,8 +338,8 @@ datum/tech/robotics
 /obj/item/weapon/disk/tech_disk/nanotrasen
 	name = "Technology Disk (Nanotrasen 1)"
 
-/obj/item/weapon/disk/tech_disk/nanotrasen/New()
-	..()
+/obj/item/weapon/disk/tech_disk/nanotrasen/initialize(mapload)
+	. = ..()
 	stored = new/datum/tech/nanotrasen(src)
 
 /obj/item/weapon/paper/tech_nanotrasen

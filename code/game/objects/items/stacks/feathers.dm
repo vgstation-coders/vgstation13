@@ -7,9 +7,9 @@
 	w_type = RECYK_BIOLOGICAL
 	flammable = TRUE
 
-/obj/item/stack/sheet/feather/New(var/loc, var/amount=null)
+/obj/item/stack/sheet/feather/initialize(mapload, amount)
+	. = ..()
 	recipes = feather_recipes
-	return ..()
 
 //color mapping for feathers
 var/list/feather_colors = list(

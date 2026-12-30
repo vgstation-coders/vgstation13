@@ -22,8 +22,8 @@
 	light_power = 0.5
 	light_range = 1
 
-/obj/structure/morgue/New()
-	..()
+/obj/structure/morgue/initialize(mapload)
+	. = ..()
 	morgue_list += src
 	update_icon()
 
@@ -272,8 +272,8 @@
 	var/id = 1
 	var/locked = 0
 
-/obj/structure/crematorium/New()
-	..()
+/obj/structure/crematorium/initialize(mapload)
+	. = ..()
 	crematorium_list.Add(src)
 
 /obj/structure/crematorium/Destroy()

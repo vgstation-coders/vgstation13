@@ -37,6 +37,9 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 /obj/item/clothing/head/helmet/space/rig/New()
 	check_light() //Needed to properly handle helmets with no lights
 	..()
+
+/obj/item/clothing/head/helmet/space/rig/initialize(mapload)
+	. = ..()
 	//Useful for helmets with special starting conditions (namely, starts lit)
 	update_brightness()
 
@@ -178,8 +181,8 @@ var/list/all_hardsuit_pieces = list(HARDSUIT_HEADGEAR,HARDSUIT_GLOVES,HARDSUIT_B
 			return TRUE
 	return FALSE
 
-/obj/item/clothing/suit/space/rig/New()
-	..()
+/obj/item/clothing/suit/space/rig/initialize(mapload)
+	. = ..()
 	if(cell_type)
 		cell = new cell_type(src)
 	if(head_type)

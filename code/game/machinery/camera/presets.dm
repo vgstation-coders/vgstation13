@@ -2,33 +2,33 @@
 
 // EMP
 
-/obj/machinery/camera/emp_proof/New()
-	..()
+/obj/machinery/camera/emp_proof/initialize(mapload)
+	. = ..()
 	upgradeEmpProof()
 
 // X-RAY
 
-/obj/machinery/camera/xray/New()
-	..()
+/obj/machinery/camera/xray/initialize(mapload)
+	. = ..()
 	upgradeXRay()
 	update_icon()
 
 // MOTION
 
-/obj/machinery/camera/motion/New()
-	..()
+/obj/machinery/camera/motion/initialize(mapload)
+	. = ..()
 	upgradeMotion()
 
 // HEARING
 
-/obj/machinery/camera/hearing/New()
-	..()
+/obj/machinery/camera/hearing/initialize(mapload)
+	. = ..()
 	upgradeHearing()
 
 // ALL UPGRADES
 
-/obj/machinery/camera/all/New()
-	..()
+/obj/machinery/camera/all/initialize(mapload)
+	. = ..()
 	upgradeEmpProof()
 	upgradeXRay()
 	upgradeMotion()
@@ -41,20 +41,22 @@
 	var/number = 0 //camera number in area
 
 //This camera type automatically sets it's name to whatever the area that it's in is called.
-/obj/machinery/camera/autoname/New()
+/obj/machinery/camera/autoname/initialize(mapload)
 	..()
-	spawn(10)
-		number = 1
-		var/area/A = get_area(src)
-		if(A)
-			for(var/obj/machinery/camera/autoname/C in cameranet.cameras)
-				if(C == src)
-					continue
-				var/area/CA = get_area(C)
-				if(CA.type == A.type)
-					if(C.number)
-						number = max(number, C.number+1)
-			c_tag = format_text("[A.name] #[number]")
+	return INITIALIZE_HINT_LATELOAD
+
+/obj/machinery/camera/autoname/LateInitialize()
+	number = 1
+	var/area/A = get_area(src)
+	if(A)
+		for(var/obj/machinery/camera/autoname/C in cameranet.cameras)
+			if(C == src)
+				continue
+			var/area/CA = get_area(C)
+			if(CA.type == A.type)
+				if(C.number)
+					number = max(number, C.number+1)
+		c_tag = format_text("[A.name] #[number]")
 
 
 // CHECKS

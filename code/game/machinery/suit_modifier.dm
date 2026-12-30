@@ -62,21 +62,6 @@
 		. += associated_job.title
 		.[associated_job.title] = list(suit, head, associated_job.get_access())
 
-/obj/machinery/suit_modifier/New()
-	..()
-	component_parts = newlist(
-		/obj/item/weapon/circuitboard/suit_modifier,
-		/obj/item/weapon/stock_parts/manipulator,
-		/obj/item/weapon/stock_parts/manipulator,
-		/obj/item/weapon/stock_parts/scanning_module,
-		/obj/item/weapon/stock_parts/micro_laser
-	)
-	suit_overlay = new /atom/movable/overlay(src)
-	suit_overlay.icon = 'icons/obj/stationobjs.dmi'
-	suit_overlay.icon_state = "suitmodifier_overlay"
-	suit_overlay.plane = ABOVE_HUMAN_PLANE
-	suit_overlay.mouse_opacity = 0
-	vis_contents += suit_overlay
 
 /obj/machinery/suit_modifier/RefreshParts()
 	var/avg_rate = 0
@@ -95,7 +80,21 @@
 		//Phasic or higher scanners skip scanning animation
 		phasic_scanning = (SM.rating >= 3)
 
-/obj/machinery/suit_modifier/initialize()
+/obj/machinery/suit_modifier/initialize(mapload)
+	. = ..()
+	component_parts = newlist(
+		/obj/item/weapon/circuitboard/suit_modifier,
+		/obj/item/weapon/stock_parts/manipulator,
+		/obj/item/weapon/stock_parts/manipulator,
+		/obj/item/weapon/stock_parts/scanning_module,
+		/obj/item/weapon/stock_parts/micro_laser
+	)
+	suit_overlay = new /atom/movable/overlay(src)
+	suit_overlay.icon = 'icons/obj/stationobjs.dmi'
+	suit_overlay.icon_state = "suitmodifier_overlay"
+	suit_overlay.plane = ABOVE_HUMAN_PLANE
+	suit_overlay.mouse_opacity = 0
+	vis_contents += suit_overlay
 	if(!plasmaman_suits)
 		plasmaman_suits = build_plasmaman_suit_list()
 	if(!vox_suits)

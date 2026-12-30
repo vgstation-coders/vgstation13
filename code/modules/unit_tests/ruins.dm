@@ -63,7 +63,7 @@
 	var/area/kitchen = kitchens[1]
 	var/area/dining = dining_rooms[1]
 	var/mob/living/simple_animal/hostile/retaliate/cookbot/waiter/W = allocate(/mob/living/simple_animal/hostile/retaliate/cookbot/waiter)
-	W.spawned_by_map_element(null, list(kitchen, dining, W))
+	W.set_restaurant(list(kitchen, dining, W))
 	var/list/expected = list(
 		/datum/component/ai/area_territorial/signal/door = kitchen,
 		/datum/component/ai/area_territorial/say/fastfood/intruder = kitchen,

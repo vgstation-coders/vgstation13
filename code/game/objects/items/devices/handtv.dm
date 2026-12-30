@@ -20,13 +20,8 @@ var/global/list/camera_bugs = list()
 	var/list/cam_plane_masters
 	var/obj/abstract/screen/background/cam_background
 
-/obj/item/device/handtv/New()
-	..()
-	if(world.has_round_started())
-		initialize()
-
 /obj/item/device/handtv/initialize()
-	..()
+	. = ..()
 	// Map name has to start and end with an A-Z character,
 	// and definitely NOT with a square bracket or even a number.
 	map_name = "camera_console_[ref(src)]_map"

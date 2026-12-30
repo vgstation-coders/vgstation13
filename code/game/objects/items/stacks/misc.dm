@@ -150,9 +150,9 @@
 		return ..()
 	return 0
 
-/obj/item/stack/chains/New(var/loc, var/amount=null)
+/obj/item/stack/chains/initialize(mapload, amount)
+	. = ..()
 	recipes = chain_recipes
-	..()
 
 var/list/datum/stack_recipe/chain_recipes = list (
 	new/datum/stack_recipe/blacksmithing("Suit of Chainmail",		/obj/item/clothing/suit/armor/vest/chainmail,					10,	time = 100,required_strikes = 15),

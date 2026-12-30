@@ -368,7 +368,7 @@ var/list/all_doors = list()
 
 	operating = 0
 
-/obj/machinery/door/New()
+/obj/machinery/door/initialize(mapload)
 	. = ..()
 	if(!opacity)
 		pass_flags_self |= PASSGLASS

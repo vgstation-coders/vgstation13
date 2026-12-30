@@ -16,7 +16,8 @@
 	var/stowaway = FALSE // If TRUE, evolution is restricted to Hunter only (set by odyssey_xeno ruleset)
 
 //This is fine right now, if we're adding organ specific damage this needs to be updated
-/mob/living/carbon/alien/larva/New()
+/mob/living/carbon/alien/larva/initialize(mapload)
+	. = ..()
 	create_reagents(100)
 	if(name == "alien larva")
 		name = "alien larva ([rand(1, 1000)])"
@@ -25,7 +26,6 @@
 	add_language(LANGUAGE_XENO)
 	default_language = all_languages[LANGUAGE_XENO]
 	init_language = default_language
-	..()
 
 	add_spell(new /spell/aoe_turf/alien_hide, "alien_spell_ready", /obj/abstract/screen/movable/spell_master/alien)
 	add_spell(new /spell/aoe_turf/evolve/larva, "alien_spell_ready", /obj/abstract/screen/movable/spell_master/alien)

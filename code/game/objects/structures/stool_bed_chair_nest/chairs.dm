@@ -18,13 +18,8 @@
 	rotates_anchored = TRUE
 	mob_lock_type = /datum/locking_category/buckle/chair
 
-/obj/structure/bed/chair/New()
-	..()
-	if(ticker)
-		initialize()
-
 /obj/structure/bed/chair/initialize()
-	..()
+	. = ..()
 	update_layering()
 
 /obj/structure/bed/chair/lock_atom(var/atom/movable/AM)
@@ -249,8 +244,8 @@
 	make_armrest()
 	update_layering()
 
-/obj/structure/bed/chair/wood/throne/New()
-	..()
+/obj/structure/bed/chair/wood/throne/initialize(mapload)
+	. = ..()
 	make_armrest()
 
 /obj/structure/bed/chair/wood/throne/proc/make_armrest()
@@ -278,14 +273,13 @@
 	color = null
 	sheet_amt = 1
 
-/obj/structure/bed/chair/comfy/New()
-	..()
+/obj/structure/bed/chair/comfy/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]_armrest", CHAIR_ARMREST_LAYER)
 	legs = image("icons/obj/objects.dmi", "[icon_state]_legs", CHAIR_LEG_LAYER)
 	legs.plane = FLOAT_PLANE
 	legs.appearance_flags = RESET_COLOR
 	overlays += legs
-	..()
 	update_layering()
 
 // The armrests also show with nobody buckled in, over anyone who just stands there.
@@ -385,8 +379,8 @@
 
 	anchored = 0
 
-/obj/structure/bed/chair/office/New()
-	..()
+/obj/structure/bed/chair/office/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/objects.dmi", "[icon_state]-overlay", CHAIR_ARMREST_LAYER)
 
 /obj/structure/bed/chair/office/handle_layer() // Fixes layer problem when and office chair is buckled and facing north
@@ -448,8 +442,8 @@
 	name = "high quality gamer chair"
 	icon_state = "shuttleseat_GAMER"
 
-/obj/structure/bed/chair/office/gamer/New()
-	..()
+/obj/structure/bed/chair/office/gamer/initialize(mapload)
+	. = ..()
 	buckle_overlay.icon_state = "[icon_state]_buckle"
 
 // Subtype only for seperation purposes.
@@ -572,8 +566,8 @@
 	anchored = 0
 	var/obj/item/folding_chair/folded
 
-/obj/structure/bed/chair/folding/New(turf/T, var/chair)
-	..(T)
+/obj/structure/bed/chair/folding/initialize(mapload, var/chair)
+	. = ..()
 	if(!folded)
 		if(chair)
 			folded = chair
@@ -595,8 +589,8 @@
 	w_class = W_CLASS_LARGE
 	var/obj/structure/bed/chair/folding/unfolded
 
-/obj/item/folding_chair/New(turf/T, var/chair)
-	..(T)
+/obj/item/folding_chair/initialize(mapload, var/chair)
+	. = ..()
 	if(!unfolded)
 		if(chair)
 			unfolded = chair
@@ -682,8 +676,8 @@
 		return
 	..()
 
-/obj/structure/bed/chair/shuttle/New()
-	..()
+/obj/structure/bed/chair/shuttle/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_buckle", CHAIR_ARMREST_LAYER)
 
 /obj/structure/bed/chair/shuttle/red
@@ -700,8 +694,8 @@
 
 /obj/structure/bed/chair/shuttle/white/custom
 
-/obj/structure/bed/chair/shuttle/white/custom/New(var/turf/loc, var/seat_color = null)
-	..()
+/obj/structure/bed/chair/shuttle/white/custom/initialize(mapload, var/seat_color = null)
+	. = ..()
 	if (seat_color)
 		var/image/I1 = image("icons/obj/stools-chairs-beds.dmi", "shuttleseat_color", layer)
 		I1.plane = FLOAT_PLANE
@@ -727,8 +721,8 @@
 	name = "plastic chair"
 	desc = "All ready for the barbecue."
 
-/obj/structure/bed/chair/plastic/plastic_chair/New()
-	..()
+/obj/structure/bed/chair/plastic/plastic_chair/initialize(mapload)
+	. = ..()
 	buckle_overlay = image("icons/obj/stools-chairs-beds.dmi", "[icon_state]_armrest", CHAIR_ARMREST_LAYER)
 
 /obj/structure/bed/chair/handrail

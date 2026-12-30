@@ -179,8 +179,8 @@
 
 	ranged_cooldown_cap = 4 //Shorter leap / spear throw cooldown
 
-/mob/living/simple_animal/hostile/frog/centurion/New()
-	..()
+/mob/living/simple_animal/hostile/frog/centurion/initialize(mapload)
+	. = ..()
 
 	new /obj/item/weapon/spear(src)
 	update_spear()
@@ -197,8 +197,8 @@
 
 	ranged_cooldown_cap = 4 //Shorter leap / spear throw cooldown
 
-/mob/living/simple_animal/hostile/frog/javelineer/New()
-	..()
+/mob/living/simple_animal/hostile/frog/javelineer/initialize(mapload)
+	. = ..()
 
 	for(var/i = 0 to 3)
 		new /obj/item/weapon/spear(src)

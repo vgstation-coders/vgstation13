@@ -68,8 +68,8 @@
 			return TRUE
 	return FALSE
 
-/obj/machinery/washing_machine/New()
-	..()
+/obj/machinery/washing_machine/initialize(mapload)
+	. = ..()
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/washing_machine,
 		/obj/item/weapon/stock_parts/manipulator,

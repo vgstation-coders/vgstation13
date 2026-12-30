@@ -30,19 +30,10 @@ var/list/list/sensed_explosions = list() // By the id of the vLevel they happene
 	var/last_announcement = 0
 	var/datum/sensed_explosion/last_announced_explosion
 
-/obj/machinery/computer/bhangmeter/New()
-	..()
+/obj/machinery/computer/bhangmeter/initialize(mapload)
+	. = ..()
 	bhangmeters += src
-	if(ticker && holomaps_initialized)
-		initialize()
 
-/obj/machinery/computer/bhangmeter/Destroy()
-	bhangmeters -= src
-	stopWatching()
-	holomap_datum = null
-	..()
-
-/obj/machinery/computer/bhangmeter/initialize()
 	var/turf/T = get_turf(src)
 	if (forced_vLevel)
 		var/datum/virtual_z/vz = map.getVLevel(forced_vLevel)
@@ -50,6 +41,12 @@ var/list/list/sensed_explosions = list() // By the id of the vLevel they happene
 
 	holomap_datum = new()
 	holomap_datum.initialize_holomap(T)
+
+/obj/machinery/computer/bhangmeter/Destroy()
+	bhangmeters -= src
+	stopWatching()
+	holomap_datum = null
+	..()
 
 /// The vLevel whose explosions this detects: the forced one, or the one it is on now, since it can be built on a shuttle.
 /obj/machinery/computer/bhangmeter/proc/watched_vz()
@@ -100,7 +97,7 @@ var/list/list/sensed_explosions = list() // By the id of the vLevel they happene
 		user.register_event(/event/face, src, /obj/machinery/station_map/proc/checkPosition)
 		to_chat(user, "<span class='notice'>A hologram of the station appears before your eyes.</span>")
 
-		watcher_buttons["\ref[user]"] = new /obj/abstract/screen/interface(user.hud_used.holomap_obj,user,src,"Database",'icons/effects/64x32.dmi',"database",l="CENTER-0.5,CENTER-4")
+		watcher_buttons["\ref[user]"] = new /obj/abstract/screen/interface(user.hud_used.holomap_obj,user,src,"Database",'icons/effects/64x32.dmi',"database","CENTER-0.5,CENTER-4")
 		var/obj/abstract/screen/interface/button_database = watcher_buttons["\ref[user]"]
 		button_database.name = "Database"
 		button_database.alpha = 0

@@ -31,7 +31,7 @@
 /obj/machinery/cell_charger/get_cell()
 	return charging
 
-/obj/machinery/cell_charger/New()
+/obj/machinery/cell_charger/initialize(mapload)
 	. = ..()
 
 	component_parts = newlist(
@@ -278,8 +278,8 @@
 	var/list/forbidden_targets = list(/obj/item/weapon/gun)
 	var/last_charged
 
-/obj/item/device/crank_charger/generous/New()
-	..()
+/obj/item/device/crank_charger/generous/initialize(mapload)
+	. = ..()
 	processing_objects += src
 	stored = new /obj/item/weapon/cell/empty(src)
 

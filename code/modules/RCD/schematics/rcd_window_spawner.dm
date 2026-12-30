@@ -3,8 +3,8 @@
 	var/full = FALSE
 	var/list/dirs = list(NORTH,WEST,SOUTH,EAST)
 
-/obj/effect/spawner/window/New()
-	..()
+/obj/effect/spawner/window/initialize(mapload)
+	. = ..()
 	spawn_window()
 
 /obj/effect/spawner/window/proc/spawn_window()

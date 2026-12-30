@@ -24,7 +24,8 @@
 	var/growdirs = 0
 	var/zapdirs = 0
 
-/obj/structure/cable/powercreeper/New(loc, growdir) //packet_override var removed to fix a runtime
+/obj/structure/cable/powercreeper/initialize(mapload, growdir) //packet_override var removed to fix a runtime
+	. = ..()
 	//did we get created by a packet?
 	var/anim_length = 0
 //	if(packet_override)
@@ -48,6 +49,13 @@
 	spawn(anim_length)
 		grown = 1
 
+	//we are processing
+	processing_objects.Add(src)
+	set_light(1, 15, LIGHT_COLOR_RED)
+
+// Runs from the parent's initialize(), so that our powernet exists before its rebuild_from() would make one
+/obj/structure/cable/powercreeper/setup_on_turf()
+	..()
 	//basic cable stuff, this gets done in the cable stack logic, so i needed to copy paste it over, oh well
 	var/datum/powernet/PN = new /datum/powernet
 	PN.add_cable(src)
@@ -56,10 +64,6 @@
 	mergeConnectedNetworksOnTurf() //Merge the powernet with on turf powernets
 	getViableNeighbours()
 	updateNeighbours()
-	. = ..()
-	//we are processing
-	processing_objects.Add(src)
-	set_light(1, 15, LIGHT_COLOR_RED)
 
 /obj/structure/cable/powercreeper/reset_plane()
 	return

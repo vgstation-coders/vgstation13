@@ -129,7 +129,7 @@ var/list/thermal_materials
 
 	var/atom/movable/firelightdummy/firelightdummy
 
-/// Works out what a flammable object is made of. Called by New().
+/// Works out what a flammable object is made of. Called by initialize().
 /atom/movable/proc/set_thermal_material()
 	switch(w_type)
 		if(RECYK_WOOD, RECYK_CARDBOARD)
@@ -158,8 +158,8 @@ var/list/thermal_materials
 	vis_flags = VIS_INHERIT_ID
 	light_color = LIGHT_COLOR_FIRE
 
-/atom/movable/firelightdummy/New()
-	.=..()
+/atom/movable/firelightdummy/initialize(mapload)
+	. = ..()
 	set_light(2,2)
 
 /atom/proc/melt()
@@ -511,7 +511,7 @@ var/list/thermal_materials
 	var/burn_duration = 0
 	var/area/counted_in //The area that has this counted in its active_fires
 
-/obj/effect/fire/New()
+/obj/effect/fire/initialize(mapload)
 	. = ..()
 	dir = pick(cardinal)
 	var/turf/T = get_turf(src)

@@ -8,8 +8,8 @@
 	var/max_combined_w_class = 4 //The sum of the w_classes of all the items in this storage item.
 	var/storage_slots = 2 //The number of storage slots in this container.
 
-/obj/item/clothing/suit/storage/New()
-	..()
+/obj/item/clothing/suit/storage/initialize(mapload)
+	. = ..()
 	hold = new (src)
 	hold.name = name //So that you don't just put things into "the storage"
 	hold.master_item = src

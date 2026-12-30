@@ -37,8 +37,9 @@
 	var/datum/dna/MobDNA
 	var/spread_radius
 
-/obj/effect/gibspawner/New(location, var/list/virus2, var/datum/dna/MobDNA, var/fleshcolor, var/bloodcolor, spread_radius)
-	..()
+/obj/effect/gibspawner/initialize(mapload, list/virus2, datum/dna/MobDNA, fleshcolor, bloodcolor, spread_radius)
+	. = ..()
+	setup_gibs()
 
 	if(virus2)
 		src.virus2 = virus2.Copy()
@@ -53,14 +54,19 @@
 
 	if(loc?.type != /obj/machinery/atmospherics/unary/cryo_cell)
 		Gib(get_turf(loc))
-	else
-		playsound(loc, get_sfx("gib"),50,1)
-		register_event(/event/after_move, src, nameof(src::gib_out_cryo()))
+		return INITIALIZE_HINT_QDEL
+	playsound(loc, get_sfx("gib"),50,1)
+	register_event(/event/after_move, src, nameof(src::gib_out_cryo()))
+
+//Sets up gibdirections and gibamounts, for the subtypes that pick them when created
+/obj/effect/gibspawner/proc/setup_gibs()
+	return
 
 /obj/effect/gibspawner/proc/gib_out_cryo()
 	if(loc?.type != /obj/machinery/atmospherics/unary/cryo_cell)
 		unregister_event(/event/after_move, src, nameof(src::gib_out_cryo()))
 		Gib(get_turf(loc))
+		qdel(src)
 
 /obj/effect/gibspawner/proc/Gib(atom/location)
 	if(gibtypes.len != gibamounts.len || gibamounts.len != gibdirections.len)
@@ -82,8 +88,6 @@
 				var/list/directions = gibdirections[i]
 				if(gib && directions.len)
 					gib.streak(directions, spread_radius)
-
-	qdel(src)
 
 //spawning a single gib
 /proc/spawngib(var/gibType,

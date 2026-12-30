@@ -293,8 +293,8 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	/// When this console can place its next hail
 	var/next_hail = 0
 
-/obj/machinery/computer/hailing/New()
-	..()
+/obj/machinery/computer/hailing/initialize(mapload)
+	. = ..()
 	hailing_consoles += src
 
 /obj/machinery/computer/hailing/Destroy()
@@ -510,8 +510,8 @@ var/list/obj/item/weapon/cartridge/hail_cartridges = list()
 	/// The appearance the hologram was last copied from
 	var/projected_appearance
 
-/obj/machinery/hologram/hailing_pad/New()
-	..()
+/obj/machinery/hologram/hailing_pad/initialize(mapload)
+	. = ..()
 	hailing_pads += src
 	component_parts = newlist(
 		/obj/item/weapon/circuitboard/hailing_pad,

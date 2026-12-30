@@ -79,8 +79,8 @@ Day 470. Kowalski has been standing outside my door for six hours. I could open 
 	desc = "The manager's safe. A sticker on the door reads: THE STAFF DO NOT KNOW THE CODE."
 	items_to_spawn = list(/obj/item/weapon/spacecash/c100 = 2)
 
-/obj/item/weapon/storage/secure/safe/fuel_stop/New()
-	..()
+/obj/item/weapon/storage/secure/safe/fuel_stop/initialize(mapload)
+	. = ..()
 	l_code = "[rand(10000, 99999)]"
 	l_set = 1
 	if(prob(40))
@@ -146,8 +146,8 @@ Day 470. Kowalski has been standing outside my door for six hours. I could open 
 	minbodytemp = 0
 	maxbodytemp = 1000
 
-/mob/living/simple_animal/hostile/retaliate/clown/big_top/New()
-	..()
+/mob/living/simple_animal/hostile/retaliate/clown/big_top/initialize(mapload)
+	. = ..()
 	name = "[pick("Bonzo", "Giggles", "Pickles", "Sprinkles", "Wobbles", "Mr. Honkers", "Dimples")] the Clown"
 	real_name = name
 

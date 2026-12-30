@@ -79,8 +79,8 @@ var/list/hydro_trays = list()
 /obj/machinery/portable_atmospherics/hydroponics/loose
 	anchored = FALSE
 
-/obj/machinery/portable_atmospherics/hydroponics/New()
-	..()
+/obj/machinery/portable_atmospherics/hydroponics/initialize(mapload)
+	. = ..()
 	hydro_trays += src
 	create_reagents(200)
 	connect()

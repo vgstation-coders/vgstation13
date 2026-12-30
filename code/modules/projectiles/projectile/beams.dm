@@ -806,7 +806,7 @@ var/list/laser_tag_vests = list(/obj/item/clothing/suit/tag/redtag, /obj/item/cl
 		if(count >= kill_count)
 			break
 		count++
-		var/obj/effect/overlay/beam/X=new /obj/effect/overlay/beam(T, current_timer, 1, base_damage = 1)
+		var/obj/effect/overlay/beam/X=new /obj/effect/overlay/beam(T, current_timer, 1, 'icons/effects/beam.dmi', "b_beam", 1)
 		X.BeamSource=src
 		current_timer += increment
 		if((N+64>(length+16)) && (N+WORLD_ICON_SIZE<=(length+16)))
@@ -934,8 +934,8 @@ var/list/laser_tag_vests = list(/obj/item/clothing/suit/tag/redtag, /obj/item/cl
 	var/has_splashed = FALSE
 	var/atom/splashed_atom = null
 
-/obj/item/projectile/beam/liquid_stream/New(atom/A, var/t_range=3, var/m_color, var/m_alpha=255)
-	..(A)
+/obj/item/projectile/beam/liquid_stream/initialize(mapload, var/t_range=3, var/m_color, var/m_alpha=255)
+	. = ..(mapload)
 	create_reagents(20)
 	travel_range = t_range
 	beam_color = m_color

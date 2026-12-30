@@ -278,8 +278,8 @@
 				visible_message("<span class='warning'>[src] shrinks back into a more appropriate size for a mouse.</span>")
 				transmogrify()
 
-/mob/living/simple_animal/hostile/retaliate/gym_rat/New() // speaks mouse
-	..()
+/mob/living/simple_animal/hostile/retaliate/gym_rat/initialize(mapload)
+	. = ..()
 	languages += all_languages[LANGUAGE_MOUSE]
 	meleelowerdata = melee_damage_lower
 	meleeupperdata = melee_damage_upper
@@ -498,8 +498,8 @@
 				wander = TRUE
 				speed = 2
 
-/mob/living/simple_animal/hostile/retaliate/gym_rat/roid_rat/New() // speaks mouse, and gets their punch spell added
-	..()
+/mob/living/simple_animal/hostile/retaliate/gym_rat/roid_rat/initialize(mapload)
+	. = ..()
 	add_spell(new /spell/targeted/punch/roidrat, "genetic_spell_ready", /obj/abstract/screen/movable/spell_master/genetic)
 
 /mob/living/simple_animal/hostile/retaliate/gym_rat/roid_rat/death(var/gibbed = FALSE)
