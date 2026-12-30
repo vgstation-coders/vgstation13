@@ -283,6 +283,26 @@
 	C.tick()
 	TEST_ASSERT(!C.last_error || !findtext(C.last_error, "Safety"), "unsafe SAMMI allows interact_mob")
 
+/datum/unit_test/sammi_program/safety_access/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
+	var/mob/living/silicon/robot/mommi/sammi/S = allocate(/mob/living/silicon/robot/mommi/sammi, T)
+	S.opened = TRUE
+	S.wiresexposed = FALSE
+	var/obj/item/weapon/card/id/no_rd = allocate(/obj/item/weapon/card/id, U)
+	no_rd.access = list(access_medical)
+	U.put_in_active_hand(no_rd)
+	S.attackby(no_rd, U)
+	TEST_ASSERT(!S.unsafe, "ID without RD access does not disable SAMMI safety")
+	U.drop_item(no_rd)
+	var/obj/item/weapon/card/id/rd = allocate(/obj/item/weapon/card/id, U)
+	rd.access = list(access_rd)
+	U.put_in_active_hand(rd)
+	S.attackby(rd, U)
+	TEST_ASSERT(S.unsafe, "ID with RD access disables SAMMI safety")
+	var/datum/job/captain/cap = new
+	TEST_ASSERT((access_rd in cap.get_access()) && can_access(cap.get_access(), list(access_rd)), "Captain job access includes RD access")
+
 /datum/unit_test/sammi_program/ui_run_step_and_power/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
