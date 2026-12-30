@@ -23,6 +23,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Comment
-        uses: jknpj/bt-vg@32f8977b1bddbcbb792e8d40384c1f6ca6dc6cb2 # action-v1
+        uses: jknpj/bt-vg@d168d94f4f3d96139d7364e8de58007da51e024a # v0.2.0
         with:
           mode: publish
