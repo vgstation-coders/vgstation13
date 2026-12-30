@@ -725,4 +725,3 @@
 	usr = old_usr
 	if(!gcDestroyed)
 		busy = FALSE
-
