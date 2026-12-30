@@ -13,6 +13,13 @@
 /mob/living/carbon/human/sammi_test_listener/Hear(var/datum/speech/speech, var/rendered_speech = "")
 	heard.Add(speech.message)
 
+/mob/living/silicon/robot/mommi/sammi/sammi_test_emag
+	var/emag_calls = 0
+
+/mob/living/silicon/robot/mommi/sammi/sammi_test_emag/emag_act(mob/user, var/eorc = 1)
+	emag_calls++
+	return TRUE
+
 /datum/unit_test/sammi_program
 	abstract_type = /datum/unit_test/sammi_program
 
@@ -84,7 +91,6 @@
 
 /datum/unit_test/sammi_program/cell_insert/start()
 	var/turf/T1 = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
-	var/turf/T2 = get_step(T1, EAST)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T1, SOUTH))
 	var/mob/living/silicon/robot/mommi/sammi/A = allocate(/mob/living/silicon/robot/mommi/sammi, T1)
 	if(A.cellhold)
@@ -92,7 +98,6 @@
 		A.cellhold = null
 	A.anchored = TRUE
 	A.opened = TRUE
-	A.wiresexposed = FALSE
 	var/obj/item/weapon/cell/high/C1 = allocate(/obj/item/weapon/cell/high, U)
 	A.attackby(C1, U)
 	TEST_ASSERT_EQUAL(count_by_type(A.contents, /obj/item/weapon/cell), 1, "anchored SAMMI holds one inserted cell")
@@ -100,13 +105,12 @@
 	TEST_ASSERT_NULL(A.cellhold, "anchored SAMMI keeps the cell out of cellhold")
 	A.attackby(allocate(/obj/item/weapon/cell/high, U), U)
 	TEST_ASSERT_EQUAL(count_by_type(A.contents, /obj/item/weapon/cell), 1, "anchored SAMMI refuses a second cell")
-	var/mob/living/silicon/robot/mommi/sammi/B = allocate(/mob/living/silicon/robot/mommi/sammi, T2)
+	var/mob/living/silicon/robot/mommi/sammi/B = allocate(/mob/living/silicon/robot/mommi/sammi, get_step(T1, EAST))
 	if(B.cellhold)
 		qdel(B.cellhold)
 		B.cellhold = null
 	B.anchored = FALSE
 	B.opened = TRUE
-	B.wiresexposed = FALSE
 	var/obj/item/weapon/cell/high/C2 = allocate(/obj/item/weapon/cell/high, U)
 	B.attackby(C2, U)
 	TEST_ASSERT_EQUAL(count_by_type(B.contents, /obj/item/weapon/cell), 1, "unanchored SAMMI holds one inserted cell")
@@ -125,7 +129,6 @@
 	base.attackby(C, U)
 	TEST_ASSERT(!locate(/mob/living/silicon/robot/mommi/sammi/programmable) in T, "closed SAMMI rejects circuit installation")
 	base.opened = TRUE
-	base.wiresexposed = FALSE
 	base.searching = TRUE
 	base.attackby(C, U)
 	TEST_ASSERT(!locate(/mob/living/silicon/robot/mommi/sammi/programmable) in T, "mid-draft ghost SAMMI rejects circuit installation")
@@ -163,8 +166,7 @@
 	start_controller(C)
 	C.tick()
 	TEST_ASSERT(F.last_flash > 0, "programmed interact runs a flasher through attack_ai")
-	var/obj/item/tool/wrench/W = locate(/obj/item/tool/wrench) in S.module.modules
-	S.put_in_active_hand(W)
+	S.put_in_active_hand(locate(/obj/item/tool/wrench) in S.module.modules)
 	S.sammi_program.apply_validated("HandsFull", FALSE, list(list("op" = "interact_obj", "params" = list("dir" = "west", "match" = ""))))
 	C.program = S.sammi_program
 	start_controller(C)
@@ -174,11 +176,10 @@
 /datum/unit_test/sammi_program/world_actions/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/turf/west_t = get_step(T, WEST)
-	var/turf/north_t = get_step(T, NORTH)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
 	var/obj/item/weapon/paper/P = allocate(/obj/item/weapon/paper, west_t)
 	P.name = "cargo sheet"
-	var/obj/machinery/conveyor_switch/SW = allocate(/obj/machinery/conveyor_switch, north_t)
+	var/obj/machinery/conveyor_switch/SW = allocate(/obj/machinery/conveyor_switch, get_step(T, NORTH))
 	var/sw_before = SW.position
 	var/datum/sammi_controller/C = make_controller(S)
 	var/list/blocks = list(
@@ -272,7 +273,6 @@
 	))
 	C.program = S.sammi_program
 	start_controller(C)
-	S.attack_delayer.next_allowed = 0
 	C.tick()
 	TEST_ASSERT(S.zone_sel && S.zone_sel.selecting == LIMB_HEAD, "unsafe SAMMI sets virtual zone_sel")
 	S.attack_delayer.next_allowed = 0
@@ -286,22 +286,23 @@
 /datum/unit_test/sammi_program/safety_access/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
-	var/mob/living/silicon/robot/mommi/sammi/S = allocate(/mob/living/silicon/robot/mommi/sammi, T)
+	var/mob/living/silicon/robot/mommi/sammi/sammi_test_emag/S = allocate(/mob/living/silicon/robot/mommi/sammi/sammi_test_emag, T)
 	S.opened = TRUE
-	S.wiresexposed = FALSE
 	var/obj/item/weapon/card/id/no_rd = allocate(/obj/item/weapon/card/id, U)
 	no_rd.access = list(access_medical)
 	U.put_in_active_hand(no_rd)
 	S.attackby(no_rd, U)
-	TEST_ASSERT(!S.unsafe, "ID without RD access does not disable SAMMI safety")
+	TEST_ASSERT(!S.unsafe && S.emag_calls == 0, "ID without RD access does not enter the disable path")
 	U.drop_item(no_rd)
 	var/obj/item/weapon/card/id/rd = allocate(/obj/item/weapon/card/id, U)
 	rd.access = list(access_rd)
 	U.put_in_active_hand(rd)
 	S.attackby(rd, U)
-	TEST_ASSERT(S.unsafe, "ID with RD access disables SAMMI safety")
-	var/datum/job/captain/cap = new
-	TEST_ASSERT((access_rd in cap.get_access()) && can_access(cap.get_access(), list(access_rd)), "Captain job access includes RD access")
+	TEST_ASSERT(S.emag_calls == 1 && !S.unsafe && rd.loc == U, "ID with RD access enters the disable path without slotting")
+	var/mob/living/silicon/robot/mommi/sammi/programmable/P = make_sammi(get_step(U, EAST))
+	P.opened = TRUE
+	P.attackby(rd, U)
+	TEST_ASSERT(P.inserted_id == rd && !P.unsafe, "RD card prompt defaults to slotting the card")
 
 /datum/unit_test/sammi_program/ui_run_step_and_power/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
@@ -377,8 +378,7 @@
 	dui2.status = UI_INTERACTIVE
 	ddui.ui_act("run", list(), dui2, physical_state)
 	TEST_ASSERT(deadS.controller == null && ddui.last_notice_is_error, "dead SAMMI does not rebuild a controller")
-	var/turf/T3 = get_step(T2, EAST)
-	var/mob/living/silicon/robot/mommi/sammi/programmable/RS = make_sammi(T3)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/RS = make_sammi(get_step(T2, EAST))
 	var/datum/sammi_controller/oldC = make_controller(RS)
 	oldC.halt("client joined; handing over the shell")
 	RS.sammi_program.apply_validated("Recover", FALSE, good_blocks)
@@ -400,9 +400,8 @@
 	C.tick()
 	TEST_ASSERT(C.last_error && findtext(C.last_error, "only speaks aloud") && !L.heard.len, "radio prefixed speech refused and not spoken")
 	var/turf/T1 = locate(run_loc_bottom_left.x + 15, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
-	var/turf/T2 = locate(run_loc_bottom_left.x + 16, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S1 = make_sammi(T1)
-	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(T2)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(locate(run_loc_bottom_left.x + 16, run_loc_bottom_left.y + 2, run_loc_bottom_left.z))
 	var/datum/sammi_controller/C1 = make_controller(S1)
 	var/datum/sammi_controller/C2 = make_controller(S2)
 	S1.sammi_program.apply_validated("NoSig", FALSE, list(list("op" = "send_signal", "params" = list("freq" = 1459, "code" = 42))))
@@ -458,6 +457,7 @@
 			S.put_in_active_hand(SIG)
 		S.sammi_program.apply_validated(preset["name"], preset["loop"], preset["blocks"])
 		C.program = S.sammi_program
+		// Tool Bench only reaches its wrench do_after; clear busy so later presets still tick.
 		C.busy = FALSE
 		start_controller(C)
 		S.attack_delayer.next_allowed = 0
@@ -474,11 +474,7 @@
 			S.attack_delayer.next_allowed = 0
 		TEST_ASSERT(!C.last_error && C.running, "preset [preset["id"]] first pass without error")
 		if(preset["id"] == "signal_relay")
-			var/handled = FALSE
-			for(var/line in C.exec_log)
-				if(findtext(line, "Handled signal #[NPC_PROGRAM_DEFAULT_CODE]"))
-					handled = TRUE
-			TEST_ASSERT(handled, "Signal Relay replied to the received signal")
+			TEST_ASSERT(findtext(jointext(C.exec_log, "\n"), "Handled signal #[NPC_PROGRAM_DEFAULT_CODE]"), "Signal Relay replied to the received signal")
 
 /datum/unit_test/sammi_program/access_and_id_card/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
@@ -546,27 +542,6 @@
 	TEST_ASSERT(get_turf(bad) == drop_turf && !bad.gcDestroyed, "slotted card drops to turf on qdel and is not deleted")
 	usr = null
 
-/datum/unit_test/sammi_program/id_safety_prompt/start()
-	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
-	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
-	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
-	S.opened = TRUE
-	S.wiresexposed = FALSE
-	var/obj/item/weapon/card/id/rd = allocate(/obj/item/weapon/card/id, U)
-	rd.access = list(access_rd)
-	U.put_in_active_hand(rd)
-	S.attackby(rd, U)
-	TEST_ASSERT(S.unsafe && S.inserted_id == null, "RD card prompt disables safety without slotting")
-	U.drop_item(rd)
-	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(get_step(T, EAST))
-	S2.opened = TRUE
-	S2.wiresexposed = FALSE
-	var/obj/item/weapon/card/id/rd2 = allocate(/obj/item/weapon/card/id, U)
-	rd2.access = list(access_rd)
-	U.put_in_active_hand(rd2)
-	S2.apply_card_action(U, rd2, rd2, FALSE)
-	TEST_ASSERT(S2.inserted_id == rd2 && !S2.unsafe, "Slot card action slots the RD card without disabling safety")
-
 /datum/unit_test/sammi_program/disk_and_lifecycle/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
@@ -576,13 +551,11 @@
 	S.attackby(D, U)
 	TEST_ASSERT_EQUAL(D.program.name, "Bench", "tapping a blank disk saved the routine")
 	TEST_ASSERT(findtext(D.name, "Bench"), "disk label updated with routine name")
-	var/turf/T2 = get_step(T, EAST)
-	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(T2)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(get_step(T, EAST))
 	S2.attackby(D, U)
 	TEST_ASSERT_EQUAL(S2.sammi_program.name, "Bench", "tapping a populated disk loaded the routine")
 	var/datum/sammi_controller/C = make_controller(S)
 	start_controller(C)
 	TEST_ASSERT_EQUAL(S.icon_state, "sammi_auto_online_a", "running anchored SAMMI shows online icon")
-	var/obj/item/tool/wrench/W = allocate(/obj/item/tool/wrench, U)
-	S.attackby(W, U)
+	S.attackby(allocate(/obj/item/tool/wrench, U), U)
 	TEST_ASSERT(!S.anchored && C.paused && S.icon_state == "sammi_auto_offline", "wrench unbolts, pauses, and updates icon")

@@ -193,29 +193,6 @@
 			return
 	return ..()
 
-/mob/living/silicon/robot/mommi/sammi/programmable/proc/apply_card_action(mob/user, obj/item/W, obj/item/weapon/card/id/card, var/disable_safety = FALSE)
-	if(disable_safety)
-		emag_act(user, 0)
-		return
-	if(W == card)
-		if(!user.drop_item(card, src, failmsg = TRUE))
-			return
-	else if(istype(W, /obj/item/device/pda))
-		var/obj/item/device/pda/pda = W
-		pda.id = null
-		card.forceMove(src)
-	else if(istype(W, /obj/item/weapon/storage/wallet))
-		var/obj/item/weapon/storage/wallet/wallet = W
-		if(!wallet.remove_from_storage(card, get_turf(src)))
-			to_chat(user, "<span class='warning'>You cannot remove the ID card from \the [wallet].</span>")
-			return
-		card.forceMove(src)
-	else
-		return
-	inserted_id = card
-	add_fingerprint(user)
-	user.visible_message("<span class='notice'>[user] slots \the [card] into \the [src]'s access port.</span>", "<span class='notice'>You slot \the [card] into \the [src]'s access port.</span>")
-
 /mob/living/silicon/robot/mommi/sammi/programmable/attackby(obj/item/W, mob/user)
 	var/obj/item/weapon/card/id/card = W.GetID()
 	if(istype(card))
@@ -233,15 +210,32 @@
 			to_chat(user, "<span class='warning'>An ID card is already slotted into [src]'s access port.</span>")
 			return
 		if(can_access(user.GetAccess(), list(access_rd)))
-			var/choice = alert(user, "Do you want to disable [src]'s safety protocols or slot \the [card]?", "SAMMI Access Port", "Disable safety protocols", "Slot card", "Cancel")
-			if(!user || !user.Adjacent(src) || !W || W.gcDestroyed || card.gcDestroyed || !user.is_holding_item(W) || W.GetID() != card || !opened || inserted_id)
+			var/choice = alert(user, "Do you want to slot \the [card] or disable [src]'s safety protocols?", "SAMMI Access Port", "Slot card", "Disable safety protocols", "Cancel")
+			if(!user || !user.Adjacent(src) || !W || W.gcDestroyed || card.gcDestroyed || !user.is_holding_item(W) || W.GetID() != card || !opened || inserted_id || !can_access(user.GetAccess(), list(access_rd)))
 				return
 			if(choice == "Disable safety protocols")
-				apply_card_action(user, W, card, TRUE)
+				emag_act(user, 0)
 				return
 			if(choice != "Slot card")
 				return
-		apply_card_action(user, W, card)
+		if(W == card)
+			if(!user.drop_item(card, src, failmsg = TRUE))
+				return
+		else if(istype(W, /obj/item/device/pda))
+			var/obj/item/device/pda/pda = W
+			pda.id = null
+			card.forceMove(src)
+		else if(istype(W, /obj/item/weapon/storage/wallet))
+			var/obj/item/weapon/storage/wallet/wallet = W
+			if(!wallet.remove_from_storage(card, get_turf(src)))
+				to_chat(user, "<span class='warning'>You cannot remove the ID card from \the [wallet].</span>")
+				return
+			card.forceMove(src)
+		else
+			return
+		inserted_id = card
+		add_fingerprint(user)
+		user.visible_message("<span class='notice'>[user] slots \the [card] into \the [src]'s access port.</span>", "<span class='notice'>You slot \the [card] into \the [src]'s access port.</span>")
 		return
 	if(istype(W, /obj/item/weapon/disk/sammi_program))
 		if(locked)
