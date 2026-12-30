@@ -1,0 +1,5 @@
+author: jknpj
+delete-after: true
+changes:
+- imageadd: Monkeys now show the respirator, tactical gas mask, skull bandana, red
+    bandana and skull helmet when they wear them.
