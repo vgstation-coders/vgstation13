@@ -1,6 +1,6 @@
 /obj/item/mecha_parts/mecha_equipment/tool/red
 	name = "\improper Exosuit-Mounted RED"
-	desc = "An exosuit-mounted Rapid Engineering Device. (Can be attached to: Any exosuit)"
+	desc = "An exosuit-mounted Rapid Engineering Device."
 	icon_state = "mecha_rcd"
 	origin_tech = Tc_MATERIALS + "=4;" + Tc_BLUESPACE + "=3;" + Tc_MAGNETS + "=4;" + Tc_POWERSTORAGE + "=4"
 	equip_cooldown = 10

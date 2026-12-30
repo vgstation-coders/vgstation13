@@ -1177,6 +1177,195 @@
 		TEST_FAIL("The failed probe left its probing flag set.")
 	A.go_out()
 
+/datum/unit_test/mecha_equipment_mount_matrix/start()
+	var/turf/T = get_test_centre()
+	//Which exosuits take each restricted module, with the exosuit emptied, maintenance ready and not a killdozer.
+	//A row also covers the module's subtypes, and a module with no row fits every exosuit.
+	var/list/table = list(
+		/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster = typesof(/obj/mecha) - typesof(/obj/mecha/combat/honker) - typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/antiproj_armor_booster = typesof(/obj/mecha) - typesof(/obj/mecha/combat/honker) - typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit = typesof(/obj/mecha/working/ripley),
+		/obj/item/mecha_parts/mecha_equipment/passive/runningboard = typesof(/obj/mecha/working),
+		/obj/item/mecha_parts/mecha_equipment/tool/ayy = typesof(/obj/mecha/combat/roswell),
+		/obj/item/mecha_parts/mecha_equipment/tool/cable_layer = typesof(/obj/mecha/working),
+		/obj/item/mecha_parts/mecha_equipment/tool/drill = typesof(/obj/mecha/combat) + typesof(/obj/mecha/working) - typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/tool/extinguisher = typesof(/obj/mecha/working/clarke) + typesof(/obj/mecha/working/ripley/mk2/firefighter),
+		/obj/item/mecha_parts/mecha_equipment/tool/hydraulic_clamp = typesof(/obj/mecha/working),
+		/obj/item/mecha_parts/mecha_equipment/tool/jail = typesof(/obj/mecha/combat),
+		/obj/item/mecha_parts/mecha_equipment/tool/ripleyupgrade = typesof(/obj/mecha/working/ripley) - typesof(/obj/mecha/working/ripley/mk2),
+		/obj/item/mecha_parts/mecha_equipment/tool/safety_clamp = typesof(/obj/mecha/working/ripley),
+		/obj/item/mecha_parts/mecha_equipment/tool/scythe = typesof(/obj/mecha/working) - typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/tool/sleeper = typesof(/obj/mecha/medical),
+		/obj/item/mecha_parts/mecha_equipment/tool/switchtool = typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun = typesof(/obj/mecha/medical),
+		/obj/item/mecha_parts/mecha_equipment/weapon = typesof(/obj/mecha/combat),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/banana_mortar = typesof(/obj/mecha/combat/honker),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/creampie_mortar = typesof(/obj/mecha/combat/honker),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/inflatable = typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/metalfoam = typesof(/obj/mecha/working/clarke),
+		/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/mousetrap_mortar = typesof(/obj/mecha/combat/honker),
+		/obj/item/mecha_parts/mecha_equipment/weapon/honker = typesof(/obj/mecha/combat/honker)
+	)
+	//Equipment that allows only one per exosuit refuses everywhere once a copy is fitted.
+	var/list/one_per = list(
+		/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster,
+		/obj/item/mecha_parts/mecha_equipment/antiproj_armor_booster,
+		/obj/item/mecha_parts/mecha_equipment/jetpack,
+		/obj/item/mecha_parts/mecha_equipment/tesla_energy_relay,
+		/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober
+	)
+	var/list/modules = list()
+	var/list/spares = list()
+	var/list/rows = list()
+	for(var/mtype in typesof(/obj/item/mecha_parts/mecha_equipment))
+		if(findtext("[mtype]", "unit_test"))
+			continue
+		var/obj/item/mecha_parts/mecha_equipment/E = new mtype(T)
+		if(QDELETED(E)) //Random weapons replace themselves with a real one.
+			continue
+		modules[mtype] = E
+		spares[mtype] = allocate(mtype, T)
+		for(var/row in table)
+			if(ispath(mtype, row) && (!rows[mtype] || ispath(row, rows[mtype])))
+				rows[mtype] = row
+	for(var/ctype in typesof(/obj/mecha) - list(/obj/mecha, /obj/mecha/working, /obj/mecha/combat, /obj/mecha/medical))
+		if(findtext("[ctype]", "unit_test"))
+			continue
+		var/obj/mecha/M = allocate(ctype, T)
+		M.equipment.Cut()
+		M.occupant = null
+		M.mech_maints_ready = TRUE
+		if(istype(M, /obj/mecha/working))
+			var/obj/mecha/working/W = M
+			W.cargo.Cut()
+		for(var/mtype in modules)
+			var/obj/item/mecha_parts/mecha_equipment/E = modules[mtype]
+			var/fits = (!rows[mtype] || (ctype in table[rows[mtype]])) ? TRUE : FALSE
+			if(E.can_attach(M) != fits)
+				TEST_FAIL("[mtype] on [ctype]: can_attach() was [!fits], expected [fits].")
+			M.equipment += spares[mtype]
+			if(mtype in one_per)
+				fits = FALSE
+			if(E.can_attach(M) != fits)
+				TEST_FAIL("[mtype] on [ctype] with one fitted: can_attach() was [!fits], expected [fits].")
+			M.equipment -= spares[mtype]
+	for(var/mtype in modules)
+		qdel(modules[mtype])
+
+/// Checks that a refused attachment tells the user why, and stays silent without a user.
+/datum/unit_test/proc/unit_test_mecha_refusal(obj/item/mecha_parts/mecha_equipment/E, obj/mecha/M, expected)
+	var/datum/log/user = new
+	TEST_ASSERT(!E.can_attach(M), "[E.type] was not refused by [M.type].")
+	TEST_ASSERT(!E.can_attach(M, user), "[E.type] was not refused by [M.type] when asked with a user.")
+	TEST_ASSERT(findtext(user.log, expected), "[E.type] refused [M.type] without saying \"[expected]\", saw \"[user.log]\".")
+
+/datum/unit_test/mecha_equipment_refusal_messages/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/R = allocate(/obj/mecha/working/ripley, T)
+	R.equipment.Cut()
+	R.mech_maints_ready = TRUE
+	var/datum/log/user = new
+
+	var/obj/item/mecha_parts/mecha_equipment/tool/sleeper/S = allocate(/obj/item/mecha_parts/mecha_equipment/tool/sleeper, T)
+	unit_test_mecha_refusal(S, R, "has nowhere to mount")
+
+	var/obj/item/mecha_parts/mecha_equipment/jetpack/J = allocate(/obj/item/mecha_parts/mecha_equipment/jetpack, T)
+	TEST_ASSERT(J.can_attach(R, user), "A jetpack was refused by a bare Ripley.")
+	TEST_ASSERT(!length(user.log), "An accepted jetpack still told the user something.")
+	R.equipment += allocate(/obj/item/mecha_parts/mecha_equipment/jetpack, T)
+	unit_test_mecha_refusal(J, R, "already has a")
+	R.equipment.Cut()
+
+	var/obj/mecha/combat/roswell/A = allocate(/obj/mecha/combat/roswell, T)
+	A.equipment.Cut()
+	var/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/P = allocate(/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober, T)
+	var/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster/B = allocate(/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster, T)
+	A.equipment += B
+	unit_test_mecha_refusal(P, A, "can't work alongside")
+	A.equipment -= B
+	A.equipment += P
+	unit_test_mecha_refusal(B, A, "can't work alongside")
+
+	var/obj/item/mecha_parts/mecha_equipment/tool/ripleyupgrade/U = allocate(/obj/item/mecha_parts/mecha_equipment/tool/ripleyupgrade, T)
+	TEST_ASSERT(U.can_attach(R, user), "The Ripley upgrade was refused by a Ripley that meets every requirement.")
+	var/obj/mecha/working/ripley/mk2/canopied = allocate(/obj/mecha/working/ripley/mk2, T)
+	canopied.equipment.Cut()
+	canopied.mech_maints_ready = TRUE
+	unit_test_mecha_refusal(U, canopied, "already has a pressurized canopy")
+	R.cargo += allocate(/obj/item/weapon/storage/toolbox, T)
+	unit_test_mecha_refusal(U, R, "cargo compartment must be empty")
+	R.cargo.Cut()
+	R.mech_maints_ready = FALSE
+	unit_test_mecha_refusal(U, R, "securing bolts must be undone")
+	R.mech_maints_ready = TRUE
+	R.occupant = user
+	unit_test_mecha_refusal(U, R, "must be unoccupied")
+	R.occupant = null
+	var/obj/item/weapon/cell/battery = R.cell
+	R.cell = null
+	unit_test_mecha_refusal(U, R, "needs a power cell")
+	R.cell = battery
+
+/datum/unit_test/mecha_equipment_attach_caller/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/R = allocate(/obj/mecha/working/ripley, T)
+	R.equipment.Cut()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/datum/log/refused_log = new //A refusal never reaches the user's hands, so a log stands in for the user.
+	var/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/E = allocate(/obj/item/mecha_parts/mecha_equipment/tool/extinguisher, T)
+
+	R.attackby(E, refused_log)
+	TEST_ASSERT(!(E in R.equipment), "A Ripley took a module it has no mount for.")
+	TEST_ASSERT(findtext(refused_log.log, "has nowhere to mount"), "The refused module did not say why, saw \"[refused_log.log]\".")
+
+	var/obj/item/mecha_parts/mecha_equipment/killdozer = allocate(/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit, T)
+	R.equipment += killdozer
+	user.put_in_hands(E)
+	R.attackby(E, user)
+	TEST_ASSERT(E in R.equipment, "A killdozer did not take a module it has no mount for.")
+
+	R.equipment.Cut()
+	R.equipment += killdozer
+	while(R.get_remaining_equipment_slots() > 0)
+		R.equipment += allocate(/obj/item/mecha_parts/mecha_equipment/generator, T)
+	E.forceMove(T)
+	refused_log.log = ""
+	R.attackby(E, refused_log)
+	TEST_ASSERT(!(E in R.equipment), "A killdozer with every mount taken still accepted a module.")
+	TEST_ASSERT(findtext(refused_log.log, "has no free equipment mounts"), "The full killdozer did not say it has no free mounts, saw \"[refused_log.log]\".")
+
+	R.equipment.Cut()
+	while(R.get_remaining_equipment_slots() > 0)
+		R.equipment += allocate(/obj/item/mecha_parts/mecha_equipment/generator, T)
+	var/obj/item/mecha_parts/mecha_equipment/generator/G = allocate(/obj/item/mecha_parts/mecha_equipment/generator, T)
+	refused_log.log = ""
+	R.attackby(G, refused_log)
+	TEST_ASSERT(!(G in R.equipment), "A full Ripley took another module.")
+	TEST_ASSERT(findtext(refused_log.log, "has no free equipment mounts"), "The full Ripley did not say it has no free mounts, saw \"[refused_log.log]\".")
+
+/datum/unit_test/mecha_equipment_generated_descriptions/start()
+	var/turf/T = get_test_centre()
+	var/list/expected = list(
+		/obj/item/mecha_parts/mecha_equipment/tool/sleeper = "(Can be attached to: medical exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/tool/drill = "(Can be attached to: working or combat exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/tool/extinguisher = "(Can be attached to: firefighting or engineering exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor = "(Can be attached to: alien exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/tool/safety_clamp = "(Can be attached to: Ripley exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/weapon/honker = "(Can be attached to: H.O.N.K. exosuits)",
+		/obj/item/mecha_parts/mecha_equipment/tool/red = "(Can be attached to: any exosuit)"
+	)
+	for(var/mtype in expected)
+		var/obj/item/mecha_parts/mecha_equipment/E = allocate(mtype, T)
+		TEST_ASSERT(findtext(E.desc, expected[mtype]), "[mtype] describes itself as \"[E.desc]\", expected it to say \"[expected[mtype]]\".")
+	for(var/mtype in typesof(/obj/item/mecha_parts/mecha_equipment))
+		if(findtext("[mtype]", "unit_test"))
+			continue
+		var/obj/item/mecha_parts/mecha_equipment/E = new mtype(T)
+		if(QDELETED(E))
+			continue
+		if(length(splittext(E.desc, "Can be attached to")) != 2)
+			TEST_FAIL("[mtype] says where it can be attached [length(splittext(E.desc, "Can be attached to")) - 1] times: \"[E.desc]\".")
+		qdel(E)
 /datum/unit_test/mecha_hud
 	abstract_type = /datum/unit_test/mecha_hud
 	var/obj/mecha/working/ripley/mk2/mech

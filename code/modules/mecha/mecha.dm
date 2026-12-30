@@ -80,6 +80,7 @@
 	var/wreckage
 	//Enclosement variables
 	var/enclosed = TRUE
+	var/list/hardpoints = list() //MECH_HARDPOINT_* the chassis has mounts for
 	var/atom/movable/visholder //Used to modify a visible person inside open topped variables, control offset with handle_vis_offset() proc after changing dir
 	var/atom/movable/seat //due to vis_contents tomfoolery, we can't underlay a seat image using underlays. Gotta make ANOTHER vis_contents atom...
 	var/occupant_vis_cache //Caches an occupant's vis_flags, as they must be changed to be seen inside the mech!

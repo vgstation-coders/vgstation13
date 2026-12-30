@@ -1,6 +1,7 @@
 /obj/item/mecha_parts/mecha_equipment/tool/switchtool
+	required_hardpoints = list(MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Exosuit-Mounted Engineering Switchtool"
-	desc = "An exosuit-mounted Engineering switchtool. (Can be attached to: Engineering exosuits)"
+	desc = "An exosuit-mounted Engineering switchtool."
 	icon_state = "mecha_switchtool"
 	origin_tech = Tc_MATERIALS + "=3;" + Tc_PROGRAMMING + "=3;" + Tc_POWERSTORAGE + "=2"
 	equip_cooldown = 10
@@ -8,11 +9,6 @@
 	range = MELEE|RANGED
 	var/datum/global_iterator/pr_switchtool
 	var/obj/item/weapon/switchtool/engineering/mech/switchtool
-
-/obj/item/mecha_parts/mecha_equipment/tool/switchtool/can_attach(var/obj/mecha/working/clarke/M)
-	if(..())
-		if(istype(M))
-			return 1
 
 /obj/item/mecha_parts/mecha_equipment/tool/switchtool/New()
 	..()

@@ -2,7 +2,7 @@
 
 /obj/item/mecha_parts/mecha_equipment/passive/rack
 	name = "\improper Exosuit-Mounted Rack"
-	desc = "A locking storage rack for the outside of an exosuit. (Can be attached to: Any exosuit)"
+	desc = "A locking storage rack for the outside of an exosuit."
 	icon_state = "mecha_rack"
 	origin_tech = Tc_MATERIALS + "=3;" + Tc_MAGNETS + "=3;"
 	is_activateable = FALSE
@@ -46,19 +46,15 @@
 	return FALSE
 
 /obj/item/mecha_parts/mecha_equipment/passive/runningboard
+	required_hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Powered Exosuit Running Board"
-	desc = "A running board with a power lifter attachment to catapult the pilot quickly into the cockpit. (Can be attached to: Working exosuits)"
+	desc = "A running board with a power lifter attachment to catapult the pilot quickly into the cockpit."
 	icon_state = "mecha_runningboard"
 	origin_tech = Tc_MATERIALS + "=6;"
 	is_activateable = FALSE
 
-/obj/item/mecha_parts/mecha_equipment/passive/runningboard/can_attach(obj/mecha/working/W)
-	if(..())
-		if(istype(W))
-			return 1
-	return 0
-
 /obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit
+	required_hardpoints = list(MECH_HARDPOINT_LOADER)
 	name = "ripley killdozer kit"
 	desc = "A set of thick armor plates and gun mounts."
 	icon = 'icons/obj/device.dmi'
@@ -67,12 +63,6 @@
 	is_activateable = FALSE
 	origin_tech = Tc_MATERIALS + "=3;" + Tc_MAGNETS + "=3;" + Tc_SYNDICATE + "=2;"
 	starting_materials = list(MAT_IRON = 112500, MAT_GLASS = 500)
-	
-/obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit/can_attach(obj/mecha/working/W)
-	if(!..())
-		return 0
-	if(istype(W,/obj/mecha/working/ripley))
-		return 1
 	
 /obj/item/mecha_parts/mecha_equipment/passive/killdozer_kit/attach(obj/mecha/working/ripley/R)
 	..()

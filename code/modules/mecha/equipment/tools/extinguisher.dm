@@ -1,17 +1,12 @@
 /obj/item/mecha_parts/mecha_equipment/tool/extinguisher
+	required_hardpoints = list(MECH_HARDPOINT_FIREFIGHTING, MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Exosuit-Mounted Foam Extinguisher"
-	desc = "A fire extinguisher module for an exosuit. (Can be attached to: Firefighting and Engineering exosuits)"
+	desc = "A fire extinguisher module for an exosuit."
 	icon_state = "mecha_exting"
 	origin_tech = Tc_MATERIALS + "=1;" + Tc_ENGINEERING + "=2"
 	equip_cooldown = 15
 	energy_drain = 0
 	range = MELEE|RANGED
-
-/obj/item/mecha_parts/mecha_equipment/tool/extinguisher/can_attach(obj/mecha/working/M)
-	if(..())
-		if(istype(M, /obj/mecha/working/ripley/mk2/firefighter) || istype(M, /obj/mecha/working/clarke))
-			return 1
-	return 0
 
 /obj/item/mecha_parts/mecha_equipment/tool/extinguisher/action(atom/target) //copypasted from extinguisher. TODO: Rewrite from scratch.
 	if(!action_checks(target) || get_dist(chassis, target)>5)
