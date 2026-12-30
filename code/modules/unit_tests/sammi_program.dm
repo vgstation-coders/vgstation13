@@ -304,23 +304,36 @@
 	U.drop_item(no_rd)
 	var/obj/item/weapon/card/id/rd = allocate(/obj/item/weapon/card/id, U)
 	rd.access = list(access_rd)
+	TEST_ASSERT(can_access(rd.GetAccess(), list(access_rd)) && !can_access(no_rd.GetAccess(), list(access_rd)), "RD access check matches only access_rd")
+	var/mob/living/silicon/robot/mommi/sammi/programmable/P = make_sammi(get_step(U, EAST))
+	P.opened = TRUE
+	var/obj/item/weapon/card/id/expected_slotted = null
+	// Clientless alert() returns the first button on BYOND but null on OpenDream.
+	#ifndef OPENDREAM
 	U.put_in_active_hand(rd)
 	S.attackby(rd, U)
 	TEST_ASSERT(S.emag_calls == 1 && !S.unsafe && rd.loc == U, "ID with RD access enters the disable path without slotting")
-	var/mob/living/silicon/robot/mommi/sammi/programmable/P = make_sammi(get_step(U, EAST))
-	P.opened = TRUE
 	P.attackby(rd, U)
 	TEST_ASSERT(P.inserted_id == rd && !P.unsafe, "RD card prompt defaults to slotting the card")
-	U.drop_item(rd)
+	expected_slotted = rd
+	#else
+	U.put_in_active_hand(no_rd)
+	P.attackby(no_rd, U)
+	TEST_ASSERT(P.inserted_id == no_rd && !P.unsafe, "non-RD card slots cleanly without prompt")
+	expected_slotted = no_rd
+	#endif
+	U.drop_item(expected_slotted)
 	var/obj/item/weapon/card/id/rd2 = allocate(/obj/item/weapon/card/id, U)
 	rd2.access = list(access_rd)
 	U.put_in_active_hand(rd2)
 	P.attackby(rd2, U)
-	TEST_ASSERT(P.inserted_id == rd && !P.unsafe, "RD card on slotted port defaults to Cancel without replacing ID")
+	TEST_ASSERT(P.inserted_id == expected_slotted && !P.unsafe, "RD card on slotted port defaults to Cancel without replacing ID")
 	U.drop_item(rd2)
-	U.put_in_active_hand(no_rd)
-	P.attackby(no_rd, U)
-	TEST_ASSERT(P.inserted_id == rd && !P.unsafe, "non-RD card refused on slotted port")
+	var/obj/item/weapon/card/id/no_rd2 = allocate(/obj/item/weapon/card/id, U)
+	no_rd2.access = list(access_medical)
+	U.put_in_active_hand(no_rd2)
+	P.attackby(no_rd2, U)
+	TEST_ASSERT(P.inserted_id == expected_slotted && !P.unsafe, "non-RD card refused on slotted port")
 
 /datum/unit_test/sammi_program/ui_run_step_and_power/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
