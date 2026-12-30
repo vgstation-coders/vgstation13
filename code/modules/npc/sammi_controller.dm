@@ -296,6 +296,7 @@
 
 /datum/npc_controller/sammi/proc/stop_program(var/reason = null)
 	running = FALSE
+	paused = FALSE
 	active_block_id = null
 	next_run_time = 0
 	frame_stack = list()

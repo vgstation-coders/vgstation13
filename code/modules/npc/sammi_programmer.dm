@@ -17,7 +17,9 @@
 
 /obj/item/device/automaton_circuit/update_icon()
 	overlays.Cut()
-	icon_state = count_by_type(contents, /obj/item/weapon/cell) ? "sammi_auto_ov_cell" : "sammi_auto_board"
+	icon_state = "sammi_auto_board"
+	if(count_by_type(contents, /obj/item/weapon/cell))
+		overlays += "sammi_auto_ov_cell"
 	if(count_by_type(contents, /obj/item/robot_parts/l_arm))
 		overlays += "sammi_auto_ov_larm"
 	if(count_by_type(contents, /obj/item/robot_parts/r_arm))
@@ -359,7 +361,7 @@
 	if(S)
 		if(!S.anchored || !S.get_cell())
 			status = NPC_PROGRAM_STATUS_OFFLINE
-		else if(C && C.paused)
+		else if(C && C.running && C.paused)
 			status = NPC_PROGRAM_STATUS_PAUSED
 		else if(C && C.last_error)
 			status = NPC_PROGRAM_STATUS_ERROR

@@ -562,7 +562,7 @@ const ParamEditor = (props: {
         maxValue={maxWait}
         step={1}
         value={p.ticks ?? 1}
-        unit=" cyc"
+        unit="cyc"
         onChange={(value) => onChange({ ...p, ticks: value })}
       />
     );
@@ -1045,6 +1045,7 @@ export const SammiProgrammer = () => {
     <Window
       width={1060}
       height={700}
+      className="SammiProgrammer"
       title={`${data.host_name} — Block Programmer`}
     >
       <Window.Content>

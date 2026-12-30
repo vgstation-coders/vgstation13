@@ -131,6 +131,12 @@
 	var/obj/item/robot_parts/l_arm/LA = allocate(/obj/item/robot_parts/l_arm, U)
 	var/obj/item/robot_parts/r_arm/RA = allocate(/obj/item/robot_parts/r_arm, U)
 	C.attackby(Cell, U)
+	var/cell_overlay = FALSE
+	for(var/O in C.overlays)
+		var/image/I = O
+		if(I.icon_state == "sammi_auto_ov_cell")
+			cell_overlay = TRUE
+	TEST_ASSERT(C.icon_state == "sammi_auto_board" && cell_overlay, "cell keeps the board icon and adds the cell overlay")
 	C.attackby(LA, U)
 	C.attackby(RA, U)
 	TEST_ASSERT(length(C.contents) == 3, "assembly accepts cell and both arms")
@@ -329,9 +335,13 @@
 	dui.ui_act("run", list("name" = "DraftBad", "loop_program" = TRUE, "blocks" = list(list("op" = "explode"))), ui, physical_state)
 	TEST_ASSERT(dui.last_notice_is_error && !S.controller.running && S.sammi_program.name == "StepTest", "invalid draft refused without running old program")
 	var/list/good_blocks = list(list("op" = "set_var", "params" = list("var" = "a", "value" = "1")))
+	S.controller.paused = TRUE
 	dui.ui_act("run", list("name" = "DraftOK", "loop_program" = FALSE, "blocks" = good_blocks), ui, physical_state)
-	TEST_ASSERT(!dui.last_notice_is_error && S.controller.running && S.sammi_program.name == "DraftOK", "valid draft saved and run atomically")
+	TEST_ASSERT(!dui.last_notice_is_error && S.controller.running && !S.controller.paused && S.sammi_program.name == "DraftOK", "valid draft saved and run atomically")
+	dui.ui_act("pause", list(), ui, physical_state)
+	TEST_ASSERT(S.controller.paused && dui.ui_data(U)["status"] == NPC_PROGRAM_STATUS_PAUSED, "paused run shows paused status")
 	dui.ui_act("stop", list(), ui, physical_state)
+	TEST_ASSERT(!S.controller.running && !S.controller.paused && dui.ui_data(U)["status"] == NPC_PROGRAM_STATUS_IDLE, "stop clears paused and restores idle status")
 	dui.ui_act("run", list("name" = "Cooldown", "loop_program" = FALSE, "blocks" = good_blocks), ui, physical_state)
 	TEST_ASSERT(dui.last_notice_is_error && findtext(dui.last_notice, "wait") && !S.controller.running, "draft run blocked by save cooldown")
 	dui.last_save_time = -NPC_PROGRAM_SAVE_COOLDOWN
