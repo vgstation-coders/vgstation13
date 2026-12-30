@@ -110,6 +110,7 @@
 #include "smelting.dm"
 #include "species_traits.dm"
 #include "spiders.dm"
+#include "spliced_fruit_icon.dm"
 #include "sqlite_prefs.dm"
 #include "state_laws.dm"
 #include "suffocation.dm"
