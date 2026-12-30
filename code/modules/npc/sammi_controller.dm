@@ -696,9 +696,9 @@
 						if(!body || body.gcDestroyed)
 							resolved = TRUE
 						else
-							if(ismob(target) || istype(target, /obj/mecha))
-								body.delayNextAttack(NPC_PROGRAM_ATTACK_DELAY)
 							if(!resolved && tool && !tool.gcDestroyed && target && !target.gcDestroyed)
+								if(ismob(target) || istype(target, /obj/mecha))
+									body.delayNextAttack(NPC_PROGRAM_ATTACK_DELAY)
 								tool.afterattack(target, body, TRUE, "")
 							else
 								body.delayNextAttack(NPC_PROGRAM_ATTACK_DELAY)

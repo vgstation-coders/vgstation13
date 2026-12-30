@@ -114,7 +114,7 @@
 
 /mob/living/silicon/robot/mommi/sammi/programmable/GetAccess()
 	if(isDead())
-		return
+		return list()
 	if(inserted_id)
 		return inserted_id.GetAccess()
 	return list()
@@ -203,17 +203,18 @@
 			else
 				to_chat(user, "<span class='warning'>Access denied.</span>")
 			return
-		if(inserted_id)
+		var/has_rd = can_access(user.GetAccess(), list(access_rd))
+		if(inserted_id && !has_rd)
 			to_chat(user, "<span class='warning'>An ID card is already slotted into [src]'s access port.</span>")
 			return
-		if(can_access(user.GetAccess(), list(access_rd)))
-			var/choice = alert(user, "Do you want to slot \the [card] or disable [src]'s safety protocols?", "SAMMI Access Port", "Slot card", "Disable safety protocols", "Cancel")
-			if(!user || !user.Adjacent(src) || !W || W.gcDestroyed || card.gcDestroyed || !user.is_holding_item(W) || W.GetID() != card || !opened || inserted_id || !can_access(user.GetAccess(), list(access_rd)))
+		if(has_rd)
+			var/choice = inserted_id ? alert(user, "Disable [src]'s safety protocols?", "SAMMI Access Port", "Cancel", "Disable safety protocols") : alert(user, "Do you want to slot \the [card] or disable [src]'s safety protocols?", "SAMMI Access Port", "Slot card", "Disable safety protocols", "Cancel")
+			if(!user || !user.Adjacent(src) || !W || W.gcDestroyed || card.gcDestroyed || !user.is_holding_item(W) || W.GetID() != card || !opened || !can_access(user.GetAccess(), list(access_rd)))
 				return
 			if(choice == "Disable safety protocols")
 				emag_act(user, 0)
 				return
-			if(choice != "Slot card")
+			if(choice != "Slot card" || inserted_id)
 				return
 		if(W == card)
 			if(!user.drop_item(card, src, failmsg = TRUE))
@@ -341,7 +342,6 @@
 		"cmps" = npc_program_valid_cmps(),
 		"conds" = npc_program_valid_conds(),
 		"unsafe_ops" = npc_program_unsafe_ops(),
-		"presets" = npc_program_starter_presets(),
 		"max_blocks" = NPC_PROGRAM_MAX_BLOCKS,
 		"max_wait" = NPC_PROGRAM_MAX_WAIT,
 		"max_repeat" = NPC_PROGRAM_MAX_REPEAT,
@@ -512,27 +512,6 @@
 			sync_after_program_change(S)
 			note_program_saved(user, res)
 			set_notice("Imported routine '[program.name]' ([res["count"]] blocks).", FALSE)
-			return TRUE
-		if("load_preset")
-			if(world.time < last_save_time + NPC_PROGRAM_SAVE_COOLDOWN)
-				set_notice("Please wait before loading presets.", TRUE)
-				return TRUE
-			if(ic_muted)
-				set_notice("An IC-muted operator cannot save routines.", TRUE)
-				return TRUE
-			var/pid = params["preset_id"]
-			for(var/list/preset in npc_program_starter_presets())
-				if(preset["id"] == pid)
-					var/list/res = program.apply_validated(preset["name"], preset["loop"], preset["blocks"], user ? user.ckey : "preset")
-					if(!res["ok"])
-						set_notice(res["error"], TRUE)
-						return TRUE
-					last_save_time = world.time
-					blueprint_pending = TRUE
-					sync_after_program_change(S)
-					set_notice("Loaded preset '[program.name]'.", FALSE)
-					return TRUE
-			set_notice("Preset not found.", TRUE)
 			return TRUE
 		if("export_blueprint")
 			blueprint_pending = TRUE

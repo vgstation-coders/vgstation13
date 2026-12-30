@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import {
   Box,
   Button,
-  Divider,
   Dropdown,
   Flex,
   Input,
@@ -55,14 +54,6 @@ type ProgramBlock = {
   else_children?: ProgramBlock[];
 };
 
-type PresetDef = {
-  id: string;
-  name: string;
-  desc: string;
-  loop: Flag;
-  blocks: ProgramBlock[];
-};
-
 type VarRow = {
   name: string;
   value: string;
@@ -90,7 +81,6 @@ type StaticData = {
   cmps: string[];
   conds: string[];
   unsafe_ops: string[];
-  presets: PresetDef[];
   max_blocks: number;
   max_wait: number;
   max_repeat: number;
@@ -1212,26 +1202,6 @@ export const SammiProgrammer = () => {
                             );
                           })}
                         </Stack>
-                      </Stack.Item>
-                    ))}
-                  </Stack>
-                  <Divider />
-                  <Box bold fontSize={0.85} mb={0.25}>
-                    Starter Presets
-                  </Box>
-                  <Stack vertical g={0.25}>
-                    {(data.presets ?? []).map((preset) => (
-                      <Stack.Item key={preset.id}>
-                        <Button
-                          fluid
-                          disabled={locked}
-                          tooltip={preset.desc}
-                          content={preset.name}
-                          onClick={() => {
-                            setTarget(ROOT_TARGET);
-                            act('load_preset', { preset_id: preset.id });
-                          }}
-                        />
                       </Stack.Item>
                     ))}
                   </Stack>

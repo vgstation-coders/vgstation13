@@ -311,6 +311,16 @@
 	P.opened = TRUE
 	P.attackby(rd, U)
 	TEST_ASSERT(P.inserted_id == rd && !P.unsafe, "RD card prompt defaults to slotting the card")
+	U.drop_item(rd)
+	var/obj/item/weapon/card/id/rd2 = allocate(/obj/item/weapon/card/id, U)
+	rd2.access = list(access_rd)
+	U.put_in_active_hand(rd2)
+	P.attackby(rd2, U)
+	TEST_ASSERT(P.inserted_id == rd && !P.unsafe, "RD card on slotted port defaults to Cancel without replacing ID")
+	U.drop_item(rd2)
+	U.put_in_active_hand(no_rd)
+	P.attackby(no_rd, U)
+	TEST_ASSERT(P.inserted_id == rd && !P.unsafe, "non-RD card refused on slotted port")
 
 /datum/unit_test/sammi_program/ui_run_step_and_power/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
@@ -451,42 +461,6 @@
 	TEST_ASSERT_EQUAL(C2.script_vars["rx"], "yes", "held signaler broadcast triggers the receiving SAMMI")
 	C2.tick()
 	TEST_ASSERT_EQUAL(C2.script_vars["rx"], "no", "signal_received consumes the latch")
-
-/datum/unit_test/sammi_program/presets/start()
-	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
-	var/turf/west_t = get_step(T, WEST)
-	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
-	var/datum/npc_controller/sammi/C = make_controller(S)
-	var/obj/item/weapon/paper/P = allocate(/obj/item/weapon/paper, west_t)
-	allocate(/obj/machinery/conveyor_switch, get_step(T, NORTH))
-	allocate(/mob/living/carbon/human, get_step(T, SOUTH))
-	var/obj/item/device/assembly/signaler/SIG = allocate(/obj/item/device/assembly/signaler, T)
-	for(var/list/preset in npc_program_starter_presets())
-		P.forceMove(west_t)
-		if(S.get_active_hand())
-			S.uneq_active()
-		if(preset["id"] == "signal_relay")
-			S.put_in_active_hand(SIG)
-		S.sammi_program.apply_validated(preset["name"], preset["loop"], preset["blocks"])
-		C.program = S.sammi_program
-		// Tool Bench only reaches its wrench do_after; clear busy so later presets still tick.
-		C.busy = FALSE
-		start_controller(C)
-		S.attack_delayer.next_allowed = 0
-		if(preset["id"] == "signal_relay")
-			var/datum/radio_frequency/conn = radio_controller.return_frequency(NPC_PROGRAM_DEFAULT_FREQ)
-			var/datum/signal/sig = new /datum/signal
-			sig.encryption = NPC_PROGRAM_DEFAULT_CODE
-			sig.data["message"] = "ACTIVATE"
-			conn.post_signal(null, sig)
-		for(var/i = 1 to 6)
-			if(C.last_error || C.next_run_time > world.time)
-				break
-			C.tick()
-			S.attack_delayer.next_allowed = 0
-		TEST_ASSERT(!C.last_error && C.running, "preset [preset["id"]] first pass without error")
-		if(preset["id"] == "signal_relay")
-			TEST_ASSERT(findtext(jointext(C.exec_log, "\n"), "Handled signal #[NPC_PROGRAM_DEFAULT_CODE]"), "Signal Relay replied to the received signal")
 
 /datum/unit_test/sammi_program/access_and_id_card/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
