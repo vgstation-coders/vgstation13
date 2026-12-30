@@ -397,6 +397,55 @@
 
 // The equipment is allocate()d so its timers go with it when the test ends instead of firing during a later test.
 
+/// A wall only becomes another wall type by way of a floor.
+/datum/unit_test/proc/unit_test_mecha_wall(turf/center, dir, wall_type)
+	get_step(center, dir).ChangeTurf(/turf/simulated/floor/plating)
+	return get_step(center, dir).ChangeTurf(wall_type)
+
+/datum/unit_test/proc/unit_test_mecha_finish_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/D, obj/mecha/working/ripley/unit_test_message_sink/M, atom/target, mob/user)
+	M.shown_messages.Cut()
+	D.drill_finished(target, target.type, M.loc, target.loc, user)
+	return M.shown_messages.Join(" ")
+
+/datum/unit_test/proc/unit_test_mecha_drill_delay(atom/target, obj/item/mecha_parts/mecha_equipment/tool/drill/D, expected)
+	var/got = target.can_mech_drill(D)
+	if(got != expected)
+		TEST_FAIL("A [D.type] gets [got] for [target.type], not [expected].")
+
+/datum/unit_test/mecha_drill_wall_delays/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	var/list/delays = list("[/turf/simulated/wall]" = MECHDRILL_WALL_DELAY, "[/turf/simulated/wall/r_wall]" = MECHDRILL_RWALL_DELAY)
+	for(var/wall_type in delays)
+		var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, text2path(wall_type))
+		M.equipment_cooldowns.Cut()
+		D.set_ready_state(TRUE)
+		D.action(W)
+		if(M.equipment_cooldowns["[D.type]"] != world.time + D.equip_cooldown * delays[wall_type])
+			TEST_FAIL("Drilling a [wall_type] did not start a cooldown of [delays[wall_type]] times the drill's.")
+	var/turf/simulated/wall/plain = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall)
+	unit_test_mecha_finish_drill(D, M, plain)
+	if(istype(get_step(T, NORTHEAST), /turf/simulated/wall) || !(locate(/obj/structure/girder) in get_step(T, NORTHEAST)))
+		TEST_FAIL("The diamond drill did not take a wall down to a girder.")
+
+/datum/unit_test/mecha_drill_refuses_undismantlable_walls/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	for(var/wall_type in list(/turf/simulated/wall/invulnerable, /turf/simulated/wall/shuttle))
+		var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, wall_type)
+		M.equipment_cooldowns.Cut()
+		D.set_ready_state(TRUE)
+		M.shown_messages.Cut()
+		D.action(W)
+		if(!findtext(M.shown_messages.Join(" "), "too durable to drill through") || get_step(T, NORTHEAST).type != wall_type)
+			TEST_FAIL("The diamond drill did not refuse a [wall_type] at once.")
+	var/turf/simulated/wall/panel = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall/shuttle/panel)
+	unit_test_mecha_finish_drill(D, M, panel)
+	if(istype(get_step(T, NORTHEAST), /turf/simulated/wall))
+		TEST_FAIL("The diamond drill did not take down a shuttle panel wall.")
+
 /datum/unit_test/mecha_drill_timer/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
@@ -408,8 +457,7 @@
 	if(D.is_ready())
 		TEST_FAIL("The drill is ready while it is drilling.")
 	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	D.drill_undrillable_finished(W, M.loc)
-	if(!findtext(M.shown_messages.Join(" "), "too durable to drill through"))
+	if(!findtext(unit_test_mecha_finish_drill(D, M, W), "too durable to drill through"))
 		TEST_FAIL("The drill did not report the durable wall after its cooldown.")
 	if(!D.is_ready())
 		TEST_FAIL("The drill is not ready after its cooldown.")
@@ -418,7 +466,7 @@
 	qdel(K)
 	M.equipment_cooldowns["[D.type]"] = world.time - 1
 	var/before = M.shown_messages.len
-	D.drill_target_finished(K, M.loc, M.loc)
+	D.drill_finished(K, K.type, M.loc, null)
 	if(M.shown_messages.len != before)
 		TEST_FAIL("The drill reported for a target that went away.")
 	if(!D.is_ready())
@@ -821,36 +869,127 @@
 	if(P.probing)
 		TEST_FAIL("The prober left its probing flag set after the occupant went away.")
 
-/datum/unit_test/mecha_drill_callbacks/start()
+/datum/unit_test/mecha_drill_delay_matrix/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/M = allocate(/obj/mecha/working/ripley, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/basic = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/diamond = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	var/list/targets = list(
+		"[/turf/simulated/wall]" = list(MECHDRILL_DELAY_NORMAL, MECHDRILL_WALL_DELAY),
+		"[/turf/simulated/wall/r_wall]" = list(MECHDRILL_DELAY_NORMAL, MECHDRILL_RWALL_DELAY),
+		"[/turf/simulated/wall/shuttle/panel]" = list(MECHDRILL_DELAY_NORMAL, MECHDRILL_WALL_DELAY),
+		"[/turf/simulated/wall/shuttle]" = list(FALSE, FALSE),
+		"[/turf/simulated/wall/invulnerable]" = list(FALSE, FALSE),
+		"[/turf/unsimulated/mineral]" = list(1 / MECHDRILL_ROCK_SPEED, 1 / MECHDRILL_ROCK_SPEED),
+		"[/turf/unsimulated/floor/asteroid]" = list(1 / MECHDRILL_SAND_SPEED, 1 / MECHDRILL_SAND_SPEED),
+		"[/turf/simulated/floor/plating]" = list(MECHDRILL_DELAY_NORMAL, MECHDRILL_DELAY_NORMAL))
+	for(var/target_type in targets)
+		var/turf/target = unit_test_mecha_wall(T, NORTHEAST, text2path(target_type))
+		var/list/expected = targets[target_type]
+		unit_test_mecha_drill_delay(target, basic, expected[1])
+		unit_test_mecha_drill_delay(target, diamond, expected[2])
+	var/obj/structure/girder/G = allocate(/obj/structure/girder, get_step(T, NORTH))
+	var/mob/living/carbon/monkey/K = allocate(/mob/living/carbon/monkey, get_step(T, SOUTH))
+	var/obj/mecha/working/ripley/other = allocate(/obj/mecha/working/ripley, get_step(T, WEST))
+	for(var/atom/A in list(G, K))
+		unit_test_mecha_drill_delay(A, basic, MECHDRILL_DELAY_NORMAL)
+		unit_test_mecha_drill_delay(A, diamond, MECHDRILL_DELAY_NORMAL)
+	unit_test_mecha_drill_delay(other, basic, FALSE)
+	unit_test_mecha_drill_delay(other, diamond, FALSE)
+
+/datum/unit_test/mecha_drill_basic_finishes/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall)
+	if(!findtext(unit_test_mecha_finish_drill(D, M, W), "too durable to drill through") || get_step(T, NORTHEAST) != W)
+		TEST_FAIL("The basic drill did not leave a wall standing with a word about it.")
+	var/obj/structure/girder/G = allocate(/obj/structure/girder, get_step(T, NORTH))
+	if(!findtext(unit_test_mecha_finish_drill(D, M, G), "Your drill destroys") || !(locate(/obj/item/stack/sheet/metal) in get_step(T, NORTH)))
+		TEST_FAIL("The basic drill did not break a girder down to metal.")
+	var/obj/structure/girder/moved = allocate(/obj/structure/girder, get_step(T, NORTH))
+	moved.forceMove(get_step(T, NORTHWEST))
+	D.drill_finished(moved, moved.type, M.loc, get_step(T, NORTH))
+	if(QDELETED(moved))
+		TEST_FAIL("The basic drill broke a girder that was moved away while it drilled.")
+	var/turf/MT = unit_test_mecha_wall(T, SOUTH, /turf/unsimulated/mineral)
+	M.dir = SOUTH
+	unit_test_mecha_finish_drill(D, M, MT)
+	if(istype(get_step(T, SOUTH), /turf/unsimulated/mineral))
+		TEST_FAIL("The basic drill did not dig the rock.")
+	var/turf/unsimulated/floor/asteroid/front = unit_test_mecha_wall(T, WEST, /turf/unsimulated/floor/asteroid)
+	var/turf/unsimulated/floor/asteroid/back = unit_test_mecha_wall(T, EAST, /turf/unsimulated/floor/asteroid)
+	M.dir = WEST
+	unit_test_mecha_finish_drill(D, M, front)
+	if(!front.dug || back.dug)
+		TEST_FAIL("The basic drill did not dig just the sand in front of it.")
+
+/datum/unit_test/mecha_drill_diamond_finishes/start()
 	var/turf/T = get_test_centre()
 	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
 	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
-	var/turf/W = get_step(T, NORTH).ChangeTurf(/turf/simulated/wall)
-	D.action(W)
-	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	D.drill_wall_finished(W, M.loc)
-	if(!findtext(M.shown_messages.Join(" "), "tears through the last"))
-		TEST_FAIL("The drill wall callback did not report the wall.")
-	get_step(T, NORTH).ChangeTurf(/turf/simulated/floor)
-	var/obj/structure/girder/G = allocate(/obj/structure/girder, get_step(T, EAST))
-	D.drill_girder_finished(G, M.loc)
-	if(!findtext(M.shown_messages.Join(" "), "Your drill destroys"))
-		TEST_FAIL("The drill girder callback did not report the girder.")
-	qdel(G)
-	var/turf/MT = get_step(T, SOUTH).ChangeTurf(/turf/unsimulated/mineral)
-	M.dir = SOUTH
-	D.action(MT)
-	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	D.drill_mineral_finished(MT, M.loc)
-	if(istype(MT, /turf/unsimulated/mineral))
-		TEST_FAIL("The drill mineral callback did not dig the rock.")
-	var/turf/unsimulated/floor/asteroid/ST = get_step(T, WEST).ChangeTurf(/turf/unsimulated/floor/asteroid)
+	var/turf/simulated/wall/W = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall)
+	if(!findtext(unit_test_mecha_finish_drill(D, M, W), "tears through the last") || !(locate(/obj/structure/girder) in get_step(T, NORTHEAST)))
+		TEST_FAIL("The diamond drill did not take a wall down to a girder with a word about it.")
+	var/turf/unsimulated/floor/asteroid/front = unit_test_mecha_wall(T, WEST, /turf/unsimulated/floor/asteroid)
+	var/turf/unsimulated/floor/asteroid/back = unit_test_mecha_wall(T, EAST, /turf/unsimulated/floor/asteroid)
 	M.dir = WEST
-	D.action(ST)
-	M.equipment_cooldowns["[D.type]"] = world.time - 1
-	D.drill_sand_finished(ST, M.loc)
-	if(!ST.dug)
-		TEST_FAIL("The drill sand callback did not dig the sand.")
+	unit_test_mecha_finish_drill(D, M, front)
+	if(!front.dug || !back.dug)
+		TEST_FAIL("The diamond drill did not dig the sand all around it.")
+	var/obj/structure/shuttle/diag_wall/diy/panel = allocate(/obj/structure/shuttle/diag_wall/diy, get_step(T, NORTH))
+	unit_test_mecha_finish_drill(D, M, panel)
+	if(!(locate(/obj/item/stack/shuttle_panel) in get_step(T, NORTH)))
+		TEST_FAIL("The diamond drill did not take a do-it-yourself shuttle wall apart.")
+
+/datum/unit_test/mecha_drill_ignores_fixed_shuttle_wall/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
+	var/obj/structure/shuttle/diag_wall/fixed = allocate(/obj/structure/shuttle/diag_wall, get_step(T, NORTH))
+	M.shown_messages.Cut()
+	D.action(fixed)
+	if(!D.is_ready() || !findtext(M.shown_messages.Join(" "), "too durable to drill through") || QDELETED(fixed))
+		TEST_FAIL("The drill started on a fixed shuttle wall, did not say why it would not, or took it down.")
+	unit_test_mecha_finish_drill(D, M, fixed)
+	if(QDELETED(fixed))
+		TEST_FAIL("A finished drill took down a fixed shuttle wall.")
+	var/obj/structure/shuttle/diag_wall/diy/panel = allocate(/obj/structure/shuttle/diag_wall/diy, get_step(T, EAST))
+	D.action(panel)
+	if(D.is_ready())
+		TEST_FAIL("The drill refused a do-it-yourself shuttle wall.")
+
+/datum/unit_test/mecha_drill_keycard_vault/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	var/obj/machinery/door/airlock/highsecurity/keycard/door = allocate(/obj/machinery/door/airlock/highsecurity/keycard, get_step(T, NORTH))
+	var/obj/item/keycard/card = allocate(/obj/item/keycard, get_step(T, EAST))
+	D.action(door)
+	if(!D.is_ready() || !findtext(M.shown_messages.Join(" "), "too durable to drill through"))
+		TEST_FAIL("The drill started on a keycard airlock or did not say why it would not.")
+	D.action(card)
+	if(!D.is_ready())
+		TEST_FAIL("The drill started on a keycard.")
+
+/datum/unit_test/mecha_drill_target_replaced/start()
+	var/turf/T = get_test_centre()
+	var/obj/mecha/working/ripley/unit_test_message_sink/M = allocate(/obj/mecha/working/ripley/unit_test_message_sink, T)
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill/diamonddrill, M)
+	var/turf/W = unit_test_mecha_wall(T, NORTHEAST, /turf/simulated/wall/r_wall)
+	var/wall_type = W.type
+	W.ChangeTurf(/turf/simulated/floor/plating)
+	M.shown_messages.Cut()
+	D.drill_finished(W, wall_type, M.loc, W.loc)
+	if(length(M.shown_messages) || get_step(T, NORTHEAST).type != /turf/simulated/floor/plating)
+		TEST_FAIL("The drill went on into the floor left by a wall that was taken down while it drilled.")
+	var/turf/rock = unit_test_mecha_wall(T, SOUTH, /turf/unsimulated/mineral)
+	var/rock_type = rock.type
+	var/turf/unsimulated/floor/asteroid/sand = rock.ChangeTurf(/turf/unsimulated/floor/asteroid)
+	M.dir = SOUTH
+	D.drill_finished(rock, rock_type, M.loc, rock.loc)
+	if(sand.dug)
+		TEST_FAIL("The drill dug the sand left by a rock that was mined out while it drilled.")
 
 /datum/unit_test/mecha_clamp_unload/start()
 	var/turf/T = get_test_centre()
@@ -984,7 +1123,7 @@
 	var/obj/item/mecha_parts/mecha_equipment/tool/drill/D = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, M)
 	var/mob/living/carbon/human/pilot = allocate(/mob/living/carbon/human, T)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_step(T, EAST))
-	D.drill_target_finished(H, M.loc, H.loc, pilot)
+	D.drill_finished(H, H.type, M.loc, H.loc, pilot)
 	if(!H.getBruteLoss())
 		TEST_FAIL("The drill did not finish on its target after the pilot left.")
 	if(!length(pilot.attack_log))
@@ -1227,3 +1366,253 @@
 		if(length(splittext(E.desc, "Can be attached to")) != 2)
 			TEST_FAIL("[mtype] says where it can be attached [length(splittext(E.desc, "Can be attached to")) - 1] times: \"[E.desc]\".")
 		qdel(E)
+/datum/unit_test/mecha_hud
+	abstract_type = /datum/unit_test/mecha_hud
+	var/obj/mecha/working/ripley/mk2/mech
+	var/mob/living/carbon/human/pilot
+	var/obj/abstract/screen/movable/spell_master/mech/master
+
+/// Returns count modules of module_type on a mech with a seated pilot.
+/datum/unit_test/mecha_hud/proc/seat_pilot(module_type = /obj/item/mecha_parts/mecha_equipment, count = 1)
+	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
+	pilot = allocate(/mob/living/carbon/human, get_test_centre())
+	mech.occupant = pilot
+	. = list()
+	for(var/i in 1 to count)
+		. += allocate(module_type, mech)
+	master = locate(/obj/abstract/screen/movable/spell_master/mech) in pilot.spell_masters
+
+/datum/unit_test/mecha_hud/delete_allocated()
+	if(pilot && mech?.occupant == pilot)
+		mech.Exited(pilot)
+	..()
+
+/datum/unit_test/mecha_hud/proc/set_remaining(obj/item/mecha_parts/mecha_equipment/module, remaining)
+	mech.equipment_cooldowns["[module.type]"] = world.time + remaining
+
+/// Checks one module's button after a redraw, and its total only if given.
+/datum/unit_test/mecha_hud/proc/check_button(obj/item/mecha_parts/mecha_equipment/module, state, counter, total, message)
+	var/spell/mech/S = module.linked_spell
+	master.update_spells(TRUE)
+	if(S.connected_button.icon_state != state || abs(S.charge_counter - counter) > 0.05 || (!isnull(total) && abs(S.charge_cooldown_max - total) > 0.05))
+		TEST_FAIL("[message]: the button shows [S.connected_button.icon_state] with [S.charge_counter] of [S.charge_cooldown_max], not [state] with [counter] of [total].")
+
+/proc/unit_test_mecha_hex(icon/probe, px, py)
+	var/pixel = probe.GetPixel(px, py)
+	return pixel ? lowertext(copytext(pixel, 1, 8)) : null
+
+/// Counts the pixels of color in the line at px, or -1 if they have a hole.
+/proc/unit_test_mecha_bar_fill(icon/probe, px, color)
+	var/count = 0
+	var/gap = FALSE
+	for(var/py in 5 to 27)
+		if(unit_test_mecha_hex(probe, px, py) != color)
+			gap = TRUE
+		else if(gap)
+			return -1
+		else
+			count++
+	return count
+
+/datum/unit_test/mecha_hud/gauges/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	mech.cell.maxcharge = 30000
+	var/list/cases = list(
+		list(health = 100, charge = 100, health_rows = 23, health_color = "#339900", charge_rows = 23, charge_color = "#10679e"),
+		list(health = 51, charge = 60, health_rows = 11, health_color = "#339900", charge_rows = 13, charge_color = "#10679e"),
+		list(health = 50, charge = 50.01, health_rows = 11, health_color = "#cc6600", charge_rows = 11, charge_color = "#10679e"),
+		list(health = 26, charge = 50, health_rows = 5, health_color = "#cc6600", charge_rows = 11, charge_color = "#cc6600"),
+		list(health = 25, charge = 15.01, health_rows = 5, health_color = "#9f0000", charge_rows = 3, charge_color = "#cc6600"),
+		list(health = 1, charge = 15, health_rows = 1, health_color = "#9f0000", charge_rows = 3, charge_color = "#9f0000"),
+		list(health = 0, charge = 0.5, health_rows = 23, health_color = "#575757", charge_rows = 1, charge_color = "#9f0000"),
+		list(health = 40, charge = 0, health_rows = 9, health_color = "#cc6600", charge_rows = 23, charge_color = "#575757"))
+	for(var/list/c in cases)
+		mech.health = initial(mech.health) * c["health"] / 100
+		mech.cell.charge = mech.cell.maxcharge * c["charge"] / 100
+		master.update_mech_readout()
+		if(unit_test_mecha_bar_fill(master.mech_readout_icon, 3, c["health_color"]) != c["health_rows"] || unit_test_mecha_bar_fill(master.mech_readout_icon, 29, c["charge_color"]) != c["charge_rows"])
+			TEST_FAIL("Health [c["health"]]% and charge [c["charge"]]% should draw [c["health_rows"]] rows of [c["health_color"]] and [c["charge_rows"]] rows of [c["charge_color"]].")
+	var/obj/item/weapon/cell/saved_cell = mech.cell
+	mech.cell = null
+	master.update_mech_readout()
+	if(unit_test_mecha_hex(master.mech_readout_icon, 29, 5) != "#9f0000" || unit_test_mecha_hex(master.mech_readout_icon, 29, 6) != "#2e2e2e")
+		TEST_FAIL("A mech without a cell does not draw a dashed red battery line.")
+	mech.cell = saved_cell
+
+/datum/unit_test/mecha_hud/tooltip/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	var/mob/living/carbon/human/bystander = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/cell/cell = mech.cell
+	cell.maxcharge = 30000
+	var/hint = "<br>[SPELL_MASTER_DRAG_TOOLTIP]"
+	var/list/cases = list(
+		list(health = 100, charge = 100, text = "Left bar: integrity 100%<br>Right bar: power 100%"),
+		list(health = 60, charge = 60, text = "Left bar: integrity 60%<br>Right bar: power 60%"),
+		list(health = 99.6, charge = 0.5, text = "Left bar: integrity 99%<br>Right bar: power 1%"),
+		list(health = 0.5, charge = 99.6, text = "Left bar: integrity 1%<br>Right bar: power 99%"),
+		list(health = 60.7, charge = 59.4, text = "Left bar: integrity 61%<br>Right bar: power 59%"),
+		list(health = 0, charge = 0, text = "Left bar: integrity 0%<br>Right bar: power 0%"),
+		list(health = 100, charge = null, text = "Left bar: integrity 100%<br>Right bar: no power cell"))
+	for(var/list/c in cases)
+		mech.health = initial(mech.health) * c["health"] / 100
+		mech.cell = isnull(c["charge"]) ? null : cell
+		cell.charge = cell.maxcharge * (c["charge"] || 0) / 100
+		TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), c["text"] + hint, "Wrong tooltip for health [c["health"]]% and charge [c["charge"]]%.")
+	var/obj/item/weapon/cell/gone = allocate(/obj/item/weapon/cell)
+	mech.cell = gone
+	qdel(gone)
+	TEST_ASSERT_EQUAL(master.mech_readout_tooltip(pilot), "Left bar: integrity 100%<br>Right bar: no power cell[hint]", "Wrong tooltip for a deleted cell.")
+	TEST_ASSERT_NULL(master.mech_readout_tooltip(bystander), "Someone who is not the pilot got the readout tooltip.")
+
+/datum/unit_test/display_percent/start()
+	var/list/cases = list("-5" = 0, "0" = 0, "0.2" = 1, "50.5" = 51, "60.7" = 61, "99.6" = 99, "100" = 100, "120" = 100)
+	for(var/input in cases)
+		TEST_ASSERT_EQUAL(display_percent(text2num(input)), cases[input], "display_percent([input]) is wrong.")
+
+/datum/unit_test/cell_exact_percent/start()
+	var/obj/item/weapon/cell/cell = allocate(/obj/item/weapon/cell)
+	cell.maxcharge = 30000
+	var/list/cases = list(list(0, 0), list(15001, 50.00333), list(30000, 100), list(45000, 100))
+	for(var/list/c in cases)
+		cell.charge = c[1]
+		if(abs(cell.exact_percent() - c[2]) > 0.001)
+			TEST_FAIL("A cell holding [c[1]] of 30000 read [cell.exact_percent()]% instead of [c[2]]%.")
+	cell.maxcharge = 0
+	cell.charge = 0 //The cell's queued updateicon() would otherwise divide by zero
+	TEST_ASSERT_EQUAL(cell.exact_percent(), 0, "A cell with no capacity did not read 0%.")
+
+/datum/unit_test/mecha_hud/readout_lifecycle/start()
+	seat_pilot(/obj/item/mecha_parts/mecha_equipment/tool/drill)
+	var/icon/entry = master.mech_readout_icon
+	TEST_ASSERT_NOTNULL(entry, "The gauges were not drawn when the pilot got in.")
+	// Login closes the master twice, so repeated and forced states are included.
+	for(var/state in list(1, 1, 2, 2, 1, 2, 1, 1, 0, 0))
+		master.toggle_open(state)
+		TEST_ASSERT_EQUAL(master.overlays.len, 2, "toggle_open([state]) left the master with [master.overlays.len] overlays instead of the button icon and the readout.")
+	mech.health = initial(mech.health) * 0.25
+	master.update_spells(0, pilot)
+	var/icon/damaged = master.mech_readout_icon
+	TEST_ASSERT_NOTEQUAL(damaged, entry, "The Life tick did not draw the damage on the closed master.")
+	master.update_spells(0, pilot)
+	TEST_ASSERT_EQUAL(master.mech_readout_icon, damaged, "A Life tick with nothing changed redrew the readout.")
+	pilot.forceMove(mech) // Exited only fires for a pilot who is really inside
+	mech.go_out(get_step(get_test_centre(), SOUTH))
+	TEST_ASSERT_NULL(master.mech_readout_icon, "Leaving the mech left the gauges behind.")
+
+/datum/unit_test/mecha_hud/pai_pilot_life/start()
+	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
+	var/obj/item/device/paicard/card = allocate(/obj/item/device/paicard, mech)
+	var/mob/living/silicon/pai/pai = allocate(/mob/living/silicon/pai, card)
+	mech.occupant = pai
+	var/obj/item/mecha_parts/mecha_equipment/module = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
+	master = locate(/obj/abstract/screen/movable/spell_master/mech) in pai.spell_masters
+	var/icon/entry = master.mech_readout_icon
+	mech.health = initial(mech.health) * 0.25
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	set_remaining(module, 30)
+	pai.Life()
+	TEST_ASSERT_NOTEQUAL(master.mech_readout_icon, entry, "A pAI pilot's Life tick did not draw the damage on the gauges.")
+	if(abs(module.linked_spell.charge_counter - 10) > 0.05)
+		TEST_FAIL("A pAI pilot's Life tick left a module button at [module.linked_spell.charge_counter] of 40 instead of 10.")
+	mech.Exited(pai)
+
+/datum/unit_test/mecha_hud/deleted_chassis_timer/start()
+	mech = allocate(/obj/mecha/working/ripley/mk2, get_test_centre())
+	var/obj/item/mecha_parts/mecha_equipment/module = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	var/datum/timedevent/cooldown_timer = locate(/datum/timedevent) in mech.active_timers
+	TEST_ASSERT_NOTNULL(cooldown_timer, "A running cooldown has no timer on the chassis.")
+	qdel(mech)
+	TEST_ASSERT(QDELETED(cooldown_timer), "A deleted chassis left its cooldown timer alive.")
+
+/datum/unit_test/mecha_hud/cooldown_button/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	var/spell/mech/S = module.linked_spell
+	module.equip_cooldown = 40
+	check_button(module, "mech_spell_ready", 0, 0, "A module that has not fired")
+	module.start_cooldown()
+	check_button(module, "mech_spell_base", 0, 40, "A module that just fired")
+	set_remaining(module, 30)
+	check_button(module, "mech_spell_base", 10, 40, "A quarter through the cooldown")
+	S.take_charge(pilot, 0)
+	TEST_ASSERT(abs(S.charge_counter - 10) < 0.05, "Casting a cooling button reset its fill.")
+	set_remaining(module, 0)
+	check_button(module, "mech_spell_ready", 0, 0, "After the cooldown")
+	module.start_cooldown()
+	module.start_cooldown(2)
+	check_button(module, "mech_spell_base", 0, 80, "A longer second shot")
+	module.set_ready_state(1)
+	check_button(module, "mech_spell_base", 0, 80, "A module set ready while its cooldown runs")
+	TEST_ASSERT(!module.is_ready(), "A module set ready mid-cooldown could fire before the cooldown ended.")
+	set_remaining(module, 0)
+	check_button(module, "mech_spell_ready", 0, 0, "A module set ready early, after its cooldown")
+	module.equip_cooldown = 0
+	module.start_cooldown()
+	check_button(module, "mech_spell_ready", 0, 0, "A module with no cooldown time")
+
+/datum/unit_test/mecha_hud/cooldown_button_total_ignores_float_noise/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	var/spell/mech/S = module.linked_spell
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	//A deadline a hair past the stored length, as the float sum world.time + length can leave it.
+	mech.equipment_cooldowns["[module.type]"] += 0.01
+	master.update_spells(TRUE)
+	if(S.charge_cooldown_max != module.equip_cooldown)
+		TEST_FAIL("A deadline [module.get_cooldown_remaining() - module.equip_cooldown] past the module's cooldown made its button total [S.charge_cooldown_max] instead of [module.equip_cooldown].")
+
+/datum/unit_test/mecha_hud/busy_button/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	var/spell/mech/S = module.linked_spell
+	module.equip_cooldown = 40
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 0, null, "A busy module")
+	TEST_ASSERT(findtext(S.generate_tooltip(), "Busy") && !findtext(S.generate_tooltip(), "Cooldown"), "A busy module's tooltip is [S.generate_tooltip()].")
+	module.start_cooldown()
+	set_remaining(module, 30)
+	check_button(module, "mech_spell_base", 10, 40, "A timed cooldown after busy")
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 10, 40, "Busy during a timed cooldown")
+	set_remaining(module, 0)
+	module.set_ready_state(1)
+	module.set_ready_state(0)
+	check_button(module, "mech_spell_base", 0, null, "Busy right after a cooldown")
+
+/datum/unit_test/mecha_hud/same_type_cooldown/start()
+	var/list/pair = seat_pilot(/obj/item/mecha_parts/mecha_equipment, 2)
+	var/obj/item/mecha_parts/mecha_equipment/first = pair[1]
+	var/obj/item/mecha_parts/mecha_equipment/second = pair[2]
+	var/obj/item/mecha_parts/mecha_equipment/tool/drill/other = allocate(/obj/item/mecha_parts/mecha_equipment/tool/drill, mech)
+	first.equip_cooldown = 40
+	first.start_cooldown()
+	set_remaining(first, 30)
+	check_button(first, "mech_spell_base", 10, 40, "The module that fired")
+	check_button(second, "mech_spell_base", 10, 40, "A module of the same type")
+	check_button(other, "mech_spell_ready", 0, 0, "A module of another type")
+	var/obj/item/mecha_parts/mecha_equipment/third = allocate(/obj/item/mecha_parts/mecha_equipment, mech)
+	check_button(third, "mech_spell_base", 10, 40, "A module attached mid-cooldown")
+	// The chassis ends the cooldown of the type and refreshes its modules with no other redraw.
+	set_remaining(first, 0)
+	mech.finish_equipment_cooldown(first.type)
+	for(var/obj/item/mecha_parts/mecha_equipment/module in list(first, second, third))
+		TEST_ASSERT_EQUAL(module.linked_spell.connected_button.icon_state, "mech_spell_ready", "A module of the firing type was not ready when the chassis ended the cooldown.")
+	// A plain Life tick refresh skips a button whose fill is unchanged.
+	second.start_cooldown()
+	second.detach()
+	set_remaining(first, 0)
+	first.linked_spell.connected_button.handle_icon_updates = TRUE
+	master.update_spells(FALSE)
+	TEST_ASSERT_EQUAL(first.linked_spell.connected_button.icon_state, "mech_spell_ready", "A same-type module stayed cooling after the one that fired was removed.")
+
+/datum/unit_test/mecha_hud/reentry_keeps_fill/start()
+	var/obj/item/mecha_parts/mecha_equipment/module = seat_pilot()[1]
+	module.equip_cooldown = 40
+	module.start_cooldown()
+	set_remaining(module, 30)
+	mech.Exited(pilot)
+	mech.occupant = pilot
+	mech.refresh_spells()
+	master = locate(/obj/abstract/screen/movable/spell_master/mech) in pilot.spell_masters
+	check_button(module, "mech_spell_base", 10, 40, "A button rebuilt on getting back in")

@@ -239,10 +239,16 @@ var/global/list/all_docking_ports = list()
 
 		var/teleporter_typepath = /obj/effect/step_trigger/teleporter/random/shuttle_transit
 
+		//Shuttles docked to this one have come along already
+		var/list/shuttle_areas = list()
+		for(var/datum/shuttle/S in all_shuttle_datums)
+			for(var/area/A in S.linked_areas)
+				shuttle_areas[A] = TRUE
+
 		for(var/turf/T in D.linked_shuttle.shuttle_contents())
 			for(var/dir in cardinal)
 				var/turf/check = get_step(T, dir)
-				if(!D.linked_shuttle.has_area(check.loc)) //Turf doesn't belong to a shuttle
+				if(!shuttle_areas[check.loc]) //Turf doesn't belong to a shuttle
 					if(!locate(teleporter_typepath) in check)
 						new teleporter_typepath(check)
 

@@ -826,8 +826,8 @@
 /obj/meat_blob/process()
 	handle_beams()
 
-/obj/meat_blob/can_mech_drill()
-	return TRUE
+/obj/meat_blob/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return MECHDRILL_DELAY_NORMAL
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

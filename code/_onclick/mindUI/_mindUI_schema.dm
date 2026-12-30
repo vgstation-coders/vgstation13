@@ -756,6 +756,7 @@ var/list/mind_ui_schema_groups = list("A" = MIND_UI_GROUP_A, "B" = MIND_UI_GROUP
 /obj/abstract/mind_ui_element/hoverable/movable/schema/MouseDrop(over_object, src_location, over_location, src_control, over_control, params)
 	if (schema_kind == "move")
 		return ..()
+	DraggedOnto(over_object)
 
 /obj/abstract/mind_ui_element/hoverable/movable/schema/AltClick(mob/user)
 	if (schema_kind == "move")

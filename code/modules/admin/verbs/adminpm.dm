@@ -124,7 +124,7 @@
 				return
 
 	receive_message = "<font color='[receive_color]'>[receive_pm_type] PM from-<b>[key_name(src, C, C.holder ? 1 : 0)]</b>: [msg]</font>"
-	C.output_to_special_tab(receive_message, force_focus = TRUE)
+	C.output_to_special_tab(receive_message, direct_message = TRUE)
 
 	output_to_special_tab("<span class='notice'>[send_pm_type]PM to-<b>[key_name(C, src, holder ? 1 : 0)]</b>: [msg]</span>")
 

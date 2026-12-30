@@ -26,6 +26,9 @@
 /turf/simulated/wall/invulnerable/attack_construct(mob/user as mob)
 	return 0
 
+/turf/simulated/wall/invulnerable/can_dismantle()
+	return FALSE
+
 /turf/simulated/wall/invulnerable/singularity_pull(S, current_size)
 	if(current_size >= STAGE_FIVE)
 		if(prob(30))
