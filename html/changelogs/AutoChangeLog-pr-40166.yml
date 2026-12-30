@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- tweak: Exosuits now tell you why a module won't fit, and module descriptions say
-    which exosuits they fit.
