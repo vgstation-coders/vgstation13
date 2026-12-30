@@ -121,6 +121,9 @@
 /mob/living/silicon/robot/mommi/sammi/hide()
 	return 0
 
+/mob/living/silicon/robot/mommi/sammi/proc/can_install_circuit()
+	return TRUE
+
 /mob/living/silicon/robot/mommi/sammi/attackby(obj/item/W, mob/user)
 	if (istype(W, /obj/item/weapon/cell) && opened)	// trying to put a cell inside
 		if(wiresexposed)
@@ -136,9 +139,62 @@
 	//			chargecount = 0
 		updateicon()
 
-	if(istype(W, /obj/item/device/automaton_circuit))
+	else if(istype(W, /obj/item/device/automaton_circuit))
 		var/obj/item/device/automaton_circuit/circuit = W
-		circuit.install_into_sammi(src, user)
+		if(length(circuit.contents))
+			to_chat(user, "<span class='warning'>Finish assembling the parts attached to \the [circuit] instead of installing it into an existing SAMMI.</span>")
+			return
+		if(!src.can_install_circuit())
+			to_chat(user, "<span class='notice'>\The [src] is already fitted with an automaton logic board.</span>")
+			return
+		if(!isturf(src.loc))
+			to_chat(user, "<span class='warning'>\The [src] must be standing on the floor before installing \the [circuit].</span>")
+			return
+		if(src.key)
+			to_chat(user, "<span class='warning'>A remote mind-cluster operator is currently linked to \the [src].</span>")
+			return
+		if(src.searching || (src.recruiter && src.recruiter.searching))
+			to_chat(user, "<span class='warning'>\The [src] is currently polling the mind-cluster network for an operator.</span>")
+			return
+		if(!src.opened)
+			to_chat(user, "<span class='warning'>Open \the [src]'s cover first.</span>")
+			return
+		if(src.wiresexposed)
+			to_chat(user, "<span class='warning'>Close \the [src]'s wiring panel first.</span>")
+			return
+		if(user && circuit.loc == user && !user.drop_item(circuit))
+			return
+		var/mob/living/silicon/robot/mommi/sammi/programmable/P = new(get_turf(src))
+		if(!P)
+			return
+		P.anchored = src.anchored
+		P.locked = src.locked
+		P.unsafe = src.unsafe
+		P.opened = FALSE
+		P.custom_name = src.custom_name
+		P.updatename()
+		if(src.emagged)
+			P.SetEmagged(TRUE)
+		var/obj/item/weapon/cell/moved = src.get_cell()
+		if(moved)
+			src.clear_cell()
+		else if(src.cellhold)
+			moved = src.cellhold
+			src.cellhold = null
+		if(P.cellhold)
+			QDEL_NULL(P.cellhold)
+		if(moved)
+			moved.forceMove(P)
+			if(P.anchored)
+				P.add_cell(moved)
+			else
+				P.cellhold = moved
+		P.automaton_core = circuit
+		circuit.forceMove(P)
+		P.updateicon()
+		to_chat(user, "<span class='notice'>You install \the [circuit] into \the [src], converting it into a Stationary Automated Modular Machine Interface.</span>")
+		log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] converted SAMMI [src.name] into [P.name] at ([P.x],[P.y],[P.z]).")
+		qdel(src)
 		return
 
 	else if (iswirecutter(W) || istype(W, /obj/item/device/multitool))

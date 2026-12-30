@@ -74,6 +74,15 @@ type InsertTarget = {
   label: string;
 };
 
+type SignalLimits = {
+  defaultFreq: number;
+  defaultCode: number;
+  minFreq: number;
+  maxFreq: number;
+  minCode: number;
+  maxCode: number;
+};
+
 type StaticData = {
   dirs: string[];
   tools: string[];
@@ -83,10 +92,15 @@ type StaticData = {
   unsafe_ops: string[];
   presets: PresetDef[];
   max_blocks: number;
-  max_depth: number;
   max_wait: number;
   max_repeat: number;
   blueprint_prefix: string;
+  default_freq: number;
+  default_code: number;
+  min_freq: number;
+  max_freq: number;
+  min_code: number;
+  max_code: number;
 };
 
 type SammiData = StaticData & {
@@ -119,7 +133,6 @@ type SammiData = StaticData & {
 type PaletteEntry = {
   op: string;
   label: string;
-  unsafe?: boolean;
 };
 
 type PaletteCategory = {
@@ -149,7 +162,7 @@ const PALETTE: PaletteCategory[] = [
       { op: 'face', label: 'Face direction' },
       { op: 'equip_tool', label: 'Equip tool' },
       { op: 'pickup', label: 'Pick up item' },
-      { op: 'drop', label: 'Drop held' },
+      { op: 'drop', label: 'Drop at feet' },
       { op: 'pull', label: 'Pull target' },
       { op: 'release', label: 'Release pull' },
     ],
@@ -162,9 +175,9 @@ const PALETTE: PaletteCategory[] = [
       { op: 'use_on_turf', label: 'Use on floor' },
       { op: 'interact_obj', label: 'Operate object' },
       { op: 'use_in_hand', label: 'Use in hand' },
-      { op: 'set_zone', label: 'Target zone', unsafe: true },
-      { op: 'use_on_mob', label: 'Use on subject', unsafe: true },
-      { op: 'interact_mob', label: 'Interact w/ subject', unsafe: true },
+      { op: 'set_zone', label: 'Target zone' },
+      { op: 'use_on_mob', label: 'Use on subject' },
+      { op: 'interact_mob', label: 'Interact w/ subject' },
     ],
   },
   {
@@ -191,7 +204,7 @@ const OP_COLOR: Record<string, string> = {};
 const OP_LABEL: Record<string, string> = {};
 for (const cat of PALETTE) {
   for (const item of cat.items) {
-    OP_COLOR[item.op] = item.unsafe ? '#e5484d' : cat.color;
+    OP_COLOR[item.op] = cat.color;
     OP_LABEL[item.op] = item.label;
   }
 }
@@ -247,7 +260,16 @@ function countBlocks(list: ProgramBlock[]): number {
   return total;
 }
 
-function makeDefaultBlock(op: string): ProgramBlock {
+function treeHasBlock(list: ProgramBlock[], id: string): boolean {
+  for (const item of list) {
+    if (item.id === id) return true;
+    if (item.children && treeHasBlock(item.children, id)) return true;
+    if (item.else_children && treeHasBlock(item.else_children, id)) return true;
+  }
+  return false;
+}
+
+function makeDefaultBlock(op: string, signal: SignalLimits): ProgramBlock {
   const base: ProgramBlock = {
     id: nextLocalId(),
     op,
@@ -255,7 +277,7 @@ function makeDefaultBlock(op: string): ProgramBlock {
   };
   if (op === 'wait') base.params = { ticks: 2 };
   if (op === 'repeat') base.params = { count: 3 };
-  if (op === 'face' || op === 'drop' || op === 'use_on_turf') {
+  if (op === 'face' || op === 'use_on_turf') {
     base.params = { dir: 'north' };
   }
   if (op === 'equip_tool') base.params = { tool: 'wrench' };
@@ -280,7 +302,7 @@ function makeDefaultBlock(op: string): ProgramBlock {
     base.params = { text: '' };
   }
   if (op === 'send_signal') {
-    base.params = { freq: 1457, code: 30 };
+    base.params = { freq: signal.defaultFreq, code: signal.defaultCode };
   }
   if (COND_OPS.has(op)) {
     base.cond = { type: 'item_in_dir', dir: 'west', match: '' };
@@ -401,9 +423,10 @@ const CondEditor = (props: {
   dirs: string[];
   cmps: string[];
   conds: string[];
+  signal: SignalLimits;
   onChange: (next: BlockCond) => void;
 }) => {
-  const { cond, dirs, cmps, conds, onChange } = props;
+  const { cond, dirs, cmps, conds, signal, onChange } = props;
   return (
     <Flex align="center" wrap g={0.5} mt={0.3}>
       <Dropdown
@@ -420,8 +443,8 @@ const CondEditor = (props: {
               ? {
                   ...cond,
                   type: value,
-                  freq: cond.freq ?? 1457,
-                  code: cond.code ?? 30,
+                  freq: cond.freq ?? signal.defaultFreq,
+                  code: cond.code ?? signal.defaultCode,
                 }
               : { ...cond, type: value },
           )
@@ -490,10 +513,10 @@ const CondEditor = (props: {
         <>
           <NumberInput
             width="68px"
-            minValue={120.1}
-            maxValue={159.9}
+            minValue={signal.minFreq}
+            maxValue={signal.maxFreq}
             step={0.2}
-            value={Number(((cond.freq ?? 1457) / 10).toFixed(1))}
+            value={Number(((cond.freq ?? signal.defaultFreq) / 10).toFixed(1))}
             format={(v) => v.toFixed(1)}
             onChange={(value) =>
               onChange({ ...cond, freq: Math.round(value * 10) })
@@ -501,10 +524,10 @@ const CondEditor = (props: {
           />
           <NumberInput
             width="58px"
-            minValue={1}
-            maxValue={100}
+            minValue={signal.minCode}
+            maxValue={signal.maxCode}
             step={1}
-            value={cond.code ?? 30}
+            value={cond.code ?? signal.defaultCode}
             format={(v) => `#${Math.round(v)}`}
             onChange={(value) => onChange({ ...cond, code: Math.round(value) })}
           />
@@ -521,9 +544,11 @@ const ParamEditor = (props: {
   zones: string[];
   maxWait: number;
   maxRepeat: number;
+  signal: SignalLimits;
   onChange: (next: BlockParams) => void;
 }) => {
-  const { block, dirs, tools, zones, maxWait, maxRepeat, onChange } = props;
+  const { block, dirs, tools, zones, maxWait, maxRepeat, signal, onChange } =
+    props;
   const p = block.params ?? {};
   const op = block.op;
 
@@ -578,7 +603,7 @@ const ParamEditor = (props: {
       />
     );
   }
-  if (op === 'face' || op === 'drop' || op === 'use_on_turf') {
+  if (op === 'face' || op === 'use_on_turf') {
     return (
       <Dropdown
         width="100px"
@@ -670,19 +695,19 @@ const ParamEditor = (props: {
       <>
         <NumberInput
           width="68px"
-          minValue={120.1}
-          maxValue={159.9}
+          minValue={signal.minFreq}
+          maxValue={signal.maxFreq}
           step={0.2}
-          value={Number(((p.freq ?? 1457) / 10).toFixed(1))}
+          value={Number(((p.freq ?? signal.defaultFreq) / 10).toFixed(1))}
           format={(v) => v.toFixed(1)}
           onChange={(value) => onChange({ ...p, freq: Math.round(value * 10) })}
         />
         <NumberInput
           width="58px"
-          minValue={1}
-          maxValue={100}
+          minValue={signal.minCode}
+          maxValue={signal.maxCode}
           step={1}
-          value={p.code ?? 30}
+          value={p.code ?? signal.defaultCode}
           format={(v) => `#${Math.round(v)}`}
           onChange={(value) => onChange({ ...p, code: Math.round(value) })}
         />
@@ -705,6 +730,7 @@ type TreeProps = {
   unsafeSet: Set<string>;
   maxWait: number;
   maxRepeat: number;
+  signal: SignalLimits;
   onSelectTarget: (target: InsertTarget) => void;
   onUpdateBlock: (
     id: string,
@@ -727,6 +753,7 @@ const BlockTree = (props: TreeProps) => {
     unsafeSet,
     maxWait,
     maxRepeat,
+    signal,
     onSelectTarget,
     onUpdateBlock,
     onMutate,
@@ -743,9 +770,9 @@ const BlockTree = (props: TreeProps) => {
   return (
     <Stack vertical g={0.4}>
       {blocks.map((block, idx) => {
-        const stripe = OP_COLOR[block.op] ?? '#777';
         const isActive = activeBlockId && activeBlockId === block.id;
         const isUnsafe = unsafeSet.has(block.op);
+        const stripe = isUnsafe ? '#e5484d' : (OP_COLOR[block.op] ?? '#777');
         const isContainer = CONTAINER_OPS.has(block.op);
         const hasElse = block.op === 'if_else';
         const thenSelected =
@@ -804,6 +831,7 @@ const BlockTree = (props: TreeProps) => {
                     zones={zones}
                     maxWait={maxWait}
                     maxRepeat={maxRepeat}
+                    signal={signal}
                     onChange={(next) =>
                       onUpdateBlock(block.id, (b) => ({ ...b, params: next }))
                     }
@@ -842,6 +870,7 @@ const BlockTree = (props: TreeProps) => {
                   dirs={dirs}
                   cmps={cmps}
                   conds={conds}
+                  signal={signal}
                   onChange={(next) =>
                     onUpdateBlock(block.id, (b) => ({ ...b, cond: next }))
                   }
@@ -940,6 +969,15 @@ export const SammiProgrammer = () => {
   const [target, setTarget] = useState<InsertTarget>(ROOT_TARGET);
   const [bpText, setBpText] = useState(data.blueprint ?? '');
 
+  const signalLimits: SignalLimits = {
+    defaultFreq: data.default_freq,
+    defaultCode: data.default_code,
+    minFreq: data.min_freq,
+    maxFreq: data.max_freq,
+    minCode: data.min_code,
+    maxCode: data.max_code,
+  };
+
   useEffect(() => {
     const rev = data.program_rev ?? 0;
     if (rev !== lastSyncedRev) {
@@ -948,6 +986,7 @@ export const SammiProgrammer = () => {
       setDraftBlocks(data.program.blocks ?? []);
       setLastSyncedRev(rev);
       setDirty(false);
+      setTarget(ROOT_TARGET);
     }
   }, [
     data.program_rev,
@@ -958,7 +997,7 @@ export const SammiProgrammer = () => {
   ]);
 
   useEffect(() => {
-    setBpText(data.blueprint ?? '');
+    if (data.blueprint) setBpText(data.blueprint);
   }, [data.blueprint]);
 
   const totalBlocks = countBlocks(draftBlocks);
@@ -973,11 +1012,22 @@ export const SammiProgrammer = () => {
 
   const addBlock = (op: string) => {
     if (totalBlocks >= data.max_blocks) return;
+    const insertTarget =
+      target.parentId && !treeHasBlock(draftBlocks, target.parentId)
+        ? ROOT_TARGET
+        : target;
+    if (insertTarget !== target) setTarget(ROOT_TARGET);
     setDraftBlocks((prev) =>
-      insertIntoTree(prev, target, makeDefaultBlock(op)),
+      insertIntoTree(prev, insertTarget, makeDefaultBlock(op, signalLimits)),
     );
     setDirty(true);
   };
+
+  const draftPayload = () => ({
+    name: progName,
+    loop_program: loopProg,
+    blocks: draftBlocks,
+  });
 
   return (
     <Window
@@ -1055,10 +1105,9 @@ export const SammiProgrammer = () => {
                           color="good"
                           content="Run"
                           disabled={locked}
-                          onClick={() => {
-                            if (dirty) saveDraft();
-                            act('run');
-                          }}
+                          onClick={() =>
+                            act('run', dirty ? draftPayload() : undefined)
+                          }
                         />
                       )}
                       <Button
@@ -1071,10 +1120,9 @@ export const SammiProgrammer = () => {
                         icon="step-forward"
                         content="Step"
                         disabled={locked}
-                        onClick={() => {
-                          if (dirty) saveDraft();
-                          act('step');
-                        }}
+                        onClick={() =>
+                          act('step', dirty ? draftPayload() : undefined)
+                        }
                       />
                     </>
                   )}
@@ -1128,24 +1176,29 @@ export const SammiProgrammer = () => {
                           {cat.name}
                         </Box>
                         <Stack vertical g={0.25}>
-                          {cat.items.map((item) => (
-                            <Stack.Item key={item.op}>
-                              <Button
-                                fluid
-                                disabled={
-                                  locked || totalBlocks >= data.max_blocks
-                                }
-                                style={{
-                                  borderLeft: `4px solid ${item.unsafe ? '#e5484d' : cat.color}`,
-                                  textAlign: 'left',
-                                }}
-                                content={
-                                  item.unsafe ? `${item.label} (!)` : item.label
-                                }
-                                onClick={() => addBlock(item.op)}
-                              />
-                            </Stack.Item>
-                          ))}
+                          {cat.items.map((item) => {
+                            const isUnsafeOp = unsafeSet.has(item.op);
+                            return (
+                              <Stack.Item key={item.op}>
+                                <Button
+                                  fluid
+                                  disabled={
+                                    locked || totalBlocks >= data.max_blocks
+                                  }
+                                  style={{
+                                    borderLeft: `4px solid ${isUnsafeOp ? '#e5484d' : cat.color}`,
+                                    textAlign: 'left',
+                                  }}
+                                  content={
+                                    isUnsafeOp
+                                      ? `${item.label} (!)`
+                                      : item.label
+                                  }
+                                  onClick={() => addBlock(item.op)}
+                                />
+                              </Stack.Item>
+                            );
+                          })}
                         </Stack>
                       </Stack.Item>
                     ))}
@@ -1235,15 +1288,18 @@ export const SammiProgrammer = () => {
                     unsafeSet={unsafeSet}
                     maxWait={data.max_wait}
                     maxRepeat={data.max_repeat}
+                    signal={signalLimits}
                     onSelectTarget={setTarget}
                     onUpdateBlock={(id, updater) => {
                       setDraftBlocks((prev) => updateInTree(prev, id, updater));
                       setDirty(true);
                     }}
                     onMutate={(id, kind) => {
-                      setDraftBlocks((prev) =>
-                        mutateSiblingList(prev, id, kind),
-                      );
+                      const next = mutateSiblingList(draftBlocks, id, kind);
+                      setDraftBlocks(next);
+                      if (target.parentId && !treeHasBlock(next, target.parentId)) {
+                        setTarget(ROOT_TARGET);
+                      }
                       setDirty(true);
                     }}
                   />
@@ -1340,7 +1396,7 @@ export const SammiProgrammer = () => {
                           fluid
                           icon="sync"
                           content="Refresh"
-                          onClick={() => setBpText(data.blueprint ?? '')}
+                          onClick={() => act('export_blueprint')}
                         />
                       </Flex>
                     </Section>

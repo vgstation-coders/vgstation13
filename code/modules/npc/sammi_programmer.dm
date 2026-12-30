@@ -5,12 +5,15 @@
 	icon_state = "sammi_auto_board"
 	item_state = "circuitboard"
 	w_class = W_CLASS_SMALL
-	origin_tech = Tc_PROGRAMMING + "=4;" + Tc_MATERIALS + "=4;" + Tc_ENGINEERING + "=3"
 	var/list/sammi_assembly_parts = list(
 		/obj/item/weapon/cell = 1,
 		/obj/item/robot_parts/r_arm = 1,
 		/obj/item/robot_parts/l_arm = 1
 	)
+
+/obj/item/device/automaton_circuit/New()
+	..()
+	origin_tech = Tc_PROGRAMMING + "=[NPC_AUTOMATON_TECH_PROG];" + Tc_MATERIALS + "=[NPC_AUTOMATON_TECH_MAT];" + Tc_ENGINEERING + "=[NPC_AUTOMATON_TECH_ENG]"
 
 /obj/item/device/automaton_circuit/update_icon()
 	overlays.Cut()
@@ -60,7 +63,7 @@
 			qdel(part)
 		P.automaton_core = src
 		forceMove(P)
-		P.sync_online_icon()
+		P.updateicon()
 		O.playtoolsound(P.loc, 50)
 		to_chat(user, "<span class='notice'>You finish assembling \the [P].</span>")
 		log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] assembled [P.name] directly from automaton_circuit at ([P.x],[P.y],[P.z]).")
@@ -83,71 +86,17 @@
 	if(!signal || signal.source == src || isnull(signal.encryption))
 		return
 	var/mob/living/silicon/robot/mommi/sammi/programmable/P = loc
-	if(istype(P) && P.npc_brain && istype(P.npc_brain.job, /datum/npc_borg_job/sammi_program))
-		var/datum/npc_borg_job/sammi_program/J = P.npc_brain.job
-		J.on_radio_signal(receive_param, signal.encryption)
-
-/obj/item/device/automaton_circuit/proc/install_into_sammi(var/mob/living/silicon/robot/mommi/sammi/S, var/mob/user)
-	if(!S || S.gcDestroyed)
-		return FALSE
-	if(length(contents))
-		to_chat(user, "<span class='warning'>Finish assembling the parts attached to \the [src] instead of installing it into an existing SAMMI.</span>")
-		return FALSE
-	if(istype(S, /mob/living/silicon/robot/mommi/sammi/programmable))
-		to_chat(user, "<span class='notice'>\The [S] is already fitted with an automaton logic board.</span>")
-		return FALSE
-	if(!isturf(S.loc))
-		to_chat(user, "<span class='warning'>\The [S] must be standing on the floor before installing \the [src].</span>")
-		return FALSE
-	if(S.key)
-		to_chat(user, "<span class='warning'>A remote mind-cluster operator is currently linked to \the [S].</span>")
-		return FALSE
-	if(S.searching || (S.recruiter && S.recruiter.searching))
-		to_chat(user, "<span class='warning'>\The [S] is currently polling the mind-cluster network for an operator.</span>")
-		return FALSE
-	if(!S.opened)
-		to_chat(user, "<span class='warning'>Open \the [S]'s cover first.</span>")
-		return FALSE
-	if(S.wiresexposed)
-		to_chat(user, "<span class='warning'>Close \the [S]'s wiring panel first.</span>")
-		return FALSE
-	if(user && loc == user && !user.drop_item(src))
-		return FALSE
-
-	var/mob/living/silicon/robot/mommi/sammi/programmable/P = new(get_turf(S))
-	if(!P)
-		return FALSE
-	P.anchored = S.anchored
-	P.locked = S.locked
-	P.unsafe = S.unsafe
-	P.opened = FALSE
-	P.custom_name = S.custom_name
-	P.updatename()
-	if(S.emagged)
-		P.SetEmagged(TRUE)
-
-	var/obj/item/weapon/cell/moved = S.get_cell()
-	if(moved)
-		S.clear_cell()
-	else if(S.cellhold)
-		moved = S.cellhold
-		S.cellhold = null
-	if(P.cellhold)
-		QDEL_NULL(P.cellhold)
-	if(moved)
-		moved.forceMove(P)
-		if(P.anchored)
-			P.add_cell(moved)
-		else
-			P.cellhold = moved
-
-	P.automaton_core = src
-	forceMove(P)
-	P.sync_online_icon()
-	to_chat(user, "<span class='notice'>You install \the [src] into \the [S], converting it into a Stationary Automated Modular Machine Interface.</span>")
-	log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] converted SAMMI [S.name] into [P.name] at ([P.x],[P.y],[P.z]).")
-	qdel(S)
-	return TRUE
+	if(!istype(P) || !P.controller)
+		return
+	var/datum/sammi_controller/C = P.controller
+	if(!C.running || !C.can_run_here() || C.paused || C.halted || !islist(C.pending_signals))
+		return
+	if(!(receive_param in C.subscribed_freqs) || !(signal.encryption in NPC_PROGRAM_MIN_CODE to NPC_PROGRAM_MAX_CODE))
+		return
+	var/key = "[receive_param]:[signal.encryption]"
+	if(!(key in C.pending_signals) && length(C.pending_signals) >= NPC_PROGRAM_MAX_SIGNALS)
+		C.pending_signals.Cut(1, 2)
+	C.pending_signals[key] = TRUE
 
 /mob/living/silicon/robot/mommi/sammi/programmable
 	name = "Stationary Automated Modular Machine Interface"
@@ -156,12 +105,15 @@
 	icon_state = "sammi_auto_offline"
 	desc = "A Stationary Automated Modular Machine Interface (SAMMI) fitted with a local automaton logic board. Runs onboard routines instead of linking to a mind-cluster network."
 	var/obj/item/device/automaton_circuit/automaton_core = null
-	var/datum/npc_borg_brain/npc_brain = null
+	var/datum/sammi_controller/controller = null
 	var/datum/npc_program/sammi_program = null
 	var/datum/sammi_programmer_ui/programmer_ui = null
 
+/mob/living/silicon/robot/mommi/sammi/programmable/can_install_circuit()
+	return FALSE
+
 /mob/living/silicon/robot/mommi/sammi/programmable/Destroy()
-	QDEL_NULL(npc_brain)
+	QDEL_NULL(controller)
 	QDEL_NULL(programmer_ui)
 	QDEL_NULL(sammi_program)
 	QDEL_NULL(automaton_core)
@@ -169,8 +121,12 @@
 		QDEL_NULL(zone_sel)
 	return ..()
 
-/mob/living/silicon/robot/mommi/sammi/programmable/ping()
-	return
+/mob/living/silicon/robot/mommi/sammi/programmable/log_say_message(var/datum/speech/speech, var/message_mode, var/message)
+	if(sammi_program && length(sammi_program.author))
+		var/turf/T = get_turf(src)
+		log_say("[name] (routine author: [sammi_program.author]) [T ? "(@[T.x],[T.y],[T.z])" : "(@[x],[y],[z])"] [speech.language ? "As [speech.language.name] " : ""]: [message_mode ? "([message_mode]):" : ""] [message]")
+		return
+	return ..()
 
 /mob/living/silicon/robot/mommi/sammi/programmable/attack_ghost(var/mob/dead/observer/O)
 	to_chat(O, "<span class='notice'>\The [src] runs a local automaton logic board and cannot accept a remote link.</span>")
@@ -179,35 +135,18 @@
 /mob/living/silicon/robot/mommi/sammi/programmable/transfer_personality(mob/dead/observer/O)
 	return
 
-/mob/living/silicon/robot/mommi/sammi/programmable/change_sammi_law(mob/user)
-	open_programmer(user)
-
-/mob/living/silicon/robot/mommi/sammi/programmable/proc/sync_online_icon()
-	var/active = (npc_brain && !npc_brain.halted && !npc_brain.paused && npc_brain.job && npc_brain.job.is_active()) ? TRUE : FALSE
+/mob/living/silicon/robot/mommi/sammi/programmable/updateicon(overlay_layer = ABOVE_LIGHTING_LAYER, overlay_plane = ABOVE_LIGHTING_PLANE)
+	var/datum/sammi_controller/C = controller
+	var/active = (C && !C.halted && !C.paused && C.running) ? TRUE : FALSE
 	if(anchored)
 		icon_state = active ? "sammi_auto_online_a" : "sammi_auto_offline_a"
 	else
 		icon_state = active ? "sammi_auto_online" : "sammi_auto_offline"
-	updateicon()
-
-/mob/living/silicon/robot/mommi/sammi/programmable/updateicon(overlay_layer = ABOVE_LIGHTING_LAYER, overlay_plane = ABOVE_LIGHTING_PLANE)
 	. = ..()
 	if(!stat && get_cell() && (icon_state == "sammi_auto_online" || icon_state == "sammi_auto_online_a"))
 		var/image/glow = image(icon, "sammi_auto_eyes", overlay_layer)
 		glow.plane = overlay_plane
 		overlays += glow
-
-/mob/living/silicon/robot/mommi/sammi/programmable/proc/ensure_program_brain()
-	if(!automaton_core)
-		automaton_core = new /obj/item/device/automaton_circuit(src)
-	if(!sammi_program)
-		sammi_program = new /datum/npc_program()
-	if(!npc_brain || npc_brain.halted)
-		if(npc_brain)
-			QDEL_NULL(npc_brain)
-		npc_brain = new /datum/npc_borg_brain(src, /datum/npc_borg_job/sammi_program)
-		npc_brain.start()
-	return npc_brain
 
 /mob/living/silicon/robot/mommi/sammi/programmable/proc/open_programmer(mob/user)
 	if(!user)
@@ -229,6 +168,7 @@
 		if(opened && !wiresexposed)
 			return ..()
 		if(!opened)
+			add_fingerprint(user)
 			if(locked)
 				to_chat(user, "<span class='warning'>Unlock [src]'s interface with an ID card first.</span>")
 				return
@@ -251,10 +191,9 @@
 			sammi_program.rev = next_rev
 			if(programmer_ui)
 				programmer_ui.program = sammi_program
-			if(npc_brain && istype(npc_brain.job, /datum/npc_borg_job/sammi_program))
-				var/datum/npc_borg_job/sammi_program/J = npc_brain.job
-				J.program = sammi_program
-				J.reset_execution()
+			if(controller)
+				controller.program = sammi_program
+				controller.reset_execution()
 			to_chat(user, "<span class='notice'>Loaded '[sammi_program.name]' from \the [D] into [src].</span>")
 			log_game("[NPC_TRACE_PREFIX] [key_name(user)] loaded SAMMI routine '[sammi_program.name]' from disk into [name].")
 		else if(length(sammi_program.blocks))
@@ -280,9 +219,9 @@
 	if(W.is_wrench(user))
 		var/was_anchored = anchored
 		. = ..()
-		if(was_anchored && !anchored && npc_brain && !npc_brain.halted)
-			npc_brain.set_paused(TRUE)
-		sync_online_icon()
+		if(was_anchored && !anchored && controller && !controller.halted)
+			controller.set_paused(TRUE)
+		updateicon()
 		return
 	return ..()
 
@@ -294,6 +233,9 @@
 	var/last_notice_is_error = FALSE
 	var/last_save_time = -NPC_PROGRAM_SAVE_COOLDOWN
 	var/last_unsafe_warn_time = -NPC_PROGRAM_WARN_COOLDOWN
+	var/blueprint_pending = TRUE
+	var/blueprint_cache_rev = -1
+	var/blueprint_cache = ""
 
 /datum/sammi_programmer_ui/New(var/atom/new_host, var/datum/npc_program/new_program, var/new_mode = NPC_PROGRAM_MODE_SAMMI)
 	host = new_host
@@ -344,33 +286,53 @@
 		"unsafe_ops" = npc_program_unsafe_ops(),
 		"presets" = npc_program_starter_presets(),
 		"max_blocks" = NPC_PROGRAM_MAX_BLOCKS,
-		"max_depth" = NPC_PROGRAM_MAX_DEPTH,
 		"max_wait" = NPC_PROGRAM_MAX_WAIT,
 		"max_repeat" = NPC_PROGRAM_MAX_REPEAT,
 		"blueprint_prefix" = NPC_PROGRAM_BLUEPRINT_PREFIX,
+		"default_freq" = NPC_PROGRAM_DEFAULT_FREQ,
+		"default_code" = NPC_PROGRAM_DEFAULT_CODE,
+		"min_freq" = sanitize_frequency(MINIMUM_FREQUENCY) / 10,
+		"max_freq" = sanitize_frequency(MAXIMUM_FREQUENCY) / 10,
+		"min_code" = NPC_PROGRAM_MIN_CODE,
+		"max_code" = NPC_PROGRAM_MAX_CODE,
 	)
 
 /datum/sammi_programmer_ui/ui_data(mob/user)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = get_sammi()
-	var/datum/npc_borg_job/sammi_program/J = (S && S.npc_brain && istype(S.npc_brain.job, /datum/npc_borg_job/sammi_program)) ? S.npc_brain.job : null
+	var/datum/sammi_controller/C = S ? S.controller : null
 	var/status = NPC_PROGRAM_STATUS_IDLE
 	if(S)
 		if(!S.anchored || !S.get_cell())
 			status = NPC_PROGRAM_STATUS_OFFLINE
-		else if(S.npc_brain && S.npc_brain.paused)
+		else if(C && C.paused)
 			status = NPC_PROGRAM_STATUS_PAUSED
-		else if(J && J.running)
-			status = NPC_PROGRAM_STATUS_RUNNING
-		else if(J && J.last_error)
+		else if(C && C.last_error)
 			status = NPC_PROGRAM_STATUS_ERROR
-	var/obj/item/weapon/cell/C = S ? S.get_cell() : null
-	var/cell_pct = (C && C.maxcharge) ? round((C.charge / C.maxcharge) * NPC_PERCENT) : 0
+		else if(C && C.running)
+			status = NPC_PROGRAM_STATUS_RUNNING
+	var/obj/item/weapon/cell/cell = S ? S.get_cell() : null
+	var/cell_pct = (cell && cell.maxcharge) ? round((cell.charge / cell.maxcharge) * NPC_PERCENT) : 0
 	var/obj/item/held = S ? S.get_active_hand() : null
 	var/list/var_rows = list()
-	if(J && islist(J.script_vars))
-		for(var/k in J.script_vars)
-			var_rows.Add(list(list("name" = k, "value" = "[J.script_vars[k]]")))
-	var/bp = program ? program.to_blueprint() : ""
+	if(C && islist(C.script_vars))
+		for(var/k in C.script_vars)
+			var_rows.Add(list(list("name" = k, "value" = "[C.script_vars[k]]")))
+	var/bp = ""
+	if(blueprint_pending && program)
+		if(blueprint_cache_rev != program.rev || !length(blueprint_cache))
+			blueprint_cache_rev = program.rev
+			blueprint_cache = ""
+			var/list/payload = list(
+				"v" = NPC_PROGRAM_BLUEPRINT_VERSION,
+				"name" = program.name,
+				"loop" = program.loop_program ? TRUE : FALSE,
+				"blocks" = program.blocks,
+			)
+			var/encoded = "[NPC_PROGRAM_BLUEPRINT_PREFIX][json_encode(payload)]"
+			if(length(encoded) <= NPC_PROGRAM_BLUEPRINT_MAX)
+				blueprint_cache = encoded
+		bp = blueprint_cache
+		blueprint_pending = FALSE
 	return list(
 		"mode" = mode,
 		"host_name" = host ? host.name : "SAMMI",
@@ -380,20 +342,20 @@
 			"blocks" = program ? program.blocks : list(),
 		),
 		"program_rev" = program ? program.rev : 0,
-		"blueprint" = bp ? bp : "",
+		"blueprint" = bp,
 		"status" = status,
-		"running" = (J && J.running) ? TRUE : FALSE,
-		"paused" = (S && S.npc_brain && S.npc_brain.paused) ? TRUE : FALSE,
+		"running" = (C && C.running) ? TRUE : FALSE,
+		"paused" = (C && C.paused) ? TRUE : FALSE,
 		"anchored" = S ? (S.anchored ? TRUE : FALSE) : FALSE,
-		"has_cell" = C ? TRUE : FALSE,
+		"has_cell" = cell ? TRUE : FALSE,
 		"cell_pct" = cell_pct,
 		"locked" = S ? (S.locked ? TRUE : FALSE) : FALSE,
 		"unsafe" = S ? (S.unsafe ? TRUE : FALSE) : FALSE,
 		"held_item" = held ? held.name : "Empty",
-		"active_block_id" = J ? J.active_block_id : null,
+		"active_block_id" = C ? C.active_block_id : null,
 		"vars" = var_rows,
-		"exec_log" = J ? J.exec_log : list(),
-		"last_error" = J ? J.last_error : null,
+		"exec_log" = C ? C.exec_log : list(),
+		"last_error" = C ? C.last_error : null,
 		"last_notice" = last_notice,
 		"last_notice_is_error" = last_notice_is_error,
 	)
@@ -403,14 +365,15 @@
 		var/obj/item/weapon/disk/sammi_program/D = host
 		if(istype(D))
 			D.update_label()
-	else if(S && S.npc_brain && istype(S.npc_brain.job, /datum/npc_borg_job/sammi_program))
-		var/datum/npc_borg_job/sammi_program/J = S.npc_brain.job
-		J.program = program
-		J.reset_execution()
+	else if(S && S.controller)
+		S.controller.program = program
+		S.controller.reset_execution()
 
-/datum/sammi_programmer_ui/proc/note_program_saved(var/mob/user, var/has_unsafe)
+/datum/sammi_programmer_ui/proc/note_program_saved(var/mob/user, var/list/res)
 	var/where = host ? host.name : "SAMMI"
-	log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] saved program '[program.name]' ([length(program.blocks)] root blocks, unsafe=[has_unsafe ? "yes" : "no"]) to [where].")
+	var/has_unsafe = res["has_unsafe"]
+	var/count = res["count"]
+	log_game("[NPC_TRACE_PREFIX] [user ? key_name(user) : "unknown"] saved program '[program.name]' ([count] blocks, unsafe=[has_unsafe ? "yes" : "no"]) to [where].")
 	if(has_unsafe && world.time >= last_unsafe_warn_time + NPC_PROGRAM_WARN_COOLDOWN)
 		last_unsafe_warn_time = world.time
 		message_admins("[NPC_TRACE_PREFIX] [user ? key_name_admin(user) : "unknown"] saved script with mob-targeting blocks ('[program.name]') to [where].")
@@ -419,6 +382,8 @@
 	. = ..()
 	if(.)
 		return
+	if(!islist(params))
+		params = list()
 	var/mob/user = ui ? ui.user : usr
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = get_sammi()
 	if(S && S.locked)
@@ -427,95 +392,194 @@
 	if(!program)
 		set_notice("No program buffer available.", TRUE)
 		return TRUE
+	var/client/user_client = user ? user.client : null
+	var/ic_muted = (user_client && (user_client.prefs.muted & MUTE_IC)) ? TRUE : FALSE
 	switch(action)
 		if("save_program")
 			if(world.time < last_save_time + NPC_PROGRAM_SAVE_COOLDOWN)
 				set_notice("Please wait before saving again.", TRUE)
+				return TRUE
+			if(ic_muted)
+				set_notice("An IC-muted operator cannot save routines.", TRUE)
 				return TRUE
 			var/list/res = program.apply_validated(params["name"], params["loop_program"], params["blocks"], user ? user.ckey : null)
 			if(!res["ok"])
 				set_notice(res["error"], TRUE)
 				return TRUE
 			last_save_time = world.time
+			blueprint_pending = TRUE
 			sync_after_program_change(S)
-			note_program_saved(user, res["has_unsafe"])
-			set_notice("Saved '[program.name]' ([res["count"]] steps).", FALSE)
+			note_program_saved(user, res)
+			set_notice("Saved '[program.name]' ([res["count"]] blocks).", FALSE)
 			return TRUE
 		if("import_blueprint")
 			if(world.time < last_save_time + NPC_PROGRAM_SAVE_COOLDOWN)
 				set_notice("Please wait before importing again.", TRUE)
 				return TRUE
-			var/list/res = program.from_blueprint(params["blueprint"], user ? user.ckey : null)
+			if(ic_muted)
+				set_notice("An IC-muted operator cannot save routines.", TRUE)
+				return TRUE
+			var/code_text = params["blueprint"]
+			if(!istext(code_text))
+				set_notice("Program code is empty.", TRUE)
+				return TRUE
+			code_text = trim(code_text)
+			if(length(code_text) > NPC_PROGRAM_BLUEPRINT_MAX)
+				set_notice("Program code exceeds memory limit.", TRUE)
+				return TRUE
+			var/prefix_len = length(NPC_PROGRAM_BLUEPRINT_PREFIX)
+			if(copytext(code_text, 1, prefix_len + 1) != NPC_PROGRAM_BLUEPRINT_PREFIX)
+				set_notice("Program code must start with [NPC_PROGRAM_BLUEPRINT_PREFIX]", TRUE)
+				return TRUE
+			var/list/decoded = null
+			try
+				decoded = json_decode(copytext(code_text, prefix_len + 1))
+			catch()
+				set_notice("Program transfer code is corrupted.", TRUE)
+				return TRUE
+			if(!islist(decoded) || decoded["v"] != NPC_PROGRAM_BLUEPRINT_VERSION || !islist(decoded["blocks"]))
+				set_notice("Unsupported or corrupted program code.", TRUE)
+				return TRUE
+			var/list/res = program.apply_validated(decoded["name"], decoded["loop"], decoded["blocks"], user ? user.ckey : null)
 			if(!res["ok"])
 				set_notice(res["error"], TRUE)
 				return TRUE
 			last_save_time = world.time
+			blueprint_pending = TRUE
 			sync_after_program_change(S)
-			note_program_saved(user, res["has_unsafe"])
-			set_notice("Imported routine '[program.name]' ([res["count"]] steps).", FALSE)
+			note_program_saved(user, res)
+			set_notice("Imported routine '[program.name]' ([res["count"]] blocks).", FALSE)
 			return TRUE
 		if("load_preset")
+			if(world.time < last_save_time + NPC_PROGRAM_SAVE_COOLDOWN)
+				set_notice("Please wait before loading presets.", TRUE)
+				return TRUE
+			if(ic_muted)
+				set_notice("An IC-muted operator cannot save routines.", TRUE)
+				return TRUE
 			var/pid = params["preset_id"]
 			for(var/list/preset in npc_program_starter_presets())
 				if(preset["id"] == pid)
-					var/list/res = program.apply_validated(preset["name"], preset["loop"], preset["blocks"], "preset")
+					var/list/res = program.apply_validated(preset["name"], preset["loop"], preset["blocks"], user ? user.ckey : "preset")
 					if(!res["ok"])
 						set_notice(res["error"], TRUE)
 						return TRUE
+					last_save_time = world.time
+					blueprint_pending = TRUE
 					sync_after_program_change(S)
 					set_notice("Loaded preset '[program.name]'.", FALSE)
 					return TRUE
 			set_notice("Preset not found.", TRUE)
 			return TRUE
+		if("export_blueprint")
+			blueprint_pending = TRUE
+			return TRUE
 	if(!S)
 		set_notice("Insert this disk into a programmable SAMMI to run it.", TRUE)
 		return TRUE
-	var/datum/npc_borg_brain/B = S.ensure_program_brain()
-	var/datum/npc_borg_job/sammi_program/J = (B && istype(B.job, /datum/npc_borg_job/sammi_program)) ? B.job : null
-	if(!J)
-		set_notice("Autonomous controller could not start.", TRUE)
+	if(!S.controller)
+		if(S.stat == DEAD)
+			set_notice("The SAMMI chassis is destroyed.", TRUE)
+			return TRUE
+		if(!S.sammi_program)
+			S.sammi_program = new /datum/npc_program()
+		S.controller = new /datum/sammi_controller(S)
+	var/datum/sammi_controller/C = S.controller
+	if((action == "run" || action == "step") && ("blocks" in params))
+		if(world.time < last_save_time + NPC_PROGRAM_SAVE_COOLDOWN)
+			set_notice("Please wait before saving again.", TRUE)
+			return TRUE
+		if(ic_muted)
+			set_notice("An IC-muted operator cannot save routines.", TRUE)
+			return TRUE
+		var/list/dres = program.apply_validated(params["name"], params["loop_program"], params["blocks"], user ? user.ckey : null)
+		if(!dres["ok"])
+			set_notice(dres["error"], TRUE)
+			return TRUE
+		last_save_time = world.time
+		blueprint_pending = TRUE
+		sync_after_program_change(S)
+		note_program_saved(user, dres)
+	if(C.halted && action != "clear_log" && action != "reset_vars")
+		set_notice("The autonomous controller is offline.", TRUE)
 		return TRUE
-	J.program = program
+	C.program = program
 	switch(action)
 		if("run")
-			if(!S.anchored)
+			if(!S.anchored || !isturf(S.loc))
 				set_notice("Anchor the SAMMI to the floor before running a program.", TRUE)
 				return TRUE
-			if(!S.get_cell())
-				set_notice("Install a power cell before running a program.", TRUE)
+			var/obj/item/weapon/cell/run_cell = S.get_cell()
+			if(!run_cell || run_cell.charge <= 0)
+				set_notice("Install a charged power cell before running a program.", TRUE)
 				return TRUE
-			if(J.start_program(user))
-				set_notice("Running '[program.name]'.", FALSE)
-			else
-				set_notice(J.last_error, TRUE)
+			if(!program || !length(program.blocks))
+				C.fail("Program has no blocks.")
+				set_notice(C.last_error, TRUE)
+				return TRUE
+			C.pending_signals.Cut()
+			C.running = TRUE
+			C.reset_execution()
+			C.set_paused(FALSE)
+			C.log_line("Started '[program.name]'")
+			if(user)
+				log_game("[NPC_TRACE_PREFIX] [key_name(user)] started SAMMI program '[program.name]' on [S.name] at ([S.x],[S.y],[S.z]).")
+			set_notice("Running '[program.name]'.", FALSE)
 			return TRUE
 		if("stop")
-			J.stop_program(null)
+			C.stop_program(null)
 			set_notice("Program stopped.", FALSE)
 			return TRUE
 		if("pause")
-			B.set_paused(TRUE)
+			C.set_paused(TRUE)
 			set_notice("Program paused.", FALSE)
 			return TRUE
 		if("resume")
-			B.set_paused(FALSE)
+			C.set_paused(FALSE)
 			set_notice("Program resumed.", FALSE)
 			return TRUE
 		if("step")
-			if(!S.anchored || !S.get_cell())
-				set_notice("SAMMI must be anchored with a power cell to step.", TRUE)
+			if(!S.anchored || !isturf(S.loc))
+				set_notice("Anchor the SAMMI to the floor before stepping.", TRUE)
 				return TRUE
-			if(J.step_once())
-				set_notice("Executed one step.", FALSE)
+			var/obj/item/weapon/cell/step_cell = S.get_cell()
+			if(!step_cell || step_cell.charge <= 0)
+				set_notice("Install a charged power cell before stepping.", TRUE)
+				return TRUE
+			if(C.paused)
+				set_notice("Resume the program before stepping.", TRUE)
+				return TRUE
+			if(C.busy)
+				set_notice("The unit is busy with its previous action.", TRUE)
+				return TRUE
+			if(S.attack_delayer.blocked())
+				set_notice("The unit is between actions.", TRUE)
+				return TRUE
+			if(world.time < C.last_step_time + NPC_PROGRAM_STEP_COOLDOWN)
+				set_notice("The step control is still cycling.", TRUE)
+				return TRUE
+			if(!program || !length(program.blocks))
+				set_notice("Program has no blocks.", TRUE)
+				return TRUE
+			if(!C.spend_cell_power(NPC_PROGRAM_TICK_POWER))
+				set_notice(C.last_error, TRUE)
+				return TRUE
+			C.last_step_time = world.time
+			if(!length(C.frame_stack))
+				C.reset_execution()
+			C.last_error = null
+			C.run_tick(1, TRUE)
+			if(C.last_error)
+				set_notice(C.last_error, TRUE)
 			else
-				set_notice(J.last_error, TRUE)
+				set_notice("Executed [C.last_op ? C.last_op : "step"].", FALSE)
 			return TRUE
 		if("reset_vars")
-			J.script_vars = list()
+			C.script_vars = list()
 			set_notice("Cleared memory registers.", FALSE)
 			return TRUE
 		if("clear_log")
-			J.exec_log = list()
+			C.exec_log = list()
 			set_notice("Cleared execution log.", FALSE)
 			return TRUE
 	return FALSE
@@ -553,6 +617,6 @@
 /obj/item/weapon/disk/sammi_program/examine(mob/user)
 	..()
 	if(program && length(program.blocks))
-		to_chat(user, "<span class='notice'>Stored routine: '[program.name]' ([length(program.blocks)] steps).</span>")
+		to_chat(user, "<span class='notice'>Stored routine: '[program.name]'.</span>")
 	else
 		to_chat(user, "<span class='notice'>It is blank.</span>")

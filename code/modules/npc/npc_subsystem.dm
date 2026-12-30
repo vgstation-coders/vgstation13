@@ -34,7 +34,7 @@ var/datum/subsystem/npc_units/SSnpc_units
 		top_unit_ms = 0
 		top_unit_name = "-"
 	while(currentrun.len)
-		var/datum/npc_borg_brain/B = currentrun[currentrun.len]
+		var/datum/sammi_controller/B = currentrun[currentrun.len]
 		currentrun.len--
 		if(!B || !B.is_schedulable())
 			units -= B
@@ -50,7 +50,7 @@ var/datum/subsystem/npc_units/SSnpc_units
 	last_fire_ms = (REALTIMEOFDAY - t0) * NPC_TICK_TO_MS
 	refresh_scheduling()
 
-/datum/subsystem/npc_units/proc/sync_unit(var/datum/npc_borg_brain/B)
+/datum/subsystem/npc_units/proc/sync_unit(var/datum/sammi_controller/B)
 	if(!B)
 		return
 	if(B.is_schedulable())
