@@ -25,8 +25,9 @@ What is measured
 What is compared
   Proc calls, not time. The same code makes the same calls every time, to within 0.05%, while the time that a proc
   takes differs by 10% or more between two runs on one machine. performance_benchmark.dm explains what keeps the
-  calls the same. They don't show a longer loop inside one proc, or work done by BYOND itself such as icon operations,
-  so the report also lists procs that took much longer. Read that part with care.
+  calls the same. They don't show a longer loop inside one proc, or work done by BYOND itself such as icon or list
+  operations, so the report also lists procs that took much longer. Read that part with care. A proc that the change
+  edits is listed for much less time than others. Nothing shows how long a proc waits.
   The calls are the same on another machine too, but the times are not, so both versions run in the same job. A base
   kept from an earlier job would have to go without that list.
 
@@ -100,6 +101,8 @@ THRESHOLDS = {
     "processing": (0.01, 10),
     # Heavy procs with the same calls took up to 2.3 times as long.
     "seconds": (2.0, 0.5),
+    # For a proc that the change edits. None of 9,200 procs with the same code passed this in three runs out of three.
+    "changed proc seconds": (2.0, 0.02),
     "unit test proc": (0.10, 5000),
     # An object that a change touches is expected to change.
     "object": (0.25, 1000),
@@ -124,6 +127,7 @@ ALREADY_BAD = 1.5
 # Not compared in the unit tests. The garbage collector goes by the real clock, so it runs during whichever test happens
 # to be waiting. A test that finds the z-levels full makes another one, of 30,000 turfs, and a new test can fill them.
 NOT_IN_UNIT_TESTS = ("/datum/subsystem/garbage/", "/turf/New")
+# How many rows of a table to show, unless more than that are flagged
 MAX_ROWS = 10
 MAX_LISTED = 100
 SECONDS_TABLE = "Seconds in a proc itself"
@@ -301,7 +305,7 @@ def measure_all(results_dir, checkouts):
             continue
         if "base" not in compiled:
             break
-        flagged = passed(compare(*read_run(run_dir), changes["tests"]))
+        flagged = passed(compare(*read_run(run_dir), changes))
         print("{}: {} results passed their threshold".format(run_dir.name, len(flagged)), flush=True)
         if not flagged:
             break
@@ -369,7 +373,9 @@ def number(value):
         return ""
     if isinstance(value, bool):
         return "yes" if value else "no"
-    return "{:,}".format(value) if isinstance(value, int) else "{:,.1f}".format(value)
+    if isinstance(value, int):
+        return "{:,}".format(value)
+    return "{:,.1f}".format(value) if value >= 1 else "{:.2g}".format(value)
 
 
 def change(base, head):
@@ -475,8 +481,22 @@ def biggest_first(*rows):
     return sorted(itertools.chain(*rows), key=lambda row: (not row[3], -abs(row[2] - (row[1] or 0)), row[0]))
 
 
-def compare(base, head, changed_tests):
+def slow_rows(base, head, changed_procs):
+    """The procs that took much longer."""
+    rows = {}  # By name, as a changed proc can pass both thresholds
+    for part, label in (("startup", "starting"), ("round", "round")):
+        old, new = proc_seconds(base, part), proc_seconds(head, part)
+        edited = {name for name in old if name.strip("`") in changed_procs}
+        for row in itertools.chain(changed(label, "seconds", 0.5, old, new),
+                                   changed(label, "changed proc seconds", 0.02, old, new, edited)):
+            if row[3]:
+                rows[row[0]] = row
+    return biggest_first(rows.values())
+
+
+def compare(base, head, changes):
     """The rows of each table of the report, by its title."""
+    changed_tests = changes["tests"]
     base_totals, head_totals = totals(base), totals(head)
     total_rows = []
     for name, old in base_totals.items():
@@ -493,17 +513,13 @@ def compare(base, head, changed_tests):
         changed("round", "round proc", 200, proc_calls(base, "round"), proc_calls(head, "round"), base_procs),
         changed("unit tests", "unit test proc", 500, unit_test_calls(base, head, changed_tests),
                 unit_test_calls(head, base, changed_tests), base_procs))
-    slow_rows = biggest_first(
-        changed("starting", "seconds", 0.5, proc_seconds(base, "startup"), proc_seconds(head, "startup")),
-        changed("round", "seconds", 0.5, proc_seconds(base, "round"), proc_seconds(head, "round")))
-    slow_rows = [row for row in slow_rows if row[3]]
 
     return {
         "Total": total_rows,
         "Subsystem, proc calls": subsystem_rows,
         "Proc, calls": proc_rows,
         "What changed, proc calls": biggest_first(object_rows(base, head)),
-        SECONDS_TABLE: slow_rows,
+        SECONDS_TABLE: slow_rows(base, head, set(changes["procs"])),
         OBJECT_TIMES_TABLE: biggest_first(object_time_rows(base, head)),
     }
 
@@ -532,7 +548,7 @@ def folded(title, explanation, items):
 
 
 def coverage(base, head, changes):
-    """How many of the changed procs were measured, and the lines that list the others."""
+    """How many of the changed procs had their calls compared, and the lines that list the others."""
     procs = changes["procs"]
     if not procs:
         return "It changes no procs.", []
@@ -540,14 +556,14 @@ def coverage(base, head, changes):
     for calls in head.get("unit_tests", {}).values():
         in_tests.update(calls)
     compared_tests = unit_test_calls(head, base, changes["tests"])
-    measured = {name for name in procs if "`{}`".format(name) in compared_tests or
+    compared = {name for name in procs if "`{}`".format(name) in compared_tests or
                 any(name in head[part] for part in ("startup_procs", "round_procs", "object_procs"))}
-    only_in_tests = sorted((name for name in procs if name not in measured and in_tests[name]),
+    only_in_tests = sorted((name for name in procs if name not in compared and in_tests[name]),
                            key=lambda name: (-in_tests[name], name))
-    missed = [name for name in procs if name not in measured and not in_tests[name]]
+    missed = [name for name in procs if name not in compared and not in_tests[name]]
 
-    sentence = "Changed procs that were measured: {} of {}.".format(len(measured), len(procs))
-    if not measured:
+    sentence = "Changed procs whose calls were compared: {} of {}.".format(len(compared), len(procs))
+    if not compared:
         sentence = "**{}**".format(sentence)
     lines = []
     if only_in_tests:
@@ -562,6 +578,9 @@ def coverage(base, head, changes):
                         ["`{}`".format(name) for name in missed])
     if lines:
         sentence += " The results say nothing about the others, listed at the end."
+    if compared:
+        sentence += (" Calls don't show waiting, and can miss slower work inside a proc, such as a longer loop or list "
+                     "operation.")
     return sentence, lines
 
 
@@ -582,7 +601,7 @@ def report(results_dir):
         run_dir = results_dir / "run-{}".format(number_of_run)
         if all((run_dir / name).exists() for name in ("base.json", "head.json")):
             base, head = read_run(run_dir)
-            finished.append(compare(base, head, changes["tests"]))
+            finished.append(compare(base, head, changes))
     if not finished:
         lines.append("There is no run in which both versions could be measured, so there is nothing to compare.")
         return "\n".join(lines) + "\n", set()
@@ -602,8 +621,8 @@ def report(results_dir):
         ran += " {} of them did not finish.".format(len(runs) - len(finished))
     if len(finished) > 1:
         ran += " The numbers are from the last finished run."
-    measured, not_measured = coverage(base, head, changes)
-    lines += ["", "{} {}".format(measured, ran)]
+    compared, not_compared = coverage(base, head, changes)
+    lines += ["", "{} {}".format(compared, ran)]
     if changes["unused_objects"]:
         lines[-1] += " It touches too many types to use them all: {} were left out.".format(changes["unused_objects"])
     maps = maps_not_loaded(head, changes)
@@ -627,13 +646,14 @@ def report(results_dir):
             lines += ["", "{}: no change of 1% or more.".format(title)]
             continue
         rows = sorted(rows, key=lambda row: (title, row[0]) not in flagged) if title != "Total" else rows
-        shown = rows if title == "Total" else rows[:MAX_ROWS]
+        # The flagged ones come first, and none of them is left out.
+        shown = rows if title == "Total" else rows[:max(MAX_ROWS, sum((title, row[0]) in flagged for row in rows))]
         lines += table(title, shown, flagged)
         if len(rows) > len(shown):
             lines += ["", "{} smaller changes are not shown.".format(len(rows) - len(shown))]
         if title in TIME_TABLES:
             lines += ["", "Times are much less exact than calls, so check these before relying on them."]
-    return "\n".join(lines + not_measured) + "\n", flagged
+    return "\n".join(lines + not_compared) + "\n", flagged
 
 
 def add_to_history(results, history, date, commit):
