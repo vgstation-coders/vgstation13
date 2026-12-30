@@ -1,0 +1,4 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Tooltips on the ghost ability bar no longer flash on OpenDream.
