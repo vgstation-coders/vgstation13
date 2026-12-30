@@ -1,6 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: The exosuit drill no longer claims to tear through shuttle walls it cannot
-    break, and refuses them at once.
-- tweak: Drilling rock and sand with an exosuit drill now plays the drill sound.

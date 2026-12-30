@@ -1,5 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Mech bay recharge floors and exosuit radiation collectors no longer break
-    when the exosuit has no power cell.
