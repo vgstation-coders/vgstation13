@@ -41,12 +41,12 @@
 
 /datum/unit_test/sammi_program/proc/make_controller(var/mob/living/silicon/robot/mommi/sammi/programmable/S)
 	if(!S.controller)
-		S.controller = new /datum/sammi_controller(S)
+		S.controller = new /datum/npc_controller/sammi(S)
 	S.controller.program = S.sammi_program
 	S.controller.paused = FALSE
 	return S.controller
 
-/datum/unit_test/sammi_program/proc/start_controller(var/datum/sammi_controller/C)
+/datum/unit_test/sammi_program/proc/start_controller(var/datum/npc_controller/sammi/C)
 	C.pending_signals.Cut()
 	C.running = TRUE
 	C.reset_execution()
@@ -145,7 +145,7 @@
 /datum/unit_test/sammi_program/interact_parity/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
-	var/datum/sammi_controller/C = make_controller(S)
+	var/datum/npc_controller/sammi/C = make_controller(S)
 	var/obj/machinery/gibber/G = allocate(/obj/machinery/gibber, get_step(T, NORTH))
 	G.stat = 0
 	G.anchored = TRUE
@@ -183,7 +183,7 @@
 	P.name = "cargo sheet"
 	var/obj/machinery/conveyor_switch/SW = allocate(/obj/machinery/conveyor_switch, get_step(T, NORTH))
 	var/sw_before = SW.position
-	var/datum/sammi_controller/C = make_controller(S)
+	var/datum/npc_controller/sammi/C = make_controller(S)
 	var/list/blocks = list(
 		list("op" = "count_items", "params" = list("dir" = "west", "match" = "cargo", "var" = "found")),
 		list("op" = "pickup", "params" = list("dir" = "west", "match" = "cargo")),
@@ -217,7 +217,7 @@
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
 	var/obj/machinery/sammi_test_worker/worker = allocate(/obj/machinery/sammi_test_worker, get_step(T, NORTH))
 	S.put_in_active_hand(locate(/obj/item/tool/wrench) in S.module.modules)
-	var/datum/sammi_controller/C = make_controller(S)
+	var/datum/npc_controller/sammi/C = make_controller(S)
 	S.sammi_program.apply_validated("Slow", FALSE, list(
 		list("op" = "use_on_obj", "params" = list("dir" = "north", "match" = "")),
 		list("op" = "set_var", "params" = list("var" = "after", "value" = "1")),
@@ -225,7 +225,7 @@
 	C.program = S.sammi_program
 	var/turf/T2 = get_step(T, EAST)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(T2)
-	var/datum/sammi_controller/C2 = make_controller(S2)
+	var/datum/npc_controller/sammi/C2 = make_controller(S2)
 	S2.sammi_program.apply_validated("Other", FALSE, list(list("op" = "set_var", "params" = list("var" = "other", "value" = "ok"))))
 	C2.program = S2.sammi_program
 	start_controller(C)
@@ -249,7 +249,7 @@
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
-	var/datum/sammi_controller/C = make_controller(S)
+	var/datum/npc_controller/sammi/C = make_controller(S)
 	var/list/pull_prog = list(list("op" = "pull", "params" = list("dir" = "south", "match" = "")))
 	TEST_ASSERT(S.sammi_program.apply_validated("PullMob", FALSE, pull_prog)["has_unsafe"], "pull flags has_unsafe")
 	C.program = S.sammi_program
@@ -381,7 +381,7 @@
 	ddui.ui_act("run", list(), dui2, physical_state)
 	TEST_ASSERT(deadS.controller == null && ddui.last_notice_is_error, "dead SAMMI does not rebuild a controller")
 	var/mob/living/silicon/robot/mommi/sammi/programmable/RS = make_sammi(get_step(T2, EAST))
-	var/datum/sammi_controller/oldC = make_controller(RS)
+	var/datum/npc_controller/sammi/oldC = make_controller(RS)
 	oldC.halt("client joined; handing over the shell")
 	RS.sammi_program.apply_validated("Recover", FALSE, good_blocks)
 	var/datum/sammi_programmer_ui/recover_ui = allocate(/datum/sammi_programmer_ui, RS, RS.sammi_program, NPC_PROGRAM_MODE_SAMMI)
@@ -394,7 +394,7 @@
 /datum/unit_test/sammi_program/radio_signals/start()
 	var/turf/TS = locate(run_loc_bottom_left.x + 1, run_loc_bottom_left.y + 1, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(TS)
-	var/datum/sammi_controller/C = make_controller(S)
+	var/datum/npc_controller/sammi/C = make_controller(S)
 	var/mob/living/carbon/human/sammi_test_listener/L = allocate(/mob/living/carbon/human/sammi_test_listener, get_step(get_step(TS, EAST), EAST))
 	S.sammi_program.apply_validated("SayLocal", FALSE, list(list("op" = "say", "params" = list("text" = "; hello"))))
 	C.program = S.sammi_program
@@ -404,8 +404,8 @@
 	var/turf/T1 = locate(run_loc_bottom_left.x + 15, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S1 = make_sammi(T1)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(locate(run_loc_bottom_left.x + 16, run_loc_bottom_left.y + 2, run_loc_bottom_left.z))
-	var/datum/sammi_controller/C1 = make_controller(S1)
-	var/datum/sammi_controller/C2 = make_controller(S2)
+	var/datum/npc_controller/sammi/C1 = make_controller(S1)
+	var/datum/npc_controller/sammi/C2 = make_controller(S2)
 	S1.sammi_program.apply_validated("NoSig", FALSE, list(list("op" = "send_signal", "params" = list("freq" = 1459, "code" = 42))))
 	C1.program = S1.sammi_program
 	start_controller(C1)
@@ -446,7 +446,7 @@
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/turf/west_t = get_step(T, WEST)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
-	var/datum/sammi_controller/C = make_controller(S)
+	var/datum/npc_controller/sammi/C = make_controller(S)
 	var/obj/item/weapon/paper/P = allocate(/obj/item/weapon/paper, west_t)
 	allocate(/obj/machinery/conveyor_switch, get_step(T, NORTH))
 	allocate(/mob/living/carbon/human, get_step(T, SOUTH))
@@ -482,7 +482,7 @@
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
-	var/datum/sammi_controller/C = make_controller(S)
+	var/datum/npc_controller/sammi/C = make_controller(S)
 	var/obj/machinery/door/window/brigdoor/Door = allocate(/obj/machinery/door/window/brigdoor, get_step(T, NORTH))
 	S.sammi_program.apply_validated("Door", FALSE, list(list("op" = "interact_obj", "params" = list("dir" = "north", "match" = ""))))
 	C.program = S.sammi_program
@@ -556,7 +556,7 @@
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S2 = make_sammi(get_step(T, EAST))
 	S2.attackby(D, U)
 	TEST_ASSERT_EQUAL(S2.sammi_program.name, "Bench", "tapping a populated disk loaded the routine")
-	var/datum/sammi_controller/C = make_controller(S)
+	var/datum/npc_controller/sammi/C = make_controller(S)
 	start_controller(C)
 	TEST_ASSERT_EQUAL(S.icon_state, "sammi_auto_online_a", "running anchored SAMMI shows online icon")
 	S.attackby(allocate(/obj/item/tool/wrench, U), U)

@@ -88,7 +88,7 @@
 		return
 	if(signal.source && (signal.source == P || signal.source.loc == P))
 		return
-	var/datum/sammi_controller/C = P.controller
+	var/datum/npc_controller/sammi/C = P.controller
 	if(!C.running || !C.can_run_here() || C.paused || C.halted || !islist(C.pending_signals))
 		return
 	if(!(receive_param in C.subscribed_freqs) || !(signal.encryption in NPC_PROGRAM_MIN_CODE to NPC_PROGRAM_MAX_CODE))
@@ -106,7 +106,7 @@
 	desc = "A Stationary Automated Modular Machine Interface (SAMMI) fitted with a local automaton logic board. Runs onboard routines instead of linking to a mind-cluster network."
 	var/obj/item/device/automaton_circuit/automaton_core = null
 	var/obj/item/weapon/card/id/inserted_id = null
-	var/datum/sammi_controller/controller = null
+	var/datum/npc_controller/sammi/controller = null
 	var/datum/npc_program/sammi_program = null
 	var/datum/sammi_programmer_ui/programmer_ui = null
 
@@ -146,7 +146,7 @@
 	return
 
 /mob/living/silicon/robot/mommi/sammi/programmable/updateicon(overlay_layer = ABOVE_LIGHTING_LAYER, overlay_plane = ABOVE_LIGHTING_PLANE)
-	var/datum/sammi_controller/C = controller
+	var/datum/npc_controller/sammi/C = controller
 	var/active = (C && !C.halted && !C.paused && C.running) ? TRUE : FALSE
 	if(anchored)
 		icon_state = active ? "sammi_auto_online_a" : "sammi_auto_offline_a"
@@ -354,7 +354,7 @@
 
 /datum/sammi_programmer_ui/ui_data(mob/user)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = get_sammi()
-	var/datum/sammi_controller/C = S ? S.controller : null
+	var/datum/npc_controller/sammi/C = S ? S.controller : null
 	var/status = NPC_PROGRAM_STATUS_IDLE
 	if(S)
 		if(!S.anchored || !S.get_cell())
@@ -567,8 +567,8 @@
 			return TRUE
 		if(!S.sammi_program)
 			S.sammi_program = new /datum/npc_program()
-		S.controller = new /datum/sammi_controller(S)
-	var/datum/sammi_controller/C = S.controller
+		S.controller = new /datum/npc_controller/sammi(S)
+	var/datum/npc_controller/sammi/C = S.controller
 	if((action == "run" || action == "step") && ("blocks" in params))
 		if(world.time < last_save_time + NPC_PROGRAM_SAVE_COOLDOWN)
 			set_notice("Please wait before saving again.", TRUE)

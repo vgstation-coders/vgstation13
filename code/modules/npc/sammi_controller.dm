@@ -1,11 +1,8 @@
-/datum/sammi_controller
-	var/mob/living/silicon/robot/mommi/sammi/programmable/body
+/datum/npc_controller/sammi
 	var/halted = FALSE
 	var/paused = FALSE
 	var/running = FALSE
 	var/busy = FALSE
-	var/next_run_time = 0
-	var/last_think_ms = 0
 	var/last_step_time = -NPC_PROGRAM_STEP_COOLDOWN
 	var/datum/npc_program/program = null
 	var/list/frame_stack = list()
@@ -21,22 +18,16 @@
 	var/last_say_time = -NPC_PROGRAM_SAY_COOLDOWN
 	var/last_signal_time = -NPC_PROGRAM_SIGNAL_COOLDOWN
 
-/datum/sammi_controller/New(var/mob/living/silicon/robot/mommi/sammi/programmable/new_body)
-	body = new_body
-	if(body)
-		program = body.sammi_program
-		body.register_event(/event/living_login, src, nameof(src::on_login()))
-		body.register_event(/event/death, src, nameof(src::on_death()))
-		if(SSnpc_units)
-			SSnpc_units.sync_unit(src)
-	..()
+/datum/npc_controller/sammi/New(var/mob/living/silicon/robot/mommi/sammi/programmable/new_body)
+	if(new_body)
+		program = new_body.sammi_program
+		new_body.register_event(/event/living_login, src, nameof(src::on_login()))
+		new_body.register_event(/event/death, src, nameof(src::on_death()))
+	..(new_body)
 
-/datum/sammi_controller/Destroy()
+/datum/npc_controller/sammi/Destroy()
 	if(body && !body.gcDestroyed)
 		halt("controller deleted")
-	if(SSnpc_units)
-		SSnpc_units.units -= src
-		SSnpc_units.refresh_scheduling()
 	program = null
 	body = null
 	frame_stack = null
@@ -46,25 +37,25 @@
 	pending_signals = null
 	return ..()
 
-/datum/sammi_controller/proc/is_schedulable()
+/datum/npc_controller/sammi/is_schedulable()
 	return !halted && !paused && running && body && !body.gcDestroyed
 
-/datum/sammi_controller/proc/can_run_here()
+/datum/npc_controller/sammi/proc/can_run_here()
 	return body && !body.gcDestroyed && body.anchored && isturf(body.loc) && body.get_cell()
 
-/datum/sammi_controller/proc/on_login(mob/user)
+/datum/npc_controller/sammi/proc/on_login(mob/user)
 	halt("client joined; handing over the shell")
 
-/datum/sammi_controller/proc/on_death(mob/user, body_destroyed)
+/datum/npc_controller/sammi/proc/on_death(mob/user, body_destroyed)
 	halt("chassis destroyed")
 
-/datum/sammi_controller/proc/state_changed()
+/datum/npc_controller/sammi/proc/state_changed()
 	if(SSnpc_units)
 		SSnpc_units.sync_unit(src)
 	if(body && !body.gcDestroyed)
 		body.updateicon()
 
-/datum/sammi_controller/proc/halt(var/reason)
+/datum/npc_controller/sammi/proc/halt(var/reason)
 	if(halted)
 		return
 	halted = TRUE
@@ -79,13 +70,13 @@
 	state_changed()
 	log_game("[NPC_TRACE_PREFIX] [body ? body.name : "?"] stopped: [reason]")
 
-/datum/sammi_controller/proc/set_paused(var/new_paused)
+/datum/npc_controller/sammi/proc/set_paused(var/new_paused)
 	paused = new_paused ? TRUE : FALSE
 	if(!paused)
 		next_run_time = 0
 	state_changed()
 
-/datum/sammi_controller/proc/tick()
+/datum/npc_controller/sammi/tick()
 	next_run_time = 0
 	var/t0 = REALTIMEOFDAY
 	if(!halted)
@@ -101,14 +92,14 @@
 					run_tick(NPC_PROGRAM_STEPS_PER_TICK)
 	last_think_ms = (REALTIMEOFDAY - t0) * NPC_TICK_TO_MS
 
-/datum/sammi_controller/proc/fail(var/message)
+/datum/npc_controller/sammi/proc/fail(var/message)
 	if(last_logged_error != message)
 		log_line("Error: [message]")
 		last_logged_error = message
 	last_error = message
 	return FALSE
 
-/datum/sammi_controller/proc/usable()
+/datum/npc_controller/sammi/proc/usable()
 	if(!body || body.gcDestroyed)
 		return fail("The unit no longer exists.")
 	if(halted)
@@ -119,7 +110,7 @@
 		return fail("The chassis is destroyed.")
 	return TRUE
 
-/datum/sammi_controller/proc/can_act()
+/datum/npc_controller/sammi/proc/can_act()
 	if(!usable())
 		return FALSE
 	if(busy)
@@ -128,28 +119,28 @@
 		return fail("The unit is stunned, restrained or locked down.")
 	return TRUE
 
-/datum/sammi_controller/proc/can_click()
+/datum/npc_controller/sammi/proc/can_click()
 	if(!can_act())
 		return FALSE
 	if(body.attack_delayer.blocked())
 		return fail("The unit is between actions.")
 	return TRUE
 
-/datum/sammi_controller/proc/spend_cell_power(var/amount)
+/datum/npc_controller/sammi/proc/spend_cell_power(var/amount)
 	var/obj/item/weapon/cell/C = body ? body.get_cell() : null
 	if(!C || !C.use(amount))
 		stop_program("Power cell depleted.")
 		return FALSE
 	return TRUE
 
-/datum/sammi_controller/proc/log_line(var/text)
+/datum/npc_controller/sammi/proc/log_line(var/text)
 	if(!istext(text) || !length(text))
 		return
 	exec_log.Add("[worldtime2text()] [text]")
 	if(length(exec_log) > NPC_PROGRAM_MAX_LOG)
 		exec_log.Cut(1, length(exec_log) - NPC_PROGRAM_MAX_LOG + 1)
 
-/datum/sammi_controller/proc/interpolate(var/text)
+/datum/npc_controller/sammi/proc/interpolate(var/text)
 	if(!istext(text) || !length(text))
 		return ""
 	// Single-pass scan prevents chained {var} expansion and enforces NPC_PROGRAM_MAX_STR.
@@ -181,14 +172,14 @@
 			pos = open + 1
 	return copytext(jointext(parts, ""), 1, NPC_PROGRAM_MAX_STR + 1)
 
-/datum/sammi_controller/proc/set_var_value(var/key, var/value)
+/datum/npc_controller/sammi/proc/set_var_value(var/key, var/value)
 	if(!istext(key) || !length(key))
 		return
 	if(!(key in script_vars) && length(script_vars) >= NPC_PROGRAM_MAX_VARS)
 		return
 	script_vars[key] = value
 
-/datum/sammi_controller/proc/resolve_dir_turf(var/dir_key)
+/datum/npc_controller/sammi/proc/resolve_dir_turf(var/dir_key)
 	var/turf/here = get_turf(body)
 	if(!here)
 		return null
@@ -196,7 +187,7 @@
 	var/d = dirs[dir_key]
 	return d ? get_step(here, d) : here
 
-/datum/sammi_controller/proc/find_target_in_turf(var/turf/T, var/kind, var/match_text)
+/datum/npc_controller/sammi/proc/find_target_in_turf(var/turf/T, var/kind, var/match_text)
 	if(!T)
 		return null
 	var/needle = istext(match_text) ? match_text : ""
@@ -224,7 +215,7 @@
 		return A
 	return fallback
 
-/datum/sammi_controller/proc/eval_condition(var/list/cond)
+/datum/npc_controller/sammi/proc/eval_condition(var/list/cond)
 	if(!islist(cond))
 		return FALSE
 	switch(cond["type"])
@@ -273,11 +264,13 @@
 				return TRUE
 			return FALSE
 		if("is_unsafe")
-			return body.unsafe ? TRUE : FALSE
+			var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
+			return (S && S.unsafe) ? TRUE : FALSE
 	return FALSE
 
-/datum/sammi_controller/proc/sync_signal_listeners()
-	var/obj/core = body ? body.automaton_core : null
+/datum/npc_controller/sammi/proc/sync_signal_listeners()
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
+	var/obj/core = S ? S.automaton_core : null
 	var/list/desired = (running && core && !core.gcDestroyed && program && islist(program.signal_freqs)) ? program.signal_freqs : list()
 	if(radio_controller && core && !core.gcDestroyed && islist(subscribed_freqs))
 		for(var/f in subscribed_freqs)
@@ -290,7 +283,7 @@
 	if(!running && islist(pending_signals))
 		pending_signals.Cut()
 
-/datum/sammi_controller/proc/reset_execution()
+/datum/npc_controller/sammi/proc/reset_execution()
 	frame_stack = list()
 	active_block_id = null
 	last_op = null
@@ -301,7 +294,7 @@
 		frame_stack.Add(list(list("blocks" = program.blocks, "idx" = 1, "remaining" = 1, "kind" = "seq", "cond" = null)))
 	sync_signal_listeners()
 
-/datum/sammi_controller/proc/stop_program(var/reason = null)
+/datum/npc_controller/sammi/proc/stop_program(var/reason = null)
 	running = FALSE
 	active_block_id = null
 	next_run_time = 0
@@ -312,7 +305,7 @@
 	sync_signal_listeners()
 	state_changed()
 
-/datum/sammi_controller/proc/note_unsafe_action(var/atom/target, var/op)
+/datum/npc_controller/sammi/proc/note_unsafe_action(var/atom/target, var/op)
 	if(world.time >= last_unsafe_warn_time + NPC_PROGRAM_WARN_COOLDOWN)
 		last_unsafe_warn_time = world.time
 		message_admins("[NPC_TRACE_PREFIX] unlocked SAMMI [body.name] executed '[op]' on [target] at ([body.x],[body.y],[body.z]).")
@@ -321,7 +314,7 @@
 		M.attack_log += text("\[[time_stamp()]\] <font color='orange'>[body.name] (script '[program ? program.name : "?"]') ran [op]</font>")
 		log_attack("[body.name] (script '[program ? program.name : "?"]') ran [op] on [key_name(M)]")
 
-/datum/sammi_controller/proc/run_tick(var/max_steps, var/forced = FALSE)
+/datum/npc_controller/sammi/proc/run_tick(var/max_steps, var/forced = FALSE)
 	if(!program || !body || body.gcDestroyed)
 		stop_program("No program loaded.")
 		return
@@ -359,7 +352,8 @@
 		steps++
 		var/op = blk["op"]
 		var/list/p = blk["params"]
-		var/unsafe_ok = body.unsafe ? TRUE : FALSE
+		var/mob/living/silicon/robot/mommi/sammi/programmable/S = body
+		var/unsafe_ok = (S && S.unsafe) ? TRUE : FALSE
 		last_error = null
 		switch(op)
 			if("wait")
@@ -632,7 +626,7 @@
 				return
 
 // All world interactions run asynchronously under the busy guard so sleeping do_after steps never stall the subsystem.
-/datum/sammi_controller/proc/perform_async(var/op, var/atom/target, var/obj/item/tool, var/arg)
+/datum/npc_controller/sammi/proc/perform_async(var/op, var/atom/target, var/obj/item/tool, var/arg)
 	set waitfor = FALSE
 	busy = TRUE
 	var/mob/old_usr = usr
