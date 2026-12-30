@@ -1,0 +1,7 @@
+author: jknpj
+delete-after: true
+changes:
+- rscadd: The Mech Modules button now shows the mech's integrity (left) and power
+    (right) as small gauges, and hovering it as the pilot gives the percentages.
+- rscadd: Mech module buttons fill up while the module cools down and show as not
+    ready while it is busy.
