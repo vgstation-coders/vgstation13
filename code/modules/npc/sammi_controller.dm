@@ -364,7 +364,7 @@
 		switch(op)
 			if("wait")
 				var/ticks = p["ticks"]
-				ticks--
+				ticks-- // the tick that issued the wait counts toward it
 				if(ticks > 0)
 					next_run_time = world.time + (ticks * NPC_THINK_WAIT)
 				return

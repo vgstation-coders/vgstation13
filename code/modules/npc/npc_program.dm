@@ -323,14 +323,13 @@ var/global/list/npc_program_valid_zones_cache = null
 		list(
 			"id" = "signal_relay",
 			"name" = "Signal Relay",
-			"desc" = "Waits for [format_frequency(NPC_PROGRAM_DEFAULT_FREQ)] #[NPC_PROGRAM_DEFAULT_CODE] (needs a held signaling device), operates North object, replies on [format_frequency(NPC_PROGRAM_DEFAULT_FREQ)] #[NPC_PROGRAM_REPLY_CODE].",
+			"desc" = "Waits for [format_frequency(NPC_PROGRAM_DEFAULT_FREQ)] #[NPC_PROGRAM_DEFAULT_CODE] and replies on [format_frequency(NPC_PROGRAM_DEFAULT_FREQ)] #[NPC_PROGRAM_REPLY_CODE] (needs a held signaling device).",
 			"loop" = TRUE,
 			"blocks" = list(
 				list(
 					"op" = "if_else",
 					"cond" = list("type" = "signal_received", "freq" = NPC_PROGRAM_DEFAULT_FREQ, "code" = NPC_PROGRAM_DEFAULT_CODE),
 					"children" = list(
-						list("op" = "interact_obj", "params" = list("dir" = "north", "match" = "")),
 						list("op" = "send_signal", "params" = list("freq" = NPC_PROGRAM_DEFAULT_FREQ, "code" = NPC_PROGRAM_REPLY_CODE)),
 						list("op" = "log", "params" = list("text" = "Handled signal #[NPC_PROGRAM_DEFAULT_CODE]")),
 					),
