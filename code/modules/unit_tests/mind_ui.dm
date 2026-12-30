@@ -144,6 +144,57 @@
 	M.current = null
 	H.mind = null
 
+// Stands in for a client, which unit tests don't have
+/datum/unit_test_cursor_client
+	var/mouse_pointer_icon = "item"
+
+/proc/unit_test_hovered_button(var/datum/mind_ui/window/W, var/datum/unit_test_cursor_client/C)
+	var/obj/abstract/mind_ui_element/hoverable/button = W.AddElement(/obj/abstract/mind_ui_element/hoverable/unit_test_button)
+	button.hovering = TRUE
+	button.cursor_client = C
+	button.previous_cursor = "own"
+	button.item_cursor = "item"
+	return button
+
+// An element that shows the held item as the mouse cursor gives the player's own cursor back once it isn't hovered anymore
+/datum/unit_test/mind_ui_item_cursor/start()
+	var/mob/living/carbon/human/H = EASY_ALLOCATE() // without a client, like a body its player just left
+	var/datum/mind/M = new("mind_ui_unit_test") // Not allocate()d: minds must never be deleted
+	M.current = H
+	H.mind = M
+	var/obj/item/unit_test_mind_ui_host/host = EASY_ALLOCATE()
+	var/datum/mind_ui/window/unit_test/W = M.OpenWindow(/datum/mind_ui/window/unit_test, host)
+	TEST_ASSERT_NOTNULL(W, "OpenWindow() returned null")
+
+	var/datum/unit_test_cursor_client/C = new
+	var/obj/abstract/mind_ui_element/hoverable/button = unit_test_hovered_button(W, C)
+	button.MouseExited()
+	TEST_ASSERT_EQUAL(C.mouse_pointer_icon, "own", "The cursor stayed the item after the mouse left.")
+
+	// BYOND sends no MouseExited() when the mouse button is pressed on the element and released over something else
+	C = new
+	button = unit_test_hovered_button(W, C)
+	button.MouseDrop(host)
+	TEST_ASSERT_EQUAL(C.mouse_pointer_icon, "own", "The cursor stayed the item after a drag that ended off the element.")
+	TEST_ASSERT(!button.hovering, "The element is still hovered after a drag that ended off it")
+
+	// Another cursor set while the element was hovered isn't ours to replace
+	C = new
+	button = unit_test_hovered_button(W, C)
+	C.mouse_pointer_icon = "other"
+	button.MouseExited()
+	TEST_ASSERT_EQUAL(C.mouse_pointer_icon, "other", "A cursor set by something else was replaced.")
+
+	// Leaving the body closes the window
+	C = new
+	button = unit_test_hovered_button(W, C)
+	W.Close()
+	TEST_ASSERT_EQUAL(C.mouse_pointer_icon, "own", "The cursor stayed the item after the window closed.")
+	TEST_ASSERT(isnull(button.cursor_client), "The deleted element still holds on to the client")
+
+	M.current = null
+	H.mind = null
+
 // Where screen_locs and the mouse put things on a screen, which dragging elements needs to measure how far they moved
 /datum/unit_test/mind_ui_screen_locs/start()
 	TEST_ASSERT_EQUAL(mind_ui_anchor_pixels("LEFT", 15), 0, "\"LEFT\" on a 15-tile screen")
