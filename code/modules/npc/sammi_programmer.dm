@@ -1,6 +1,6 @@
 /obj/item/device/automaton_circuit
 	name = "automaton control circuit"
-	desc = "An autonomous logic board for building a Stationary Automated Modular Machine Interface (SAMMI). Attach a power cell and left and right robot arms and wrench on the floor, or install inside an open, unoccupied SAMMI."
+	desc = "An autonomous logic board for building a Stationary Automated Modular Machine Interface (SAMMI). Attach a power cell and left and right robot arms, then wrench it together on the floor or a table."
 	icon = 'icons/obj/module.dmi'
 	icon_state = "sammi_auto_board"
 	item_state = "circuitboard"
@@ -48,8 +48,6 @@
 			to_chat(user, "<span class='warning'>Place \the [src] on the floor or a table before wrenching it together.</span>")
 			return TRUE
 		var/mob/living/silicon/robot/mommi/sammi/programmable/P = new(get_turf(loc))
-		if(!P)
-			return TRUE
 		var/obj/item/weapon/cell/inserted = locate() in contents
 		if(inserted)
 			QDEL_NULL(P.cellhold)
@@ -111,9 +109,6 @@
 	var/datum/sammi_controller/controller = null
 	var/datum/npc_program/sammi_program = null
 	var/datum/sammi_programmer_ui/programmer_ui = null
-
-/mob/living/silicon/robot/mommi/sammi/programmable/can_install_circuit()
-	return FALSE
 
 /mob/living/silicon/robot/mommi/sammi/programmable/GetAccess()
 	if(isDead())

@@ -23,7 +23,7 @@
 
 /datum/design/automaton_circuit
 	name = "Automaton Control Circuit"
-	desc = "Allows for the construction of autonomous logic boards for Stationary Automated Modular Machine Interfaces (SAMMIs)."
+	desc = "Allows for the construction of autonomous logic boards for assembling Stationary Automated Modular Machine Interfaces (SAMMIs)."
 	id = "automaton_circuit"
 	req_tech = list(Tc_PROGRAMMING = NPC_AUTOMATON_TECH_PROG, Tc_MATERIALS = NPC_AUTOMATON_TECH_MAT, Tc_ENGINEERING = NPC_AUTOMATON_TECH_ENG)
 	build_type = PROTOLATHE | MECHFAB
