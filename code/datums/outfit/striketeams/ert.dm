@@ -48,5 +48,6 @@
 	..()
 	if (is_leader)
 		equip_accessory(H, /obj/item/clothing/accessory/holster/handgun/preloaded/NTUSP/fancy, /obj/item/clothing/under, 5)
+		H.equip_or_collect(new /obj/item/device/ticket_writer/centcom(H), slot_belt)
 	else
 		equip_accessory(H, /obj/item/clothing/accessory/holster/handgun/preloaded/NTUSP, /obj/item/clothing/under, 5)
