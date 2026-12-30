@@ -690,7 +690,7 @@
 		tickssincelastgrowth=0
 		var/i=3
 		while(i)
-			new/obj/item/weapon/reagent_containers/food/snacks/grown/berries/jungle(loc,user)
+			new/obj/item/weapon/reagent_containers/food/snacks/grown/berries/jungle(loc, harvester = user)
 			i--
 			if(user.lucky_prob_rand()<0.5) //luckier people get more berries.
 				i=0

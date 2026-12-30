@@ -73,6 +73,24 @@
 	can_flip = 0
 	canstage = 0
 
+/obj/item/clothing/mask/gas/respirator
+	name = "respirator"
+	desc = "A half-face respirator that can be connected to an air supply."
+	icon_state = "respirator"
+	species_fit = list(VOX_SHAPED, GREY_SHAPED, INSECT_SHAPED)
+	body_parts_covered = MOUTH|BEARD
+	hides_identity = HIDES_IDENTITY_ALWAYS
+	can_flip = 0
+	canstage = 0
+
+/obj/item/clothing/mask/gas/tactical
+	name = "tactical gas mask"
+	desc = "A heavy-duty gas mask with a wide visor that can be connected to an air supply."
+	icon_state = "gasmask_tactical"
+	species_fit = list(VOX_SHAPED, GREY_SHAPED, INSECT_SHAPED)
+	can_flip = 0
+	canstage = 0
+
 /obj/item/clothing/mask/gas/ert
 	name = "antique gas mask"
 	desc = "A face-covering mask that can be connected to an air supply."

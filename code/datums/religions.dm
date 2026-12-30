@@ -890,6 +890,9 @@ var/list/all_bible_styles = list(
 	female_adept = "Trial Admin"
 	keys = list("adminism", "admintology", "admin", "admins", "adminhelp", "adminbus")
 
+/datum/religion/admins/equip_chaplain(var/mob/living/carbon/human/H)
+	H.equip_or_collect(new /obj/item/device/ticket_writer/badmin/adminism(H), slot_belt)
+
 /datum/religion/coding
 	name = "Coding"
 	deity_name = "The Coderbus"
@@ -1407,7 +1410,7 @@ var/list/all_bible_styles = list(
 
 	sleep(0.1 SECONDS)
 	if(G.canbe_fired())
-		G.Fire(subject,preacher,0,0,1)
+		G.Fire(subject,preacher)
 	else
 		G.click_empty(preacher)
 		return FALSE

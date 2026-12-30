@@ -11,7 +11,7 @@
 	var/equip_cooldown = 0
 	var/equip_ready = 1
 	var/cooldown_active = FALSE
-	var/active = TRUE //whether a module with an on/off switch is currently switched on
+	var/active = TRUE
 	var/energy_drain = 0
 	var/obj/mecha/chassis = null
 	var/range = MELEE //bitflags
@@ -19,7 +19,7 @@
 	reliability = 1000
 	var/salvageable = 1
 	var/is_activateable = TRUE
-	var/toggleable = FALSE //whether the cockpit should offer an on/off button
+	var/toggleable = FALSE
 	var/spell/mech/linked_spell //Default action is to make the make it the active equipment
 
 /obj/item/mecha_parts/mecha_equipment/proc/get_cooldown_remaining()
@@ -35,13 +35,13 @@
 	chassis.start_equipment_cooldown(src.type, delay)
 	set_ready_state(0)
 	if(delay > 0)
-		// A later shot schedules its own refresh for the extended cooldown.
-		addtimer(new /callback(src, nameof(src::refresh_ready_state())), delay + MECHA_COOLDOWN_REFRESH_GRACE)
+		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.get_equipment_of_exact_type(type))
+			E.linked_spell?.refresh_equipment_cooldown()
 
-/// Refreshes the module's ready state once its scheduled cooldown has expired.
 /obj/item/mecha_parts/mecha_equipment/proc/refresh_ready_state()
 	if(chassis)
 		is_ready()
+		linked_spell?.refresh_equipment_cooldown()
 
 /obj/item/mecha_parts/mecha_equipment/proc/is_ready()
 	if(get_cooldown_remaining() > 0)
@@ -110,8 +110,7 @@
 		return
 	return "<span style=\"color:[is_ready()?"#0f0":"#f00"];\">*</span>&nbsp;[chassis.selected==src?"<b>":"<a href='?src=\ref[chassis];select_equip=\ref[src]'>"][src.name][chassis.selected==src?"</b>":"</a>"]"
 
-// Extra controls for the TGUI cockpit's Module tab. The topic payload stays
-// server-side; the client only picks one of the action ids returned here.
+/// Extra controls for the TGUI cockpit's Module tab; the client only picks one of the returned action ids.
 /obj/item/mecha_parts/mecha_equipment/proc/get_tgui_controls()
 	return list()
 
@@ -223,6 +222,7 @@
 	equip_ready = state
 	if(state)
 		cooldown_active = FALSE
+	linked_spell?.refresh_equipment_cooldown()
 	if(chassis)
 		send_byjax(chassis.occupant,"exosuit.browser","\ref[src]",src.get_equip_info())
 	return
@@ -242,8 +242,7 @@
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_turn()
 	return
 
-// Hooks the chassis calls on its equipment. Returning TRUE means this module
-// handled the interaction and the chassis should stop looking.
+/// Hook the chassis calls on its equipment; returning TRUE means the module handled the interaction.
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_attackby(obj/item/W, mob/user)
 	return FALSE
 

@@ -18,6 +18,7 @@
 	var/icon/engraving_picture // The engraving's picture, which is in our overlays, kept so a shuttle can carry it (see transfer_to())
 	var/del_suppress_resmoothing = 0 // Do not resmooth neighbors on Destroy. (smoothwall.dm)
 
+	var/mech_drill_delay = MECHDRILL_WALL_DELAY
 	var/dismantle_type = /turf/simulated/floor/plating
 	var/girder_type = /obj/structure/girder
 
@@ -110,7 +111,18 @@
 			return
 	return
 
-/turf/simulated/wall/mech_drill_act(severity)
+/turf/simulated/wall/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	if(!can_dismantle())
+		return FALSE
+	return drill.drill_level >= MECHDRILL_LEVEL_DIAMOND ? mech_drill_delay : MECHDRILL_DELAY_NORMAL
+
+/turf/simulated/wall/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	drill.report_too_durable(src)
+
+/turf/simulated/wall/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
+	if(drill.drill_level < MECHDRILL_LEVEL_DIAMOND)
+		return mech_drill_refused(drill)
+	drill.report_drilled(src, "Your powerful drill screeches as it tears through the last of \the [src], leaving nothing but a girder!", "\The [drill.chassis] drills through \the [src]!", "You hear a drill tearing through plating.")
 	return dismantle_wall()
 
 /turf/simulated/wall/blob_act(var/destroy = 0)
@@ -514,6 +526,9 @@
 	if(prob(70))
 		if(H.foot_impact(src,rand(5,7)))
 			to_chat(H, "<span class='userdanger'>Ouch! That hurts!</span>")
+
+/turf/simulated/wall/proc/can_dismantle()
+	return !(flags & INVULNERABLE)
 
 /turf/simulated/wall/dissolvable()
 	if(flags & INVULNERABLE)

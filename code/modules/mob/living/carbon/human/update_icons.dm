@@ -507,7 +507,7 @@ var/global/list/damage_icon_parts = list()
 					thing.reset_plane_and_layer()
 
 	else if(w_uniform && !check_hidden_body_flags(HIDEJUMPSUIT) && w_uniform.is_visible())
-		w_uniform.screen_loc = ui_iclothing
+		hud_used?.update_inventory_slots(list(HUD_GROUP_TOGGLEABLE_INVENTORY))
 		var/uniform_icon = w_uniform.icon_override || w_uniform.wear_override || 'icons/mob/uniform.dmi'
 		var/mutable_appearance/uniform_overlay = mutable_appearance(uniform_icon, layer = -UNIFORM_LAYER)
 		var/t_color = w_uniform._color
@@ -566,7 +566,7 @@ var/global/list/damage_icon_parts = list()
 		return
 	remove_overlay(ID_LAYER)
 	if(wear_id)
-		wear_id.screen_loc = ui_id	//TODO
+		hud_used?.update_inventory_slots(list(HUD_GROUP_STATIC))
 		if(w_uniform && w_uniform:displays_id)
 			var/obj/item/weapon/card/ID_worn = wear_id
 			var/mutable_appearance/id_overlay = mutable_appearance('icons/mob/ids.dmi', ID_worn.icon_state, -ID_LAYER)
@@ -663,7 +663,7 @@ var/global/list/damage_icon_parts = list()
 			else
 				if (actual_gloves.blood_overlays)
 					actual_gloves.overlays.Remove(actual_gloves.blood_overlays)
-		gloves.screen_loc = ui_gloves
+		hud_used?.update_inventory_slots(list(HUD_GROUP_TOGGLEABLE_INVENTORY))
 
 		gloves.generate_accessory_overlays(gloves_overlay)
 
@@ -911,9 +911,7 @@ var/global/list/damage_icon_parts = list()
 		suit_store_overlay.pixel_x = (species.inventory_offsets["[slot_s_store]"]["pixel_x"]) * PIXEL_MULTIPLIER
 		suit_store_overlay.pixel_y = (species.inventory_offsets["[slot_s_store]"]["pixel_y"]) * PIXEL_MULTIPLIER
 		overlays += overlays_standing[SUIT_STORE_LAYER] = suit_store_overlay
-		var/x_pixel_offset = initial(s_store.pixel_x)
-		var/y_pixel_offset = initial(s_store.pixel_y)
-		s_store.screen_loc = "WEST+2:[(10+x_pixel_offset)*PIXEL_MULTIPLIER],SOUTH:[(5+y_pixel_offset)*PIXEL_MULTIPLIER]"
+		hud_used?.update_inventory_slots(list(HUD_GROUP_STATIC))
 	if(update_icons)
 		update_icons()
 
@@ -922,7 +920,7 @@ var/global/list/damage_icon_parts = list()
 		return
 	remove_overlay(HEAD_LAYER)
 	if(head && head.is_visible())
-		head.screen_loc = ui_head		//TODO
+		hud_used?.update_inventory_slots(list(HUD_GROUP_TOGGLEABLE_INVENTORY))
 		var/hat_icon = head.wear_override || head.icon_override || 'icons/mob/head.dmi'
 		var/mutable_appearance/head_overlay = mutable_appearance(hat_icon, head.icon_state, -HEAD_LAYER)
 		if(head.wear_override)
@@ -1022,7 +1020,7 @@ var/global/list/damage_icon_parts = list()
 		return
 	remove_overlay(BELT_LAYER)
 	if(belt && belt.is_visible())
-		belt.screen_loc = ui_belt	//TODO
+		hud_used?.update_inventory_slots(list(HUD_GROUP_STATIC))
 		var/t_state = belt.item_state || belt.icon_state
 		var/mutable_appearance/belt_overlay = mutable_appearance(((belt.icon_override) ? belt.icon_override : 'icons/mob/belt.dmi'), "[t_state]", -BELT_LAYER)
 
@@ -1062,7 +1060,7 @@ var/global/list/damage_icon_parts = list()
 		return
 	remove_overlay(SUIT_LAYER)
 	if(wear_suit && wear_suit.is_visible())	//TODO check this
-		wear_suit.screen_loc = ui_oclothing	//TODO
+		hud_used?.update_inventory_slots(list(HUD_GROUP_TOGGLEABLE_INVENTORY))
 		var/mutable_appearance/suit_overlay = mutable_appearance(((wear_suit.icon_override) ? wear_suit.icon_override : 'icons/mob/suit.dmi'), "[wear_suit.icon_state]", -SUIT_LAYER)
 		var/datum/species/SP = species
 		for(var/datum/organ/external/OE in get_organs_by_slot(slot_wear_suit, src)) //Display species-exclusive species correctly on attached limbs
@@ -1128,10 +1126,7 @@ var/global/list/damage_icon_parts = list()
 /mob/living/carbon/human/update_inv_pockets(update_icons = TRUE)
 	if(monkeyizing)
 		return
-	if(l_store)
-		l_store.screen_loc = ui_storage1	//TODO
-	if(r_store)
-		r_store.screen_loc = ui_storage2	//TODO
+	hud_used?.update_inventory_slots(list(HUD_GROUP_STATIC))
 	if(update_icons)
 		update_icons()
 
@@ -1140,7 +1135,7 @@ var/global/list/damage_icon_parts = list()
 		return
 	remove_overlay(FACEMASK_LAYER)
 	if(wear_mask && !check_hidden_head_flags(MOUTH) && wear_mask.is_visible())
-		wear_mask.screen_loc = ui_mask	//TODO
+		hud_used?.update_inventory_slots(list(HUD_GROUP_TOGGLEABLE_INVENTORY))
 		var/mutable_appearance/mask_overlay = mutable_appearance(((wear_mask.icon_override) ? wear_mask.icon_override : 'icons/mob/mask.dmi'), "[wear_mask.icon_state]", -FACEMASK_LAYER)
 		var/obj/item/I = wear_mask
 
@@ -1191,7 +1186,7 @@ var/global/list/damage_icon_parts = list()
 		return
 	remove_overlay(BACK_LAYER)
 	if(back && back.is_visible() && !check_hidden_body_flags(HIDEBACK))
-		back.screen_loc = ui_back	//TODO
+		hud_used?.update_inventory_slots(list(HUD_GROUP_STATIC))
 		var/mutable_appearance/back_overlay	= mutable_appearance(((back.icon_override) ? back.icon_override : 'icons/mob/back.dmi'), "[back.icon_state]", -BACK_LAYER)
 		var/obj/item/I = back
 		var/datum/species/S = species

@@ -989,7 +989,7 @@
 /obj/effect/decal/cleanable/dirt,
 /obj/structure/uraninitecrystal{
 	name = "coagulated supermatter";
-	desc = Theresultsofdecadesoflatentenergyfabricationradiationtargetingtheconstructionpad.
+	desc = "The results of decades of latent energy fabrication radiation targeting the construction pad."
 	},
 /obj/effect/decal/cleanable/greenglow,
 /turf/simulated/floor/mineral/uranium{

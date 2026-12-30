@@ -820,7 +820,8 @@ About the new airlock wires panel:
 	add_fingerprint(usr)
 
 	if(href_list["hack"])
-		hack(usr)
+		if(attempt_hack(usr) != FALSE)
+			hack(usr)
 		return
 
 	if(href_list["close"])

@@ -24,6 +24,11 @@
 
 	// Signed as tools/byond_link_world/byond_link_world.dm signs them
 	TEST_ASSERT_EQUAL(accounts.code_signature("West3436", 14186473), "9903ee9473ed", "Link codes aren't signed like the BYOND link world's")
+	// A code the BYOND server gives, as opendream_link_codes tests there. The key's period is encoded, as it separates the parts
+	var/list/parts = accounts.read_code("Dr%2E+Byond+Bob.14186473.148a08098801")
+	TEST_ASSERT_EQUAL(length(parts), 3, "A code for a key with a period couldn't be read")
+	TEST_ASSERT_EQUAL(parts[1], "Dr. Byond Bob", "The key in a code was read wrong")
+	TEST_ASSERT_EQUAL(accounts.code_signature(parts[1], parts[2]), parts[3], "Link codes aren't signed like the BYOND server's")
 	var/now = round(world.realtime / 600)
 	var/code = "[url_encode("Byond Bob")].[num2text(now + 15, 10)].[accounts.code_signature("Byond Bob", now + 15)]"
 	TEST_ASSERT_EQUAL(accounts.link_account("id-bob", code), LINK_DONE, "A good code didn't link")

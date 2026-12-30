@@ -77,6 +77,9 @@
 		for(var/matID in starting_materials)
 			materials.addAmount(matID, starting_materials[matID])
 
+	if(flammable)
+		set_thermal_material()
+
 /atom/movable/Destroy()
 	var/turf/T
 	if (isturf(loc) && opacity)
@@ -490,11 +493,6 @@
 	var/atom/old_loc = loc //Just for convenience; should be equivalent to old_locs[1].
 	var/list/atom/uncrossing
 
-	if (destination == null)
-		var/turf/simulated/S = get_turf(old_loc)
-		if (istype(S))
-			S.zone?.burnable_atoms -= src
-
 	if(isturf(loc)) //obounds() provides nonsense results when Ref.loc isn't a turf.
 		uncrossing = obounds(src)
 	else
@@ -593,7 +591,7 @@
 
 	if(throwing)
 		for(var/atom/A in get_turf(src))
-			if(A == src)
+			if(A == src || (A in locked_atoms)) //Whoever is riding src moves along with it
 				continue
 
 			if(!A.PreImpact(src,speed))
@@ -1429,9 +1427,7 @@
 /atom/movable/proc/get_pai_insert_delay()
 	return 0
 
-// Called by try_insert_pai before and after the insert delay, so the host can
-// refuse the card up front and a moved user or a card that left the hand
-// cannot complete the insertion.
+/// Called before and after the insert delay so the host can refuse the card up front.
 /atom/movable/proc/can_insert_pai(obj/item/device/paicard/P, mob/user)
 	if(integratedpai || !P.pai || P.loc != user)
 		return FALSE
@@ -1557,4 +1553,7 @@
 		verbs -= /atom/movable/proc/remove_pai
 
 /atom/movable/proc/on_pai_death(obj/item/device/paicard/P)
+	return
+
+/atom/movable/proc/on_pai_emp(obj/item/device/paicard/P)
 	return

@@ -70,6 +70,8 @@
 					c.fields = copy.fields
 					c.display_x = copy.display_x
 					c.display_y = copy.display_y
+					c.extra_head = copy.extra_head
+					c.window_title = copy.window_title
 					c.updateinfolinks()
 					toner--
 					sleep(15)

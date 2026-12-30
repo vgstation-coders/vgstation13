@@ -1,7 +1,7 @@
 // Shuttles flying from where they are (A) to another destination (B) and back must come home exactly as they left,
 // and leave B as they found it. Every turf of the shuttle and of the ground at B is recorded before the trip and
 // compared after it, along with the records kept by turf (day/night, weather, camera chunks, lighting).
-// See move_to_dock() and move_area_to() in code/datums/shuttle.dm.
+// See move_to_dock() in code/datums/shuttle.dm and code/datums/shuttle_move.dm.
 // This test doesn't use the test area: it needs the map's real shuttles and their destinations, and CI runs it on the
 // Odyssey, which has a ship and no test area. Every shuttle it moves is put back at the port it started at, and the
 // destination port it may make for the ship is deleted. The vLevel that port is in, the parking vLevels and ports made
@@ -215,10 +215,10 @@
 		if(problem)
 			reasons += "[D.areaname]: [problem]"
 			continue
-		var/list/carried = carried_shuttles(S)
+		var/datum/shuttle_move_plan/plan = S.plan_move(D)
 		var/datum/shuttle/left_behind
-		for(var/datum/shuttle/C in carried)
-			if(!S.docked_shuttle_can_follow(C, carried[C], D))
+		for(var/datum/shuttle/C in carried_shuttles(S))
+			if(plan.left_behind[C])
 				left_behind = C
 				break
 		if(left_behind)
@@ -250,7 +250,7 @@
 		if(C && S.will_carry_along(C))
 			.[C] = dock
 
-// The turfs S lands on at D, along with the shuttles it carries, worked out as move_to_dock() and move_area_to() do.
+// The turfs S lands on at D, along with the shuttles it carries, worked out as a /datum/shuttle_move_plan does.
 // Null if any is off the map.
 /datum/unit_test/shuttle_round_trip/proc/landing_turfs(datum/shuttle/S, obj/docking_port/destination/D)
 	var/rotation = 0

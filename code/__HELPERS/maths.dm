@@ -304,6 +304,14 @@ var/const/Sqrt2	= 1.41421356
 	var/new_value = (old_value - old_bottom) / (old_top - old_bottom) * (new_top - new_bottom) + new_bottom
 	return new_value
 
+/// A whole percent that only reads 0 when it is really empty and 100 when it is really full.
+/proc/display_percent(percent)
+	if(percent <= 0)
+		return 0
+	if(percent >= 100)
+		return 100
+	return clamp(round(percent, 1), 1, 99)
+
 /proc/factorial(num)
 	. = 1
 	for(var/i in 1 to num)

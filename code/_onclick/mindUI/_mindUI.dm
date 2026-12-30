@@ -866,8 +866,9 @@ var/list/mind_ui_windows_by_host = list()
 	var/tooltip_content = ""
 	var/tooltip_theme = "default"
 	var/hover_state = TRUE
-	var/cursor_overridden = FALSE	// TRUE while we replaced the user's mouse cursor with the item they hold
+	var/client/cursor_client = null	// the client whose mouse cursor we replaced with the item they hold, which may have changed mobs since
 	var/previous_cursor = null		// the cursor we replaced
+	var/item_cursor = null			// the cursor we replaced it with
 
 /obj/abstract/mind_ui_element/hoverable/Destroy()
 	if (hovering)
@@ -900,7 +901,7 @@ var/list/mind_ui_windows_by_host = list()
 		var/mob/M = GetUser()
 		if (M)
 			M.client?.tooltips.show(src,mouse=params,title = tooltip_title, content=tooltip_content, theme=tooltip_theme)
-	ShowItemCursor()
+	UpdateItemCursor()
 
 /obj/abstract/mind_ui_element/hoverable/proc/StopHovering()
 	if (hover_state)
@@ -911,27 +912,42 @@ var/list/mind_ui_windows_by_host = list()
 			M.client?.tooltips.hide()
 	RestoreCursor()
 
-// If the user holds an item this element accepts, show that item as their mouse cursor.
-/obj/abstract/mind_ui_element/hoverable/proc/ShowItemCursor()
+/obj/abstract/mind_ui_element/hoverable/MouseDrop(over_object, src_location, over_location, src_control, over_control, params)
+	. = ..()
+	DraggedOnto(over_object)
+
+// BYOND calls neither MouseEntered() nor MouseExited() during a drag. When one that started here ends over something else, the next
+// call is that thing's MouseEntered(), without a MouseExited() for this element.
+/obj/abstract/mind_ui_element/hoverable/proc/DraggedOnto(var/over_object)
+	if (hovering && over_object != src)
+		StopHovering()
+		hovering = 0
+
+// The click may have used up the item shown as the cursor
+/obj/abstract/mind_ui_element/hoverable/Click(location, control, params)
+	. = ..()
+	if (hovering)
+		UpdateItemCursor()
+
+// If the user holds an item this element accepts, show that item as their mouse cursor. If not, give them their own cursor back.
+/obj/abstract/mind_ui_element/hoverable/proc/UpdateItemCursor()
 	var/mob/M = GetUser()
-	if (!M?.client)
+	var/obj/item/held = M?.get_active_hand()
+	if (!M?.client || !held || !AcceptsItem(held, M))
+		RestoreCursor()
 		return
-	var/obj/item/held = M.get_active_hand()
-	if (!held || !AcceptsItem(held, M))
-		return
-	if (!cursor_overridden)
-		previous_cursor = M.client.mouse_pointer_icon
-		cursor_overridden = TRUE
-	M.client.mouse_pointer_icon = mind_ui_item_cursor(held)
+	if (!cursor_client)
+		cursor_client = M.client
+		previous_cursor = cursor_client.mouse_pointer_icon
+	cursor_client.mouse_pointer_icon = mind_ui_item_cursor(held)
+	item_cursor = cursor_client.mouse_pointer_icon // BYOND doesn't give back the /icon it was set to
 
 /obj/abstract/mind_ui_element/hoverable/proc/RestoreCursor()
-	if (!cursor_overridden)
-		return
-	cursor_overridden = FALSE
-	var/mob/M = GetUser()
-	if (M?.client)
-		M.client.mouse_pointer_icon = previous_cursor
+	if (cursor_client && cursor_client.mouse_pointer_icon == item_cursor) // something else may have changed it since, like the end of a drag
+		cursor_client.mouse_pointer_icon = previous_cursor
+	cursor_client = null
 	previous_cursor = null
+	item_cursor = null
 
 var/list/mind_ui_item_cursors = list()
 

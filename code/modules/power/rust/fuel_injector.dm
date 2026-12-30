@@ -192,7 +192,6 @@
 
 	switch(action)
 		if("modify_tag")
-			// The old prompt was pre-filled with the machine name, not the current tag.
 			var/new_id = tgui_input_text(usr, "Enter new ID tag:", name)
 			if(isnull(new_id))
 				return FALSE
