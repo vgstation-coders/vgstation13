@@ -472,6 +472,10 @@
 /obj/machinery/shieldwallgen/proc/can_connect(var/obj/machinery/shieldwallgen/othergen)
 	return TRUE
 
+// The dir to give the shields of a line of them that runs towards line_dir
+/obj/machinery/shieldwallgen/proc/get_shield_dir(var/line_dir)
+	return line_dir
+
 /obj/machinery/shieldwallgen/multitool_menu(var/mob/user, var/obj/item/device/multitool/P)
 	return {"
 	<ul>
@@ -569,15 +573,9 @@
 
 	T2 = src.loc
 
-	var/shield_dir
+	var/shield_dir = get_shield_dir(NSEW)
 	var/list/shieldlist = list()
 	for(var/dist = 0, dist < steps, dist += 1) // creates each field tile
-		var/field_dir = get_dir(T2,get_step(T2, NSEW))
-		switch(field_dir)
-			if(NORTH,SOUTH)
-				shield_dir = WEST
-			if(EAST,WEST)
-				shield_dir = NORTH
 		T = get_step(T2, NSEW)
 		T2 = T
 		if(locate(/obj/machinery/shieldwall) in T) //stop once we meet an existing shield
@@ -675,6 +673,10 @@
 		return FALSE
 
 	return TRUE
+
+// The holofield sprites are drawn across the line
+/obj/machinery/shieldwallgen/holofield/get_shield_dir(var/line_dir)
+	return (line_dir & (NORTH|SOUTH)) ? WEST : NORTH
 
 //////////////Containment Field START
 /obj/machinery/shieldwall

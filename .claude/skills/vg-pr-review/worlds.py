@@ -37,7 +37,8 @@ UPSTREAM = "https://github.com/" + REPO + ".git"
 WINDOWS = os.name == "nt"
 STATE = "state.json"
 # The parts of CI that `ci` doesn't run.
-CI_NOT_RUN = ["OpenDream compile (in 'Run linters')", "Run shuttle tests on the Odyssey"]
+CI_NOT_RUN = ["OpenDream compile (in 'Run linters')", "Run shuttle tests on the Odyssey",
+              "Compare performance"]
 
 
 class Failure(Exception):

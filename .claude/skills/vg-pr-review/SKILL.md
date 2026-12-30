@@ -179,6 +179,21 @@ CI, for a PR: cite `gh pr checks`; don't redo what it does. A failed job is a fi
 why with `gh run view <run id> --log-failed --repo vgstation-coders/vgstation13`, and check
 whether the same job fails on `Bleeding-Edge` too. If CI didn't run on the head, say so.
 
+**Performance, for a PR**: the `Compare performance` job stays green however slow the change is, so
+read its report. The job's id is the last number of its link in `gh pr checks`. If it's still
+running, wait for it.
+
+```sh
+gh api repos/vgstation-coders/vgstation13/actions/jobs/<job id>/logs | cut -d' ' -f2- | sed -n '/^## Performance/,/^##\[/p'
+```
+
+- Every difference in bold is a claim to check in step 4: find what in the diff causes it, and
+  confirm it with `auxtools profile` on both builds. If the change could do the same with less
+  work, that's a finding. If it needs the work, give the cost in its line under Tested.
+- The report lists the changed procs that it compared nothing for, and it never shows waiting. Check
+  the cost of those that run often, loop over a lot or sleep yourself.
+- If a PR that changes `.dm` files has no such job, say in the review that its cost wasn't compared.
+
 CI, for a branch: it hasn't run, so start `ci --branch <branch>` in the background once `up`
 has finished. It takes about 5 minutes; don't take `profile` numbers while it runs. Each
 entry in its `new_failures` is a finding, and its `not_run` list goes in the report.
@@ -190,6 +205,7 @@ First write the list of claims to check:
 - everything the PR body says the change does, fixes or was tested for, and the bug in each
   linked issue and each candidate from step 2;
 - each behaviour change the diff makes, mentioned in the body or not;
+- each slowdown that the performance report points out;
 - each problem you found in step 2. It goes in the review as confirmed only if a live check
   shows it.
 
@@ -266,7 +282,8 @@ The body:
 <sub>Reviewed with /vg-pr-review: built and checked live with auxtools.</sub>
 ```
 
-**Bug**: wrong behaviour, a runtime, an exploit, a hard delete, a new compile warning.
+**Bug**: wrong behaviour, a runtime, an exploit, a hard delete, an avoidable slowdown, a new compile
+warning.
 **Rule**: a repo rule broken (template, changelog, atomicity, `__compile_options.dm`).
 **Nit**: naming, style, small cleanups. With no findings at all, the Findings section says so
 in one line.
