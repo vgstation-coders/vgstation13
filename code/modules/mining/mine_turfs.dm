@@ -199,6 +199,21 @@ var/list/icon_state_to_appearance = list()
 				I.color = color_finds()
 				AS.overlays += I
 
+/turf/unsimulated/mineral/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return 1 / MECHDRILL_ROCK_SPEED
+
+/turf/unsimulated/mineral/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
+	var/obj/mecha/chassis = drill.chassis
+	var/list/ores = list()
+	for(var/turf/unsimulated/mineral/M in range(chassis, 1))
+		if(get_dir(chassis, M) & chassis.dir && M.mining_difficulty < MINE_DIFFICULTY_DENSE)
+			M.GetDrilled(safety_override = TRUE, driller = drill)
+	drill.log_message("Drilled through [src]")
+	for(var/obj/item/stack/ore/ore in range(chassis, 1))
+		if(get_dir(chassis, ore) & chassis.dir)
+			ores += ore
+	drill.load_ore(ores, "ore")
+
 /turf/unsimulated/mineral/ex_act(severity)
 	if(mining_difficulty > MINE_DIFFICULTY_TOUGH)
 		return
@@ -554,6 +569,20 @@ var/list/icon_state_to_appearance = list()
 	img.pixel_y = offset*PIXEL_MULTIPLIER
 	img.plane = BELOW_PLATING_PLANE
 	overlays += img
+
+/turf/unsimulated/floor/asteroid/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return 1 / MECHDRILL_SAND_SPEED
+
+/turf/unsimulated/floor/asteroid/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
+	var/obj/mecha/chassis = drill.chassis
+	var/list/sand = list()
+	for(var/turf/unsimulated/floor/asteroid/M in range(chassis, 1))
+		if(get_dir(chassis, M) & chassis.dir || drill.drill_level >= MECHDRILL_LEVEL_DIAMOND)
+			M.gets_dug()
+			for(var/obj/item/stack/ore/glass/sandore in M)
+				sand += sandore
+	drill.log_message("Drilled through [src]")
+	drill.load_ore(sand, "sand")
 
 /turf/unsimulated/floor/asteroid/ex_act(severity)
 	switch(severity)
