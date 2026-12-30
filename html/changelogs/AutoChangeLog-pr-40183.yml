@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Your mouse cursor no longer stays a credit chip after you use a vending
-    machine's card reader.
