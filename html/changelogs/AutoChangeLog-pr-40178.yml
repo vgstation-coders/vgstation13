@@ -1,0 +1,4 @@
+author: spess-empyrean
+delete-after: true
+changes:
+- bugfix: Tooltips now show up properly with system UI scaling on in OpenDream.
