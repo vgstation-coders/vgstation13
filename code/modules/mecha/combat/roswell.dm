@@ -1,4 +1,5 @@
 /obj/mecha/combat/roswell
+	hardpoints = list(MECH_HARDPOINT_WEAPON, MECH_HARDPOINT_ALIEN, MECH_HARDPOINT_ARMOR)
 	desc = "An exosuit from another world."
 	name = "Roswell"
 	icon_state = "roswell"

@@ -10,6 +10,8 @@
 	update_perception()
 	check_camera_view()
 
+	update_spell_masters()
+
 	if(silence_time)
 		if(world.time >= silence_time)
 			silence_time = null

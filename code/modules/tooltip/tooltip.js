@@ -206,6 +206,7 @@ class Tooltip {
   showing = false;
   hiding = false;
   moveTimeout = null;
+  placement = 0;
   tracking = null;
 
   world = {};
@@ -301,13 +302,21 @@ class Tooltip {
     callByond(params, src);
   }
 
+  getControlScale() {
+    return this.global.openDream ? window.devicePixelRatio || 1 : 1;
+  }
+
   async getMapSizes() {
     return await BYOND.winget(this.global.mapControlId, ['size', 'view-size']);
   }
 
   async setMapSizes() {
     const mapSizes = await this.getMapSizes();
-    this.map.pane = mapSizes['size'];
+    const controlScale = this.getControlScale();
+    this.map.pane = {
+      x: mapSizes['size'].x * controlScale,
+      y: mapSizes['size'].y * controlScale,
+    };
     this.map.view = mapSizes['view-size'];
 
     // Determine how many icons are displayed on the users map
@@ -596,15 +605,36 @@ class Tooltip {
     });
   }
 
-  position(size, pos) {
+  async position(size, pos) {
     // const $wrapContent = this.$wrap.firstElementChild;
     // $wrapContent.style.setProperty('width', `${this.size.width}px`);
     // $wrapContent.style.setProperty('height', `${this.size.height}px`);
 
+    const controlScale = this.getControlScale();
+    let width = Math.ceil(size.width / controlScale);
+    let height = Math.ceil(size.height / controlScale);
+
+    if (this.global.openDream) {
+      // OpenDream centers the oversized browser in its box, so offset it back to the top left
+      const browser = this.global.browserSize;
+      width = Math.min(Math.ceil(width / 2) * 2, browser.width);
+      height = Math.min(Math.ceil(height / 2) * 2, browser.height);
+      this.$wrap.firstElementChild.style.minWidth = `${width}px`;
+      this.$wrap.firstElementChild.style.minHeight = `${height}px`;
+      BYOND.winset(this.global.browserId, {
+        pos: `${(browser.width - width) / 2},${(browser.height - height) / 2}`,
+      });
+
+      const placement = ++this.placement;
+      for (let frame = 0; frame < 4; frame++)
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      if (this.hiding || placement !== this.placement) return;
+    }
+
     BYOND.winset(this.global.windowId, {
       isVisible: true,
-      size: `${size.width}x${size.height}`,
-      pos: `${pos.x},${pos.y}`,
+      size: `${width}x${height}`,
+      pos: `${pos.x / controlScale},${pos.y / controlScale}`,
     });
     callByond({ action: 'showing' });
     this.showing = true;
@@ -615,7 +645,7 @@ class Tooltip {
     await this.setContent();
     const pos = this.getPosition();
     this.attachEvents();
-    this.position(this.size, pos);
+    await this.position(this.size, pos);
   }
 
   async update(args) {
@@ -623,7 +653,7 @@ class Tooltip {
     await this.setContent();
     const pos = this.getPosition();
     this.attachEvents();
-    this.position(this.size, pos);
+    await this.position(this.size, pos);
   }
 
   // move({ startingPos, endingPos, fps, glide_size, glide }) {
@@ -696,7 +726,10 @@ class Tooltip {
     if (this.hiding) return;
     this.showing = false;
     this.hiding = true;
-    BYOND.winset(this.global.windowId, { isVisible: false });
+    BYOND.winset(
+      this.global.windowId,
+      this.global.openDream ? { pos: '10000,10000' } : { isVisible: false }
+    );
     callByond({ action: 'hidden' });
   }
 

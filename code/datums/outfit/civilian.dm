@@ -356,6 +356,7 @@
 		/obj/item/toy/crayon/rainbow = null,
 		/obj/item/weapon/storage/fancy/crayons = null,
 		/obj/item/clothing/accessory/waterflower = null,
+		/obj/item/weapon/storage/fancy/sticker_dispenser/sticker_pack = null,
 	)
 
 	pda_type = /obj/item/device/pda/clown
@@ -723,6 +724,7 @@
 	H.put_in_hands(new /obj/item/weapon/storage/briefcase/centcomm(H))
 	if(H.mind.role_alt_title == "Internal Affairs Agent") //Lawyers and bridge officers are exempt
 		equip_accessory(H, /obj/item/clothing/accessory/glowstick/nanotrasen, /obj/item/clothing/under)
+		H.equip_or_collect(new /obj/item/device/ticket_writer/inspector(H), slot_belt)
 		if(Holiday == APRIL_FOOLS_DAY)
 			H.set_light(1, 4, "#006400") //Dark green, RGB(0,100,0)
 

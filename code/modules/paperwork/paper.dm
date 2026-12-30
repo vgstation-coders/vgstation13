@@ -34,6 +34,10 @@
 
 	var/log=""
 	var/obj/item/weapon/photo/img
+	// Extra markup for the browse() window's <HEAD>, e.g. a <style> tag. Empty for plain paper.
+	var/extra_head = ""
+	// The browse window's title bar; null uses .name. Doesn't affect the window id.
+	var/window_title
 
 //lipstick wiping is in code/game/objects/items/weapons/cosmetics.dm!
 
@@ -59,7 +63,7 @@
 	if(img)
 		user << browse_rsc(img.img, "tmp_photo.png")
 		info_image = "<img src='tmp_photo.png' width='192' style='image-rendering: pixelated' /><br><a href='?src=\ref[src];picture=1'>Remove</a><br>"
-	user << browse("<HTML><HEAD><TITLE>[name]</TITLE></HEAD><BODY[color ? " bgcolor=[src.color]":""]>[info_image][info_text][stamps]</BODY></HTML>", "window=paper_[ckey(name)];size=[display_x]x[display_y]") // the name is player text, and a ; or = in a window id would be read as more window options
+	user << browse("<HTML><HEAD><TITLE>[window_title || name]</TITLE>[extra_head]</HEAD><BODY[color ? " bgcolor=[src.color]":""]>[info_image][info_text][stamps]</BODY></HTML>", "window=paper_[ckey(name)];size=[display_x]x[display_y]") // the name is player text, and a ; or = in a window id would be read as more window options
 	onclose(user, "paper_[ckey(name)]")
 
 /obj/item/weapon/paper/update_icon()
@@ -68,7 +72,7 @@
 		icon_state += "_words"
 
 /obj/item/weapon/paper/examine(mob/user)
-	if(user.can_read_paper(src))
+	if(user.can_read_paper(stuck_to || src))
 		show_text(user)
 	else
 		..() //Only show a regular description if it is too far away to read.
@@ -417,6 +421,9 @@
 	else if(P.is_hot())
 		src.ashify_item(user)
 		return 1 //no fingerprints, paper is gone
+	else if(stuck_to)
+		stuck_to.attackby(P, user)
+		return TRUE
 	add_fingerprint(user)
 	return ..()
 

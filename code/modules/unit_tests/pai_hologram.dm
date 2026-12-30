@@ -91,6 +91,51 @@
 	sleep(world.tick_lag)
 	TEST_ASSERT_NULL(projector.holoperson, "The hologram survived out of the projector's range.")
 
+/datum/unit_test/pai_hologram/stored_or_dropped_projector_keeps_hologram/start()
+	var/turf/T = get_test_centre()
+	var/mob/living/carbon/human/owner = allocate(/mob/living/carbon/human, T)
+	var/obj/item/weapon/storage/backpack/bag = allocate(/obj/item/weapon/storage/backpack, T)
+	owner.equip_to_slot(bag, slot_back)
+	var/mob/living/silicon/pai/pai = make_pai(T)
+	var/obj/item/device/hologram_projector/projector = allocate(/obj/item/device/hologram_projector, T)
+	projector.install_pai(pai.card)
+	var/mob/living/simple_animal/hologram/advanced/projector/holo = projector.holoperson
+	TEST_ASSERT_NOTNULL(holo, "The projector did not spawn a hologram.")
+	holo.stop_automated_movement = TRUE
+	var/turf/holo_turf = get_test_turf(6, 4)
+	holo.forceMove(holo_turf)
+
+	// An AI looked at the area, and no camera covers it
+	cameranet.getCameraChunk(holo_turf.x, holo_turf.y, holo_turf.z)
+	TEST_ASSERT_NOTNULL(holo_turf.obscured, "The hologram's turf is in view of a camera.")
+
+	owner.put_in_hands(projector)
+	TEST_ASSERT(owner.is_holding_item(projector), "The owner isn't holding the projector.")
+	owner.Stun(10)
+	owner.Knockdown(10)
+	TEST_ASSERT_EQUAL(projector.loc, T, "The stunned owner didn't drop the projector.")
+	holo.Life()
+	TEST_ASSERT_EQUAL(projector.holoperson, holo, "The hologram vanished when the owner was stunned.")
+
+	owner.rejuvenate()
+	owner.put_in_hands(projector)
+	usr = owner
+	bag.attackby(projector, owner)
+	usr = null
+	TEST_ASSERT_EQUAL(projector.loc, bag, "The projector wasn't put in the backpack.")
+	holo.Life()
+	TEST_ASSERT_EQUAL(projector.holoperson, holo, "The hologram vanished when the projector was put in a backpack.")
+
+	// The range is still measured from whoever carries the backpack
+	projector.holo_range = 3
+	owner.forceMove(get_test_turf(3, 4))
+	sleep(world.tick_lag)
+	TEST_ASSERT_EQUAL(projector.holoperson, holo, "The hologram vanished in range of the projector in the backpack.")
+	TEST_ASSERT_EQUAL(projector.ray.loc, owner.loc, "The ray didn't follow the owner.")
+	owner.forceMove(get_test_turf(2, 4))
+	sleep(world.tick_lag)
+	TEST_ASSERT_NULL(projector.holoperson, "The hologram survived its owner leaving with the projector in the backpack.")
+
 /datum/unit_test/pai_hologram/shuttle_move_keeps_hologram/start()
 	var/turf/T = get_test_centre()
 	var/mob/living/silicon/pai/pai = make_pai(T)

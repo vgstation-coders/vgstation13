@@ -497,7 +497,7 @@ Status: []<BR>"},
 	if (src.check_records) // if the turret can check the records, check if they are set to *Arrest* on records
 		for (var/datum/data/record/E in data_core.general)
 
-			var/perpname = perp.name
+			var/perpname = perp.get_visible_name()
 			if (perp.wear_id)
 				var/obj/item/weapon/card/id/id = perp.wear_id.GetID()
 				if (id)

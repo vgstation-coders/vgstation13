@@ -68,6 +68,8 @@ They can only use one tool at a time, they can't choose modules, and they have 1
 		changed_name = "[prefix] [num2text(ident)]"
 	real_name = changed_name
 	name = real_name
+	if(labeled)
+		name += labeled
 
 /mob/living/silicon/robot/mommi/emag_act(mob/user)
 	if(user == src && !emagged)//Dont shitpost inside the game, thats just going too far

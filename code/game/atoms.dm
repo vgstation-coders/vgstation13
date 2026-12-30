@@ -456,6 +456,9 @@ its easier to just keep the beam vertical.
 					//I've found that 3 ticks provided a nice balance for my use.
 	for(var/obj/effect/overlay/beam/O in orange(10,src)) if(O.BeamSource==src) qdel(O)
 
+/atom/proc/get_examine_spot()
+	return src
+
 //Woo hoo. Overtime
 //All atoms
 /atom/proc/examine(mob/user, var/size = "", var/show_name = TRUE, var/show_icon = TRUE)
@@ -529,11 +532,16 @@ its easier to just keep the beam vertical.
 /atom/proc/ex_act(var/severity, var/child=null, var/mob/whodunnit)
 	return
 
-/atom/proc/mech_drill_act(var/severity, var/child=null)
+/atom/proc/mech_drill_act(var/severity, var/child=null, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
+	drill.report_drilled(src)
 	return ex_act(severity, child)
 
-/atom/proc/can_mech_drill()
-	return dissolvable()
+/// How long drilling this takes, as a multiple of the drill's cooldown, or FALSE if the drill can't touch it. Checks only, changes nothing.
+/atom/proc/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return dissolvable() ? MECHDRILL_DELAY_NORMAL : FALSE
+
+/atom/proc/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return
 
 /atom/proc/blob_act(destroy = 0, var/obj/effect/blob/source = null)
 	if(flags & INVULNERABLE)

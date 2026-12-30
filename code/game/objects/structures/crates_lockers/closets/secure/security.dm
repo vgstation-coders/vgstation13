@@ -60,6 +60,7 @@
 		/obj/item/weapon/card/debit/preferred/department/civilian,
 		/obj/item/mulebot_laser,
 		/obj/item/clothing/glasses/hud/wage,
+		/obj/item/weapon/storage/fancy/sticker_dispenser/postit_pad,
 	)
 
 /obj/structure/closet/secure_closet/hop2
@@ -131,6 +132,7 @@
 		/obj/item/weapon/card/debit/preferred/department/security,
 		/obj/item/weapon/pinpointer,
 		/obj/item/weapon/storage/box/large/securitygear,
+		/obj/item/device/ticket_writer,
 	)
 
 /obj/structure/closet/secure_closet/warden
@@ -162,6 +164,7 @@
 		/obj/item/weapon/storage/box/bolas,
 		/obj/item/weapon/batteringram,
 		/obj/item/weapon/storage/box/large/securitygear,
+		/obj/item/device/ticket_writer,
 	)
 
 /obj/structure/closet/secure_closet/security
@@ -184,6 +187,7 @@
 		/obj/item/clothing/suit/armor/vest/security,
 		/obj/item/clothing/head/helmet/tactical/sec/preattached,
 		/obj/item/weapon/storage/box/large/securitygear,
+		/obj/item/device/ticket_writer,
 	)
 
 

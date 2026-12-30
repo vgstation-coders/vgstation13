@@ -601,6 +601,8 @@ var/list/thermal_materials
 	var/firelevel = air_contents.calculate_firelevel()
 	setfirelight(firelevel, air_contents.temperature)
 
+	S.destroy_heat_stuck_stickers(air_contents.temperature)
+
 	//Burn everything on the turf, and the turf itself.
 	var/air_volume = air_contents.return_volume()
 	for(var/atom/movable/A in S)

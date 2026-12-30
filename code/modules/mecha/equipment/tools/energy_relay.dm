@@ -1,4 +1,5 @@
 /obj/item/mecha_parts/mecha_equipment/tesla_energy_relay
+	multi_equipment = FALSE
 	name = "\improper Energy Relay Module"
 	desc = "Wirelessly drains energy from any available power channel in area. The performance index is quite low."
 	icon_state = "tesla"
@@ -32,12 +33,6 @@
 	..()
 	linked_spell = new /spell/mech/tesla(M, src)
 	return
-
-/obj/item/mecha_parts/mecha_equipment/tesla_energy_relay/can_attach(obj/mecha/M)
-	if(..())
-		if(!M.get_equipment(src.type))
-			return 1
-	return 0
 
 /obj/item/mecha_parts/mecha_equipment/tesla_energy_relay/get_mecha_charge()
 	if(!active)

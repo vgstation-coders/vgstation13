@@ -21,6 +21,8 @@
 	var/is_activateable = TRUE
 	var/toggleable = FALSE
 	var/spell/mech/linked_spell //Default action is to make the make it the active equipment
+	var/list/required_hardpoints = list() //MECH_HARDPOINT_* of which the chassis needs at least one, empty means any
+	var/multi_equipment = TRUE //FALSE allows one per exosuit
 
 /obj/item/mecha_parts/mecha_equipment/proc/get_cooldown_remaining()
 	if(!chassis)
@@ -35,12 +37,13 @@
 	chassis.start_equipment_cooldown(src.type, delay)
 	set_ready_state(0)
 	if(delay > 0)
-		// A later shot schedules its own refresh for the extended cooldown.
-		addtimer(new /callback(src, nameof(src::refresh_ready_state())), delay + MECHA_COOLDOWN_REFRESH_GRACE)
+		for(var/obj/item/mecha_parts/mecha_equipment/E in chassis.get_equipment_of_exact_type(type))
+			E.linked_spell?.refresh_equipment_cooldown()
 
 /obj/item/mecha_parts/mecha_equipment/proc/refresh_ready_state()
 	if(chassis)
 		is_ready()
+		linked_spell?.refresh_equipment_cooldown()
 
 /obj/item/mecha_parts/mecha_equipment/proc/is_ready()
 	if(get_cooldown_remaining() > 0)
@@ -56,6 +59,7 @@
 
 /obj/item/mecha_parts/mecha_equipment/New()
 	..()
+	desc += " (Can be attached to: [required_hardpoints.len ? "[english_list(required_hardpoints, and_text = " or ")] exosuits" : "any exosuit"])"
 	if(istype(loc,/obj/mecha))
 		attach(loc)
 	return
@@ -174,9 +178,18 @@
 /obj/item/mecha_parts/mecha_equipment/proc/action(atom/target)
 	return
 
-/obj/item/mecha_parts/mecha_equipment/proc/can_attach(obj/mecha/M as obj)
-	if(istype(M))
-		return 1
+/obj/item/mecha_parts/mecha_equipment/proc/can_attach(obj/mecha/M, mob/user)
+	if(!istype(M))
+		return FALSE
+	if(required_hardpoints.len && !length(required_hardpoints & M.hardpoints))
+		if(user)
+			to_chat(user, "<span class='warning'>\The [M] has nowhere to mount \the [src].</span>")
+		return FALSE
+	if(!multi_equipment && M.get_equipment(type))
+		if(user)
+			to_chat(user, "<span class='warning'>\The [M] already has \a [src] fitted.</span>")
+		return FALSE
+	return TRUE
 
 /obj/item/mecha_parts/mecha_equipment/proc/attach(obj/mecha/M as obj)
 	M.equipment += src
@@ -221,6 +234,7 @@
 	equip_ready = state
 	if(state)
 		cooldown_active = FALSE
+	linked_spell?.refresh_equipment_cooldown()
 	if(chassis)
 		send_byjax(chassis.occupant,"exosuit.browser","\ref[src]",src.get_equip_info())
 	return

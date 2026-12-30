@@ -190,7 +190,7 @@
 	return 0
 
 /mob/living/carbon/human/get_alt_name()
-	if(name != GetVoice())
+	if(get_visible_name() != GetVoice())
 		return get_worn_id_name("Unknown")
 	return null
 

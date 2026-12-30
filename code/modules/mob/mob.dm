@@ -438,9 +438,7 @@
 
 	if(timestopped)
 		return 0 //under effects of time magick
-	if(spell_masters && spell_masters.len)
-		for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
-			spell_master.update_spells(0, src)
+	update_spell_masters()
 
 	for (var/time in crit_rampup)
 		if (world.time > text2num(time) + 20 SECONDS) // clear out the items older than 20 seconds
@@ -1161,7 +1159,7 @@ Use this proc preferably at the end of an equipment loadout
 		to_chat(src, "<span class='sinister'>[pick("Oh god what's this even?","Paranoia and panic prevent you from calmly observing whatever this is.")]</span>")
 		return
 
-	if(get_dist(A,client.eye) > client.view)
+	if(get_dist(A.get_examine_spot(), client.eye) > client.view)
 		to_chat(src, "<span class='notice'>It is too far away to make out.</span>")
 		return
 

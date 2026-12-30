@@ -178,6 +178,9 @@
 /turf/ex_act(severity)
 	return 0
 
+/turf/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return MECHDRILL_DELAY_NORMAL
+
 /turf/bullet_act(var/obj/item/projectile/Proj)
 	if(istype(Proj ,/obj/item/projectile/bullet/gyro))
 		explosion(src, -1, 0, 2)
@@ -560,6 +563,11 @@ var/highest_player_entry = 0
 	if (!N || !allow)
 		return
 
+	// ChangeTurf rebuilds src in place and never fires /event/destroyed.
+	if(stuck_stickers)
+		for(var/obj/item/weapon/S in stuck_stickers.Copy())
+			S.on_host_destroyed(src)
+
 	var/area/original_area = loc
 	if(loc)
 		var/area/A = loc
@@ -789,6 +797,12 @@ var/highest_player_entry = 0
 		new_turf.AddDecal(decal)
 	ClearDecals()
 	overlays.len = 0
+
+	for(var/obj/item/weapon/S in stuck_stickers?.Copy())
+		var/px = S.pixel_x
+		var/py = S.pixel_y
+		S.detach_from_host()
+		S.attach_to_host(new_turf, px, py)
 
 // Space picks its own look when it's made
 /turf/space/transfer_to(turf/new_turf)

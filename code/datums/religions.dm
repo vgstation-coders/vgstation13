@@ -890,6 +890,9 @@ var/list/all_bible_styles = list(
 	female_adept = "Trial Admin"
 	keys = list("adminism", "admintology", "admin", "admins", "adminhelp", "adminbus")
 
+/datum/religion/admins/equip_chaplain(var/mob/living/carbon/human/H)
+	H.equip_or_collect(new /obj/item/device/ticket_writer/badmin/adminism(H), slot_belt)
+
 /datum/religion/coding
 	name = "Coding"
 	deity_name = "The Coderbus"

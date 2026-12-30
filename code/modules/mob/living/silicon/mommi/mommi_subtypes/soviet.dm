@@ -10,6 +10,8 @@
 
 /mob/living/silicon/robot/mommi/soviet/updatename() // Fuck individualism
 	name = "[prefix] [num2text(ident)]"
+	if(labeled)
+		name += labeled
 
 /mob/living/silicon/robot/identification_string()
 	return name

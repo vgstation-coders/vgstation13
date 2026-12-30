@@ -1,6 +1,7 @@
 /obj/item/mecha_parts/mecha_equipment/tool/sleeper
+	required_hardpoints = list(MECH_HARDPOINT_MEDICAL)
 	name = "\improper Mounted Sleeper"
-	desc = "Mounted Sleeper. (Can be attached to: Medical Exosuits)"
+	desc = "Mounted Sleeper."
 	icon = 'icons/obj/Cryogenic2.dmi'
 	icon_state = "sleeper_0"
 	origin_tech = Tc_PROGRAMMING + "=2;" + Tc_BIOTECH + "=3"
@@ -13,12 +14,6 @@
 	var/datum/global_iterator/pr_mech_sleeper
 	var/inject_amount = 10
 	salvageable = 0
-
-/obj/item/mecha_parts/mecha_equipment/tool/sleeper/can_attach(obj/mecha/medical/M)
-	if(..())
-		if(istype(M))
-			return 1
-	return 0
 
 /obj/item/mecha_parts/mecha_equipment/tool/sleeper/New()
 	..()
@@ -270,8 +265,9 @@
 	return
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun
+	required_hardpoints = list(MECH_HARDPOINT_MEDICAL)
 	name = "\improper Exosuit-Mounted Syringe Gun"
-	desc = "Exosuit-mounted chem synthesizer with syringe gun. Reagents inside are held in stasis, so no reactions will occur. (Can be attached to: Medical Exosuits)"
+	desc = "Exosuit-mounted chem synthesizer with syringe gun. Reagents inside are held in stasis, so no reactions will occur."
 	icon = 'icons/obj/gun.dmi'
 	icon_state = "syringegun"
 	var/list/syringes
@@ -315,12 +311,6 @@
 	..()
 	flags &= ~NOREACT
 	return
-
-/obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/can_attach(obj/mecha/medical/M)
-	if(..())
-		if(istype(M))
-			return 1
-	return 0
 
 /obj/item/mecha_parts/mecha_equipment/tool/syringe_gun/get_equip_info()
 	var/output = ..()

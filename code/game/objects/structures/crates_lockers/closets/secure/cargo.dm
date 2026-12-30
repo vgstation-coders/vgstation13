@@ -44,4 +44,5 @@
 		/obj/item/mounted/poster/cargo,
 		/obj/item/weapon/card/debit/preferred/department/cargo,
 		/obj/item/mulebot_laser,
+		/obj/item/weapon/storage/fancy/sticker_dispenser/postit_pad,
 	)

@@ -1237,7 +1237,8 @@ Game Mode config tags:
 		if(M.client)
 			. += M.client
 
-/client/proc/output_to_special_tab(msg, force_focus = FALSE)
+// direct_message: a private message to this client, rather than one that others get too
+/client/proc/output_to_special_tab(msg, direct_message = FALSE)
 	if(prefs.get_pref(/datum/preference_setting/enum/special_popup))
 		src << output("\[[time_stamp()]] [msg]", "window1.msay_output")
 		if(!holder) //Force normal players to see the admin message when it gets sent to them
@@ -1246,6 +1247,8 @@ Game Mode config tags:
 			else
 				winset(src, "rpane.special_button", "is-checked=true")
 				winset(src, null, "rpanewindow.left=window1")
+		if(direct_message && uses_od_skin())
+			winset(src, "window1", "flash=5") // Its tab flashes until it's opened, or five times if it's open already
 	if(prefs.get_pref(/datum/preference_setting/enum/special_popup) == SPECIAL_POPUP_EXCLUSIVE)
 		return
 	to_chat(src, msg)
