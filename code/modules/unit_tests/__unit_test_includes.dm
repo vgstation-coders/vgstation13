@@ -37,6 +37,7 @@
 #include "fire.dm"
 #include "floor_surface.dm"
 #include "foam_dispenser.dm"
+#include "forged_links.dm"
 #include "ghost_roles.dm"
 #include "goliath.dm"
 #include "hailing.dm"
