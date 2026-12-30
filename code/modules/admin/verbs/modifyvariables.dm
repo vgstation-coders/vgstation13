@@ -352,6 +352,10 @@ var/list/forbidden_varedit_object_types = list(
 		to_chat(usr, "Editing this variable is forbidden. Edit bound_width or bound_height instead.")
 		return FALSE
 
+	if(ispath(type_to_check, /client) && (tocheck == "key" || tocheck == "ckey")) // Bans, ranks and link codes go by the key a player logged in with
+		to_chat(usr, "Editing this variable is forbidden.")
+		return FALSE
+
 	if(tocheck == "library_table") // prevent SQL injections
 		to_chat(usr, "No.")
 		return FALSE

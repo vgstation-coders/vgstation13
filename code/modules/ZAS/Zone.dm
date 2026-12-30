@@ -58,7 +58,6 @@ Class Procs:
 
 	// Hardcoded-event specific variables.
 	var/ice_puddle_list
-	var/list/atom/burnable_atoms = list()
 
 /zone/New()
 	SSair.add_zone(src)
@@ -133,8 +132,8 @@ Class Procs:
 /zone/proc/c_invalidate()
 	invalid = 1
 	SSair.remove_zone(src)
-	for(var/turf/simulated/T in contents)
-		handle_events_remove(T)
+	burnable_zones_processing -= src
+	ice_puddle_list = null
 	#ifdef ZASDBG
 	for(var/turf/simulated/T in contents)
 		T.dbg(invalid_zone)
@@ -250,24 +249,11 @@ Class Procs:
 		if(ice_puddle_list == null)
 			ice_puddle_list = list()
 		ice_puddle_list |= ice_puddle
-	if(T.flammable)
-		burnable_atoms |= T
-	for(var/obj/O in T)
-		if(O.flammable)
-			burnable_atoms |= O
 
 /zone/proc/handle_events_remove(turf/simulated/T)
 	if(ice_puddle_list != null)
 		for(var/obj/effect/overlay/puddle/ice/ice_puddle in T)
 			ice_puddle_list -= ice_puddle
-	burnable_atoms -= T
-	for(var/obj/O in T)
-		burnable_atoms -= O
-
-/zone/proc/checkzoneburn()
-	for(var/atom/A in burnable_atoms)
-		if(A.flammable) //the atom may have changed type after joining the zone
-			A.checkburn()
 
 /zone/proc/blow_dust_motes(var/connection_edge/edge, var/differential)
 	if (!edge)

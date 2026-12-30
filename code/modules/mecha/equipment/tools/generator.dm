@@ -1,5 +1,3 @@
-// Mecha equipment: plasma and nuclear generators (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/generator
 	name = "\improper Plasma Converter Module"
 	desc = "Generates power using solid plasma as fuel. Pollutes the environment."

@@ -66,13 +66,15 @@ var/obj/effect/beach_water/unsimmed/BWU
 	name = "Shallows"
 	desc = "Shallow water that you can submerge in only waist deep."
 	icon_state = "water"
-	var/image/water
+	var/image/water // Over the objects on the turf, but not over people
+	var/image/wading_water // Over what wades in it, on its own plane
 	turf_flags = NO_RUINS|NO_FLORA|NO_LOOT
 
 /turf/unsimulated/beach/shallows/New()
 	..()
-	water = image("icon"='icons/misc/beach.dmi',"icon_state"="shallow-water","layer"=MOB_LAYER+0.1)
-	water.plane = MOB_PLANE
+	water = image("icon"='icons/misc/beach.dmi',"icon_state"="shallow-water","layer"=CHAIR_LEG_LAYER+0.1)
+	water.plane = relative_plane(OBJ_PLANE)
+	wading_water = image("icon"='icons/misc/beach.dmi',"icon_state"="shallow-water","layer"=MOB_LAYER+0.1)
 
 //Entered() takes place after the object enters
 /turf/unsimulated/beach/shallows/Entered(atom/A, atom/OL)
@@ -82,8 +84,8 @@ var/obj/effect/beach_water/unsimmed/BWU
 		spawn(!istype(OL,/turf/unsimulated/beach/shallows)) //very small delay to reduce clipping on entry; 0 if already in shallows
 			//The atom may leave before this runs, and entering several shallows in one tick queues several of these.
 			if(A.loc == src)
-				A.overlays -= water
-				A.overlays += water //This thing is likely to move, so it gets to carry an overlay with it for smoother transitions
+				A.overlays -= wading_water
+				A.overlays += wading_water //This thing is likely to move, so it gets to carry an overlay with it for smoother transitions
 		return .
 	if(count_objs() == 1) //just us here
 		//objects however are less likely to move and have a tendency to pile up
@@ -95,7 +97,7 @@ var/obj/effect/beach_water/unsimmed/BWU
 /turf/unsimulated/beach/shallows/Exited(atom/A, atom/newloc)
 	. = ..()
 	if(isliving(A) || ismecha(A) || isbot(A))
-		A.overlays -= water
+		A.overlays -= wading_water
 		return .
 	if(!count_objs()) //nothing left, get rid of it
 		overlays -= water

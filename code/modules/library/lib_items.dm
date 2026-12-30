@@ -53,7 +53,7 @@
 	update_icon()
 
 /obj/structure/bookcase/ignite()
-	..()
+	. = ..()
 	QDEL_NULL(firelightdummy) //prevent people from grabbing "fire" from the bookcase
 
 /obj/structure/bookcase/proc/healthcheck()
@@ -266,9 +266,9 @@
 	if (istype(src, /obj/item/weapon/book/manual))
 		if(!isobserver(user))
 			user.visible_message("<span class='notice'>[user] opens a manual titled \"[src.title]\" and begins reading intently.</span>")
-		user << browse(dat, "window=[name];size=[book_width]x[book_height]")
+		user << browse(dat, "window=book_[ckey(name)];size=[book_width]x[book_height]")
 	if(src.dat)
-		user << browse(HTML_SKELETON("<TT><I>Penned by [author].</I></TT> <BR>[dat]"), "window=[name];size=[book_width]x[book_height]")
+		user << browse(HTML_SKELETON("<TT><I>Penned by [author].</I></TT> <BR>[dat]"), "window=book_[ckey(name)];size=[book_width]x[book_height]")
 		if(!isobserver(user))
 			user.visible_message("<span class='notice'>[user] opens a book titled \"[src.title]\" and begins reading intently.</span>")
 		onclose(user, "book")
@@ -286,7 +286,7 @@
 	var/url = get_wiki_url()
 	var/head = "<title>[title]</title><meta http-equiv='refresh' content='0;url=[url]&printable=yes'>"
 	var/body = "Opening the book... <a href='byond://?action=openLink;link=[url_encode(url)]'>Read it in your web browser</a>"
-	user << browse(HTML_SKELETON_INTERNAL(head, body, ""), "window=[name];size=[book_width]x[book_height]")
+	user << browse(HTML_SKELETON_INTERNAL(head, body, ""), "window=book_[ckey(name)];size=[book_width]x[book_height]")
 	to_chat(user, "<span class='notice'>If the book doesn't open, <a href=\"[url]\">read it in your web browser</a>.</span>")
 
 /obj/item/weapon/book/attack_self(var/mob/user as mob)

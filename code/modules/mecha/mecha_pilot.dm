@@ -1,5 +1,3 @@
-// Mecha subsystem: entering, exiting, ejecting and pilot state (split out of mecha.dm).
-
 /obj/mecha/MouseDropTo(mob/M as mob, mob/user as mob)
 	if(M != user)
 		return
@@ -269,6 +267,9 @@
 		for (var/datum/faction/F in factions_with_hud_icons)
 			F.update_hud_icons()
 	..()
+
+/obj/mecha/proc/is_pilot(mob/M)
+	return M && M == occupant
 
 /obj/mecha/proc/go_out(var/exit = loc, var/exploding = FALSE)
 	if(!occupant)

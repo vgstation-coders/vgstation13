@@ -27,6 +27,12 @@
 /obj/item/weapon/cell/proc/percent()		// return % charge of cell
 	return round((charge/maxcharge)*100)
 
+/// percent() without its rounding.
+/obj/item/weapon/cell/proc/exact_percent()
+	if(maxcharge <= 0)
+		return 0
+	return clamp(100 * charge / maxcharge, 0, 100)
+
 // use power from a cell
 /obj/item/weapon/cell/proc/use(var/amount)
 	if(rigged && amount > 0)

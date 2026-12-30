@@ -26,7 +26,7 @@ var/global/cockroach_egg_amount = 0
 		amount_grown += rand(1,2)
 
 		if(amount_grown >= 41)
-			if(animal_count[/mob/living/simple_animal/cockroach] < ANIMAL_CHILD_CAP)
+			if(!animal_cap_reached(/mob/living/simple_animal/cockroach, src))
 				hatch()
 			else
 				die()

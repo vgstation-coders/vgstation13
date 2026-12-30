@@ -1,7 +1,4 @@
-// The pAI universal translator lets the pAI understand every language and speak
-// ordinary ones, but RESTRICTED languages are only speakable by a pAI that was
-// actually given them. They stay on the known languages page as understood, but
-// without a set-default link.
+// RESTRICTED languages are only speakable by a pAI that was given them, but stay on the known languages page without a set-default link.
 
 /datum/unit_test/pai_translator
 	abstract_type = /datum/unit_test/pai_translator

@@ -776,6 +776,8 @@
 	put_in(L)
 
 /obj/machinery/mind_machine/mind_machine_pod/MouseDropFrom(over_object, src_location, var/turf/over_location, src_control, over_control, params)
+	if(!Adjacent(usr))
+		return
 	if(connectedHub?.lockedPods)
 		to_chat(usr, "<span class='notice'>The pod is locked tight!</span>")
 		return

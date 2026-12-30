@@ -159,7 +159,7 @@
 					friends += makeweakref(user)
 					to_chat(user, "<span class='info'>You have gained \the [src]'s trust.</span>")
 					var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-					heart.plane = ABOVE_HUMAN_PLANE
+					heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 					flick_overlay(heart, list(user.client), 20)
 
 			if(F.reagents)

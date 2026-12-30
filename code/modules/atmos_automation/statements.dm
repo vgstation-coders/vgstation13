@@ -156,7 +156,7 @@ var/global/automation_types=typesof(/datum/automation) - /datum/automation
 				children.Remove(A)
 
 		else
-			var/datum/automation/A=locate(href_list["remove"])
+			var/datum/automation/A=locate(href_list["remove"]) in children
 			if(!A)
 				return 1
 
@@ -175,7 +175,7 @@ var/global/automation_types=typesof(/datum/automation) - /datum/automation
 			for(var/datum/automation/A in children)
 				A.OnReset()
 		else
-			var/datum/automation/A=locate(href_list["reset"])
+			var/datum/automation/A=locate(href_list["reset"]) in children
 			if(!A)
 				return 1
 
@@ -368,7 +368,7 @@ var/global/automation_types=typesof(/datum/automation) - /datum/automation
 				children_else.Remove(A)
 
 		else
-			var/datum/automation/A = locate(href_list["remove"])
+			var/datum/automation/A = locate(href_list["remove"]) in (children_then + children_else)
 			if(!A)
 				return 1
 
@@ -397,7 +397,7 @@ var/global/automation_types=typesof(/datum/automation) - /datum/automation
 				A.OnReset()
 
 		else
-			var/datum/automation/A=locate(href_list["reset"])
+			var/datum/automation/A=locate(href_list["reset"]) in (children_then + children_else)
 			if(!A)
 				return 1
 

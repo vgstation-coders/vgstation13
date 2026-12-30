@@ -529,11 +529,16 @@ its easier to just keep the beam vertical.
 /atom/proc/ex_act(var/severity, var/child=null, var/mob/whodunnit)
 	return
 
-/atom/proc/mech_drill_act(var/severity, var/child=null)
+/atom/proc/mech_drill_act(var/severity, var/child=null, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
+	drill.report_drilled(src)
 	return ex_act(severity, child)
 
-/atom/proc/can_mech_drill()
-	return dissolvable()
+/// How long drilling this takes, as a multiple of the drill's cooldown, or FALSE if the drill can't touch it. Checks only, changes nothing.
+/atom/proc/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return dissolvable() ? MECHDRILL_DELAY_NORMAL : FALSE
+
+/atom/proc/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
+	return
 
 /atom/proc/blob_act(destroy = 0, var/obj/effect/blob/source = null)
 	if(flags & INVULNERABLE)
@@ -620,27 +625,15 @@ its easier to just keep the beam vertical.
 /atom/proc/emag_act(var/mob/user)
 	return
 
-/**
- * Whether a pAI may start a wirejack on this atom.
- * The effect is applied by wirejack_act() once the pAI's progress reaches WIREJACK_COMPLETE.
- * @param P /mob/living/silicon/pai The pAI whose software is running the hack.
- */
+/// Whether a pAI may start a wirejack on this atom.
 /atom/proc/can_wirejack(var/mob/living/silicon/pai/P)
 	return FALSE
 
-/**
- * How much progress one wirejack tick makes on this atom, as a percentage.
- * Targets that should take longer (or be trivial) override this.
- * @param P /mob/living/silicon/pai The pAI whose software is running the hack.
- */
+/// How much progress one wirejack tick makes on this atom, as a percentage.
 /atom/proc/wirejack_step(var/mob/living/silicon/pai/P)
 	return rand(WIREJACK_STEP_MIN, WIREJACK_STEP_MAX)
 
-/**
- * Apply the wirejack's effect.
- * @param P /mob/living/silicon/pai The pAI whose software ran the hack.
- * @return TRUE if the effect was applied, which is what makes the holder see the engaged message.
- */
+/// Applies the wirejack's effect; returns TRUE if it was applied.
 /atom/proc/wirejack_act(var/mob/living/silicon/pai/P)
 	return FALSE
 
@@ -674,6 +667,8 @@ its easier to just keep the beam vertical.
 		return
 	if((fingerprintslastTS == time_stamp()) && (fingerprintslast == M.key)) //otherwise holding arrow on airlocks spams fingerprints onto it
 		return
+	if(!fingerprintshidden)
+		fingerprintshidden = list()
 	if (ishuman(M))
 		var/mob/living/carbon/human/H = M
 		if (!istype(H.dna, /datum/dna))
@@ -683,11 +678,11 @@ its easier to just keep the beam vertical.
 			fingerprintslast = H.key
 			fingerprintslastTS = time_stamp()
 			return 0
-		if (!( src.fingerprints ))
+		if(fingerprintslast != H.key)
 			fingerprintshidden += text("\[[time_stamp()]\] Real name: [], Key: []",H.real_name, H.key)
 			fingerprintslast = H.key
-			fingerprintslastTS = time_stamp()
-			return 1
+			fingerprintslastTS = null //Or an add_fingerprint() right after this would leave no print
+		return 1
 	else
 		var/ghost = ""
 		if (isobserver(M))

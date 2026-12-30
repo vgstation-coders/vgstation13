@@ -1,3 +1,5 @@
+#define PAPER_THERMAL_MASS 0.1 // Of each sheet in the bin
+
 /obj/item/weapon/paper_bin
 	name = "paper bin"
 	icon = 'icons/obj/bureaucracy.dmi'
@@ -19,7 +21,7 @@
 /obj/item/weapon/paper_bin/New()
 	..()
 	update_icon()
-	thermal_mass = thermal_mass + amount * 0.1 //0.1 = paper thermal_mass
+	thermal_mass = initial_thermal_mass + amount * PAPER_THERMAL_MASS
 
 /obj/item/weapon/paper_bin/black
 	crayon = "black"
@@ -68,22 +70,22 @@
 
 /obj/item/weapon/paper_bin/useThermalMass(var/used_mass)
 	..()
-	if(amount)
-		var/burnt_papers = round((amount * 0.1)-(thermal_mass - initial_thermal_mass)) //0.1 = paper thermal_mass
-		for(var/i in 1 to burnt_papers)
-			var/obj/item/weapon/paper/P
-			if(papers.len > 0)
-				P = papers[papers.len]
-				papers.Remove(P)
-				qdel(P)
-			amount--
-	else
-		update_icon()
+	// The paper burns before the bin does
+	var/papers_left = max(ceil((thermal_mass - initial_thermal_mass) / PAPER_THERMAL_MASS), 0)
+	if(papers_left >= amount)
+		return
+	while(amount > papers_left)
+		if(papers.len > 0)
+			var/obj/item/weapon/paper/P = papers[papers.len]
+			papers.Remove(P)
+			qdel(P)
+		amount--
+	update_icon()
 
 /obj/item/weapon/paper_bin/Exited(atom/movable/Obj, atom/newloc)
 	if(papers.Remove(Obj))
 		amount--
-		thermal_mass--
+		thermal_mass -= PAPER_THERMAL_MASS
 	..()
 
 /obj/item/weapon/paper_bin/MouseDropFrom(atom/over_object)
@@ -98,7 +100,7 @@
 /obj/item/weapon/paper_bin/attack_hand(mob/user as mob)
 	if(amount >= 1)
 		amount--
-		thermal_mass--
+		thermal_mass -= PAPER_THERMAL_MASS
 
 		var/obj/item/weapon/paper/P
 		if(papers.len > 0)	//If there's any custom paper on the stack, use that instead of creating a new paper.
@@ -125,7 +127,7 @@
 		to_chat(user, "<span class='notice'>You put [I] in [src].</span>")
 		papers.Add(I)
 		amount++
-		thermal_mass++
+		thermal_mass += PAPER_THERMAL_MASS
 		update_icon()
 	else if(istype(I, /obj/item/toy/crayon))
 		var/obj/item/toy/crayon/C = I
@@ -201,3 +203,5 @@
 
 /obj/item/weapon/paper_bin/empty
 	amount = 0
+
+#undef PAPER_THERMAL_MASS

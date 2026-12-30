@@ -87,6 +87,10 @@
 	for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
 		spell_master.silence_spells(amount)
 
+/mob/proc/update_spell_masters()
+	for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
+		spell_master.update_spells(FALSE, src)
+
 //The spell already exists and is merely getting transferred, let's move it to the new character.
 //Overrides both on_removed and on_added in order to perform on_transfer()
 /proc/transfer_spell(var/mob/living/new_character, var/mob/living/old_character, var/spell/spell_to_transfer)

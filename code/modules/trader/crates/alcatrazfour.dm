@@ -575,7 +575,7 @@ var/global/list/alcatraz_stuff = list(
 									/obj/item/weapon/reagent_containers/food/snacks/donutiron,
 									/obj/item/ammo_storage/speedloader/energy)
 	var/static/list/tracked_slots = list(slot_belt, slot_l_store, slot_r_store)
-	var/mob/tracked_mob //whose steps are being counted
+	var/mob/tracked_mob
 
 /obj/item/pedometer/Destroy()
 	if(istype(loc, /obj/item/weapon/storage))

@@ -8,7 +8,6 @@
 	greets = list(GREET_DEFAULT,GREET_CUSTOM,GREET_ROUNDSTART,GREET_MIDROUND,GREET_LATEJOIN,GREET_CONVERTED,GREET_PROVOC_CONVERTED,GREET_REVSQUAD_CONVERTED,GREET_ADMINTOGGLE)
 	default_admin_voice = "Union Boss"
 	admin_voice_style = "secradio"
-	// Shown to the revolutionary when the role is dropped by borging.
 	var/borged_message = "The frame's firmware detects and deletes your neural reprogramming! You remember nothing from the moment you were flashed until now."
 
 // The ticker current state check is because revs are created, at roundstart, in the cuck cube.

@@ -497,7 +497,7 @@
 /obj/structure/table/reinforced,
 /obj/item/weapon/reagent_containers/food/snacks/stuffedpitcher,
 /obj/item/weapon/reagent_containers/food/snacks/stuffedpitcher,
-/obj/item/weapon/kitchen/utensil/fork/teflon,
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon,
 /turf/unsimulated/floor/lab_sterile,
 /area/vault/mothership_lab/habitation)
 "eg" = (
@@ -651,7 +651,7 @@
 /obj/machinery/light/he/broken{
 	dir = 8
 	},
-/obj/item/weapon/kitchen/utensil/fork/teflon,
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon,
 /turf/unsimulated/floor/ayy,
 /area/vault/mothership_lab/habitation)
 "fy" = (
@@ -1012,7 +1012,7 @@
 "iF" = (
 /obj/structure/table,
 /obj/item/weapon/reagent_containers/food/snacks/nymphsperil,
-/obj/item/weapon/kitchen/utensil/fork/teflon,
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon,
 /turf/unsimulated/floor/ayy,
 /area/vault/mothership_lab/habitation)
 "iM" = (
@@ -1515,7 +1515,7 @@
 	},
 /obj/structure/window/reinforced,
 /obj/structure/table,
-/obj/item/device/flashlight/lamp/slime,
+/obj/item/device/flashlight/slime,
 /turf/unsimulated/floor/ayy/maint,
 /area/vault/mothership_lab/habitation)
 "ne" = (
@@ -1893,7 +1893,7 @@
 "qd" = (
 /obj/structure/table,
 /obj/item/weapon/reagent_containers/food/snacks/greygreens,
-/obj/item/weapon/kitchen/utensil/fork/teflon,
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon,
 /obj/machinery/light/he/broken,
 /turf/unsimulated/floor/ayy,
 /area/vault/mothership_lab/habitation)
@@ -2435,7 +2435,7 @@
 /obj/item/weapon/reagent_containers/food/snacks/curry/xeno,
 /obj/item/weapon/reagent_containers/food/snacks/curry/xeno,
 /obj/item/weapon/reagent_containers/food/snacks/curry/xeno,
-/obj/item/weapon/kitchen/utensil/fork/teflon,
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon,
 /turf/unsimulated/floor/lab_sterile,
 /area/vault/mothership_lab/habitation)
 "uX" = (
@@ -3390,7 +3390,7 @@
 	dir = 8
 	},
 /obj/structure/table,
-/obj/item/device/flashlight/lamp/slime,
+/obj/item/device/flashlight/slime,
 /turf/unsimulated/floor/ayy/maint,
 /area/vault/mothership_lab/habitation)
 "Ec" = (
@@ -4080,7 +4080,7 @@
 /area/vault/mothership_lab/cave)
 "Ji" = (
 /obj/structure/table/reinforced,
-/obj/item/device/flashlight/lamp/slime,
+/obj/item/device/flashlight/slime,
 /turf/unsimulated/floor/ayy/fancy,
 /area/vault/mothership_lab/administration)
 "Jo" = (
@@ -4573,7 +4573,7 @@
 "Od" = (
 /obj/structure/table,
 /obj/item/weapon/reagent_containers/food/snacks/greytvdinner2/wrapped,
-/obj/item/weapon/kitchen/utensil/fork/teflon,
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon,
 /turf/unsimulated/floor/ayy,
 /area/vault/mothership_lab/habitation)
 "Of" = (
@@ -5070,7 +5070,7 @@
 /area/vault/mothership_lab/habitation)
 "SL" = (
 /obj/structure/table,
-/obj/item/device/flashlight/lamp/slime,
+/obj/item/device/flashlight/slime,
 /turf/unsimulated/floor/ayy/maint,
 /area/vault/mothership_lab/habitation)
 "SO" = (

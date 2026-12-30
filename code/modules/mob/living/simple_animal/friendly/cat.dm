@@ -136,7 +136,7 @@
 		switch(M.a_intent)
 			if(I_HELP)
 				var/image/heart = image('icons/mob/animal.dmi',src,"heart-ani2")
-				heart.plane = ABOVE_HUMAN_PLANE
+				heart.plane = relative_plane(ABOVE_HUMAN_PLANE)
 				flick_overlay(heart, list(M.client), 20)
 				emote("me", EMOTE_AUDIBLE, "purrs.")
 				playsound(loc, 'sound/voice/catpurr.ogg', 50, 1)

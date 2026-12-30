@@ -28,9 +28,7 @@
 			TEST_FAIL("[C[1]] (HAS_SKIN_TONE=[!!(H.species.anatomy_flags & HAS_SKIN_TONE)]): s_tone [C[2]] came back as [H.my_appearance.s_tone]")
 		qdel(H)
 
-	// A Human that lost HAS_SKIN_TONE still holds an inverted (negative) tone. Encoding it
-	// must not fail SetUIValue()'s assertion (a runtime fails this test), and must leave a
-	// tone the now-direct range can represent, held in DNA as that same tone.
+	// A Human that lost HAS_SKIN_TONE still holds an inverted tone; encoding it must not fail SetUIValue()'s assertion.
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, run_loc_bottom_left, "Human")
 	H.species.anatomy_flags &= ~HAS_SKIN_TONE
 	H.my_appearance.s_tone = -100
