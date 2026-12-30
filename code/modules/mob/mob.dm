@@ -438,9 +438,7 @@
 
 	if(timestopped)
 		return 0 //under effects of time magick
-	if(spell_masters && spell_masters.len)
-		for(var/obj/abstract/screen/movable/spell_master/spell_master in spell_masters)
-			spell_master.update_spells(0, src)
+	update_spell_masters()
 
 	for (var/time in crit_rampup)
 		if (world.time > text2num(time) + 20 SECONDS) // clear out the items older than 20 seconds

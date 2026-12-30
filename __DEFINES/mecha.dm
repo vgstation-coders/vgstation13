@@ -1,6 +1,9 @@
 /// Extra deciseconds so the cooldown timestamp has definitely expired when is_ready() reads it.
 #define MECHA_COOLDOWN_REFRESH_GRACE 1
 
+/// Any value above 0 makes a busy module's button draw the empty base icon.
+#define MECHA_BUTTON_BUSY_COOLDOWN 1
+
 #define MECHA_SLOT_WEAPON "weapon"
 #define MECHA_SLOT_UTILITY "utility"
 #define MECHA_SLOT_MEDICAL "medical"
