@@ -1,0 +1,6 @@
+author: jknpj
+delete-after: true
+changes:
+- bugfix: Fruit spliced onto another plant, or added by a random mutation, now looks
+    like the plant it came from.
+- bugfix: Plants that mutate jungle berries now drop them at harvest.
