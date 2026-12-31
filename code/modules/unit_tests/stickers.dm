@@ -760,3 +760,19 @@
 	host.change_dir(SOUTH)
 	TEST_ASSERT_EQUAL(paper.invisibility, initial(paper.invisibility), "A glued paper stayed hidden after its host faced south again.")
 	TEST_ASSERT_EQUAL(paper.pixel_x, 0, "A glued paper did not return to the centre when its host faced south again.")
+
+/datum/unit_test/stickers/stuck_sticker_one_direction_host/start()
+	var/mob/living/simple_animal/slime/host = allocate(/mob/living/simple_animal/slime)
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	host.dir = SOUTH
+	note.stick_to(host, null, "icon-x=20;icon-y=12")
+
+	TEST_ASSERT(!note.stuck_follows_facing, "A sticker on a one-direction host was set to follow facing.")
+	TEST_ASSERT_EQUAL(note.pixel_x, 4, "A sticker on a one-direction host did not start at its stuck offset.")
+	host.change_dir(NORTH)
+	TEST_ASSERT_EQUAL(note.pixel_x, 4, "A sticker on a one-direction host moved when the host faced north.")
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A sticker on a one-direction host was hidden when the host faced north.")
+	TEST_ASSERT_EQUAL(note.mouse_opacity, initial(note.mouse_opacity), "A sticky note on a one-direction host stopped being clickable when the host faced north.")
+	host.change_dir(EAST)
+	TEST_ASSERT_EQUAL(note.pixel_x, 4, "A sticker on a one-direction host moved when the host faced east.")
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A sticker on a one-direction host was hidden when the host faced east.")

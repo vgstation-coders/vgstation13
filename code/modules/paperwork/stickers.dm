@@ -24,6 +24,7 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/var/stuck_py = 0
 /obj/item/weapon/var/stuck_body_angle
 /obj/item/weapon/var/stuck_face_dir
+/obj/item/weapon/var/stuck_follows_facing = FALSE
 
 /obj/item/weapon/Destroy()
 	detach_from_host()
@@ -83,6 +84,7 @@ var/global/stuck_sticker_count = 0
 	stuck_py = initial(stuck_py)
 	stuck_body_angle = initial(stuck_body_angle)
 	stuck_face_dir = initial(stuck_face_dir)
+	stuck_follows_facing = initial(stuck_follows_facing)
 	on_unstuck(host)
 
 /obj/item/weapon/proc/on_host_destroyed(atom/thing)
@@ -126,7 +128,7 @@ var/global/stuck_sticker_count = 0
 	return FALSE
 
 /mob/stuck_items_follow_facing()
-	return TRUE
+	return get_icon_dir_count(icon, icon_state) > 1
 
 /obj/item/weapon/proc/stuck_offset_limit()
 	return WORLD_ICON_SIZE/2 - stick_art_halfsize
@@ -234,7 +236,8 @@ var/global/stuck_sticker_count = 0
 	stuck_face_dir = null
 	LAZYADD(target.stuck_stickers, src)
 	target.register_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
-	if(target.stuck_items_follow_facing())
+	stuck_follows_facing = target.stuck_items_follow_facing()
+	if(stuck_follows_facing)
 		target.register_event(/event/after_move, src, nameof(src::update_stuck_facing()))
 		var/radius = stuck_offset_limit()
 		var/depth = radius * STICKER_BODY_DEPTH_RATIO
@@ -265,7 +268,7 @@ var/global/stuck_sticker_count = 0
 		return
 	stuck_face_dir = stuck_to.dir
 	var/visible = TRUE
-	if(stuck_to.stuck_items_follow_facing())
+	if(stuck_follows_facing)
 		var/radius = stuck_offset_limit()
 		var/depth = radius * STICKER_BODY_DEPTH_RATIO
 		var/turn = dir2angle(SOUTH) - dir2angle(stuck_to.dir)

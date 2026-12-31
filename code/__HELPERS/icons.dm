@@ -188,19 +188,35 @@
 			stack_trace("Icon Lookup for state: [state] in file [file] failed.")
 		return FALSE
 
-//returns the number of direction a given icon_state has, or 0 if it's not 1, 4 or 8 (such as in the case of an animated state)
-//should be accurate most of the time, but no guarrantees
+// Returns 1, 4 or 8 for a state's direction count, or 0 when it cannot tell (missing/empty state, non-32px art).
+// Pulls one frame per direction so frame count cannot be mistaken for direction count.
+// Frame past any real DMI animation, so BYOND hands back its blank placeholder icon.
+#define ICON_DIR_PROBE_FRAME 9999
 /proc/get_icon_dir_count(icon, icon_state)
-	var/iconKey = "misc"
-	iconCache[iconKey] << icon(icon,icon_state)
-	var/haystack = "[iconCache.ExportText(iconKey)]"
-	if (findtextEx(haystack, "iVBORw0KGgoAAAANSUhEUgAAACAAAAAg"))//yeah I found those patterns by reading strings of icons converted to base64
+	var/icon_path = get_icon_dmi_path(icon)
+	var/state = null
+	if(icon_path)
+		if(!icon_exists(icon_path, icon_state))
+			return 0
+		state = icon_state
+	var/list/samples = list()
+	for(var/list/sel in list(list(SOUTH, 1), list(NORTH, 1), list(EAST, 1), list(WEST, 1), list(NORTHEAST, 1), list(SOUTH, ICON_DIR_PROBE_FRAME)))
+		var/icon/sample = icon(icon, state, sel[1], sel[2])
+		if(isnull(sample))
+			return 0
+		if(sel[1] == SOUTH && sel[2] == 1 && (sample.Width() != WORLD_ICON_SIZE || sample.Height() != WORLD_ICON_SIZE))
+			return 0
+		iconCache["misc"] = sample
+		samples += "[iconCache.ExportText("misc")]"
+	var/blank = samples[6]
+	if(samples[1] == blank)
+		return 0
+	if(samples[2] == blank && samples[3] == blank && samples[4] == blank)
 		return 1
-	if (findtextEx(haystack, "iVBORw0KGgoAAAANSUhEUgAAACAAAABA"))
+	if(samples[5] == blank)
 		return 4
-	if (findtextEx(haystack, "iVBORw0KGgoAAAANSUhEUgAAACAAAABg"))
-		return 8
-	return 0 //unknown pattern, most likely something animated, oh well. be sure to account for that in your proc call.
+	return 8
+#undef ICON_DIR_PROBE_FRAME
 
 //clamps the HSV brightness of an RGB color to [lower, upper]
 /proc/ColorVClamp(var/rgb, var/lower = 0, var/upper = 255)
