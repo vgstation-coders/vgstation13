@@ -2,7 +2,7 @@
 
 #define STICKER_MAX_PER_HOST 8
 
-// Keeps a sticker turned exactly side-on (cos 90 = 0) visible instead of flickering out.
+// Keeps a sticker turned exactly side-on (depth = 0) visible instead of flickering out.
 #define STICKER_SIDE_COS_EPSILON 0.000001
 // A body seen side-on is about half as wide as seen from the front.
 #define STICKER_BODY_DEPTH_RATIO 0.5
@@ -20,7 +20,7 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/var/stuck_scale = 1
 /obj/item/weapon/var/stuck_px = 0
 /obj/item/weapon/var/stuck_py = 0
-/obj/item/weapon/var/stuck_dir = SOUTH
+/obj/item/weapon/var/stuck_dir
 /obj/item/weapon/var/stuck_face_dir
 
 /obj/item/weapon/Destroy()
@@ -68,8 +68,7 @@ var/global/stuck_sticker_count = 0
 	host.sticker_vis_remove(src)
 	LAZYREMOVE(host.stuck_stickers, src)
 	host.unregister_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
-	if(host.stuck_items_follow_facing())
-		host.unregister_event(/event/after_move, src, nameof(src::update_stuck_facing()))
+	host.unregister_event(/event/after_move, src, nameof(src::update_stuck_facing()))
 	stuck_sticker_count--
 	pixel_x = initial(pixel_x)
 	pixel_y = initial(pixel_y)
@@ -243,7 +242,7 @@ var/global/stuck_sticker_count = 0
 	update_stuck_facing()
 	stuck_to.sticker_vis_add(src)
 
-// Mobs are wrapped as a cylinder so a sticker turns with them; other hosts keep the offset they were stuck at.
+// A pulled crate can change dir with a one-direction sprite, so only mobs turn their stickers.
 /obj/item/weapon/proc/update_stuck_facing()
 	if(!stuck_to || (stuck_face_dir && stuck_to.dir == stuck_face_dir))
 		return
@@ -256,7 +255,8 @@ var/global/stuck_sticker_count = 0
 		var/offset = radius * sin(base_angle) * cos(turn) + radius * STICKER_BODY_DEPTH_RATIO * cos(base_angle) * sin(turn)
 		// round(x, 1) still breaks ties toward +infinity, so round the magnitude to keep both sides symmetric.
 		pixel_x = offset >= 0 ? round(offset, 1) : -round(-offset, 1)
-		visible = cos(base_angle + turn) >= -STICKER_SIDE_COS_EPSILON
+		var/depth = STICKER_BODY_DEPTH_RATIO * cos(base_angle) * cos(turn) - sin(base_angle) * sin(turn)
+		visible = depth >= -STICKER_SIDE_COS_EPSILON
 	else
 		pixel_x = stuck_px
 	pixel_y = stuck_py

@@ -799,8 +799,8 @@ var/highest_player_entry = 0
 	overlays.len = 0
 
 	for(var/obj/item/weapon/S in stuck_stickers?.Copy())
-		var/px = S.pixel_x
-		var/py = S.pixel_y
+		var/px = S.stuck_px
+		var/py = S.stuck_py
 		S.detach_from_host()
 		S.attach_to_host(new_turf, px, py)
 
