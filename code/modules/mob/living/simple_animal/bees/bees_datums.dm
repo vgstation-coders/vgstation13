@@ -22,10 +22,12 @@ var/bees_count = 0
 	var/datum/seed/genome = null
 	var/spent = 0
 	var/wild = 0//will keep being angry whenever not calmed
+	var/birth = 0
 
 //When a bee leaves the hive, it takes on the hive's damage and toxic values
 /datum/bee/New(var/obj/machinery/apiary/spawner = null)
 	..()
+	birth = world.time
 	if(!bees_species[BEESPECIES_NORMAL])
 		initialize_beespecies()
 	bees_count++

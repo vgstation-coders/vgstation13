@@ -62,8 +62,6 @@
 	var/max_co2 = 5
 	var/min_n2 = 0
 	var/max_n2 = 0
-	var/minbodytemp = INSECT_BEE_MIN_TEMPERATURE
-	var/maxbodytemp = INSECT_BEE_MAX_TEMPERATURE
 	var/corpse = /obj/effect/decal/cleanable/bee
 
 	var/slow = 1
@@ -108,8 +106,6 @@
 	min_oxy = 0
 	max_oxy = 1
 	min_n2 = 5
-	minbodytemp = INSECT_CHILL_MIN_TEMPERATURE
-	maxbodytemp = INSECT_CHILL_MAX_TEMPERATURE
 	corpse = /obj/effect/decal/cleanable/bee/chill
 
 	damage_coef = 0

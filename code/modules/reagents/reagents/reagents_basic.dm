@@ -351,4 +351,4 @@
 
 	if(istype(M,/mob/living/simple_animal/bee))
 		var/mob/living/simple_animal/bee/B = M
-		B.get_wet()
+		B.apply_water()

@@ -73,6 +73,18 @@ var/list/apiaries_list = list()
 	else
 		flags &= ~NOREACT
 
+/obj/machinery/apiary/proc/age_workers()
+	if(!genome || genome.lifespan <= 0 || worker_bees_inside <= 0)
+		return
+	var/lifespan_cycles = genome.lifespan * BEE_LIFESPAN_UNIT / cycledelay
+	if(lifespan_cycles <= 0)
+		return
+	var/age_loss = worker_bees_inside / lifespan_cycles
+	var/age_deaths = floor(age_loss)
+	if(prob((age_loss - age_deaths) * 100))
+		age_deaths++
+	worker_bees_inside = max(0, worker_bees_inside - age_deaths)
+
 /obj/machinery/apiary/Destroy()
 	apiaries_list.Remove(src)
 	for (var/datum/bee/B in bees_outside_hive)
@@ -534,6 +546,7 @@ var/list/apiaries_list = list()
 				if (istype(B))
 					B.homeCall()
 
+		age_workers()
 
 		//HANDLE TOXICITY
 		for(var/datum/reagent/R in consume.reagents.reagent_list)
@@ -755,6 +768,8 @@ var/list/apiaries_list = list()
 		//PRODUCING WORKER BEES
 		if(worker_bees_inside < 20)
 			worker_bees_inside += queen_bees_inside
+
+		age_workers()
 
 		//making noise
 		if(prob(10))

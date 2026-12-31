@@ -91,8 +91,12 @@
 #define INSECT_GENOME_PRODUCTION 10
 #define INSECT_GENOME_ENDURANCE 100
 #define INSECT_GENOME_LIFESPAN 30
+#define INSECT_GENOME_IDEAL_LIGHT (BEE_LIGHT_LEVEL_MAX / 2)
+#define INSECT_GENOME_LIGHT_TOLERANCE (BEE_LIGHT_LEVEL_MAX / 2)
+#define INSECT_GENOME_LOWKPA_TOLERANCE 0
+#define INSECT_GENOME_HIGHKPA_TOLERANCE 500
 
-// Keeps the insect ecology limits equal to the bee species' minbodytemp/maxbodytemp.
+// Keeps the insect ecology limits equal to the old bee species temperature limits.
 #define INSECT_BEE_MIN_TEMPERATURE 0
 #define INSECT_BEE_MAX_TEMPERATURE 360
 #define INSECT_BEE_IDEAL_HEAT ((INSECT_BEE_MIN_TEMPERATURE + INSECT_BEE_MAX_TEMPERATURE) / 2)

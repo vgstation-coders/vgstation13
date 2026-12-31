@@ -2200,6 +2200,11 @@
 	production = INSECT_GENOME_PRODUCTION
 	endurance = INSECT_GENOME_ENDURANCE
 	lifespan = INSECT_GENOME_LIFESPAN
+	ideal_light = INSECT_GENOME_IDEAL_LIGHT
+	light_tolerance = INSECT_GENOME_LIGHT_TOLERANCE
+	lowkpa_tolerance = INSECT_GENOME_LOWKPA_TOLERANCE
+	highkpa_tolerance = INSECT_GENOME_HIGHKPA_TOLERANCE
+	toxin_affinity = BEE_TOX_AFFINITY_MIN
 
 /datum/seed/insect/get_gene(var/genetype)
 	return null

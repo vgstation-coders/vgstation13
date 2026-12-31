@@ -20,8 +20,10 @@
 		TEST_ASSERT(istype(genome, /datum/seed/insect), "[S.genome_type] is not an insect genome")
 		TEST_ASSERT(SSplant.seeds[genome.name], "[S.genome_type] baseline is not registered in SSplant.seeds")
 		TEST_ASSERT(!length(genome.products), "[S.genome_type] baseline has products")
-		TEST_ASSERT_EQUAL(genome.ideal_heat - genome.heat_tolerance, S.minbodytemp, "[S.genome_type] lower temperature limit does not match [species_type] minbodytemp")
-		TEST_ASSERT_EQUAL(genome.ideal_heat + genome.heat_tolerance, S.maxbodytemp, "[S.genome_type] upper temperature limit does not match [species_type] maxbodytemp")
+		var/expected_min = S.common_name == BEESPECIES_VOX ? INSECT_CHILL_MIN_TEMPERATURE : INSECT_BEE_MIN_TEMPERATURE
+		var/expected_max = S.common_name == BEESPECIES_VOX ? INSECT_CHILL_MAX_TEMPERATURE : INSECT_BEE_MAX_TEMPERATURE
+		TEST_ASSERT_EQUAL(genome.ideal_heat - genome.heat_tolerance, expected_min, "[S.genome_type] lower temperature limit does not match the old species limit")
+		TEST_ASSERT_EQUAL(genome.ideal_heat + genome.heat_tolerance, expected_max, "[S.genome_type] upper temperature limit does not match the old species limit")
 	TEST_ASSERT(SSplant.seeds["hornet"].ligneous, "The hornet genome is not ligneous")
 	TEST_ASSERT_EQUAL(SSplant.seeds["hornet"].voracious, VORACIOUS_CARNIVOROUS, "The hornet genome is not carnivorous")
 
