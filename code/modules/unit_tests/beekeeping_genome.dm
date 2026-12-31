@@ -24,6 +24,11 @@
 	TEST_ASSERT(!packet.can_be_planted(), "A queen packet can be planted")
 	TEST_ASSERT(findtext(packet.name, "honeybee"), "A queen packet's name does not mention its genome line")
 	TEST_ASSERT_EQUAL(packet.icon_state, "queen_larvae", "A queen packet changed its own sprite")
+	var/datum/seed/genome_before = packet.seed
+	var/name_before = packet.name
+	packet.initialize()
+	TEST_ASSERT_EQUAL(packet.seed, genome_before, "Initializing a queen packet twice replaced its genome")
+	TEST_ASSERT_EQUAL(packet.name, name_before, "Initializing a queen packet twice changed its name")
 
 	var/obj/machinery/portable_atmospherics/hydroponics/tray = allocate(/obj/machinery/portable_atmospherics/hydroponics)
 	tray.attackby(packet, user)
@@ -89,14 +94,60 @@
 	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee, machine)
 	var/datum/seed/genome = packet.seed
 	machine.loaded_seed = packet
-	TEST_ASSERT(parity_act(machine, "scan_genome", list(), ui), "botany isolator scan_genome refused a queen packet")
-	TEST_ASSERT_EQUAL(machine.genetics, genome, "botany isolator did not scan the queen packet genome")
+	TEST_ASSERT(parity_act(machine, "scan_genome", list(), ui), "botany isolator scan_genome action was refused")
+	TEST_ASSERT_NULL(machine.genetics, "botany isolator scanned a genome from a queen packet")
+	TEST_ASSERT_EQUAL(machine.loaded_seed, packet, "botany isolator consumed a queen packet with nothing to isolate")
+	TEST_ASSERT(!QDELETED(packet), "botany isolator deleted a queen packet with nothing to isolate")
+	TEST_ASSERT(parity_act(machine, "eject_packet", list(), ui), "botany isolator could not eject the refused packet")
+	TEST_ASSERT_NULL(machine.loaded_seed, "botany isolator did not release the refused packet")
+	machine.genetics = genome
 	var/obj/item/weapon/disk/botany/disk = allocate(/obj/item/weapon/disk/botany, machine)
 	machine.loaded_disk = disk
 	TEST_ASSERT(parity_act(machine, "get_gene", list("get_gene" = GENE_PHYTOCHEMISTRY), ui), "botany isolator get_gene was refused")
 	TEST_ASSERT(!length(disk.genes), "botany isolator wrote an insect gene to the disk")
 	TEST_ASSERT_EQUAL(disk.genesource, "unknown", "botany isolator changed the disk source")
 	TEST_ASSERT_EQUAL(machine.eject_disk, 0, "botany isolator marked an untouched disk for ejection")
+
+/datum/unit_test/beekeeping_genome_setup_packets
+	var/saved_ticker_state = null
+
+/datum/unit_test/beekeeping_genome_setup_packets/start()
+	saved_ticker_state = ticker.current_state
+	ticker.current_state = GAME_STATE_SETTING_UP
+	var/obj/item/queen_bee/bee_packet = allocate(/obj/item/queen_bee)
+	var/obj/item/queen_bee/chill/chill_packet = allocate(/obj/item/queen_bee/chill)
+	var/obj/item/queen_bee/hornet/hornet_packet = allocate(/obj/item/queen_bee/hornet)
+	ticker.current_state = saved_ticker_state
+	saved_ticker_state = null
+
+	TEST_ASSERT_EQUAL(bee_packet.species, bees_species[BEESPECIES_NORMAL], "A normal queen packet made in setup has the wrong species")
+	TEST_ASSERT_NOTNULL(bee_packet.seed, "A normal queen packet made in setup has no genome")
+	TEST_ASSERT(istype(bee_packet.seed, /datum/seed/insect/bee), "A normal queen packet made in setup has the wrong genome")
+	TEST_ASSERT_EQUAL(chill_packet.species, bees_species[BEESPECIES_VOX], "A chill queen packet made in setup has the wrong species")
+	TEST_ASSERT_NOTNULL(chill_packet.seed, "A chill queen packet made in setup has no genome")
+	TEST_ASSERT(istype(chill_packet.seed, /datum/seed/insect/chill), "A chill queen packet made in setup has the wrong genome")
+	TEST_ASSERT_EQUAL(hornet_packet.species, bees_species[BEESPECIES_HORNET], "A hornet queen packet made in setup has the wrong species")
+	TEST_ASSERT_NOTNULL(hornet_packet.seed, "A hornet queen packet made in setup has no genome")
+	TEST_ASSERT(istype(hornet_packet.seed, /datum/seed/insect/hornet), "A hornet queen packet made in setup has the wrong genome")
+
+/datum/unit_test/beekeeping_genome_setup_packets/Destroy()
+	if(saved_ticker_state != null && ticker)
+		ticker.current_state = saved_ticker_state
+		saved_ticker_state = null
+	return ..()
+
+/datum/unit_test/beekeeping_genome_examine/start()
+	var/datum/log/user = new
+	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee)
+	packet.examine_genome(user)
+	TEST_ASSERT(findtext(user.log, "queen inside looks"), "A queen packet examine does not describe the queen")
+	TEST_ASSERT(!findtext(user.log, "Plant Yield"), "A queen packet examine shows plant yield")
+	TEST_ASSERT(!findtext(user.log, "Potency"), "A queen packet examine shows plant potency")
+
+	var/datum/log/plant_log = new
+	var/obj/item/seeds/tomatoseed/plant_packet = allocate(/obj/item/seeds/tomatoseed)
+	plant_packet.examine_genome(plant_log)
+	TEST_ASSERT(findtext(plant_log.log, "Plant Yield"), "A plant seed examine no longer shows plant yield")
 
 /datum/unit_test/beekeeping_genome_grinder/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)

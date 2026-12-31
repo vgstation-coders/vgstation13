@@ -284,10 +284,18 @@
 	if(action == "scan_genome")
 		if(!loaded_seed)
 			return TRUE
+		var/has_genes = FALSE
+		if(loaded_seed.seed)
+			for(var/genetype in list(GENE_PHYTOCHEMISTRY, GENE_MORPHOLOGY, GENE_BIOLUMINESCENCE, GENE_ECOLOGY, GENE_ECOPHYSIOLOGY, GENE_METABOLISM, GENE_DEVELOPMENT, GENE_XENOPHYSIOLOGY))
+				if(loaded_seed.seed.get_gene(genetype))
+					has_genes = TRUE
+					break
+		if(!has_genes)
+			to_chat(usr, "<span class='warning'>\The [src] can't isolate anything from \the [loaded_seed].</span>")
+			return TRUE
 		last_action = world.time
 		active = 1
-		if(loaded_seed && loaded_seed.seed)
-			genetics = loaded_seed.seed
+		genetics = loaded_seed.seed
 		QDEL_NULL(loaded_seed)
 		return TRUE
 
