@@ -581,7 +581,28 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 			var/obj/machinery/portable_atmospherics/hydroponics/tray = holder
 			update_product(tray.harvest)//because the same seed datum might be shared by multiple trays, we only call update_product() right before harvest.
 
-		generate_product((holder && holder.Adjacent(user)) || !holder ? get_turf(user) : get_turf(holder), user)
+		var/turf/harvest_turf = (holder && holder.Adjacent(user)) || !holder ? get_turf(user) : get_turf(holder)
+		generate_product(harvest_turf, user)
+		if(tranquil && harvest_turf && prob(TRANQUIL_HARVEST_EXTRA_CHANCE))
+			if(prob(50))
+				var/datum/seed/weed = SSplant.seeds[pick(weed_invasion_seeds)]
+				if(weed && weed.products && weed.products.len)
+					var/product_type = pick(weed.products)
+					if(ispath(product_type, /obj/item/stack))
+						drop_stack(product_type, harvest_turf, 1, null)
+					else if(ispath(product_type, /obj/item/weapon/reagent_containers/food/snacks/grown))
+						var/obj/item/weapon/reagent_containers/food/snacks/grown/grown = new product_type(harvest_turf, custom_plantname = weed.name, harvester = user)
+						grown.potency = round(potency)
+					else if(ispath(product_type, /obj/item/weapon/grown))
+						new product_type(harvest_turf, custom_plantname = weed.name)
+					else
+						new product_type(harvest_turf)
+			else
+				var/critter_type = pick(list(/mob/living/simple_animal/bee/adminSpawned, /mob/living/simple_animal/cockroach, /mob/living/simple_animal/cricket))
+				new critter_type(harvest_turf)
+
+/datum/seed/proc/is_baseline_weed()
+	return (name in weed_invasion_seeds) && roundstart && SSplant && SSplant.seeds[name] == src
 
 /datum/seed/proc/generate_product(var/turf/T, mob/harvester)
 	add_newline_to_controller()
@@ -638,7 +659,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 /datum/seed/proc/check_harvest(var/mob/user, var/obj/machinery/portable_atmospherics/hydroponics/tray)
 	var/success = 1
 	var/stung = 0
-	if(thorny || stinging)
+	if((thorny || stinging) && !tranquil)
 		var/mob/living/carbon/human/H = user
 		if(istype(H))
 			if(!H.check_body_part_coverage(HANDS))
@@ -667,6 +688,8 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 										var/drawing = min(15, H.vessel.get_reagent_amount(BLOOD))
 										H.vessel.remove_reagent(BLOOD, drawing)
 										tray.reagents.add_reagent(BLOOD, drawing)
+				if(stung && hyperaggressive)
+					H.load_component(/datum/component/hyper_thorns)
 	if(success && (ligneous || chitinous))
 		success = 0
 		var/required_flags = chitinous ? CHOPWOOD : (SHARP_BLADE|SERRATED_BLADE)

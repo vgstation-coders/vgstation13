@@ -310,7 +310,7 @@
 	if (setting_weed && tray.get_weedlevel() >= WEEDLEVEL_MAX/2)
 		return FARMBOT_MODE_WEED
 
-	if(setting_fertilize && tray.get_nutrientlevel() <= NUTRIENTLEVEL_MAX/5 && reagents.total_volume && (!tray.seed || !tray.seed.hematophage) )
+	if(setting_fertilize && tray.get_nutrientlevel() <= NUTRIENTLEVEL_MAX/5 && reagents.total_volume && (!tray.seed || !tray.seed.hematophage || tray.seed.tranquil) )
 		if(!(locate(/datum/reagent/fertilizer) in tray.reagents.reagent_list)) //Skip if it has any fertilizer in it
 			return FARMBOT_MODE_FERTILIZE
 	return 0

@@ -2,7 +2,7 @@
 	return world.time >= last_special + max(3 SECONDS, 100-seed.potency)
 
 /obj/effect/plantsegment/Crossed(var/mob/living/M)
-	if(!istype(M) || !is_mature() || !special_cooldown())
+	if(!istype(M) || !seed || seed.tranquil || !is_mature() || !special_cooldown())
 		return
 	if(prob(round(seed.potency/6)))
 		entangle_mob(M)
@@ -36,7 +36,7 @@
 	SSplant.add_plant(src)
 
 /obj/effect/plantsegment/proc/do_thorns(var/mob/living/carbon/human/victim, var/chance)
-	if(!seed || !seed.thorny)
+	if(!seed || !seed.thorny || seed.tranquil)
 		return
 	if(!istype(victim))
 		return
@@ -58,7 +58,7 @@
 	last_special = world.time
 
 /obj/effect/plantsegment/proc/do_sting(var/mob/living/carbon/human/victim, var/chance)
-	if(!seed || !seed.stinging || victim.stat == DEAD)
+	if(!seed || !seed.stinging || seed.tranquil || victim.stat == DEAD)
 		return
 	if(!istype(victim))
 		return
@@ -73,7 +73,7 @@
 
 /obj/effect/plantsegment/proc/do_carnivorous_bite(var/mob/living/carbon/human/victim, var/chance)
 	// http://i.imgur.com/Xt6rM4P.png
-	if(!seed || !seed.voracious || !prob(chance))
+	if(!seed || !seed.voracious || seed.tranquil || !prob(chance))
 		return
 	if(victim.vine_protected())
 		return
@@ -98,6 +98,8 @@
 
 /obj/effect/plantsegment/proc/do_chem_inject(var/mob/living/carbon/human/victim, var/chance)
 	if(victim.vine_protected())
+		return
+	if(!seed || seed.tranquil)
 		return
 	if(seed.chems && seed.chems.len && istype(victim) && victim.stat != DEAD)
 		to_chat(victim, "<span class='danger'>You feel something seeping into your skin!</span>")
@@ -160,7 +162,7 @@
 	M.unregister_event(/event/resist, src, nameof(src::manual_unbuckle()))
 
 /obj/effect/plantsegment/proc/entangle_mob(var/mob/living/victim)
-	if(!victim || victim.locked_to || !seed || seed.spread != 2 || is_locking(/datum/locking_category/plantsegment)) //How much of this is actually necessary, I wonder
+	if(!victim || victim.locked_to || !seed || seed.tranquil || seed.spread != 2 || is_locking(/datum/locking_category/plantsegment)) //How much of this is actually necessary, I wonder
 		return
 	if(victim.vine_protected())
 		return
@@ -169,7 +171,7 @@
 		to_chat(victim, "<span class='danger'>The vines [pick("wind", "tangle", "tighten")] around you!</span>")
 
 /obj/effect/plantsegment/proc/grab_mob(var/mob/living/victim)
-	if(!victim || victim.locked_to || !Adjacent(victim)|| !seed || seed.spread != 2 || is_locking(/datum/locking_category/plantsegment))
+	if(!victim || victim.locked_to || !Adjacent(victim)|| !seed || seed.tranquil || seed.spread != 2 || is_locking(/datum/locking_category/plantsegment))
 		return
 	var/can_grab = 1
 	if(istype(victim, /mob/living/carbon/human))

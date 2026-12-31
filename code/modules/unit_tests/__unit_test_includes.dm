@@ -15,6 +15,7 @@
 #include "beekeeping_metabolism.dm"
 #include "beekeeping_xeno.dm"
 #include "beekeeping_plant_genes.dm"
+#include "beekeeping_behaviour.dm"
 #include "borer.dm"
 #include "bug_report.dm"
 #include "chair_overlays.dm"

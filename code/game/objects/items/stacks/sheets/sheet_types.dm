@@ -115,6 +115,36 @@
 	recipes = wood_recipes
 	return ..()
 
+/obj/item/stack/wood_splinters
+	name = "wood splinters"
+	singular_name = "wood splinter"
+	desc = "Splintered bits of wood. Sharp enough to hurt bare feet."
+	icon = 'icons/obj/shards.dmi'
+	icon_state = "small"
+	color = "#B08B57"
+	item_state = "shard-glassnew"
+	hitsound = 'sound/weapons/bladeslice.ogg'
+	sharpness = 0.8
+	sharpness_flags = SHARP_TIP | SHARP_BLADE
+	force = 5.0
+	throwforce = 15.0
+	w_class = W_CLASS_TINY
+	flammable = TRUE
+	w_type = RECYK_WOOD
+	starting_materials = list(MAT_WOOD = CC_PER_SHEET_WOOD / SPLINTERS_PER_PLANK)
+	perunit = CC_PER_SHEET_WOOD / SPLINTERS_PER_PLANK
+	max_amount = MAX_SHEET_STACK_AMOUNT
+
+/obj/item/stack/wood_splinters/New(var/loc, var/amount=null)
+	recipes = wood_splinter_recipes
+	return ..()
+
+/obj/item/stack/wood_splinters/Crossed(var/atom/movable/AM)
+	if(..())
+		return 1
+	if(isliving(AM))
+		FeetStab(AM)
+
 /*
  * Cloth
  */

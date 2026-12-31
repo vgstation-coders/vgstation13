@@ -495,6 +495,8 @@ var/list/apiaries_list = list()
 	return FALSE
 
 /obj/machinery/apiary/proc/angry_swarm(var/mob/M = null)
+	if (genome && genome.tranquil)
+		return
 	if (!species || !species.angery || campfire_calms())
 		return
 

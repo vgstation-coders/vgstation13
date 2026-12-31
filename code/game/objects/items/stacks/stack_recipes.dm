@@ -586,6 +586,10 @@ var/list/datum/stack_recipe/wood_recipes = list (
 	new/datum/stack_recipe("gold pan", /obj/item/weapon/reagent_containers/glass/goldpan/wood, 5, time = 3 SECONDS, one_per_turf = 0, on_floor = 0),
 	)
 
+var/list/datum/stack_recipe/wood_splinter_recipes = list(
+	new/datum/stack_recipe("wooden plank", /obj/item/stack/sheet/wood, SPLINTERS_PER_PLANK)
+	)
+
 /* =========================================================================
 							CARDBOARD RECIPES
 ========================================================================= */

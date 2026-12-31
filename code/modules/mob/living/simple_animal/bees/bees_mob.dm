@@ -191,7 +191,7 @@ var/list/bee_carnivore_prey = list(
 	var/datum/seed/genome = get_swarm_genome()
 	if(!genome)
 		return FALSE
-	return genome.voracious == VORACIOUS_CARNIVOROUS
+	return genome.voracious == VORACIOUS_CARNIVOROUS && !genome.tranquil
 
 /mob/living/simple_animal/bee/proc/is_foreign_swarm(var/mob/living/simple_animal/bee/other)
 	if(!istype(other) || other == src)
@@ -304,7 +304,7 @@ var/list/bee_carnivore_prey = list(
 			var/thorny_count = 0
 			var/max_potency = 0
 			for(var/datum/bee/B in bees)
-				if(B.genome && B.genome.thorny)
+				if(B.genome && B.genome.thorny && !B.genome.tranquil)
 					thorny_count++
 					max_potency = max(max_potency, B.genome.potency)
 			if(thorny_count && !H.check_body_part_coverage(FEET))
@@ -829,7 +829,7 @@ var/list/bee_carnivore_prey = list(
 						B.homeCall()
 				if(target_plant)
 					var/datum/seed/pollinating_genome = get_swarm_genome()
-					if(pollinating_genome && pollinating_genome.voracious >= VORACIOUS_EATER)
+					if(pollinating_genome && pollinating_genome.voracious >= VORACIOUS_EATER && !pollinating_genome.tranquil)
 						target_plant.add_pestlevel(-BEE_VORACIOUS_PEST_EAT)
 						target_plant.add_weedlevel(-BEE_VORACIOUS_WEED_EAT)
 				target_plant = null
@@ -1004,6 +1004,9 @@ var/list/bee_carnivore_prey = list(
 
 //sends all nearby bees too attack an aggressor
 /mob/living/simple_animal/bee/proc/panic_attack(mob/damagesource)
+	var/datum/seed/swarm_genome = get_swarm_genome()
+	if (swarm_genome && swarm_genome.tranquil)
+		return
 	if (!bee_species.angery)
 		return
 	if (home && home.campfire_calms())
@@ -1106,6 +1109,11 @@ var/list/bee_carnivore_prey = list(
 			fast_walk_lag = fast_lag
 			start_walk_to(target, 0, fast_lag)//fast bees however never stop chasing until their target is either dead or out of sight.
 
+/mob/living/simple_animal/bee/proc/get_sting_count_range(var/datum/seed/swarm_genome)
+	if(swarm_genome && swarm_genome.hyperaggressive)
+		return list(BEE_HYPER_STING_COUNT_MIN, BEE_HYPER_STING_COUNT_MAX)
+	return list(BEE_STING_COUNT_MIN, BEE_STING_COUNT_MAX)
+
 /mob/living/simple_animal/bee/proc/AttackTarget(var/force_pierce = FALSE)
 	if (!target)
 		return
@@ -1118,7 +1126,7 @@ var/list/bee_carnivore_prey = list(
 		if(!L.tangibility)
 			return
 	var/datum/seed/swarm_genome = get_swarm_genome()
-	var/hematophage = swarm_genome && swarm_genome.hematophage
+	var/hematophage = swarm_genome && swarm_genome.hematophage && !swarm_genome.tranquil
 	var/bites = is_carnivorous() && (!bee_species.feeds_larva_meat || (home && home.wants_meat()))
 	if(!bee_species.can_sting() && !hematophage && !bites)
 		if(force_pierce) // Bullets call AttackTarget(TRUE) to force a hit, skipping the cuddle cooldown.
@@ -1146,7 +1154,7 @@ var/list/bee_carnivore_prey = list(
 			sting_prob -= max(bio_block,perm_block) // Is your helmet sealed? I can't get to 30% of your body.
 	var/genome_pierces = FALSE
 	for(var/datum/bee/B in bees)
-		if(B.genome && (B.genome.ligneous || B.genome.thorny))
+		if(B.genome && (B.genome.ligneous || (B.genome.thorny && !B.genome.tranquil)))
 			genome_pierces = TRUE
 			break
 	var/sting_quality = BEE_STING_NORMAL
@@ -1164,7 +1172,8 @@ var/list/bee_carnivore_prey = list(
 			candidates += B
 	if(!candidates.len)
 		return
-	var/count = min(rand(BEE_STING_COUNT_MIN, BEE_STING_COUNT_MAX), candidates.len)
+	var/list/sting_range = get_sting_count_range(swarm_genome)
+	var/count = min(rand(sting_range[1], sting_range[2]), candidates.len)
 	var/list/stingers = list()
 	for(var/i = 1 to count)
 		stingers += pick_n_take(candidates)

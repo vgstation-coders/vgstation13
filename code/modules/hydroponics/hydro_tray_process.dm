@@ -37,7 +37,7 @@
 	// There's a chance for a weed explosion to happen if the weeds take over.
 	// Plants that are themselves weeds (weed_tolerance > 80) are unaffected.
 	if (get_weedlevel() >= WEEDLEVEL_MAX && prob(10))
-		if(!seed || get_weedlevel() >= seed.weed_tolerance + 20 || dead)
+		if(!seed || (!seed.tranquil && get_weedlevel() >= seed.weed_tolerance + 20) || dead)
 			weed_invasion()
 
 	// If we're connected to a pipe lets make sure that gas is flowing through
@@ -156,6 +156,8 @@
 	process_health()
 	if(larval_starving)
 		add_planthealth(-LARVAL_STARVE_DAMAGE)
+	if(seed.eusocial)
+		process_eusocial()
 	check_light(T)
 	check_gasses(environment)
 	check_kpa(environment)
@@ -362,7 +364,7 @@
 	if(get_full_nutrientlevel() <= NUTRIENTLEVEL_MAX / 5)
 		overlays += image(icon = icon, icon_state = "over_lownutri3")
 		update_moody_light_index("nutri", icon, "over_lownutri3-moody")
-	if(get_full_weedlevel() >= WEEDLEVEL_MAX/2 || get_full_pestlevel() >= PESTLEVEL_MAX/2 || improper_heat || improper_light || improper_kpa || missing_gas)
+	if(((!seed || !seed.tranquil) && (get_full_weedlevel() >= WEEDLEVEL_MAX/2 || get_full_pestlevel() >= PESTLEVEL_MAX/2)) || improper_heat || improper_light || improper_kpa || missing_gas)
 		overlays += image(icon = icon, icon_state = "over_alert3")
 		update_moody_light_index("alert", icon, "over_alert3-moody")
 	if(get_full_waterlevel() <= WATERLEVEL_MAX/5 && get_full_toxinlevel() <= TOXINLEVEL_MAX/5)
@@ -496,7 +498,7 @@
 
 	// Check for pests and weeds.
 	// Some carnivorous plants happily eat pests.
-	if(get_pestlevel() > 0)
+	if(get_pestlevel() > 0 && !seed.tranquil)
 		if(seed.voracious)
 			sum_health += HYDRO_SPEED_MULTIPLIER
 			add_pestlevel(-HYDRO_SPEED_MULTIPLIER * weed_coefficient)
@@ -505,7 +507,7 @@
 			update_icon_after_process = 1
 
 	// Some plants thrive and live off of weeds.
-	if(get_weedlevel() > 0)
+	if(get_weedlevel() > 0 && !seed.tranquil)
 		if(seed.voracious)
 			sum_health += HYDRO_SPEED_MULTIPLIER
 			add_weedlevel(-HYDRO_SPEED_MULTIPLIER * weed_coefficient)

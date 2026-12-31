@@ -13,9 +13,10 @@
 			add_planthealth(-rand(1,3) * HYDRO_SPEED_MULTIPLIER)
 			affect_growth(-1)
 	else
-		if(seed && !seed.hematophage && bloody)
+		var/hematophage = seed && seed.hematophage && !seed.tranquil
+		if(seed && !hematophage && bloody)
 			return
-		if(seed && seed.hematophage && !bloody)
+		if(hematophage && !bloody)
 			return
 		nutrientlevel = round(min(nutrientlevel + amount, NUTRIENTLEVEL_MAX),0.01)
 	update_icon_after_process = 1
