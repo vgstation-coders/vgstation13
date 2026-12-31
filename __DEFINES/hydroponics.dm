@@ -74,6 +74,12 @@
 #define PLANT_GAS (1<<2)
 #define PLANT_NOREACT (1<<3) //unique to xeno plants, unused
 
+#define PLANT_SPREAD_NONE 0
+#define PLANT_SPREAD_CREEPER 1
+#define PLANT_SPREAD_VINE 2
+
+#define VORACIOUS_NONE 0
+#define VORACIOUS_EATER 1
 #define VORACIOUS_CARNIVOROUS 2
 
 #define GROWN_CHEM_VOLUME_CAP 100

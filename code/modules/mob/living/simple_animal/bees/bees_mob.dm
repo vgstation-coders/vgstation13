@@ -53,6 +53,7 @@ var/list/bee_carnivore_prey = list(
 	var/mob/fast_walk_target = null
 	var/fast_walk_lag = 0
 	var/fast_walk_last_moved = 0
+	var/hunt_scan_cooldown = 0
 	var/pollinating = 0
 	var/obj/machinery/portable_atmospherics/hydroponics/target_plant = null
 	var/list/visited_plants = list()
@@ -196,11 +197,9 @@ var/list/bee_carnivore_prey = list(
 		return FALSE
 	var/datum/seed/own_genome = get_swarm_genome()
 	var/datum/seed/other_genome = other.get_swarm_genome()
-	if(!own_genome || !other_genome || other_genome == own_genome)
+	if(!own_genome || !other_genome)
 		return FALSE
-	if(bee_species && bee_species.baseline_genome && other_genome == bee_species.baseline_genome)
-		return FALSE
-	return TRUE
+	return own_genome.name != other_genome.name
 
 /mob/living/simple_animal/bee/proc/is_hunt_target(var/mob/living/L)
 	if(!istype(L) || L == src || L.stat == DEAD)
@@ -376,6 +375,7 @@ var/list/bee_carnivore_prey = list(
 	if (home && home.z == z)
 		home.queen_bees_inside = 0
 		home.worker_bees_inside = 0
+		home.brood.Cut()
 
 	//this may or may not kill them all, but it'll at least spawn a good amount of bee corpses
 	adjustBruteLoss(100, TRUE)
@@ -659,16 +659,19 @@ var/list/bee_carnivore_prey = list(
 
 	var/mob/living/hunt_target = null
 	if(carnivorous && (intent == BEE_ROAMING || intent == BEE_OUT_FOR_PLANTS))
-		if(target && target in view(src,7) && is_hunt_target(target) && target.stat != DEAD)
+		if(target && (target in view(src, BEE_HUNT_RANGE)) && is_hunt_target(target) && target.stat != DEAD)
 			hunt_target = target
-		else
+		else if(!hunt_scan_cooldown)
+			hunt_scan_cooldown = BEE_HUNT_SCAN_INTERVAL - 1
 			var/list/prey = list()
-			for(var/mob/living/L in view(src,7))
+			for(var/mob/living/L in view(src, BEE_HUNT_RANGE))
 				if(is_hunt_target(L))
 					prey += L
 			if(prey.len)
 				hunt_target = pick(prey)
-			target = hunt_target
+				target = hunt_target
+		else
+			hunt_scan_cooldown--
 
 	if(!bee_species.slow && target)
 		if(fast_walk_target && last_moved == fast_walk_last_moved)
@@ -751,7 +754,7 @@ var/list/bee_carnivore_prey = list(
 						B.homeCall()
 				if(target_plant)
 					var/datum/seed/pollinating_genome = get_swarm_genome()
-					if(pollinating_genome && pollinating_genome.voracious >= 1)
+					if(pollinating_genome && pollinating_genome.voracious >= VORACIOUS_EATER)
 						target_plant.add_pestlevel(-BEE_VORACIOUS_PEST_EAT)
 						target_plant.add_weedlevel(-BEE_VORACIOUS_WEED_EAT)
 				target_plant = null
@@ -801,7 +804,7 @@ var/list/bee_carnivore_prey = list(
 						B.move_towards(T)//come closer, the GROUPING segment above should take care of the merging after a moment.
 
 			var/min_build_bees = BEE_EXILE_WORKERS + 1
-			if (queen.genome && queen.genome.spread == 2)
+			if (queen.genome && queen.genome.spread == PLANT_SPREAD_VINE)
 				min_build_bees = BEE_VINE_EXILE_WORKERS + 1
 			if (!hunt_target && bees.len >= min_build_bees)
 			//once there's enough of us, let's find a new home

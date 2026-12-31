@@ -638,7 +638,7 @@ var/list/apiaries_list = list()
 
 		//OFF TO COLONIZE EMPTY BEE-HIVES
 		var/exile_workers = BEE_EXILE_WORKERS
-		if(genome && genome.spread == 2)
+		if(genome && genome.spread == PLANT_SPREAD_VINE)
 			exile_workers = BEE_VINE_EXILE_WORKERS
 		if(queen_bees_inside > 1 && worker_bees_inside >= exile_workers)
 			var/exiled = FALSE
@@ -646,11 +646,11 @@ var/list/apiaries_list = list()
 				if (exile_swarm(A))
 					exiled = TRUE
 					break
-			if(!exiled && genome && genome.spread)
+			if(!exiled && genome && genome.spread != PLANT_SPREAD_NONE)
 				var/nest_chance = 0
-				if(genome.spread == 1)
+				if(genome.spread == PLANT_SPREAD_CREEPER)
 					nest_chance = BEE_CREEP_NEST_CHANCE
-				else if(genome.spread == 2)
+				else if(genome.spread == PLANT_SPREAD_VINE)
 					nest_chance = BEE_VINE_NEST_CHANCE
 				if(nest_chance && prob(nest_chance))
 					create_exile_swarm(null)

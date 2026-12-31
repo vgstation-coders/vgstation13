@@ -82,8 +82,13 @@
 	TEST_ASSERT_NULL(editor.loaded_seed, "botany editor did not release the queen packet")
 	TEST_ASSERT_NOTNULL(packet.seed.uid, "The ejected queen packet genome was not named")
 	TEST_ASSERT_EQUAL(SSplant.seeds[packet.seed.name], packet.seed, "The ejected queen packet genome was not registered")
+	TEST_ASSERT(packet.seed.name != SSplant.seeds["honeybee"].name, "The ejected spliced genome kept the baseline line name")
 	TEST_ASSERT(findtext(packet.name, "modified honeybee"), "The ejected queen packet name does not show its genome line")
 	var/first_name = packet.seed.name
+	var/obj/item/queen_bee/plain_packet = allocate(/obj/item/queen_bee, editor)
+	editor.loaded_seed = plain_packet
+	TEST_ASSERT(parity_act(editor, "eject_packet", list(), editor_ui), "botany editor eject_packet refused a plain queen packet")
+	TEST_ASSERT_EQUAL(plain_packet.seed.name, SSplant.seeds["honeybee"].name, "Ejecting an unspliced packet changed its genome line name")
 
 	var/obj/item/seeds/watermelonseed/melon_packet = allocate(/obj/item/seeds/watermelonseed, isolator)
 	isolator.loaded_seed = melon_packet

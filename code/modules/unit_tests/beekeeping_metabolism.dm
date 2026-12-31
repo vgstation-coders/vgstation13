@@ -3,7 +3,8 @@
 
 /datum/unit_test/beekeeping_voracious_pollination/start()
 	var/datum/seed/genome = beekeeping_test_genome()
-	genome.voracious = 1
+	TEST_ASSERT_EQUAL(genome.voracious, VORACIOUS_NONE, "The test bee genome did not start with no voracious gene.")
+	genome.voracious = VORACIOUS_EATER
 	var/turf/T = get_test_turf(0, 0)
 	var/mob/living/simple_animal/bee/adminSpawned/bee = beekeeping_ecology_bee(genome, T)
 	bee.intent = BEE_OUT_FOR_PLANTS
@@ -58,7 +59,9 @@
 /datum/unit_test/beekeeping_carnivore_foreign_swarm/start()
 	var/datum/seed/attacker_genome = beekeeping_test_genome()
 	attacker_genome.voracious = VORACIOUS_CARNIVOROUS
+	attacker_genome.name = "attacker line"
 	var/datum/seed/prey_genome = beekeeping_test_genome()
+	prey_genome.name = "prey line"
 	var/turf/T = get_test_turf(4, 4)
 	var/mob/living/simple_animal/bee/adminSpawnedSwarm/attacker = beekeeping_ecology_swarm(attacker_genome, T)
 	var/mob/living/simple_animal/bee/adminSpawnedSwarm/prey = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, T)
@@ -76,8 +79,10 @@
 /datum/unit_test/beekeeping_carnivore_mutual/start()
 	var/datum/seed/first_genome = beekeeping_test_genome()
 	first_genome.voracious = VORACIOUS_CARNIVOROUS
+	first_genome.name = "first line"
 	var/datum/seed/second_genome = beekeeping_test_genome()
 	second_genome.voracious = VORACIOUS_CARNIVOROUS
+	second_genome.name = "second line"
 	var/turf/T = get_test_turf(2, 4)
 	var/mob/living/simple_animal/bee/adminSpawnedSwarm/first = beekeeping_ecology_swarm(first_genome, T)
 	var/mob/living/simple_animal/bee/adminSpawnedSwarm/second = beekeeping_ecology_swarm(second_genome, T)
@@ -105,6 +110,86 @@
 	first.Life()
 	TEST_ASSERT_EQUAL(first.bees.len, first_before, "A swarm ate its own genome.")
 	TEST_ASSERT_EQUAL(second.bees.len, second_before, "A swarm ate its own genome.")
+
+/datum/unit_test/beekeeping_carnivore_plain_packets/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/apiary/first_hive = allocate(/obj/machinery/apiary, get_test_turf(0, 5))
+	var/obj/item/queen_bee/hornet/first_packet = allocate(/obj/item/queen_bee/hornet)
+	first_hive.attackby(first_packet, user)
+	var/obj/machinery/apiary/second_hive = allocate(/obj/machinery/apiary, get_test_turf(2, 5))
+	var/obj/item/queen_bee/hornet/second_packet = allocate(/obj/item/queen_bee/hornet)
+	second_hive.attackby(second_packet, user)
+	TEST_ASSERT(first_hive.genome != second_hive.genome, "Separate plain packets shared a genome datum.")
+	TEST_ASSERT_EQUAL(first_hive.genome.name, second_hive.genome.name, "Separate plain packets did not keep the baseline line name.")
+	var/turf/T = get_test_turf(4, 4)
+	var/mob/living/simple_animal/bee/first = allocate(/mob/living/simple_animal/bee, T)
+	first.addBee(new /datum/bee/hornet(first_hive))
+	first.addBee(new /datum/bee/hornet(first_hive))
+	first.wander = FALSE
+	first.pollinating = 1
+	var/mob/living/simple_animal/bee/second = allocate(/mob/living/simple_animal/bee, T)
+	second.addBee(new /datum/bee/hornet(second_hive))
+	second.addBee(new /datum/bee/hornet(second_hive))
+	second.wander = FALSE
+	second.pollinating = 1
+	first.Life()
+	second.Life()
+	TEST_ASSERT_EQUAL(first.bees.len, 2, "A plain-packet hornet swarm ate another plain-packet hornet swarm.")
+	TEST_ASSERT_EQUAL(second.bees.len, 2, "A plain-packet hornet swarm ate another plain-packet hornet swarm.")
+
+/datum/unit_test/beekeeping_carnivore_hive_born_vs_spawnerless/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 5))
+	var/obj/item/queen_bee/hornet/packet = allocate(/obj/item/queen_bee/hornet)
+	hive.attackby(packet, user)
+	var/turf/T = get_test_turf(4, 4)
+	var/mob/living/simple_animal/bee/hive_born = allocate(/mob/living/simple_animal/bee, T)
+	hive_born.addBee(new /datum/bee/hornet(hive))
+	hive_born.addBee(new /datum/bee/hornet(hive))
+	hive_born.wander = FALSE
+	hive_born.pollinating = 1
+	var/mob/living/simple_animal/bee/spawnerless = allocate(/mob/living/simple_animal/bee, T)
+	spawnerless.addBee(new /datum/bee/hornet())
+	spawnerless.addBee(new /datum/bee/hornet())
+	spawnerless.wander = FALSE
+	spawnerless.pollinating = 1
+	TEST_ASSERT(hive_born.bees[1].genome != spawnerless.bees[1].genome, "Hive-born and spawnerless hornets shared a genome datum.")
+	TEST_ASSERT_EQUAL(hive_born.bees[1].genome.name, spawnerless.bees[1].genome.name, "Hive-born and spawnerless hornets did not keep the baseline line name.")
+	hive_born.Life()
+	spawnerless.Life()
+	TEST_ASSERT_EQUAL(hive_born.bees.len, 2, "A hive-born hornet swarm ate a spawnerless hornet swarm.")
+	TEST_ASSERT_EQUAL(spawnerless.bees.len, 2, "A spawnerless hornet swarm ate a hive-born hornet swarm.")
+
+/datum/unit_test/beekeeping_carnivore_spliced_line/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/apiary/plain_hive = allocate(/obj/machinery/apiary, get_test_turf(0, 5))
+	var/obj/item/queen_bee/hornet/plain_packet = allocate(/obj/item/queen_bee/hornet)
+	plain_hive.attackby(plain_packet, user)
+	var/datum/seed/spliced_genome = SSplant.seeds["hornet"].diverge(1)
+	spliced_genome.add_newline_to_controller()
+	var/spliced_line = spliced_genome.name
+	SSplant.seeds -= spliced_line
+	var/obj/machinery/apiary/spliced_hive = allocate(/obj/machinery/apiary, get_test_turf(2, 5))
+	spliced_hive.species = bees_species[BEESPECIES_HORNET]
+	spliced_hive.set_genome(spliced_genome)
+	TEST_ASSERT(spliced_line != plain_hive.genome.name, "A spliced hornet line kept the plain line name.")
+	var/turf/T = get_test_turf(4, 4)
+	var/mob/living/simple_animal/bee/plain_swarm = allocate(/mob/living/simple_animal/bee, T)
+	plain_swarm.addBee(new /datum/bee/hornet(plain_hive))
+	plain_swarm.addBee(new /datum/bee/hornet(plain_hive))
+	plain_swarm.wander = FALSE
+	plain_swarm.pollinating = 1
+	var/mob/living/simple_animal/bee/spliced_swarm = allocate(/mob/living/simple_animal/bee, T)
+	spliced_swarm.addBee(new /datum/bee/hornet(spliced_hive))
+	spliced_swarm.addBee(new /datum/bee/hornet(spliced_hive))
+	spliced_swarm.wander = FALSE
+	spliced_swarm.pollinating = 1
+	plain_swarm.Life()
+	spliced_swarm.Life()
+	var/plain_left = plain_swarm.bees.len
+	var/spliced_left = spliced_swarm.bees.len
+	TEST_ASSERT_EQUAL(plain_left, 1, "A plain hornet swarm did not eat a spliced hornet swarm.")
+	TEST_ASSERT_EQUAL(spliced_left, 1, "A spliced hornet swarm did not eat a plain hornet swarm.")
 
 /datum/unit_test/beekeeping_hornet_meat_rule/start()
 	TEST_ASSERT(!bees_species[BEESPECIES_NORMAL].feeds_larva_meat, "Normal bees are marked as feeding larva meat.")
@@ -262,14 +347,14 @@
 
 /datum/unit_test/beekeeping_spread_nest/start()
 	var/datum/seed/genome = beekeeping_test_genome()
-	genome.spread = 1
+	genome.spread = PLANT_SPREAD_CREEPER
 	genome.production = 100
 	genome.lifespan = 0
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(4, 4))
 	hive.species = bees_species[BEESPECIES_NORMAL]
 	hive.set_genome(genome)
 	var/mob/living/simple_animal/bee/new_swarm = null
-	for(var/i = 1 to 200)
+	for(var/i = 1 to 300)
 		hive.queen_bees_inside = 2
 		hive.worker_bees_inside = 11
 		hive.brood.Cut()
@@ -299,7 +384,7 @@
 	var/plain_queens = 0
 	var/one_queens = 0
 	var/two_queens = 0
-	for(var/i = 1 to 200)
+	for(var/i = 1 to 300)
 		hive.set_genome(plain)
 		hive.reagents.clear_reagents()
 		hive.queen_bees_inside = 0
