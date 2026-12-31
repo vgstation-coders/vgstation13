@@ -20,6 +20,7 @@
 	var/name = "apis mellifera"
 	var/common_name = BEESPECIES_NORMAL
 	var/prefix = ""
+	var/datum/seed/genome_type = /datum/seed/insect/bee
 	var/worker_product = HONEY
 	var/queen_product = ROYALJELLY
 	var/list/toxic_reagents = list(
@@ -60,8 +61,8 @@
 	var/max_co2 = 5
 	var/min_n2 = 0
 	var/max_n2 = 0
-	var/minbodytemp = 0
-	var/maxbodytemp = 360
+	var/minbodytemp = INSECT_BEE_MIN_TEMPERATURE
+	var/maxbodytemp = INSECT_BEE_MAX_TEMPERATURE
 	var/corpse = /obj/effect/decal/cleanable/bee
 
 	var/slow = 1
@@ -84,6 +85,7 @@
 	name = "apis chiliverax"
 	common_name = BEESPECIES_VOX
 	prefix = "chill_"
+	genome_type = /datum/seed/insect/chill
 	worker_product = CHILLWAX
 	queen_product = CHILLWAX
 	toxic_reagents = list(
@@ -102,7 +104,8 @@
 	min_oxy = 0
 	max_oxy = 1
 	min_n2 = 5
-	maxbodytemp = 400
+	minbodytemp = INSECT_CHILL_MIN_TEMPERATURE
+	maxbodytemp = INSECT_CHILL_MAX_TEMPERATURE
 	corpse = /obj/effect/decal/cleanable/bee/chill
 
 	damage_coef = 0
@@ -110,17 +113,11 @@
 
 /datum/bee/chill
 	corpse = /obj/effect/decal/cleanable/bee/chill
-
-/datum/bee/chill/New()
-	..()
-	species = bees_species[BEESPECIES_VOX]
+	species_key = BEESPECIES_VOX
 
 /datum/bee/queen_bee/chill
 	corpse = /obj/effect/decal/cleanable/bee/queen_bee/chill
-
-/datum/bee/queen_bee/chill/New()
-	..()
-	species = bees_species[BEESPECIES_VOX]
+	species_key = BEESPECIES_VOX
 
 //can only occur when fired from a chillgun
 /datum/bee_species/chill/after_sting(var/mob/living/L, var/sting_quality)
@@ -136,6 +133,7 @@
 	name = "vespa crabro"
 	common_name = BEESPECIES_HORNET
 	prefix = "hornet_"
+	genome_type = /datum/seed/insect/hornet
 	worker_product = null
 	queen_product = ROYALJELLY
 	toxic_reagents = list()
@@ -160,15 +158,9 @@
 
 /datum/bee/hornet
 	corpse = /obj/effect/decal/cleanable/bee/hornet
-
-/datum/bee/hornet/New()
-	..()
-	species = bees_species[BEESPECIES_HORNET]
+	species_key = BEESPECIES_HORNET
 
 /datum/bee/queen_bee/hornet
 	corpse = /obj/effect/decal/cleanable/bee/queen_bee/hornet
-
-/datum/bee/queen_bee/hornet/New()
-	..()
-	species = bees_species[BEESPECIES_HORNET]
+	species_key = BEESPECIES_HORNET
 

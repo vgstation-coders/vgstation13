@@ -28,6 +28,9 @@
 		seed = SSplant.seeds[seed_type]
 	update_appearance()
 
+/obj/item/seeds/proc/can_be_planted()
+	return TRUE
+
 //Updates strings and icon appropriately based on seed datum.
 /obj/item/seeds/proc/update_appearance()
 	if(!seed)
@@ -2184,3 +2187,54 @@
 	nutrient_consumption = 0.05
 	growth_stages = 2
 	voracious = 1
+
+// Insect genomes. They use the seed datum so botany machines can read and splice them, but nothing grows them.
+/datum/seed/insect
+	insect = TRUE
+	roundstart = TRUE
+	products = list()
+	potency = INSECT_GENOME_POTENCY
+	yield = INSECT_GENOME_YIELD
+	maturation = INSECT_GENOME_MATURATION
+	production = INSECT_GENOME_PRODUCTION
+	endurance = INSECT_GENOME_ENDURANCE
+	lifespan = INSECT_GENOME_LIFESPAN
+
+/datum/seed/insect/make_diverged_copy()
+	return new type()
+
+/datum/seed/insect/apply_gene(var/datum/plantgene/gene, var/mode, var/mob/user)
+	if(gene && gene.genetype == GENE_MORPHOLOGY)
+		var/list/old_products = products ? products.Copy() : list()
+		var/list/old_looks = spliced_product_looks ? spliced_product_looks.Copy() : list()
+		..()
+		products = old_products
+		spliced_product_looks = old_looks
+		return
+	..()
+
+/datum/seed/insect/bee
+	name = "honeybee"
+	seed_name = "honeybee"
+	display_name = "honeybees"
+	plural = 1
+	ideal_heat = INSECT_BEE_IDEAL_HEAT
+	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
+
+/datum/seed/insect/hornet
+	name = "hornet"
+	seed_name = "hornet"
+	display_name = "hornets"
+	plural = 1
+	ideal_heat = INSECT_BEE_IDEAL_HEAT
+	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
+	ligneous = TRUE
+	voracious = VORACIOUS_CARNIVOROUS
+
+/datum/seed/insect/chill
+	name = "chill bug"
+	seed_name = "chill bug"
+	display_name = "chill bugs"
+	plural = 1
+	ideal_heat = INSECT_CHILL_IDEAL_HEAT
+	heat_tolerance = INSECT_CHILL_HEAT_TOLERANCE

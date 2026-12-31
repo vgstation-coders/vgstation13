@@ -16,6 +16,8 @@ var/bees_count = 0
 	var/corpse = /obj/effect/decal/cleanable/bee
 	var/toxins = 0
 	var/datum/bee_species/species = null
+	var/species_key = BEESPECIES_NORMAL
+	var/datum/seed/genome = null
 	var/wild = 0//will keep being angry whenever not calmed
 
 //When a bee leaves the hive, it takes on the hive's damage and toxic values
@@ -24,11 +26,16 @@ var/bees_count = 0
 	if(!bees_species[BEESPECIES_NORMAL])
 		initialize_beespecies()
 	bees_count++
-	species = bees_species[BEESPECIES_NORMAL]
+	species = bees_species[species_key]
 	if (spawner)
 		home = spawner
 		damage = spawner.damage
 		toxic = spawner.toxic
+		if(!spawner.genome)
+			spawner.genome = new species.genome_type
+		genome = spawner.genome
+	else
+		genome = new species.genome_type
 
 //call to make bees go look out for plants
 /datum/bee/proc/goPollinate()

@@ -24,6 +24,8 @@ var/datum/subsystem/plant/SSplant
 	// Populate the global seed datum list.
 	for(var/type in subtypesof(/datum/seed))
 		var/datum/seed/S = new type
+		if(!S.name) // Abstract base types have no registry key.
+			continue
 		seeds[S.name] = S
 		S.uid = "[seeds.len]"
 		S.roundstart = TRUE

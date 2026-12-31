@@ -49,6 +49,7 @@ var/list/apiaries_list = list()
 	var/wild = APIARY_WILDERNESS_NONE
 
 	var/datum/bee_species/species = null
+	var/datum/seed/genome = null
 
 	var/open_for_exile = 0
 
@@ -196,6 +197,8 @@ var/list/apiaries_list = list()
 			nutrilevel = max(15,nutrilevel+15)
 			if (!species || !(queen_bees_inside || worker_bees_inside))
 				species = bee_packet.species
+			if (!genome || !(queen_bees_inside || worker_bees_inside))
+				genome = bee_packet.seed
 			queen_bees_inside++
 			qdel(bee_packet)
 			to_chat(user, "<span class='notice'>You carefully insert the queen into \the [src], she gets busy managing the hive.</span>")
@@ -243,6 +246,8 @@ var/list/apiaries_list = list()
 				for (var/datum/bee/B in N.caught_bees)
 					if (!species || !(queen_bees_inside || worker_bees_inside))
 						species = B.species
+					if (!genome || !(queen_bees_inside || worker_bees_inside))
+						genome = B.genome
 					if (species == B.species)
 						enterHive(B)
 						N.caught_bees.Remove(B)
@@ -257,6 +262,8 @@ var/list/apiaries_list = list()
 						var/datum/bee/B = pick(N.caught_bees)
 						if (!species || !(queen_bees_inside || worker_bees_inside))
 							species = B.species
+						if (!genome || !(queen_bees_inside || worker_bees_inside))
+							genome = B.genome
 						if (species == B.species)
 							enterHive(B)
 							N.caught_bees.Remove(B)
@@ -280,6 +287,8 @@ var/list/apiaries_list = list()
 		worker_bees_inside++
 	if (!species)
 		species = B.species
+	if (!genome)
+		genome = B.genome
 	B.home = src
 	B.intent = null
 	B.health = B.maxHealth
@@ -367,13 +376,19 @@ var/list/apiaries_list = list()
 /obj/machinery/apiary/proc/empty_beehive()
 	if (!queen_bees_inside && !worker_bees_inside)
 		return
+	if (!genome)
+		genome = new species.genome_type
 	var/mob/living/simple_animal/bee/lastBees = new /mob/living/simple_animal/bee(get_turf(src))
 	for(var/i = 1 to worker_bees_inside)
 		worker_bees_inside--
-		lastBees.addBee(new species.bee_type())
+		var/datum/bee/B = new species.bee_type()
+		B.genome = genome
+		lastBees.addBee(B)
 	for(var/i = 1 to queen_bees_inside)
 		queen_bees_inside--
-		lastBees.addBee(new species.queen_type())
+		var/datum/bee/B = new species.queen_type()
+		B.genome = genome
+		lastBees.addBee(B)
 
 /obj/machinery/apiary/proc/exile_swarm(var/obj/machinery/apiary/A)
 	if (A == src)//can't colonize our own apiary
@@ -429,6 +444,8 @@ var/list/apiaries_list = list()
 			return
 		else if (!species)//preventing runtimes caused by casual varedits
 			species = bees_species[BEESPECIES_NORMAL]
+		if (!genome)
+			genome = new species.genome_type
 
 		//HANDLE BEEZEEZ
 		if(beezeez)
@@ -566,6 +583,10 @@ var/list/apiaries_list = list()
 			//The bees that built the hive become its starting population
 			if (B_mob.intent == BEE_BUILDING)
 				for(var/datum/bee/B in B_mob.bees)
+					if(istype(B, /datum/bee/queen_bee))
+						W.genome = B.genome
+						break
+				for(var/datum/bee/B in B_mob.bees)
 					W.enterHive(B)
 				qdel(B_mob)
 
@@ -687,6 +708,7 @@ var/list/apiaries_list = list()
 
 /obj/machinery/apiary/wild/angry/initialize()
 	species = bees_species[BEESPECIES_NORMAL]
+	genome = new species.genome_type
 
 /obj/machinery/apiary/wild/angry/process()
 	if(world.time > (lastcycle + cycledelay))
@@ -752,6 +774,7 @@ var/list/apiaries_list = list()
 
 /obj/machinery/apiary/wild/angry/hornet/initialize()
 	species = bees_species[BEESPECIES_HORNET]
+	genome = new species.genome_type
 
 #undef MAX_BEES_PER_HIVE
 #undef EXILE_RESTRICTION

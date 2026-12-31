@@ -296,7 +296,15 @@
 /datum/seed/proc/get_mutant_variant()
 	if(!mutants || !mutants.len || immutable > 0)
 		return 0
-	return pick(mutants)
+	var/list/plant_mutants = list()
+	for(var/mutant_key in mutants)
+		var/datum/seed/mutant_seed = SSplant.seeds[mutant_key]
+		if(!mutant_seed || mutant_seed.insect)
+			continue
+		plant_mutants += mutant_key
+	if(!plant_mutants.len)
+		return 0
+	return pick(plant_mutants)
 
 /obj/machinery/portable_atmospherics/hydroponics/proc/mutate_species()
 	var/previous_plant = seed.display_name
@@ -304,7 +312,7 @@
 	var/newseed = seed.get_mutant_variant()
 
 	seed = SSplant.seeds[newseed]
-	if(!seed)
+	if(!seed || seed.insect)
 		return
 	dead = 0
 	age = 1

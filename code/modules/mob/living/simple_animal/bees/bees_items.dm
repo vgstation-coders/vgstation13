@@ -20,6 +20,7 @@
 ////////////REGULAR BEES
 
 /obj/item/queen_bee
+	parent_type = /obj/item/seeds
 	name = "queen bee packet"
 	desc = "Place her into an apiary so she can get busy."
 	icon = 'icons/obj/apiary_bees_etc.dmi'
@@ -32,7 +33,27 @@
 	initialize()
 
 /obj/item/queen_bee/initialize()
-	species = bees_species[BEESPECIES_NORMAL]
+	if(!species)
+		species = bees_species[BEESPECIES_NORMAL]
+	..()
+
+/obj/item/queen_bee/update_seed()
+	if(!seed && species)
+		seed = new species.genome_type
+		if(SSplant)
+			var/datum/seed/baseline = SSplant.seeds[seed.name]
+			if(baseline)
+				seed.uid = baseline.uid
+				seed.roundstart = baseline.roundstart
+	update_appearance()
+
+/obj/item/queen_bee/update_appearance()
+	if(!seed)
+		return
+	name = "[initial(name)] ([seed.seed_name])"
+
+/obj/item/queen_bee/can_be_planted()
+	return FALSE
 
 /obj/item/queen_bee/proc/on_insertion(var/obj/machinery/apiary/A,var/mob/user)
 	return
@@ -53,6 +74,7 @@
 
 /obj/item/queen_bee/chill/initialize()
 	species = bees_species[BEESPECIES_VOX]
+	..()
 
 /////////////////HORNET PACKET
 
@@ -70,6 +92,7 @@
 
 /obj/item/queen_bee/hornet/initialize()
 	species = bees_species[BEESPECIES_HORNET]
+	..()
 
 /obj/item/queen_bee/hornet/on_insertion(var/obj/machinery/apiary/A,var/mob/user)
 	if (!A||!user)

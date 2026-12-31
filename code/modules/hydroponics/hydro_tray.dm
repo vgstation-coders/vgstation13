@@ -268,6 +268,9 @@ var/list/hydro_trays = list()
 		if(!seed)
 
 			var/obj/item/seeds/S = O
+			if(!S.can_be_planted())
+				to_chat(user, "<span class='warning'>You can't plant \the [S].</span>")
+				return
 			user.drop_item(S)
 
 			if(!S.seed)

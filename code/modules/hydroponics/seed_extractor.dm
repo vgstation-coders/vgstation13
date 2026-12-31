@@ -108,7 +108,8 @@
 	if(istype(AM,/obj/item/seeds))
 		if(contents.len >= MAX_N_OF_ITEMS)
 			return FALSE
-		moveToStorage(AM)
+		if(!moveToStorage(AM))
+			return FALSE
 		updateUsrDialog()
 		return TRUE
 
@@ -132,6 +133,9 @@
 		var/obj/item/weapon/storage/P = O
 		var/loaded = 0
 		for(var/obj/item/seeds/G in P.contents)
+			if(!G.can_be_planted())
+				to_chat(user, "<span class='warning'>\The [src] only accepts plantable seeds.</span>")
+				continue
 			++loaded
 			moveToStorage(G)
 			if(contents.len >= MAX_N_OF_ITEMS)
@@ -146,6 +150,10 @@
 	// Loading individual seeds into the machine
 	if(istype(O,/obj/item/seeds))
 		if (!hasSpaceCheck(user))
+			return
+		var/obj/item/seeds/S = O
+		if(!S.can_be_planted())
+			to_chat(user, "<span class='warning'>\The [src] only accepts plantable seeds.</span>")
 			return
 		user.drop_item(force_drop = 1)
 		moveToStorage(O)
@@ -371,6 +379,9 @@
 		return
 
 /obj/machinery/seed_extractor/proc/moveToStorage(var/obj/item/seeds/O as obj)
+	if(!O.can_be_planted())
+		return FALSE
+
 	if(istype(O.loc,/obj/item/weapon/storage))
 		var/obj/item/weapon/storage/S = O.loc
 		S.remove_from_storage(O,src)
@@ -380,8 +391,9 @@
 	for(var/datum/seed_pile/P in piles)
 		if(P.seed == O.seed)
 			P.amount++
-			return
+			return TRUE
 	piles += new /datum/seed_pile(O.seed)
+	return TRUE
 
 /obj/machinery/seed_extractor/proc/hasSpaceCheck(mob/user as mob)
 	if(contents.len >= MAX_N_OF_ITEMS)

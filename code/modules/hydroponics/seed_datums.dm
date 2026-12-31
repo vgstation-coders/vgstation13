@@ -50,6 +50,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	var/potency = 1                 // General purpose plant strength value.
 	var/spread = 0                  // 0 limits plant to tray, 1 = creepers, 2 = vines.
 	var/immutable = 0               // If set, plant will never mutate. If -1, plant is  highly mutable.
+	var/insect = FALSE              // Insect genome, kept out of the plant-only seed paths.
 	var/alter_temp = 0              // If set, the plant will periodically alter local temp by this amount.
 	var/voracious = 0             	// 0 = none, 1 = eat weeds and eat pests in tray, 2 = eat living things.
 	var/hematophage = 0				// 0 = no, 1 = plant only gains nutriment from blood.
@@ -238,10 +239,13 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	return FALSE
 
 /datum/seed/proc/randomize_icon()
-	var/random = rand(1, SSplant.roundstart_seeds)
-	var/random_key = SSplant.seeds[random]
-	var/datum/seed/random_seed = SSplant.seeds[random_key]
-	set_icon(random_seed)
+	var/list/plant_keys = list()
+	for(var/i = 1 to SSplant.roundstart_seeds)
+		var/random_key = SSplant.seeds[i]
+		var/datum/seed/random_seed = SSplant.seeds[random_key]
+		if(random_seed && !random_seed.insect)
+			plant_keys += random_key
+	set_icon(SSplant.seeds[pick(plant_keys)])
 
 /datum/seed/proc/set_icon(datum/seed/seed)
 	plant_dmi = seed.plant_dmi
@@ -636,6 +640,9 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	seeds.update_seed()
 	return seeds
 
+/datum/seed/proc/make_diverged_copy()
+	return new /datum/seed()
+
 // When the seed in this machine mutates/is modified, the tray seed value
 // is set to a new datum copied from the original. This datum won't actually
 // be put into the global datum list until the product is harvested, though.
@@ -644,7 +651,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		return
 
 	//Set up some basic information.
-	var/datum/seed/new_seed = new /datum/seed()
+	var/datum/seed/new_seed = make_diverged_copy()
 	new_seed.name = "new line"
 	new_seed.uid = 0
 	new_seed.roundstart = 0
@@ -697,6 +704,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	new_seed.harvest_repeat =		harvest_repeat
 	new_seed.potency =				potency
 	new_seed.spread =				spread
+	new_seed.insect =				insect
 	new_seed.voracious =			voracious
 	new_seed.hematophage =			hematophage
 	new_seed.thorny =				thorny
