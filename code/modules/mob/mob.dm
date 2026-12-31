@@ -1165,6 +1165,15 @@ Use this proc preferably at the end of an equipment loadout
 
 	face_atom(A)
 	A.examine(src)
+	if(length(A.stuck_stickers))
+		var/list/stuck_names = list()
+		for(var/obj/item/weapon/stuck_item in A.stuck_stickers)
+			var/same_name = count_by_name(A.stuck_stickers, stuck_item.name)
+			if(same_name == 1)
+				stuck_names += "<a href='?src=\ref[src];lookitem=\ref[stuck_item]'>\a [stuck_item]</a>"
+			else
+				stuck_names |= "[same_name] [stuck_item.name]\s"
+		to_chat(src, "<span class='info'>You see [english_list(stuck_names)] stuck to [A == src ? "yourself" : "\the [A]"].</span>")
 	if(A.admin_desc && src.client?.holder?.admin_examine)
 		to_chat(src, "<span class='rough'>Admin-only: [A.admin_desc]</span>")
 
@@ -1439,7 +1448,7 @@ Use this proc preferably at the end of an equipment loadout
 		src << browse(null, t1)
 	else if (href_list["lookitem"])
 		var/obj/item/I = locate(href_list["lookitem"])
-		if(!istype(I) || !(get_turf(I) in view(usr.client?.eye || usr)))
+		if(!istype(I) || !(get_turf(I.get_examine_spot()) in view(usr.client?.eye || usr)))
 			return
 		usr.examination(I)
 	else
