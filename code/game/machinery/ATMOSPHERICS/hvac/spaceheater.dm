@@ -71,6 +71,9 @@
 	w_type = RECYK_WOOD
 	var/lastcharge = null
 
+/obj/machinery/space_heater/campfire/proc/is_lit()
+	return on && cell && cell.charge > 0
+
 /obj/machinery/space_heater/campfire/stove
 	name = "stove"
 	desc = "It's a stove, like the ones used over 6 centuries ago. Why is it in the future?"

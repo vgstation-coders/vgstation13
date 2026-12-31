@@ -78,6 +78,12 @@
 /datum/bee_species/proc/after_sting(var/mob/living/L, var/sting_quality)
 	return
 
+/datum/bee_species/proc/can_sting()
+	return TRUE
+
+/datum/bee_species/proc/cuddle(var/mob/living/L)
+	return FALSE
+
 //////////////////////////////////////==================================================================================================================================
 //             VOX BEES             ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////==================================================================================================================================
@@ -121,9 +127,17 @@
 	species_key = BEESPECIES_VOX
 
 //can only occur when fired from a chillgun
+/datum/bee_species/chill/can_sting()
+	return FALSE
+
 /datum/bee_species/chill/after_sting(var/mob/living/L, var/sting_quality)
 	if (L.reagents)
-		L.reagents.add_reagent(CHILLWAX,1)
+		L.reagents.add_reagent(CHILLWAX, CHILL_CUDDLE_WAX)
+
+/datum/bee_species/chill/cuddle(var/mob/living/L)
+	after_sting(L, BEE_STING_NORMAL)
+	L.visible_message("<span class='notice'>The [common_name]s cuddle up to \the [L]!</span>", "<span class='notice'>The [common_name]s cuddle you!</span>")
+	return TRUE
 
 
 //////////////////////////////////////==================================================================================================================================

@@ -18,6 +18,7 @@ var/bees_count = 0
 	var/datum/bee_species/species = null
 	var/species_key = BEESPECIES_NORMAL
 	var/datum/seed/genome = null
+	var/spent = 0
 	var/wild = 0//will keep being angry whenever not calmed
 
 //When a bee leaves the hive, it takes on the hive's damage and toxic values
@@ -38,6 +39,17 @@ var/bees_count = 0
 		if(!species.baseline_genome)
 			species.baseline_genome = new species.genome_type
 		genome = species.baseline_genome
+
+/datum/bee/proc/can_sting()
+	return species.can_sting() && !spent
+
+/datum/bee/proc/on_sting()
+	if(genome && genome.ligneous)
+		return
+	spent = world.time
+
+/datum/bee/proc/get_sting_brute(var/damage_coef)
+	return (damage / 2) * damage_coef
 
 //call to make bees go look out for plants
 /datum/bee/proc/goPollinate()
@@ -86,6 +98,15 @@ var/bees_count = 0
 	corpse = /obj/effect/decal/cleanable/bee/queen_bee
 	var/colonizing = 0
 	var/searching = 0//only attempt building our own hive once we've searched for a while already.
+
+/datum/bee/queen_bee/can_sting()
+	return ..() && prob(BEE_QUEEN_STING_CHANCE)
+
+/datum/bee/queen_bee/on_sting()
+	return
+
+/datum/bee/queen_bee/get_sting_brute(var/damage_coef)
+	return BEE_QUEEN_STING_DAMAGE
 
 /datum/bee/queen_bee/proc/setHome(var/obj/machinery/apiary/A)
 	intent = BEE_SWARM

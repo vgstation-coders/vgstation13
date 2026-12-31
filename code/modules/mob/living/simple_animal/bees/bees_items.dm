@@ -139,8 +139,8 @@
 			current_species = B.bee_species
 
 		caught = 1
-		if(B.calmed > 0 || (B.intent != BEE_OUT_FOR_ENEMIES))
-			if (!B.bee_species.angery || prob(max(0,100-B.bees.len*5)))
+		if(B.calmed > 0 || B.is_wet() || (B.intent != BEE_OUT_FOR_ENEMIES))
+			if (B.is_wet() || !B.bee_species.angery || prob(max(0,100-B.bees.len*5)))
 				for (var/datum/bee/BEES in B.bees)
 					caught_bees.Add(BEES)
 					B.bees.Remove(BEES)
@@ -352,8 +352,9 @@
 
 				Bees are loving but fickle creatures. Don't mess with their hive or annoy them, and you'll avoid their ire.
 				If you must get on their bad side, make sure to equip proper protection gear, or sufficiently impermeable clothing to reduce the chances of getting stung.
-				Bee nets allow you to pick up bees, but if there's a lot of them they might get mad at you, at which point you'll have to calm them first
-				by spraying water over them. For that reason, make sure to carry an extinguisher or water sprayer at all times.
+				Bee nets allow you to pick up bees, but if there's a lot of them they might get mad at you, at which point you'll have to deal with them first:
+				smoke or a nearby lit campfire will calm them, while spraying water over them soaks their wings and drops them to the ground where you can net or stomp them.
+				For that reason, make sure to carry an extinguisher, water sprayer, or a way to make smoke at all times.
 				Beezeez is a mixture of pollen pellets fit for the nutrition of domesticated bees. Excellent to kickstart a colony, or reduce one's toxicity.
 				Other than that, bees are excellent pets for all the family and are excellent caretakers of one's garden:
 				having a hive or two around will aid in the longevity and growth rate of plants, but be careful, toxic plants will eventually harm your colony.
@@ -363,8 +364,8 @@
 				If someone attacks the hive or some of the bees, you can bet that they won't like it and retaliate with murderous intent.
 				To fix such a situation, you will have to capture the bees and place them back into their apiary. Doing so is a two step process.
 				But before that, you'll want to acquire yourself a Bio suit to protect yourself from stings.
-				First you need to spray the bees with water. Chemistry sprays, fire extinguishers, smoke grenades, anything works as long as it has some water in it.
-				Once the bees are calmed, swing your bee net at them. If the bees aren't calmed first, you will only angry them further!
+				First you need to stop them: smoke or a lit campfire will calm them, while spraying them with water will soak their wings and drop them to the ground.
+				Once the bees are calmed or soaking wet, swing your bee net at them. If the bees are still angry and dry, you will only anger them further!
 				It is strongly disadvised to empty your bee net anywhere beside in the apiary, you might have to deal with an even more ferocious outbreak if you empty your net
 				outside after having caught them all.
 

@@ -9,6 +9,7 @@
 #include "autolathe.dm"
 #include "base_turf.dm"
 #include "beekeeping_genome.dm"
+#include "beekeeping_handling.dm"
 #include "borer.dm"
 #include "bug_report.dm"
 #include "chair_overlays.dm"

@@ -419,8 +419,14 @@ var/list/apiaries_list = list()
 			B_swarm.visible_message("<span class='notice'>A swarm has lost its way.</span>")
 			B_swarm.mood_change(BEE_ROAMING)
 
+/obj/machinery/apiary/proc/campfire_calms()
+	for(var/obj/machinery/space_heater/campfire/C in range(BEE_CAMPFIRE_CALM_RANGE, src))
+		if(C.is_lit())
+			return TRUE
+	return FALSE
+
 /obj/machinery/apiary/proc/angry_swarm(var/mob/M = null)
-	if (!species.angery)
+	if (!species || !species.angery || campfire_calms())
 		return
 
 	for(var/datum/bee/B in bees_outside_hive)
