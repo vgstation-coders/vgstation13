@@ -9,8 +9,13 @@
 	TEST_ASSERT(istype(bar), "A ghost's spells are on a [bar.type] instead of the ghost bar.")
 	TEST_ASSERT_EQUAL(bar.spell_objects.len, ghost.spell_list.len, "Wrong number of buttons on the ghost bar.")
 
-	TEST_ASSERT_EQUAL(bar.slot_screen_loc(0), "EAST-0,SOUTH+0:[6*PIXEL_MULTIPLIER]", "The arrow should be in the bottom right corner.")
-	TEST_ASSERT_EQUAL(bar.slot_screen_loc(bar.length), "EAST-0,SOUTH+1:[6*PIXEL_MULTIPLIER]", "A full row should continue on the one above.")
+	TEST_ASSERT_EQUAL(bar.slot_screen_loc(0), ui_spell_master, "The arrow should be in the top right corner.")
+	TEST_ASSERT_EQUAL(bar.slot_screen_loc(ghost.spell_list.len - 1), "EAST-[ghost.spell_list.len]:16,NORTH-1:16", "Every button of a new ghost should fit in the first row.")
+
+	// Dropped near the bottom left corner, 10 pixels right of the middle of the third tile
+	bar.MouseDrop(null, params = "screen-loc=3:26,2:16")
+	TEST_ASSERT_EQUAL(bar.slot_screen_loc(1), "WEST+3:10,SOUTH+1:0", "On the left of the screen, the buttons should go right.")
+	TEST_ASSERT_EQUAL(bar.slot_screen_loc(12), "WEST+2:10,SOUTH+2:0", "A row should end before the edge of the screen and continue above.")
 
 /datum/unit_test/ghost_recruiter_listing/start()
 	var/obj/item/subject = allocate(/obj/item)
