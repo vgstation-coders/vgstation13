@@ -223,6 +223,20 @@
 	TEST_ASSERT_EQUAL(worker.eusocial_queen, packet_tray, "An orphaned worker did not adopt a packet-planted queen of the same line.")
 	TEST_ASSERT_EQUAL(worker.get_planthealth(), 50, "An orphaned worker took damage while a packet-planted queen was in range.")
 
+/datum/unit_test/beekeeping_eusocial_closed_lid/start()
+	var/turf/source_turf = get_test_turf(0, 0)
+	var/datum/seed/seed = SSplant.seeds["tomato"].diverge(1)
+	seed.eusocial = TRUE
+	seed.maturation = 1
+	seed.potency = EUSOCIAL_POTENCY_MAX
+	behaviour_neutral_seed(seed, source_turf)
+	var/obj/machinery/portable_atmospherics/hydroponics/queen = allocate(/obj/machinery/portable_atmospherics/hydroponics, source_turf)
+	queen.plant_seed(seed)
+	var/obj/machinery/portable_atmospherics/hydroponics/closed_target = allocate(/obj/machinery/portable_atmospherics/hydroponics, get_test_turf(1, 0))
+	closed_target.closed_system = TRUE
+	behaviour_run_tray_cycles(queen, 1)
+	TEST_ASSERT_NULL(closed_target.seed, "An eusocial plant spread into a tray with a closed lid.")
+
 /datum/unit_test/beekeeping_tranquil_tray_inert/start()
 	var/turf/T = get_test_turf(0, 0)
 	var/datum/seed/seed = behaviour_tranquil_seed()
@@ -316,9 +330,10 @@
 	registered_seed = seed
 	seed.yield = 1
 	seed.products = list(/obj/item/weapon/reagent_containers/food/snacks/grown/tomato)
-	seed.potency = 80
+	seed.potency = 173
 	var/saw_weed = FALSE
 	var/saw_critter = FALSE
+	var/saw_reagent_product = FALSE
 	for(var/i = 1 to 300)
 		seed.harvest(user)
 		for(var/obj/item/weapon/reagent_containers/food/snacks/grown/G in T)
@@ -328,18 +343,48 @@
 			saw_weed = TRUE
 			TEST_ASSERT(G.seed && (G.seed.name in weed_invasion_seeds), "A tranquil harvest extra was not a baseline weed product.")
 			TEST_ASSERT_EQUAL(G.potency, round(seed.potency), "A tranquil harvest weed product did not use the plant's potency.")
+			if(G.seed.chems && G.seed.chems.len)
+				var/list/expected = G.seed.get_grown_chem_amounts(round(seed.potency), G.reagents.maximum_volume)
+				for(var/rid in expected)
+					TEST_ASSERT_EQUAL(round(G.reagents.get_reagent_amount(rid), 0.1), round(expected[rid], 0.1), "A tranquil harvest weed product's [rid] did not reflect the plant's potency.")
+				if(expected.len)
+					saw_reagent_product = TRUE
 			qdel(G)
+		for(var/obj/item/weapon/grown/W in T)
+			saw_weed = TRUE
+			TEST_ASSERT_EQUAL(W.potency, round(seed.potency), "A tranquil harvest grown weapon did not use the plant's potency.")
+			var/datum/seed/weed_seed = SSplant.seeds[W.plantname]
+			if(weed_seed && weed_seed.chems && weed_seed.chems.len)
+				var/list/expected_amounts = list()
+				var/totalreagents = 0
+				for(var/rid in weed_seed.chems)
+					var/list/reagent_data = weed_seed.chems[rid]
+					var/rtotal = reagent_data[1]
+					if(reagent_data.len > 1 && W.potency > 0)
+						rtotal += round(W.potency/reagent_data[2])
+					expected_amounts[rid] = rtotal
+					totalreagents += rtotal
+				var/coeff = min(W.reagents.maximum_volume / totalreagents, 1)
+				for(var/rid in expected_amounts)
+					TEST_ASSERT_EQUAL(round(W.reagents.get_reagent_amount(rid), 0.1), round(max(1, round(expected_amounts[rid]*coeff, 0.1)), 0.1), "A tranquil harvest grown weapon's [rid] did not reflect the plant's potency.")
+				saw_reagent_product = TRUE
+			qdel(W)
 		for(var/mob/living/simple_animal/A in T)
 			if(istype(A, /mob/living/simple_animal/bee))
 				var/mob/living/simple_animal/bee/B = A
+				TEST_ASSERT_EQUAL(B.type, /mob/living/simple_animal/bee, "A tranquil harvest extra bee was not a plain bee mob.")
 				TEST_ASSERT_EQUAL(B.bees.len, 1, "A tranquil harvest extra bee was not a single bee.")
 				TEST_ASSERT_NULL(B.home, "A tranquil harvest extra bee was not homeless.")
-				TEST_ASSERT_NOTNULL(B.bees[1].genome, "A tranquil harvest extra bee had no genome.")
+				var/datum/bee/bee_datum = B.bees[1]
+				TEST_ASSERT_NULL(bee_datum.home, "A tranquil harvest extra bee datum was not homeless.")
+				TEST_ASSERT_EQUAL(bee_datum.species.common_name, BEESPECIES_NORMAL, "A tranquil harvest extra bee was not the baseline species.")
+				TEST_ASSERT_EQUAL(bee_datum.genome, bees_species[BEESPECIES_NORMAL].baseline_genome, "A tranquil harvest extra bee did not have the baseline genome.")
 			saw_critter = TRUE
 			qdel(A)
-		if(saw_weed && saw_critter)
+		if(saw_weed && saw_critter && saw_reagent_product)
 			break
 	TEST_ASSERT(saw_weed, "A tranquil plant never dropped a weed product.")
+	TEST_ASSERT(saw_reagent_product, "A tranquil plant never dropped a weed product with reagents.")
 	TEST_ASSERT(saw_critter, "A tranquil plant never dropped a small critter.")
 
 /datum/unit_test/beekeeping_tranquil_harvest_extra/Destroy()
@@ -413,30 +458,57 @@
 	var/datum/seed/normal_genome = beekeeping_test_genome()
 	var/datum/seed/hyper_genome = beekeeping_test_genome()
 	hyper_genome.hyperaggressive = TRUE
-	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, get_test_turf(0, 0))
-	var/list/normal_range = swarm.get_sting_count_range(normal_genome)
-	TEST_ASSERT_EQUAL(normal_range[1], BEE_STING_COUNT_MIN, "Normal sting count minimum changed.")
-	TEST_ASSERT_EQUAL(normal_range[2], BEE_STING_COUNT_MAX, "Normal sting count maximum changed.")
-	var/list/hyper_range = swarm.get_sting_count_range(hyper_genome)
-	TEST_ASSERT_EQUAL(hyper_range[1], BEE_HYPER_STING_COUNT_MIN, "Hyperaggressive sting count minimum was wrong.")
-	TEST_ASSERT_EQUAL(hyper_range[2], BEE_HYPER_STING_COUNT_MAX, "Hyperaggressive sting count maximum was wrong.")
+	var/mob/living/carbon/human/normal_target = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/normal_swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, get_test_turf(0, 0))
+	for(var/datum/bee/B in normal_swarm.bees)
+		B.genome = normal_genome
+	normal_swarm.target = normal_target
+	normal_swarm.AttackTarget(TRUE)
+	var/normal_spent = 0
+	for(var/datum/bee/B in normal_swarm.bees)
+		if(B.spent)
+			normal_spent++
+	TEST_ASSERT(normal_spent >= BEE_STING_COUNT_MIN && normal_spent <= BEE_STING_COUNT_MAX, "A normal swarm stung with [normal_spent] insects, outside the allowed range.")
+
+	var/mob/living/carbon/human/hyper_target = allocate(/mob/living/carbon/human, get_test_turf(1, 3))
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/hyper_swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, get_test_turf(0, 3))
+	for(var/datum/bee/B in hyper_swarm.bees)
+		B.genome = hyper_genome
+	hyper_swarm.target = hyper_target
+	hyper_swarm.AttackTarget(TRUE)
+	var/hyper_spent = 0
+	for(var/datum/bee/B in hyper_swarm.bees)
+		if(B.spent)
+			hyper_spent++
+	TEST_ASSERT(hyper_spent >= BEE_HYPER_STING_COUNT_MIN, "A hyperaggressive swarm stung with fewer than 5 insects.")
+	TEST_ASSERT(hyper_spent <= BEE_HYPER_STING_COUNT_MAX, "A hyperaggressive swarm stung with more than 20 insects.")
+
 	var/datum/seed/hornet_genome = SSplant.seeds["hornet"]
 	TEST_ASSERT(hornet_genome.hyperaggressive, "The baseline hornet genome is not hyperaggressive.")
-	var/list/hornet_range = swarm.get_sting_count_range(hornet_genome)
-	TEST_ASSERT_EQUAL(hornet_range[1], BEE_HYPER_STING_COUNT_MIN, "A hornet swarm did not use the hyperaggressive sting count minimum.")
-	TEST_ASSERT_EQUAL(hornet_range[2], BEE_HYPER_STING_COUNT_MAX, "A hornet swarm did not use the hyperaggressive sting count maximum.")
-
-	var/mob/living/carbon/human/hyper_target = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
-	for(var/datum/bee/B in swarm.bees)
-		B.genome = hyper_genome
-	swarm.target = hyper_target
-	swarm.AttackTarget(TRUE)
-	var/spent_count = 0
-	for(var/datum/bee/B in swarm.bees)
-		if(B.spent)
-			spent_count++
-	TEST_ASSERT(spent_count >= BEE_HYPER_STING_COUNT_MIN, "A hyperaggressive swarm stung with fewer than 5 insects.")
-	TEST_ASSERT(spent_count <= BEE_HYPER_STING_COUNT_MAX, "A hyperaggressive swarm stung with more than 20 insects.")
+	var/datum/seed/counting_hornet_genome = hornet_genome.diverge(1)
+	counting_hornet_genome.ligneous = FALSE
+	var/mob/living/carbon/human/hornet_target = allocate(/mob/living/carbon/human, get_test_turf(1, 6))
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/hornet_swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, get_test_turf(0, 6))
+	hornet_swarm.bee_species = bees_species[BEESPECIES_HORNET]
+	for(var/datum/bee/B in hornet_swarm.bees)
+		B.genome = counting_hornet_genome
+	hornet_swarm.target = hornet_target
+	var/saw_over_normal_max = FALSE
+	for(var/i = 1 to 50)
+		for(var/datum/bee/B in hornet_swarm.bees)
+			B.spent = 0
+		hornet_target.rejuvenate()
+		hornet_swarm.AttackTarget(TRUE)
+		var/hornet_spent = 0
+		for(var/datum/bee/B in hornet_swarm.bees)
+			if(B.spent)
+				hornet_spent++
+		TEST_ASSERT(hornet_spent >= BEE_HYPER_STING_COUNT_MIN, "A hornet swarm stung with fewer than 5 insects.")
+		TEST_ASSERT(hornet_spent <= BEE_HYPER_STING_COUNT_MAX, "A hornet swarm stung with more than 20 insects.")
+		if(hornet_spent > BEE_STING_COUNT_MAX)
+			saw_over_normal_max = TRUE
+			break
+	TEST_ASSERT(saw_over_normal_max, "A hornet swarm never used the hyperaggressive sting count maximum.")
 
 /datum/unit_test/beekeeping_hyper_thorns_embed/start()
 	var/datum/seed/seed = behaviour_hyper_seed()
@@ -470,7 +542,7 @@
 /datum/unit_test/beekeeping_hyper_juicy/start()
 	var/datum/seed/seed = behaviour_hyper_seed()
 	seed.juicy = PLANT_JUICY_SPLATTER
-	var/expected_burn = min(15, HYPER_JUICY_ACID_VOLUME * 2)
+	var/expected_burn = HYPER_JUICY_BURN
 	var/turf/T = get_test_turf(0, 0)
 	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, T)
 	var/obj/item/weapon/reagent_containers/food/snacks/grown/tomato/product = behaviour_grown(seed, T)
@@ -563,10 +635,24 @@
 				splinter_tiles++
 	TEST_ASSERT_EQUAL(splinter_tiles, 8, "A thrown ligneous fruit did not splinter the whole reachable 3x3.")
 
+/datum/unit_test/beekeeping_hyper_ligneous_window/start()
+	var/turf/landing = get_test_turf(4, 4)
+	var/turf/window_turf = get_test_turf(5, 4)
+	allocate(/obj/structure/window/full, window_turf)
+	var/datum/seed/seed = behaviour_hyper_seed()
+	seed.ligneous = TRUE
+	var/obj/item/weapon/reagent_containers/food/snacks/grown/tomato/thrown = behaviour_grown(seed, landing)
+	thrown.throw_impact(landing, 1, null)
+	TEST_ASSERT(QDELETED(thrown), "A thrown ligneous fruit did not burst.")
+	TEST_ASSERT_NOTNULL(locate(/obj/item/stack/wood_splinters) in landing, "A thrown ligneous fruit left no splinters on the landing tile.")
+	TEST_ASSERT_NULL(locate(/obj/item/stack/wood_splinters) in window_turf, "A thrown ligneous fruit left splinters under a window.")
+
 /datum/unit_test/beekeeping_wood_splinters/start()
 	var/turf/T = get_test_turf(0, 0)
 	var/obj/item/stack/wood_splinters/splinters = allocate(/obj/item/stack/wood_splinters, T)
 	TEST_ASSERT_EQUAL(splinters.throwforce, 15.0, "Wood splinters do not have the shard throwforce.")
+	TEST_ASSERT(!(splinters.sharpness_flags & SHARP_BLADE), "Wood splinters still have SHARP_BLADE.")
+	TEST_ASSERT(splinters.sharpness_flags & SHARP_TIP, "Wood splinters lost SHARP_TIP.")
 	TEST_ASSERT_NOTNULL(splinters.recipes, "Wood splinters have no recipe.")
 	TEST_ASSERT_EQUAL(splinters.recipes[1].req_amount, SPLINTERS_PER_PLANK, "The splinter recipe does not consume SPLINTERS_PER_PLANK splinters.")
 	TEST_ASSERT_EQUAL(splinters.recipes[1].result_type, /obj/item/stack/sheet/wood, "The splinter recipe does not make a wooden plank.")
@@ -598,3 +684,40 @@
 	recipe.build(builder, recipe_stack)
 	TEST_ASSERT_EQUAL(recipe_stack.amount, 0, "The splinter recipe did not consume the splinter stack.")
 	TEST_ASSERT(istype(builder.get_active_hand(), /obj/item/stack/sheet/wood), "The splinter recipe did not make a wooden plank.")
+
+/datum/unit_test/beekeeping_wood_splinter_not_sharp_tool/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/item/stack/wood_splinters/splinter = allocate(/obj/item/stack/wood_splinters, T)
+	TEST_ASSERT(user.put_in_hands(splinter), "The test user could not hold wood splinters.")
+	var/datum/seed/ligneous = SSplant.seeds["tomato"].diverge(1)
+	ligneous.ligneous = TRUE
+	ligneous.chitinous = FALSE
+	TEST_ASSERT(!ligneous.check_harvest(user), "A wood splinter unlocked ligneous harvest.")
+
+	var/datum/seed/kudzu_seed = SSplant.seeds["tomato"].diverge(1)
+	kudzu_seed.spread = PLANT_SPREAD_VINE
+	kudzu_seed.ligneous = FALSE
+	kudzu_seed.chitinous = FALSE
+	var/turf/segment_turf = get_test_turf(3, 0)
+	var/obj/effect/plantsegment/segment = allocate(/obj/effect/plantsegment, segment_turf, kudzu_seed)
+	segment.health = 100
+	var/mob/living/carbon/human/cutter = allocate(/mob/living/carbon/human, get_test_turf(4, 0))
+	var/obj/item/stack/wood_splinters/cutting_splinter = allocate(/obj/item/stack/wood_splinters, get_test_turf(4, 0))
+	segment.attackby(cutting_splinter, cutter)
+	TEST_ASSERT_EQUAL(segment.health, 100 - cutting_splinter.force, "A wood splinter got the kudzu x4 cut bonus.")
+
+/datum/unit_test/beekeeping_plant_gene_short_xeno_gas_list/start()
+	var/datum/seed/seed = SSplant.seeds["tomato"].diverge(1)
+	var/datum/plantgene/gene = new()
+	gene.genetype = GENE_XENOPHYSIOLOGY
+	gene.values = list(TRUE, FALSE, TRUE)
+	seed.apply_gene(gene, GENEGUN_MODE_PURGE)
+	TEST_ASSERT(seed.teleporting, "A short xenophysiology gene did not apply teleporting.")
+	TEST_ASSERT(seed.noreact, "A short xenophysiology gene did not apply noreact.")
+
+	seed.exude_gasses = list()
+	seed.consume_gasses = list()
+	gene.values = list(FALSE, TRUE, FALSE, list(GAS_OXYGEN = 1))
+	seed.apply_gene(gene, GENEGUN_MODE_SPLICE)
+	TEST_ASSERT_EQUAL(seed.exude_gasses[GAS_OXYGEN], 1, "A four-value xenophysiology gene did not carry exude_gasses.")

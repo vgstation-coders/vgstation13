@@ -125,7 +125,7 @@
 	item_state = "shard-glassnew"
 	hitsound = 'sound/weapons/bladeslice.ogg'
 	sharpness = 0.8
-	sharpness_flags = SHARP_TIP | SHARP_BLADE
+	sharpness_flags = SHARP_TIP
 	force = 5.0
 	throwforce = 15.0
 	w_class = W_CLASS_TINY

@@ -31,14 +31,17 @@ var/list/special_fruits = list()
 		if(initial(G.hydroflags) & filter)
 			. += T
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/New(atom/loc, custom_plantname, mob/harvester)
+/obj/item/weapon/reagent_containers/food/snacks/grown/New(atom/loc, custom_plantname, mob/harvester, potency_override = null)
 	..()
 	if(custom_plantname)
 		plantname = custom_plantname
 	if(ticker)
-		initialize(harvester)
+		if(isnull(potency_override))
+			initialize(harvester)
+		else
+			initialize(harvester, potency_override)
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/initialize(mob/harvester)
+/obj/item/weapon/reagent_containers/food/snacks/grown/initialize(mob/harvester, var/potency_override = null)
 
 	//Handle some post-spawn var stuff.
 	//Fill the object up with the appropriate reagents.
@@ -52,7 +55,7 @@ var/list/special_fruits = list()
 		if(spliced_look)
 			icon = spliced_look[1]
 			icon_state = spliced_look[2]
-		potency = round(seed.potency)
+		potency = isnull(potency_override) ? round(seed.potency) : round(potency_override)
 		var/thorn_damage = seed.thorny && !seed.tranquil ? 5+seed.voracious*3 : 0
 		force = thorn_damage
 		throwforce = thorn_damage
@@ -125,7 +128,7 @@ var/list/special_fruits = list()
 /obj/item/weapon/reagent_containers/food/snacks/grown/proc/apply_hyper_juice_burn(mob/living/M, datum/organ/external/affecting)
 	if(!is_hyperaggressive() || !seed.juicy || !istype(M))
 		return
-	var/burn = min(15, HYPER_JUICY_ACID_VOLUME * 2)
+	var/burn = HYPER_JUICY_BURN
 	if(ishuman(M) && affecting && affecting.is_organic())
 		affecting.take_damage(0, burn)
 		var/mob/living/carbon/human/H = M

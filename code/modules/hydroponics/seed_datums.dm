@@ -461,17 +461,19 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 						tranquil 			= max(gene.values[8], tranquil)
 					if(gene_values_len >= 9 && !isnull(gene.values[9]))
 						hyperaggressive 	= max(gene.values[9], hyperaggressive)
-			var/list/new_gasses = gene.values[4]
-			if(islist(new_gasses))
-				if(!exude_gasses || mode == GENEGUN_MODE_PURGE)
-					exude_gasses = list()
-				exude_gasses |= new_gasses
-				new_gasses.len = 0
-			new_gasses = gene.values[5]
-			if(islist(new_gasses))
-				if(!consume_gasses || mode == GENEGUN_MODE_PURGE)
-					consume_gasses = list()
-				consume_gasses |= new_gasses
+			if(gene_values_len >= 4)
+				var/list/new_gasses = gene.values[4]
+				if(islist(new_gasses))
+					if(!exude_gasses || mode == GENEGUN_MODE_PURGE)
+						exude_gasses = list()
+					exude_gasses |= new_gasses
+					new_gasses.len = 0
+			if(gene_values_len >= 5)
+				var/list/new_gasses = gene.values[5]
+				if(islist(new_gasses))
+					if(!consume_gasses || mode == GENEGUN_MODE_PURGE)
+						consume_gasses = list()
+					consume_gasses |= new_gasses
 
 	var/text = "([timestamp()]) Plant engineered by [key_name(usr)], mode: [mode] (cf __DEFINES/hydroponics.dm). |"
 	text += " Plant is now [voracious ? "voracious" : "NO LONGER carnivorous."] |"
@@ -587,40 +589,38 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 			if(prob(50))
 				var/datum/seed/weed = SSplant.seeds[pick(weed_invasion_seeds)]
 				if(weed && weed.products && weed.products.len)
-					var/product_type = pick(weed.products)
-					if(ispath(product_type, /obj/item/stack))
-						drop_stack(product_type, harvest_turf, 1, null)
-					else if(ispath(product_type, /obj/item/weapon/reagent_containers/food/snacks/grown))
-						var/obj/item/weapon/reagent_containers/food/snacks/grown/grown = new product_type(harvest_turf, custom_plantname = weed.name, harvester = user)
-						grown.potency = round(potency)
-					else if(ispath(product_type, /obj/item/weapon/grown))
-						new product_type(harvest_turf, custom_plantname = weed.name)
-					else
-						new product_type(harvest_turf)
+					weed.generate_product(harvest_turf, user, round(potency), 1)
 			else
-				var/critter_type = pick(list(/mob/living/simple_animal/bee/adminSpawned, /mob/living/simple_animal/cockroach, /mob/living/simple_animal/cricket))
-				new critter_type(harvest_turf)
+				var/mob/living/simple_animal/bee/harvested_bee = new /mob/living/simple_animal/bee(harvest_turf)
+				harvested_bee.addBee(new /datum/bee())
 
 /datum/seed/proc/is_baseline_weed()
 	return (name in weed_invasion_seeds) && roundstart && SSplant && SSplant.seeds[name] == src
 
-/datum/seed/proc/generate_product(var/turf/T, mob/harvester)
+/datum/seed/proc/generate_product(var/turf/T, mob/harvester, var/potency_override = null, var/yield_override = null)
 	add_newline_to_controller()
 
-	if(yield < 1)
+	var/product_count = isnull(yield_override) ? yield : yield_override
+	if(product_count < 1)
 		return
 
 	currently_querying = list()
-	for(var/i = 0;i<yield;i++)
+	for(var/i = 0;i<product_count;i++)
 		var/product_type = pick(products)
 		var/obj/item/product
 
 		if(ispath(product_type, /obj/item/stack))
 			product = drop_stack(product_type, T, 1, null)
 		else if(ispath(product_type, /obj/item/weapon/reagent_containers/food/snacks/grown))
-			product = new product_type(T, custom_plantname = name, harvester = harvester)
+			if(isnull(potency_override))
+				product = new product_type(T, custom_plantname = name, harvester = harvester)
+			else
+				product = new product_type(T, custom_plantname = name, harvester = harvester, potency_override = potency_override)
 		else if(ispath(product_type, /obj/item/weapon/grown))
-			product = new product_type(T, custom_plantname = name)
+			if(isnull(potency_override))
+				product = new product_type(T, custom_plantname = name)
+			else
+				product = new product_type(T, custom_plantname = name, potency_override = potency_override)
 		else
 			product = new product_type(T)
 

@@ -9,7 +9,7 @@
 	var/potency = 1
 	var/fragrance = null
 
-/obj/item/weapon/grown/New(atom/loc, custom_plantname)
+/obj/item/weapon/grown/New(atom/loc, custom_plantname, potency_override = null)
 	..()
 
 	pixel_x = rand(-5, 5) * PIXEL_MULTIPLIER	//Randomizes position slightly.
@@ -26,7 +26,7 @@
 		if(!S || !S.chems)
 			return
 
-		changePotency(S.potency)
+		changePotency(isnull(potency_override) ? S.potency : potency_override)
 
 		var/totalreagents = 0
 		for(var/rid in S.chems)

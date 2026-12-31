@@ -1109,11 +1109,6 @@ var/list/bee_carnivore_prey = list(
 			fast_walk_lag = fast_lag
 			start_walk_to(target, 0, fast_lag)//fast bees however never stop chasing until their target is either dead or out of sight.
 
-/mob/living/simple_animal/bee/proc/get_sting_count_range(var/datum/seed/swarm_genome)
-	if(swarm_genome && swarm_genome.hyperaggressive)
-		return list(BEE_HYPER_STING_COUNT_MIN, BEE_HYPER_STING_COUNT_MAX)
-	return list(BEE_STING_COUNT_MIN, BEE_STING_COUNT_MAX)
-
 /mob/living/simple_animal/bee/proc/AttackTarget(var/force_pierce = FALSE)
 	if (!target)
 		return
@@ -1172,8 +1167,12 @@ var/list/bee_carnivore_prey = list(
 			candidates += B
 	if(!candidates.len)
 		return
-	var/list/sting_range = get_sting_count_range(swarm_genome)
-	var/count = min(rand(sting_range[1], sting_range[2]), candidates.len)
+	var/sting_min = BEE_STING_COUNT_MIN
+	var/sting_max = BEE_STING_COUNT_MAX
+	if(swarm_genome && swarm_genome.hyperaggressive)
+		sting_min = BEE_HYPER_STING_COUNT_MIN
+		sting_max = BEE_HYPER_STING_COUNT_MAX
+	var/count = min(rand(sting_min, sting_max), candidates.len)
 	var/list/stingers = list()
 	for(var/i = 1 to count)
 		stingers += pick_n_take(candidates)
