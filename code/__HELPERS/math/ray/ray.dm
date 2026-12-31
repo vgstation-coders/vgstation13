@@ -215,6 +215,9 @@ var/list/ray_draw_icon_cache = list()
 			I.plane = ABOVE_LIGHTING_PLANE
 			I.layer = ABOVE_LIGHTING_LAYER
 			I.luminosity = 2
+#ifdef OPENDREAM_GLOW
+			I.appearance_flags |= OPENDREAM_GLOW
+#endif
 		else
 			I.plane = EFFECTS_PLANE
 			I.layer = PROJECTILE_LAYER
