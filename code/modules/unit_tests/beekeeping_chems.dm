@@ -263,10 +263,10 @@
 	TEST_ASSERT(barefoot.getBruteLoss() > 0, "A thorny swarm did not hurt a barefoot human.")
 	TEST_ASSERT(swarm.intent != BEE_OUT_FOR_ENEMIES, "Crossing a thorny swarm angered it.")
 	var/brute_before_second_crossing = barefoot.getBruteLoss()
-	var/next_thorny_step = barefoot.next_thorny_step
+	var/next_thorny_message = swarm.next_thorny_message
 	swarm.Crossed(barefoot)
 	TEST_ASSERT(barefoot.getBruteLoss() > brute_before_second_crossing, "The thorny message cooldown stopped the damage.")
-	TEST_ASSERT_EQUAL(barefoot.next_thorny_step, next_thorny_step, "A second crossing refreshed the thorny message cooldown.")
+	TEST_ASSERT_EQUAL(swarm.next_thorny_message, next_thorny_message, "A second crossing refreshed the thorny message cooldown.")
 	var/mob/living/carbon/human/shod = allocate(/mob/living/carbon/human, get_test_turf(3, 0))
 	var/obj/item/clothing/shoes/black/shoes = allocate(/obj/item/clothing/shoes/black)
 	shod.equip_to_slot(shoes, slot_shoes)
@@ -405,8 +405,12 @@
 	TEST_ASSERT_EQUAL(GetGreenPart(chem_comb_colour), GetGreenPart(expected), "A bioluminescent comb with chems has the wrong green channel.")
 	TEST_ASSERT_EQUAL(GetBluePart(chem_comb_colour), GetBluePart(expected), "A bioluminescent comb with chems has the wrong blue channel.")
 
+/datum/unit_test/beekeeping_grown_chem_formula
+	var/datum/seed/registered_seed
+
 /datum/unit_test/beekeeping_grown_chem_formula/start()
 	var/datum/seed/seed = new /datum/seed/tomato()
+	registered_seed = seed
 	seed.name = "beekeeping_grown_formula"
 	seed.chems = list(TOMATOJUICE = list(3), CARROTJUICE = list(2, 10))
 	seed.potency = 0
@@ -428,4 +432,9 @@
 	var/obj/item/weapon/reagent_containers/food/snacks/grown/unit_test_small/capped_fruit = allocate(/obj/item/weapon/reagent_containers/food/snacks/grown/unit_test_small, get_test_turf(3, 0), seed.name)
 	TEST_ASSERT_EQUAL(round(capped_fruit.reagents.get_reagent_amount(TOMATOJUICE), 0.1), 8, "The maximum_volume coefficient gave the wrong tomatojuice amount.")
 	TEST_ASSERT_EQUAL(round(capped_fruit.reagents.get_reagent_amount(CARROTJUICE), 0.1), 3, "The maximum_volume coefficient gave the wrong carrotjuice amount.")
-	SSplant.seeds -= seed.name
+
+/datum/unit_test/beekeeping_grown_chem_formula/Destroy()
+	if(registered_seed && SSplant)
+		SSplant.seeds -= registered_seed.name
+		registered_seed = null
+	return ..()

@@ -40,6 +40,7 @@ var/list/bee_calmers = list(
 	var/calmed = 0
 	var/wet_until = 0
 	var/next_cuddle = 0
+	var/next_thorny_message = 0
 	var/pollinating = 0
 	var/obj/machinery/portable_atmospherics/hydroponics/target_plant = null
 	var/list/visited_plants = list()
@@ -217,8 +218,8 @@ var/list/bee_calmers = list(
 					if(damage > 0)
 						affecting.take_damage(damage, 0, 0, "bee thorns")
 						H.UpdateDamageIcon()
-						if(world.time >= H.next_thorny_step)
-							H.next_thorny_step = world.time + BEE_THORNY_MESSAGE_COOLDOWN
+						if(world.time >= next_thorny_message)
+							next_thorny_message = world.time + BEE_THORNY_MESSAGE_COOLDOWN
 							to_chat(H, "<span class='danger'>You step on \the [src]'s sharp thorns!</span>")
 		if(is_wet())
 			H.visible_message("<span class='danger'>\The [H] tramples the sodden bees underfoot!</span>", "<span class='warning'>You trample the wet bees underfoot!</span>")

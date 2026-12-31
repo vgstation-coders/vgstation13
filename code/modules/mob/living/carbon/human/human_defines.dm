@@ -74,7 +74,6 @@
 	var/lastDab = 0 //Dab cooldown.
 	var/lastAnemia = 0 //Anemia rest cooldown
 	var/last_emote_sound = 0 // Prevent scream spam in some situations
-	var/next_thorny_step = 0 // Cooldown for thorny bee swarm stepping messages
 
 	/// To keep track of a decapitated head, for debug and soulstone purposes.
 	/// (obj/item/organ/external/head)
