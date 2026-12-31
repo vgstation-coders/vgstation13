@@ -102,7 +102,7 @@
 		SSplant.add_plant(src)
 		score.kudzugrowth++
 		// Some plants eat through plating.
-		if(seed.chems && !isnull(seed.chems[PHENOL]) && !seed.tranquil)
+		if(seed.chems && !isnull(seed.chems[PHENOL]))
 			var/turf/T = get_turf(src)
 			T.ex_act(prob(80) ? 3 : 2)
 
@@ -111,16 +111,15 @@
 	if(!seed)
 		return
 	var/traits = ""
-	if(!seed.tranquil)
-		if(seed.voracious == 2)
-			traits += "<span class='alert'>It's quivering viciously.</span> "
-		if(seed.stinging)
-			traits += "<span class='alert'>It's covered in tiny stingers.</span> "
-		if(seed.thorny)
-			traits += "<span class='alert'>It's covered in sharp thorns.</span> "
+	if(seed.voracious == 2)
+		traits += "<span class='alert'>It's quivering viciously.</span> "
+	if(seed.stinging)
+		traits += "<span class='alert'>It's covered in tiny stingers.</span> "
+	if(seed.thorny)
+		traits += "<span class='alert'>It's covered in sharp thorns.</span> "
 	if(seed.ligneous)
 		traits += "It's a tough and hard vine that can't be easily cut. "
-	if(seed.hematophage && !seed.tranquil)
+	if(seed.hematophage)
 		traits += "Its roots are blood red... "
 	if(src.harvest)
 		traits += "It has some [seed.seed_name]s ready to grab."
@@ -153,10 +152,9 @@
 	arbitrary_measurement_of_how_lush_I_am_right_now = max(1, arbitrary_measurement_of_how_lush_I_am_right_now)
 
 	color = null
-	var/hematophage = seed.hematophage && !seed.tranquil
-	if (hematophage && seed.ligneous)
+	if (seed.hematophage && seed.ligneous)
 		color = "#804040"
-	else if (hematophage)
+	else if (seed.hematophage)
 		color = "#800000"
 	else if (seed.ligneous)
 		color = "#808080"
@@ -215,7 +213,7 @@
 			S.handle_item_insertion(G, 1)
 	else
 		..()
-		if(W.is_hot() || (W.is_sharp() && (W.sharpness_flags & (SHARP_BLADE|SERRATED_BLADE|CHOPWOOD)) && !seed.ligneous && (!seed.chitinous || (W.sharpness_flags & CHOPWOOD))))
+		if(W.is_hot() || (W.is_sharp() && !seed.ligneous && (!seed.chitinous || (W.sharpness_flags & CHOPWOOD))))
 			take_damage(W.force * 4)
 		else
 			take_damage(W.force)

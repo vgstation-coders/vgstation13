@@ -124,7 +124,7 @@
 	color = "#B08B57"
 	item_state = "shard-glassnew"
 	hitsound = 'sound/weapons/bladeslice.ogg'
-	sharpness = 0.8
+	sharpness = 0
 	sharpness_flags = SHARP_TIP
 	force = 5.0
 	throwforce = 15.0
