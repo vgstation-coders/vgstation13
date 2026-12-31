@@ -85,12 +85,9 @@ On the map dm file, redefine the following:
 #endif
 	opendream_sky = opendream_sky(opendream_sky, low, high, color, SKY_POWER(light_power), fade)
 #ifdef OPENDREAM_WEATHER_EXISTS
-	if(!is_new)
-		return
-	var/datum/climate/C = SSweather?.get_climate(src)
-	if(C) // Now its weather can be drawn under the sky, so take the sprites off
-		C.update_opendream_weather(0)
-		C.weather_image?.UpdatePrecipitation(C.current_weather ? C.current_weather.precip_intensity : WEATHER_CALM)
+	if(is_new)
+		var/datum/climate/C = SSweather?.get_climate(src)
+		C?.opendream_skies_changed()
 #endif
 #endif
 

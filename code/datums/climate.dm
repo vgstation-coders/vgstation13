@@ -86,6 +86,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 		return FALSE
 	additional_v += vz
 	vz.register_weather_turfs(src)
+#ifdef OPENDREAM_WEATHER_EXISTS
+	opendream_skies_changed()
+#endif
 	return TRUE
 
 // Names every virtual z-level this climate covers, e.g. "vZ-1" or "vZ-1+(vZ-4)". For admin-facing text.
@@ -559,9 +562,15 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	var/datum/weather/W = current_weather
 	if(!W)
 		return
+	var/kind = opendream_draws_weather() ? W.opendream_kind : null // A vLevel with a sky shows the sprites too, if another one needs them
 	for(var/datum/virtual_z/vz in list(v) + additional_v)
 		if(vz.opendream_sky)
-			opendream_weather(vz.opendream_sky, W.opendream_kind, W.opendream_strength, W.opendream_clouds, W.opendream_wind * cos(opendream_wind_angle), W.opendream_wind * sin(opendream_wind_angle), fade)
+			opendream_weather(vz.opendream_sky, kind, W.opendream_strength, W.opendream_clouds, W.opendream_wind * cos(opendream_wind_angle), W.opendream_wind * sin(opendream_wind_angle), fade)
+
+// Call when a vLevel we cover gets a sky, or when we cover another vLevel: draws the weather there, and puts the sprites on or takes them off
+/datum/climate/proc/opendream_skies_changed()
+	update_opendream_weather(0)
+	weather_image?.UpdatePrecipitation(current_weather ? current_weather.precip_intensity : WEATHER_CALM)
 
 /datum/weather/snow/calm
 	opendream_kind = "snow"
