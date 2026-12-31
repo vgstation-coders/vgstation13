@@ -24,7 +24,6 @@
 
 	var/duration_per_level = 10 SECONDS
 	var/range_per_level = 2
-	var/datum/winter_aura/aura
 
 /spell/aoe_turf/winter/in_season()
 	return is_smissmas_season()
@@ -33,10 +32,14 @@
 	return list(get_turf(user)) //The aura finds its own turfs, as it does each time the caster moves
 
 /spell/aoe_turf/winter/cast(list/targets, mob/user)
-	if(!aura)
-		aura = new
+	var/datum/winter_aura/aura = get_winter_aura(user) || new /datum/winter_aura
 	aura.begin(user, range, duration)
 	user.visible_message("<span class='notice'>Snow starts to fall around [user].</span>", "<span class='notice'>You feel a sudden chill in the air...</span>")
+
+/spell/aoe_turf/winter/on_removed(mob/user)
+	..()
+	var/datum/winter_aura/aura = get_winter_aura(user)
+	aura?.end()
 
 /spell/aoe_turf/winter/can_improve(upgrade_type)
 	return spell_levels[upgrade_type] < level_max[upgrade_type]
@@ -70,7 +73,15 @@
 				return "The winter can't reach any further than this!"
 			return "Make the winter reach [range_per_level] tiles further."
 
-// Keeps the turfs around its caster snowy. The snow melts by itself once the caster is too far away or the aura is over.
+var/list/active_winter_auras = list()
+
+/proc/get_winter_aura(mob/caster)
+	for(var/datum/winter_aura/aura in active_winter_auras)
+		if(aura.caster == caster)
+			return aura
+
+// Keeps the turfs around its caster snowy. It belongs to the caster rather than to the spell, as arcane golems cast with
+// their master's own spell. The snow melts by itself once no aura covers it, whichever one made it.
 /datum/winter_aura
 	var/mob/caster //null while the aura is over
 	var/radius
@@ -80,6 +91,7 @@
 	end()
 	caster = new_caster
 	radius = new_radius
+	active_winter_auras += src
 	caster.register_event(/event/moved, src, nameof(src::caster_moved()))
 	caster.register_event(/event/destroyed, src, nameof(src::caster_destroyed()))
 	addtimer(new /callback(src, nameof(src::end())), duration, TIMER_UNIQUE | TIMER_OVERRIDE | TIMER_NO_HASH_WAIT)
@@ -88,6 +100,7 @@
 /datum/winter_aura/proc/end()
 	if(!caster)
 		return
+	active_winter_auras -= src
 	caster.unregister_event(/event/moved, src, nameof(src::caster_moved()))
 	caster.unregister_event(/event/destroyed, src, nameof(src::caster_destroyed()))
 	caster = null
@@ -98,10 +111,16 @@
 /datum/winter_aura/proc/caster_destroyed(datum/thing)
 	end()
 
+// The turf the snow surrounds. None while the caster is jaunting or inside something, as the snow would give them away.
+/datum/winter_aura/proc/get_center()
+	if(caster && isturf(caster.loc) && !caster.incorporeal_move)
+		return caster.loc
+
 /datum/winter_aura/proc/spread()
-	if(!isturf(caster.loc)) //Inside a locker, jaunting...
+	var/turf/center = get_center()
+	if(!center)
 		return
-	for(var/turf/T in trange(radius, caster.loc))
+	for(var/turf/T in trange(radius, center))
 		if(istype(T, /turf/simulated/floor))
 			if(!(locate(/obj/structure/snow) in T))
 				melt_later(new /obj/structure/snow(T))
@@ -109,10 +128,16 @@
 			if(!(locate(/obj/effect/winter_snowfall) in T))
 				melt_later(new /obj/effect/winter_snowfall(T))
 
-/datum/winter_aura/proc/covers(obj/snow)
-	var/turf/center = get_turf(caster)
-	var/turf/T = get_turf(snow)
+/datum/winter_aura/proc/covers(turf/T)
+	var/turf/center = get_center()
 	return center && T && center.z == T.z && get_dist(center, T) <= radius
+
+/datum/winter_aura/proc/is_covered(obj/snow)
+	var/turf/T = get_turf(snow)
+	for(var/datum/winter_aura/aura in active_winter_auras)
+		if(aura.covers(T))
+			return TRUE
+	return FALSE
 
 /datum/winter_aura/proc/melt_later(obj/snow)
 	addtimer(new /callback(src, nameof(src::try_melt()), snow), rand(5 SECONDS, 10 SECONDS))
@@ -120,15 +145,20 @@
 /datum/winter_aura/proc/try_melt(obj/snow)
 	if(QDELETED(snow)) //Dug up
 		return
-	if(covers(snow))
+	if(is_covered(snow))
 		melt_later(snow)
 		return
 	animate(snow, alpha = 0, time = 1 SECONDS)
 	addtimer(new /callback(src, nameof(src::melt()), snow), 1 SECONDS)
 
 /datum/winter_aura/proc/melt(obj/snow)
-	if(!QDELETED(snow))
-		qdel(snow)
+	if(QDELETED(snow))
+		return
+	if(is_covered(snow)) //A caster came by while it was fading
+		animate(snow, alpha = initial(snow.alpha), time = 0)
+		melt_later(snow)
+		return
+	qdel(snow)
 
 /obj/effect/winter_snowfall
 	name = "snowfall"
