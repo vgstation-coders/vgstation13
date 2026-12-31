@@ -30,11 +30,14 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/get_examine_spot()
 	return stuck_to || src
 
-// Nothing can be thrown or fired at nullspace, so those clicks go to the host. Shift-click still examines the stuck item.
+/obj/item/weapon/proc/takes_click_while_stuck(mob/user, obj/item/held_item)
+	return !held_item && user.a_intent == I_HELP
+
+// A stuck item must not shield its host, so only its own uses reach it. Shift-click still examines the stuck item.
 /obj/item/weapon/Click(location, control, params)
-	if(stuck_to && (usr.in_throw_mode || !Adjacent(usr)))
+	if(stuck_to)
 		var/list/modifiers = params2list(params)
-		if(!modifiers["shift"])
+		if(!modifiers["shift"] && (usr.in_throw_mode || !Adjacent(usr) || !takes_click_while_stuck(usr, usr.get_active_hand())))
 			return stuck_to.Click(location, control, params)
 	return ..()
 

@@ -23,14 +23,13 @@
 /obj/item/weapon/sticker/note/stuck_is_clickable()
 	return TRUE
 
+/obj/item/weapon/sticker/note/takes_click_while_stuck(mob/user, obj/item/held_item)
+	return ..() || istype(held_item, /obj/item/weapon/pen) || istype(held_item, /obj/item/weapon/stamp)
+
 /obj/item/weapon/sticker/note/attack_hand(mob/user)
-	if(stuck_to && user.a_intent == I_HELP)
+	if(stuck_to)
 		peel(user)
 		return
-	if(stuck_to)
-		if(ismob(stuck_to))
-			user.delayNextAttack(10)
-		return stuck_to.attack_hand(user)
 	return ..()
 
 /obj/item/weapon/sticker/note/proc/peel(mob/user)
@@ -46,8 +45,6 @@
 	if(istype(W, /obj/item/weapon/stamp))
 		stamp_note(W, user)
 		return
-	if(stuck_to)
-		return stuck_to.attackby(W, user)
 	return ..()
 
 /obj/item/weapon/sticker/note/proc/write_note(mob/user, obj/item/weapon/pen/pen)

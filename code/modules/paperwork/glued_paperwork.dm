@@ -13,6 +13,9 @@
 /obj/item/weapon/paper/stuck_is_clickable()
 	return TRUE
 
+/obj/item/weapon/paper/takes_click_while_stuck(mob/user, obj/item/held_item)
+	return ..() || istype(held_item, /obj/item/weapon/pen) || istype(held_item, /obj/item/toy/crayon) || istype(held_item, /obj/item/weapon/stamp) || istype(held_item, /obj/item/weapon/photo) || held_item?.is_hot()
+
 /obj/item/weapon/paper/attack_hand(mob/user)
 	if(stuck_to)
 		if(user.a_intent == I_HELP && current_glue_state == GLUE_STATE_TEMP)
@@ -44,6 +47,12 @@
 
 /obj/item/weapon/photo/stuck_is_clickable()
 	return TRUE
+
+/obj/item/weapon/photo/takes_click_while_stuck(mob/user, obj/item/held_item)
+	return ..() || istype(held_item, /obj/item/weapon/pen) || istype(held_item, /obj/item/toy/crayon)
+
+/obj/item/weapon/photo/id/takes_click_while_stuck(mob/user, obj/item/held_item)
+	return ..() || iswirecutter(held_item)
 
 /obj/item/weapon/photo/attack_hand(mob/user)
 	if(stuck_to)

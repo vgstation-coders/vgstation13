@@ -1,5 +1,18 @@
 /datum/unit_test/stickers
 	abstract_type = /datum/unit_test/stickers
+	var/atom/clicked
+
+/datum/unit_test/stickers/proc/record_click(mob/user, list/modifiers, atom/target)
+	clicked = target
+
+// Returns what the click ended up acting on.
+/datum/unit_test/stickers/proc/click_as(mob/user, atom/target, params)
+	clicked = null
+	user.register_event(/event/clickon, src, nameof(src::record_click()))
+	usr = user
+	target.Click(null, null, params)
+	usr = null
+	return clicked
 
 /datum/unit_test/stickers/sticks_to_obj/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
@@ -544,25 +557,12 @@
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 
 	envelope.stick_to(target, null)
-	envelope.attackby(letter, user)
+	user.put_in_hands(letter)
+	click_as(user, envelope)
 
 	TEST_ASSERT_NULL(envelope.contained_item, "Clicking a stuck envelope with an item put the item inside it.")
 
 // A stuck note is in nullspace, so a shot or throw aimed at it has to go to its host instead.
-/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host
-	var/atom/clicked
-
-/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/proc/record_click(mob/user, list/modifiers, atom/target)
-	clicked = target
-
-/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/proc/click_note(obj/item/weapon/sticker/note/note, mob/user, params)
-	clicked = null
-	user.register_event(/event/clickon, src, nameof(src::record_click()))
-	usr = user
-	note.Click(null, null, params)
-	usr = null
-	return clicked
-
 /datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
 	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
@@ -573,10 +573,57 @@
 	thrower.in_throw_mode = TRUE
 	note.stick_to(target, null)
 
-	TEST_ASSERT_EQUAL(click_note(note, far_user), target, "A click on a stuck note from out of reach did not go to the note's host.")
-	TEST_ASSERT_EQUAL(click_note(note, thrower), target, "A throw aimed at a stuck note did not go to the note's host.")
-	TEST_ASSERT_EQUAL(click_note(note, near_user), note, "A click on a stuck note from next to it did not reach the note.")
-	TEST_ASSERT_EQUAL(click_note(note, far_reader, "shift=1"), note, "A shift-click on a stuck note from out of reach did not examine the note.")
+	TEST_ASSERT_EQUAL(click_as(far_user, note), target, "A click on a stuck note from out of reach did not go to the note's host.")
+	TEST_ASSERT_EQUAL(click_as(thrower, note), target, "A throw aimed at a stuck note did not go to the note's host.")
+	TEST_ASSERT_EQUAL(click_as(near_user, note), note, "A click on a stuck note from next to it did not reach the note.")
+	TEST_ASSERT_EQUAL(click_as(far_reader, note, "shift=1"), note, "A shift-click on a stuck note from out of reach did not examine the note.")
+
+/datum/unit_test/stickers/punch_through_stuck_paper_hits_wearer/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/attacker = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
+	paper.current_glue_state = GLUE_STATE_PERMA
+	paper.stick_to(wearer, null)
+	attacker.zone_sel = allocate(/obj/abstract/screen/zone_sel)
+	attacker.a_intent = I_HURT
+	attacker.mutations += M_HULK // A hulk's punch never rolls zero damage, so it cannot miss
+
+	TEST_ASSERT_EQUAL(click_as(attacker, paper), wearer, "A punch aimed at paper glued to someone did not go to the wearer.")
+	TEST_ASSERT(wearer.getBruteLoss() > 0, "A punch through paper glued to someone did not hurt the wearer.")
+	TEST_ASSERT(length(wearer.attack_log), "A punch through paper glued to someone was not logged on the wearer.")
+	TEST_ASSERT(attacker.attack_delayer.blocked(), "A punch through paper glued to someone skipped the attack cooldown.")
+
+/datum/unit_test/stickers/weapon_through_stuck_note_hits_wearer/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/attacker = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	var/obj/item/weapon/storage/toolbox/toolbox = allocate(/obj/item/weapon/storage/toolbox)
+	note.stick_to(wearer, null)
+	attacker.put_in_hands(toolbox)
+	attacker.zone_sel = allocate(/obj/abstract/screen/zone_sel)
+	attacker.a_intent = I_HURT
+
+	TEST_ASSERT_EQUAL(click_as(attacker, note), wearer, "A toolbox swung at a note on someone did not go to the wearer.")
+	TEST_ASSERT_EQUAL(wearer.lastattacker, attacker, "A toolbox swung through a note on someone did not attack the wearer.")
+	TEST_ASSERT(length(wearer.attack_log), "A toolbox swung through a note on someone was not logged on the wearer.")
+	TEST_ASSERT_EQUAL(note.stuck_to, wearer, "A toolbox swung at a note on someone knocked the note off.")
+
+/datum/unit_test/stickers/stuck_note_keeps_its_own_uses/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/writer = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/mob/living/carbon/human/peeler = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	var/obj/item/weapon/pen/pen = allocate(/obj/item/weapon/pen)
+	note.stick_to(wearer, null)
+	writer.put_in_hands(pen)
+	writer.a_intent = I_HURT
+
+	TEST_ASSERT_EQUAL(click_as(writer, note), note, "A pen used on a note stuck to someone did not reach the note.")
+	TEST_ASSERT_EQUAL(wearer.lastattacker, null, "A pen used on a note stuck to someone stabbed the wearer.")
+
+	click_as(peeler, note)
+	TEST_ASSERT_NULL(note.stuck_to, "A help-intent empty hand did not peel a note off someone.")
+	TEST_ASSERT_EQUAL(peeler.get_active_hand(), note, "A note peeled off someone did not end up in the peeler's hand.")
 
 /datum/unit_test/stickers/ribbon_keeps_wearer_identity/start()
 	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human)
