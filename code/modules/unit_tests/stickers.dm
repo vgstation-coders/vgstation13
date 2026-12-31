@@ -643,3 +643,70 @@
 	TEST_ASSERT_EQUAL(examined.get_examine_spot(), target, "The Examine verb would measure its distance to a stuck paper in nullspace, not to its host.")
 	TEST_ASSERT(examined.detonating, "Examining stuck explosive paper from next to it did not set it off.")
 	TEST_ASSERT(clicked.detonating, "Reading stuck explosive paper by clicking it did not set it off.")
+
+/datum/unit_test/stickers/stuck_sticker_follows_host_facing/start()
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	host.dir = SOUTH
+	note.stick_to(host, null, "icon-x=20;icon-y=12")
+
+	TEST_ASSERT_EQUAL(note.pixel_x, 4, "A sticker stuck at a positive offset did not keep its pixel_x while the host faced south.")
+	TEST_ASSERT_EQUAL(note.pixel_y, -4, "A sticker stuck at a vertical offset did not keep its pixel_y at stick time.")
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A front sticker was hidden while its host faced south.")
+	TEST_ASSERT_EQUAL(note.mouse_opacity, initial(note.mouse_opacity), "A front sticky note was not clickable while its host faced south.")
+
+	host.change_dir(NORTH)
+	TEST_ASSERT_EQUAL(note.invisibility, INVISIBILITY_MAXIMUM, "A sticker stayed visible when its host turned to face north.")
+	TEST_ASSERT_EQUAL(note.mouse_opacity, 0, "A sticker stayed clickable while hidden on its host's back.")
+
+	host.change_dir(EAST)
+	TEST_ASSERT_EQUAL(note.invisibility, INVISIBILITY_MAXIMUM, "A positive-offset sticker stayed visible when turned past the side to the back.")
+	TEST_ASSERT_EQUAL(note.mouse_opacity, 0, "A positive-offset sticker stayed clickable when hidden past the side.")
+
+	host.change_dir(WEST)
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A positive-offset sticker was hidden when the host turned to the side it wraps toward.")
+	TEST_ASSERT_EQUAL(note.pixel_x, -9, "A positive-offset sticker did not wrap to the screen-left edge when its host faced west.")
+	TEST_ASSERT_EQUAL(note.mouse_opacity, initial(note.mouse_opacity), "A side-facing sticky note was not clickable again.")
+
+	host.change_dir(SOUTH)
+	TEST_ASSERT_EQUAL(note.pixel_x, 4, "A sticker did not return to its original pixel_x when its host faced south again.")
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A sticker stayed hidden after its host faced south again.")
+
+	note.detach_from_host()
+	TEST_ASSERT_EQUAL(note.pixel_x, initial(note.pixel_x), "Detaching a turned sticker did not restore its pixel_x.")
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "Detaching a sticker did not restore its invisibility.")
+	TEST_ASSERT_EQUAL(note.mouse_opacity, initial(note.mouse_opacity), "Detaching a sticker did not restore its clickability.")
+	host.change_dir(NORTH)
+	TEST_ASSERT_EQUAL(note.pixel_x, initial(note.pixel_x), "A detached sticker still reacted to its old host turning.")
+
+/datum/unit_test/stickers/stuck_sticker_side_edges/start()
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/decorative/heart/heart = allocate(/obj/item/weapon/sticker/decorative/heart)
+	host.dir = SOUTH
+	heart.stick_to(host, null, "icon-x=16;icon-y=16")
+
+	host.change_dir(EAST)
+	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A centered sticker was hidden when its host faced east.")
+	TEST_ASSERT_EQUAL(heart.pixel_x, 9, "A centered sticker did not move to the screen-right edge when its host faced east.")
+	host.change_dir(WEST)
+	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A centered sticker was hidden when its host faced west.")
+	TEST_ASSERT_EQUAL(heart.pixel_x, -9, "A centered sticker did not move to the screen-left edge when its host faced west.")
+	host.change_dir(NORTH)
+	TEST_ASSERT_EQUAL(heart.invisibility, INVISIBILITY_MAXIMUM, "A centered sticker stayed visible when its host turned away.")
+	host.change_dir(SOUTH)
+	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A centered sticker stayed hidden when its host faced south again.")
+	TEST_ASSERT_EQUAL(heart.pixel_x, 0, "A centered sticker did not return to center when its host faced south again.")
+
+/datum/unit_test/stickers/stuck_sticker_on_obj_keeps_offset/start()
+	var/obj/structure/closet/crate/crate = allocate(/obj/structure/closet/crate)
+	var/obj/item/weapon/sticker/decorative/heart/heart = allocate(/obj/item/weapon/sticker/decorative/heart)
+	crate.dir = SOUTH
+	heart.stick_to(crate, null, "icon-x=20;icon-y=12")
+
+	crate.change_dir(NORTH)
+	TEST_ASSERT_EQUAL(heart.pixel_x, 4, "A sticker on a crate moved when the crate's dir changed.")
+	TEST_ASSERT_EQUAL(heart.pixel_y, -4, "A sticker on a crate shifted vertically when the crate's dir changed.")
+	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A sticker on a crate was hidden when the crate's dir changed.")
+	crate.change_dir(EAST)
+	TEST_ASSERT_EQUAL(heart.pixel_x, 4, "A sticker on a crate moved when the crate's dir changed again.")
+	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A sticker on a crate was hidden when the crate's dir changed again.")

@@ -2,6 +2,9 @@
 
 #define STICKER_MAX_PER_HOST 8
 
+// Keeps a sticker turned exactly side-on (cos 90 = 0) visible instead of flickering out.
+#define STICKER_SIDE_COS_EPSILON 0.000001
+
 /atom/var/list/stuck_stickers
 
 // Lets heat sources skip walking turf contents when nothing anywhere is stuck.
@@ -13,6 +16,10 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/var/unstick_destroys = TRUE
 /obj/item/weapon/var/stick_art_halfsize = STICKER_ART_HALFSIZE
 /obj/item/weapon/var/stuck_scale = 1
+/obj/item/weapon/var/stuck_px = 0
+/obj/item/weapon/var/stuck_py = 0
+/obj/item/weapon/var/stuck_dir = SOUTH
+/obj/item/weapon/var/stuck_face_dir
 
 /obj/item/weapon/Destroy()
 	detach_from_host()
@@ -59,6 +66,8 @@ var/global/stuck_sticker_count = 0
 	host.sticker_vis_remove(src)
 	LAZYREMOVE(host.stuck_stickers, src)
 	host.unregister_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
+	if(host.stuck_items_follow_facing())
+		host.unregister_event(/event/after_move, src, nameof(src::update_stuck_facing()))
 	stuck_sticker_count--
 	pixel_x = initial(pixel_x)
 	pixel_y = initial(pixel_y)
@@ -67,6 +76,10 @@ var/global/stuck_sticker_count = 0
 	mouse_opacity = initial(mouse_opacity)
 	invisibility = initial(invisibility)
 	transform = null
+	stuck_px = initial(stuck_px)
+	stuck_py = initial(stuck_py)
+	stuck_dir = initial(stuck_dir)
+	stuck_face_dir = initial(stuck_face_dir)
 	on_unstuck(host)
 
 /obj/item/weapon/proc/on_host_destroyed(atom/thing)
@@ -104,6 +117,15 @@ var/global/stuck_sticker_count = 0
 		return TRUE
 	stick_to(target, user, click_parameters)
 	return TRUE
+
+/atom/proc/stuck_items_follow_facing()
+	return FALSE
+
+/mob/stuck_items_follow_facing()
+	return TRUE
+
+/obj/item/weapon/proc/stuck_offset_limit()
+	return WORLD_ICON_SIZE/2 - stick_art_halfsize
 
 /atom/proc/sticker_vis_add(obj/item/S)
 	if(ismovable(src))
@@ -181,7 +203,7 @@ var/global/stuck_sticker_count = 0
 	if(click_parameters)
 		var/list/pl = params2list(click_parameters)
 		if(pl["icon-x"] && pl["icon-y"])
-			var/max_offset = WORLD_ICON_SIZE/2 - stick_art_halfsize
+			var/max_offset = stuck_offset_limit()
 			px = clamp(text2num(pl["icon-x"]) - WORLD_ICON_SIZE/2, -max_offset, max_offset)
 			py = clamp(text2num(pl["icon-y"]) - WORLD_ICON_SIZE/2, -max_offset, max_offset)
 	if(user && loc == user)
@@ -203,17 +225,38 @@ var/global/stuck_sticker_count = 0
 // FLOAT_LAYER keeps it above the host even when the host's layer changes.
 /obj/item/weapon/proc/attach_to_host(atom/target, px, py)
 	stuck_to = target
+	stuck_px = px
+	stuck_py = py
+	stuck_dir = target.dir
+	stuck_face_dir = null
 	LAZYADD(target.stuck_stickers, src)
 	target.register_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
+	if(target.stuck_items_follow_facing())
+		target.register_event(/event/after_move, src, nameof(src::update_stuck_facing()))
 	stuck_sticker_count++
-	pixel_x = px
-	pixel_y = py
-	mouse_opacity = stuck_is_clickable() ? initial(mouse_opacity) : 0
 	if(stuck_scale != 1)
 		transform = matrix(stuck_scale, 0, 0, 0, stuck_scale, 0)
 	vis_flags |= VIS_INHERIT_PLANE
 	layer = FLOAT_LAYER
+	update_stuck_facing()
 	stuck_to.sticker_vis_add(src)
+
+// Mobs are wrapped as a cylinder so a sticker turns with them; other hosts keep the offset they were stuck at.
+/obj/item/weapon/proc/update_stuck_facing()
+	if(!stuck_to || (stuck_face_dir && stuck_to.dir == stuck_face_dir))
+		return
+	stuck_face_dir = stuck_to.dir
+	var/visible = TRUE
+	if(stuck_to.stuck_items_follow_facing())
+		var/radius = stuck_offset_limit()
+		var/angle = arcsin(clamp(stuck_px / radius, -1, 1)) + dir2angle(stuck_dir) - dir2angle(stuck_to.dir)
+		pixel_x = round(radius * sin(angle))
+		visible = cos(angle) >= -STICKER_SIDE_COS_EPSILON
+	else
+		pixel_x = stuck_px
+	pixel_y = stuck_py
+	invisibility = visible ? initial(invisibility) : INVISIBILITY_MAXIMUM
+	mouse_opacity = visible && stuck_is_clickable() ? initial(mouse_opacity) : 0
 
 /obj/item/weapon/proc/announce_stick(atom/target, mob/user)
 	if(!user)
@@ -533,3 +576,4 @@ var/global/stuck_sticker_count = 0
 
 #undef STICKER_ART_HALFSIZE
 #undef STICKER_MAX_PER_HOST
+#undef STICKER_SIDE_COS_EPSILON
