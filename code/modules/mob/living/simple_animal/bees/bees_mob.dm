@@ -19,8 +19,6 @@ var/list/bee_calmers = list(
 	/obj/effect/foam,
 	)
 
-var/list/bee_smokes = list(/obj/effect/smoke)
-
 /mob/living/simple_animal/bee
 	name = "swarm of bees"
 	icon = 'icons/obj/apiary_bees_etc.dmi'
@@ -37,12 +35,11 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 	var/list/bees = list()
 	var/mob/target = null
 	var/turf/target_turf = null
-	var/current_physical_damage = 0
 	var/current_poison_damage = 0
 	var/obj/machinery/apiary/home = null
 	var/calmed = 0
-	var/wet_until = 0
-	var/next_cuddle = 0
+	var/wet_until = FALSE
+	var/next_cuddle = FALSE
 	var/pollinating = 0
 	var/obj/machinery/portable_atmospherics/hydroponics/target_plant = null
 	var/list/visited_plants = list()
@@ -78,9 +75,9 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 /mob/living/simple_animal/bee/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
 	if(isturf(NewLoc) && turf_has_lit_campfire(NewLoc))
 		roast()
-		return 0
+		return FALSE
 	if(is_wet())
-		return 0
+		return FALSE
 	. = ..()
 	if(single_direction)
 		dir = SOUTH
@@ -102,7 +99,7 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 		transform = matrix().Turn(BEE_WET_TURN_ANGLE)
 		flying = FALSE
 	walk(src, 0)
-	wander = 0
+	wander = FALSE
 	wet_until = world.time + BEE_WET_DURATION
 
 /mob/living/simple_animal/bee/proc/roast()
@@ -140,7 +137,7 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 		if(!candidate || turf_has_lit_campfire(candidate))
 			continue
 		var/candidate_dist = get_dist(candidate, goal)
-		if(candidate_dist < best_dist)
+		if(candidate_dist < best_dist || (!best_dir && candidate_dist == best_dist))
 			best_dist = candidate_dist
 			best_dir = dir
 	if(best_dir)
@@ -337,8 +334,8 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 /mob/living/simple_animal/bee/Life()
 	if(timestopped)
 		return 0
-	if(wet_until > 0 && !is_wet())
-		wet_until = 0
+	if(wet_until && !is_wet())
+		wet_until = FALSE
 		transform = matrix()
 		flying = TRUE
 		visible_message("<span class='notice'>\The [src] dries off and takes flight again.</span>")
@@ -347,7 +344,7 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 		return
 	if(is_wet())
 		walk(src, 0)
-		wander = 0
+		wander = FALSE
 	..()
 	if (!bees || bees.len <= 0)
 		qdel(src)
@@ -379,7 +376,7 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 	for(var/obj/effect/check_effect in loc)
 		if(!is_type_in_list(check_effect, bee_calmers))
 			continue
-		if(is_type_in_list(check_effect, bee_smokes))
+		if(istype(check_effect, /obj/effect/smoke))
 			calming()
 		if(check_effect.reagents)
 			if(check_effect.reagents.has_reagent(WATER))
@@ -416,8 +413,11 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 		if (!calmed)//wild bees will re-become angry right away
 			for (var/datum/bee/B in bees)
 				if (B.wild)
-					B.intent = BEE_OUT_FOR_ENEMIES
-					intent_change = 1
+					if (B.home && B.home.campfire_calms())
+						B.intent = BEE_HEADING_HOME
+					else
+						B.intent = BEE_OUT_FOR_ENEMIES
+					intent_change = TRUE
 
 	//A change of intent has been detected among the swarm so we'll split up if needed and re-assess our current main intent
 	if (intent_change)
@@ -679,7 +679,6 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 		return
 
 	var/list/damage = get_sting_damage(bees)
-	current_physical_damage = damage[1]//1 regular bee = 0.5 brute; 20 regular bees = 10 brute; 20 mutated(2 damage) bees = 20 brute;
 	current_poison_damage = damage[2]//1 regular bee = 1 tox; 20 regular bees = 20 tox; 20 intoxicated(100 toxic) bees = 40 tox;
 	update_icon()
 
@@ -707,6 +706,8 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 
 //merges the other swarm's bees into ours
 /mob/living/simple_animal/bee/proc/MergeSwarms(var/mob/living/simple_animal/bee/other_swarm)
+	if(is_wet() || other_swarm.is_wet())
+		return
 	for (var/datum/bee/B in other_swarm.bees)
 		addBee(B)
 	other_swarm.bees = list()
@@ -777,16 +778,7 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 	if (bee_species.slow)
 		move_towards(target_turf)//1 step per Life()
 	else
-		var/campfire_near = FALSE
-		for(var/obj/machinery/space_heater/campfire/C in range(BEE_CAMPFIRE_AVOID_RANGE, src))
-			if(C.is_lit())
-				campfire_near = TRUE
-				break
-		if(campfire_near)
-			walk(src, 0)
-			move_towards(target_turf)
-		else
-			start_walk_to(target, 0, 2)//fast bees however never stop chasing until their target is either dead or out of sight.
+		start_walk_to(target, 0, 2)//fast bees however never stop chasing until their target is either dead or out of sight.
 
 /mob/living/simple_animal/bee/proc/AttackTarget(var/force_pierce = FALSE)
 	if (!target)
@@ -798,6 +790,7 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 		if(!L.tangibility)
 			return
 	if(!bee_species.can_sting())
+		bee_species.cuddle(target)
 		return
 	var/mob/living/carbon/human/M = target
 	var/sting_prob = 100
@@ -820,7 +813,6 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 			sting_quality = BEE_STING_BLOCK
 	if(sting_quality == BEE_STING_BLOCK)
 		M.visible_message("<span class='notice'>\The [M]'s protection shields them from \the [src]!</span>", "<span class='warning'>Your protection shields you from \the [src]!</span>")
-		bee_species.after_sting(M, sting_quality)
 		return
 	var/list/candidates = list()
 	for(var/datum/bee/B in bees)
@@ -847,7 +839,6 @@ var/list/bee_smokes = list(/obj/effect/smoke)
 	M.flash_pain()
 	for(var/datum/bee/B in stingers)
 		B.on_sting()
-	bee_species.after_sting(M,sting_quality)//allows species to do extra stuff when a successful sting
 
 //the swarm will navigate to an empty apiary to inhabit (the swarm must include a queen)
 /mob/living/simple_animal/bee/proc/exile_swarm(var/obj/machinery/apiary/A)

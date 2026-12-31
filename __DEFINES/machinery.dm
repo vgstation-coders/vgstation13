@@ -10,6 +10,11 @@
 #define BOT_NOT_CHASING 16
 #define BOT_SPACEWORTHY 32
 
+// /obj/machinery/space_heater.nocell values
+#define SPACE_HEATER_NOCELL_NONE 0
+#define SPACE_HEATER_NOCELL_CAMPFIRE 1
+#define SPACE_HEATER_NOCELL_STOVE 2
+
 // Vending machine product categories, see /datum/data/vending_product
 #define VEND_CAT_NORMAL		1
 #define VEND_CAT_HIDDEN		2	// contraband, shown when the machine is hacked

@@ -125,7 +125,7 @@
 	if(istype(A,/obj/machinery/apiary))
 		return
 	var/turf/T = get_turf(A)
-	var/caught = 0
+	var/caught = FALSE
 	for(var/mob/living/simple_animal/bee/B in T)
 		if (caught_bees.len >= MAX_BEES_PER_NET)
 			to_chat(user, "<span class='warning'>There are too many [current_species.common_name]\s inside \the [src] already! You have to release some before you can catch more.</span>")
@@ -138,9 +138,11 @@
 		else
 			current_species = B.bee_species
 
-		caught = 1
-		if(B.calmed > 0 || B.is_wet() || (B.intent != BEE_OUT_FOR_ENEMIES))
-			if (B.is_wet() || !B.bee_species.angery || prob(max(0,100-B.bees.len*5)))
+		caught = TRUE
+		var/wet = B.is_wet()
+		var/campfire_calmed = B.home && B.home.campfire_calms()
+		if(wet || B.calmed > 0 || (B.intent != BEE_OUT_FOR_ENEMIES))
+			if (wet || !B.bee_species.angery || prob(max(0,100-B.bees.len*5)))
 				for (var/datum/bee/BEES in B.bees)
 					caught_bees.Add(BEES)
 					B.bees.Remove(BEES)
@@ -152,12 +154,20 @@
 				B = null
 			else
 				user.visible_message("<span class='warning'>[user] swings at some [B.bee_species.common_name]\s, they don't seem to like it.</span>","<span class='warning'>You swing at some [B.bee_species.common_name]\s, they don't seem to like it.</span>")
-				B.intent = BEE_OUT_FOR_ENEMIES
-				B.target = user
+				if(campfire_calmed)
+					B.calming()
+					B.target = null
+				else
+					B.intent = BEE_OUT_FOR_ENEMIES
+					B.target = user
 		else
 			user.visible_message("<span class='warning'>[user] swings at some [B.bee_species.common_name]\s, they don't seem to like it.</span>","<span class='warning'>The [B.bee_species.common_name]\s are too angry to let themselves get caught.</span>")
-			B.intent = BEE_OUT_FOR_ENEMIES
-			B.target = user
+			if(campfire_calmed)
+				B.calming()
+				B.target = null
+			else
+				B.intent = BEE_OUT_FOR_ENEMIES
+				B.target = user
 	if(!caught)
 		to_chat(user, "<span class='warning'>There are no bugs in front of you!</span>")
 
@@ -187,11 +197,18 @@
 				var/datum/bee/BEE = pick(caught_bees)
 				caught_bees.Remove(BEE)
 				if (current_species.angery)
-					BEE.intent = BEE_OUT_FOR_ENEMIES
+					if (BEE.home && BEE.home.campfire_calms())
+						BEE.intent = BEE_HEADING_HOME
+					else
+						BEE.intent = BEE_OUT_FOR_ENEMIES
 				B.addBee(BEE)
 			if (current_species.angery)
-				B.intent = BEE_OUT_FOR_ENEMIES
-				B.target = M
+				if (B.home && B.home.campfire_calms())
+					B.intent = BEE_HEADING_HOME
+					B.target = null
+				else
+					B.intent = BEE_OUT_FOR_ENEMIES
+					B.target = M
 
 
 		//what's left over
@@ -200,11 +217,18 @@
 			var/datum/bee/BEE = pick(caught_bees)
 			caught_bees.Remove(BEE)
 			if (current_species.angery)
-				BEE.intent = BEE_OUT_FOR_ENEMIES
+				if (BEE.home && BEE.home.campfire_calms())
+					BEE.intent = BEE_HEADING_HOME
+				else
+					BEE.intent = BEE_OUT_FOR_ENEMIES
 			B.addBee(BEE)
 		if (current_species.angery)
-			B.intent = BEE_OUT_FOR_ENEMIES
-			B.target = M
+			if (B.home && B.home.campfire_calms())
+				B.intent = BEE_HEADING_HOME
+				B.target = null
+			else
+				B.intent = BEE_OUT_FOR_ENEMIES
+				B.target = M
 		current_species = null
 	else
 		to_chat(M, "<span class='warning'>There are no bees inside the net!</span>")

@@ -533,10 +533,7 @@ var/list/apiaries_list = list()
 			B_mob.addBee(B)
 			if (faction)
 				B_mob.faction = faction
-			if (B.wild)
-				B_mob.mood_change(BEE_OUT_FOR_ENEMIES)
-				B_mob.update_icon()
-			if (B.wild || (toxic > species.toxic_threshold_anger && prob(toxic/1.5)))//if our beehive is full of toxicity, bees will become ANGRY
+			if (!campfire_calms() && (B.wild || (toxic > species.toxic_threshold_anger && prob(toxic/1.5))))//if our beehive is full of toxicity, bees will become ANGRY
 				B_mob.mood_change(BEE_OUT_FOR_ENEMIES)
 			else
 				B_mob.mood_change(BEE_OUT_FOR_PLANTS)
@@ -737,7 +734,8 @@ var/list/apiaries_list = list()
 			worker_bees_inside--
 			bees_outside_hive.Add(B)
 			B_mob.addBee(B)
-			B_mob.mood_change(BEE_OUT_FOR_ENEMIES)
+			if (!campfire_calms())
+				B_mob.mood_change(BEE_OUT_FOR_ENEMIES)
 			B_mob.update_icon()
 
 

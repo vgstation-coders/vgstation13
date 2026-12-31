@@ -75,9 +75,6 @@
 
 	var/wild = 0	//wild bees will be angry all the time and never get exhausted
 
-/datum/bee_species/proc/after_sting(var/mob/living/L, var/sting_quality)
-	return
-
 /datum/bee_species/proc/can_sting()
 	return TRUE
 
@@ -126,16 +123,12 @@
 	corpse = /obj/effect/decal/cleanable/bee/queen_bee/chill
 	species_key = BEESPECIES_VOX
 
-//can only occur when fired from a chillgun
 /datum/bee_species/chill/can_sting()
 	return FALSE
 
-/datum/bee_species/chill/after_sting(var/mob/living/L, var/sting_quality)
+/datum/bee_species/chill/cuddle(var/mob/living/L)
 	if (L.reagents)
 		L.reagents.add_reagent(CHILLWAX, CHILL_CUDDLE_WAX)
-
-/datum/bee_species/chill/cuddle(var/mob/living/L)
-	after_sting(L, BEE_STING_NORMAL)
 	L.visible_message("<span class='notice'>The [common_name]s cuddle up to \the [L]!</span>", "<span class='notice'>The [common_name]s cuddle you!</span>")
 	return TRUE
 

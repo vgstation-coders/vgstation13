@@ -164,7 +164,7 @@
 	TEST_ASSERT(!chill.bee_species.can_sting(), "Chill bugs can sting.")
 	var/cuddled = FALSE
 	for(var/i = 1 to 200)
-		chill.wander = 0
+		chill.wander = FALSE
 		chill.Life()
 		if(human.reagents.get_reagent_amount(CHILLWAX) >= CHILL_CUDDLE_WAX)
 			cuddled = TRUE
@@ -177,3 +177,163 @@
 	chill.AttackTarget()
 	TEST_ASSERT_EQUAL(human.getBruteLoss(), 0, "A chill bug stung the human.")
 	TEST_ASSERT_EQUAL(human.getToxLoss(), 0, "A chill bug poisoned the human.")
+
+/datum/unit_test/beekeeping_chillgun_hit/start()
+	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/obj/item/projectile/bullet/beegun/chillbug/projectile = allocate(/obj/item/projectile/bullet/beegun/chillbug, get_test_turf(0, 0))
+	projectile.to_bump(target)
+	TEST_ASSERT_EQUAL(target.reagents.get_reagent_amount(CHILLWAX), CHILL_CUDDLE_WAX, "A chillgun hit did not deliver chill wax.")
+	TEST_ASSERT_EQUAL(target.getBruteLoss(), 0, "A chillgun hit hurt the target.")
+	TEST_ASSERT_EQUAL(target.getToxLoss(), 0, "A chillgun hit poisoned the target.")
+
+/datum/unit_test/beekeeping_wet_merge/start()
+	var/mob/living/simple_animal/bee/adminSpawned/dry = allocate(/mob/living/simple_animal/bee/adminSpawned, get_test_turf(0, 0))
+	var/mob/living/simple_animal/bee/adminSpawned/wet = allocate(/mob/living/simple_animal/bee/adminSpawned, get_test_turf(1, 0))
+	wet.get_wet()
+	dry.MergeSwarms(wet)
+	TEST_ASSERT(!QDELETED(wet), "A wet swarm was merged into a dry swarm.")
+	TEST_ASSERT_EQUAL(dry.bees.len, 1, "A wet swarm added bees to a dry swarm.")
+	TEST_ASSERT_EQUAL(wet.bees.len, 1, "A wet swarm lost bees while merging.")
+	var/mob/living/simple_animal/bee/adminSpawned/dry_other = allocate(/mob/living/simple_animal/bee/adminSpawned, get_test_turf(2, 0))
+	wet.MergeSwarms(dry_other)
+	TEST_ASSERT(!QDELETED(dry_other), "A dry swarm was merged into a wet swarm.")
+	TEST_ASSERT_EQUAL(wet.bees.len, 1, "A wet swarm absorbed bees.")
+	TEST_ASSERT_EQUAL(dry_other.bees.len, 1, "A dry swarm lost bees to a wet swarm.")
+	dry.MergeSwarms(dry_other)
+	TEST_ASSERT(QDELETED(dry_other), "Two dry swarms did not merge.")
+	TEST_ASSERT_EQUAL(dry.bees.len, 2, "Two dry swarms merged to the wrong size.")
+
+/datum/unit_test/beekeeping_campfire_sidestep/start()
+	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human, get_test_turf(5, 3))
+	var/mob/living/simple_animal/bee/adminSpawned/bee = allocate(/mob/living/simple_animal/bee/adminSpawned, get_test_turf(3, 3))
+	var/obj/machinery/space_heater/campfire/fire = allocate(/obj/machinery/space_heater/campfire, get_test_turf(4, 3))
+	fire.on = TRUE
+	var/obj/machinery/space_heater/campfire/fire_ne = allocate(/obj/machinery/space_heater/campfire, get_test_turf(4, 4))
+	fire_ne.on = TRUE
+	var/obj/machinery/space_heater/campfire/fire_se = allocate(/obj/machinery/space_heater/campfire, get_test_turf(4, 2))
+	fire_se.on = TRUE
+	var/turf/start_turf = get_turf(bee)
+	var/start_dist = get_dist(start_turf, get_turf(target))
+	bee.move_towards(target)
+	var/turf/after_turf = get_turf(bee)
+	TEST_ASSERT(after_turf != start_turf, "A bee blocked by a campfire failed to sidestep.")
+	TEST_ASSERT_EQUAL(get_dist(after_turf, get_turf(target)), start_dist, "A sidestep changed the bee's distance to its target.")
+	TEST_ASSERT(!bee.turf_has_lit_campfire(after_turf), "A sidestep landed on a lit campfire.")
+
+/datum/unit_test/beekeeping_campfire_stove/start()
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	var/obj/machinery/space_heater/campfire/stove/stove = allocate(/obj/machinery/space_heater/campfire/stove, get_test_turf(1, 0))
+	TEST_ASSERT(!stove.is_lit(), "An unlit stove counted as lit.")
+	stove.on = TRUE
+	TEST_ASSERT(stove.is_lit(), "A lit stove did not count as lit.")
+	TEST_ASSERT(hive.campfire_calms(), "A lit stove in range did not calm the hive.")
+	var/obj/machinery/space_heater/campfire/stove/fireplace/fireplace = allocate(/obj/machinery/space_heater/campfire/stove/fireplace, get_test_turf(3, 0))
+	TEST_ASSERT(!fireplace.is_lit(), "An unlit fireplace counted as lit.")
+	fireplace.on = TRUE
+	TEST_ASSERT(fireplace.is_lit(), "A lit fireplace did not count as lit.")
+	var/obj/machinery/space_heater/campfire/campfire = allocate(/obj/machinery/space_heater/campfire, get_test_turf(4, 2))
+	campfire.cell.charge = 0
+	campfire.on = TRUE
+	TEST_ASSERT(!campfire.is_lit(), "A campfire with no fuel counted as lit.")
+	campfire.cell.charge = campfire.cell.maxcharge
+	TEST_ASSERT(campfire.is_lit(), "A burning campfire did not count as lit.")
+	campfire.on = FALSE
+	TEST_ASSERT(!campfire.is_lit(), "An extinguished campfire counted as lit.")
+
+/datum/unit_test/beekeeping_campfire_process/start()
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	hive.wild = 2
+	hive.queen_bees_inside = 1
+	hive.worker_bees_inside = 10
+	var/obj/machinery/space_heater/campfire/fire = allocate(/obj/machinery/space_heater/campfire, get_test_turf(2, 0))
+	fire.on = TRUE
+	hive.lastcycle = world.time - hive.cycledelay - 1
+	hive.process()
+	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 1, "The apiary did not send out a bee.")
+	var/datum/bee/B = hive.bees_outside_hive[1]
+	TEST_ASSERT_NOTNULL(B.mob, "The apiary sent out a bee with no swarm.")
+	TEST_ASSERT(B.intent != BEE_OUT_FOR_ENEMIES, "A lit campfire did not stop the apiary from angering a wild bee.")
+	TEST_ASSERT(B.mob.intent != BEE_OUT_FOR_ENEMIES, "A lit campfire did not stop the apiary from sending out an angry swarm.")
+	hive.wild = 0
+	hive.toxic = 100
+	hive.worker_bees_inside = 10
+	hive.lastcycle = world.time - hive.cycledelay - 1
+	hive.process()
+	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 2, "The apiary did not send out a toxic bee.")
+	var/datum/bee/B_toxic = hive.bees_outside_hive[2]
+	TEST_ASSERT(B_toxic.intent != BEE_OUT_FOR_ENEMIES, "A lit campfire did not stop the apiary from angering a toxic bee.")
+	TEST_ASSERT_NOTNULL(B_toxic.mob, "The toxic bee has no swarm.")
+	fire.on = FALSE
+	hive.wild = 2
+	hive.worker_bees_inside = 10
+	hive.lastcycle = world.time - hive.cycledelay - 1
+	hive.process()
+	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 3, "The apiary did not send out a third bee.")
+	var/datum/bee/B_angry = hive.bees_outside_hive[3]
+	TEST_ASSERT_EQUAL(B_angry.intent, BEE_OUT_FOR_ENEMIES, "An unlit campfire still suppressed the apiary's wild bees.")
+	TEST_ASSERT_NOTNULL(B_angry.mob, "The third bee has no swarm.")
+
+/datum/unit_test/beekeeping_campfire_wild_process/start()
+	var/obj/machinery/apiary/wild/angry/hive = allocate(/obj/machinery/apiary/wild/angry, get_test_turf(0, 0))
+	var/obj/machinery/space_heater/campfire/fire = allocate(/obj/machinery/space_heater/campfire, get_test_turf(2, 0))
+	fire.on = TRUE
+	hive.worker_bees_inside = 20
+	hive.lastcycle = world.time - hive.cycledelay - 1
+	hive.process()
+	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 1, "The wild hive did not send out a bee.")
+	var/datum/bee/B = hive.bees_outside_hive[1]
+	TEST_ASSERT_NOTNULL(B.mob, "The wild hive sent out a bee with no swarm.")
+	TEST_ASSERT(B.intent != BEE_OUT_FOR_ENEMIES, "A lit campfire did not stop the wild hive from angering a bee.")
+	TEST_ASSERT(B.mob.intent != BEE_OUT_FOR_ENEMIES, "A lit campfire did not stop the wild hive from sending out an angry swarm.")
+	fire.on = FALSE
+	hive.worker_bees_inside = 20
+	hive.lastcycle = world.time - hive.cycledelay - 1
+	hive.process()
+	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 2, "The wild hive did not send out a second bee.")
+	var/datum/bee/B_angry = hive.bees_outside_hive[2]
+	TEST_ASSERT_EQUAL(B_angry.intent, BEE_OUT_FOR_ENEMIES, "An unlit campfire still suppressed the wild hive's anger.")
+	TEST_ASSERT_NOTNULL(B_angry.mob, "The second wild bee has no swarm.")
+
+/datum/unit_test/beekeeping_campfire_reanger/start()
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	var/obj/machinery/space_heater/campfire/fire = allocate(/obj/machinery/space_heater/campfire, get_test_turf(0, 1))
+	fire.on = TRUE
+	var/mob/living/simple_animal/bee/adminSpawned/bee = allocate(/mob/living/simple_animal/bee/adminSpawned, get_test_turf(2, 0))
+	var/datum/bee/B = bee.bees[1]
+	B.wild = TRUE
+	B.home = hive
+	bee.home = hive
+	bee.mood_change(BEE_OUT_FOR_ENEMIES)
+	bee.calming()
+	bee.calmed = 1
+	bee.Life()
+	TEST_ASSERT(bee.intent != BEE_OUT_FOR_ENEMIES, "A wild bee re-angered beside a lit campfire.")
+	TEST_ASSERT(B.intent != BEE_OUT_FOR_ENEMIES, "A wild bee datum re-angered beside a lit campfire.")
+	TEST_ASSERT_NULL(bee.target, "A wild bee kept a target beside a lit campfire.")
+	fire.on = FALSE
+	bee.calmed = 1
+	bee.Life()
+	TEST_ASSERT_EQUAL(bee.intent, BEE_OUT_FOR_ENEMIES, "A wild bee did not re-anger beside an unlit campfire.")
+	TEST_ASSERT_EQUAL(B.intent, BEE_OUT_FOR_ENEMIES, "A wild bee datum did not re-anger beside an unlit campfire.")
+
+/datum/unit_test/beekeeping_campfire_net/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(1, 0))
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	var/obj/machinery/space_heater/campfire/fire = allocate(/obj/machinery/space_heater/campfire, get_test_turf(2, 0))
+	fire.on = TRUE
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, get_test_turf(3, 0))
+	swarm.home = hive
+	for(var/datum/bee/B in swarm.bees)
+		B.home = hive
+	var/obj/item/weapon/bee_net/net = allocate(/obj/item/weapon/bee_net)
+	net.afterattack(swarm, user, TRUE)
+	TEST_ASSERT(swarm.intent != BEE_OUT_FOR_ENEMIES, "A failed net swing angered a hive swarm beside a lit campfire.")
+	TEST_ASSERT_NULL(swarm.target, "A failed net swing gave a hive swarm a target beside a lit campfire.")
+	fire.on = FALSE
+	net.afterattack(swarm, user, TRUE)
+	TEST_ASSERT_EQUAL(swarm.intent, BEE_OUT_FOR_ENEMIES, "An unlit campfire still suppressed a failed net swing.")
+	TEST_ASSERT_EQUAL(swarm.target, user, "A failed net swing did not target the swinger beside an unlit campfire.")
