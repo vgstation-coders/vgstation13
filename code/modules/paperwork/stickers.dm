@@ -2,10 +2,12 @@
 
 #define STICKER_MAX_PER_HOST 8
 
-// Keeps a sticker turned exactly side-on (depth = 0) visible instead of flickering out.
-#define STICKER_SIDE_COS_EPSILON 0.000001
+// Keeps a sticker sitting on the silhouette visible.
+#define STICKER_SIDE_DEPTH_EPSILON 0.000001
 // A body seen side-on is about half as wide as seen from the front.
 #define STICKER_BODY_DEPTH_RATIO 0.5
+// A sticker is never exactly on the flank, so turning the host around always hides it.
+#define STICKER_MAX_WRAP_ANGLE 80
 
 /atom/var/list/stuck_stickers
 
@@ -20,7 +22,7 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/var/stuck_scale = 1
 /obj/item/weapon/var/stuck_px = 0
 /obj/item/weapon/var/stuck_py = 0
-/obj/item/weapon/var/stuck_dir
+/obj/item/weapon/var/stuck_body_angle
 /obj/item/weapon/var/stuck_face_dir
 
 /obj/item/weapon/Destroy()
@@ -79,7 +81,7 @@ var/global/stuck_sticker_count = 0
 	transform = null
 	stuck_px = initial(stuck_px)
 	stuck_py = initial(stuck_py)
-	stuck_dir = initial(stuck_dir)
+	stuck_body_angle = initial(stuck_body_angle)
 	stuck_face_dir = initial(stuck_face_dir)
 	on_unstuck(host)
 
@@ -119,6 +121,7 @@ var/global/stuck_sticker_count = 0
 	stick_to(target, user, click_parameters)
 	return TRUE
 
+// Pulled crates and one-direction sprites change dir without turning their art, so only mobs turn their stickers.
 /atom/proc/stuck_items_follow_facing()
 	return FALSE
 
@@ -228,12 +231,27 @@ var/global/stuck_sticker_count = 0
 	stuck_to = target
 	stuck_px = px
 	stuck_py = py
-	stuck_dir = target.dir
 	stuck_face_dir = null
 	LAZYADD(target.stuck_stickers, src)
 	target.register_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
 	if(target.stuck_items_follow_facing())
 		target.register_event(/event/after_move, src, nameof(src::update_stuck_facing()))
+		var/radius = stuck_offset_limit()
+		var/depth = radius * STICKER_BODY_DEPTH_RATIO
+		switch(target.dir)
+			if(SOUTH)
+				stuck_body_angle = clamp(arcsin(clamp(px / radius, -1, 1)), -STICKER_MAX_WRAP_ANGLE, STICKER_MAX_WRAP_ANGLE)
+			if(NORTH)
+				stuck_body_angle = clamp(180 - arcsin(clamp(-px / radius, -1, 1)), 180 - STICKER_MAX_WRAP_ANGLE, 180 + STICKER_MAX_WRAP_ANGLE)
+			if(EAST)
+				stuck_body_angle = px ? -arccos(clamp(px / depth, -1, 1)) : -STICKER_MAX_WRAP_ANGLE
+			if(WEST)
+				stuck_body_angle = px ? arccos(clamp(-px / depth, -1, 1)) : STICKER_MAX_WRAP_ANGLE
+			else
+				var/t0 = 180 - dir2angle(target.dir)
+				var/axial = radius * cos(t0)
+				var/lateral = depth * sin(t0)
+				stuck_body_angle = arcsin(clamp(px / sqrt(axial * axial + lateral * lateral), -1, 1)) - Atan2(axial, lateral)
 	stuck_sticker_count++
 	if(stuck_scale != 1)
 		transform = matrix(stuck_scale, 0, 0, 0, stuck_scale, 0)
@@ -242,7 +260,6 @@ var/global/stuck_sticker_count = 0
 	update_stuck_facing()
 	stuck_to.sticker_vis_add(src)
 
-// A pulled crate can change dir with a one-direction sprite, so only mobs turn their stickers.
 /obj/item/weapon/proc/update_stuck_facing()
 	if(!stuck_to || (stuck_face_dir && stuck_to.dir == stuck_face_dir))
 		return
@@ -250,13 +267,13 @@ var/global/stuck_sticker_count = 0
 	var/visible = TRUE
 	if(stuck_to.stuck_items_follow_facing())
 		var/radius = stuck_offset_limit()
-		var/base_angle = arcsin(clamp(stuck_px / radius, -1, 1))
-		var/turn = dir2angle(stuck_dir) - dir2angle(stuck_to.dir)
-		var/offset = radius * sin(base_angle) * cos(turn) + radius * STICKER_BODY_DEPTH_RATIO * cos(base_angle) * sin(turn)
+		var/depth = radius * STICKER_BODY_DEPTH_RATIO
+		var/turn = dir2angle(SOUTH) - dir2angle(stuck_to.dir)
+		var/offset = radius * sin(stuck_body_angle) * cos(turn) + depth * cos(stuck_body_angle) * sin(turn)
 		// round(x, 1) still breaks ties toward +infinity, so round the magnitude to keep both sides symmetric.
 		pixel_x = offset >= 0 ? round(offset, 1) : -round(-offset, 1)
-		var/depth = STICKER_BODY_DEPTH_RATIO * cos(base_angle) * cos(turn) - sin(base_angle) * sin(turn)
-		visible = depth >= -STICKER_SIDE_COS_EPSILON
+		var/normal = cos(stuck_body_angle) * cos(turn) / depth - sin(stuck_body_angle) * sin(turn) / radius
+		visible = normal >= -STICKER_SIDE_DEPTH_EPSILON
 	else
 		pixel_x = stuck_px
 	pixel_y = stuck_py
@@ -581,5 +598,6 @@ var/global/stuck_sticker_count = 0
 
 #undef STICKER_ART_HALFSIZE
 #undef STICKER_MAX_PER_HOST
-#undef STICKER_SIDE_COS_EPSILON
+#undef STICKER_SIDE_DEPTH_EPSILON
 #undef STICKER_BODY_DEPTH_RATIO
+#undef STICKER_MAX_WRAP_ANGLE

@@ -671,11 +671,13 @@
 	host.change_dir(SOUTH)
 	TEST_ASSERT_EQUAL(note.pixel_x, 4, "A sticker did not return to its original pixel_x when its host faced south again.")
 	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A sticker stayed hidden after its host faced south again.")
+	TEST_ASSERT(host.has_event(/event/after_move, note, nameof(note::update_stuck_facing())), "A sticker stuck on a mob was not listening for the host's after_move event.")
 
 	note.detach_from_host()
 	TEST_ASSERT_EQUAL(note.pixel_x, initial(note.pixel_x), "Detaching a turned sticker did not restore its pixel_x.")
 	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "Detaching a sticker did not restore its invisibility.")
 	TEST_ASSERT_EQUAL(note.mouse_opacity, initial(note.mouse_opacity), "Detaching a sticker did not restore its clickability.")
+	TEST_ASSERT(!host.has_event(/event/after_move, note, nameof(note::update_stuck_facing())), "Detaching a sticker left its after_move registration on the host.")
 	host.change_dir(NORTH)
 	TEST_ASSERT_EQUAL(note.pixel_x, initial(note.pixel_x), "A detached sticker still reacted to its old host turning.")
 
@@ -712,3 +714,49 @@
 	crate.change_dir(EAST)
 	TEST_ASSERT_EQUAL(heart.pixel_x, 4, "A sticker on a crate moved when the crate's dir changed again.")
 	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A sticker on a crate was hidden when the crate's dir changed again.")
+
+/datum/unit_test/stickers/stuck_sticker_edge_clamped_hidden_behind/start()
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	host.dir = SOUTH
+	note.stick_to(host, null, "icon-x=32;icon-y=16")
+
+	TEST_ASSERT_EQUAL(note.pixel_x, 9, "An edge-clamped sticker did not clamp to the sticker offset limit.")
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "An edge-clamped sticker was hidden on the front of its host.")
+	host.change_dir(NORTH)
+	TEST_ASSERT_EQUAL(note.invisibility, INVISIBILITY_MAXIMUM, "An edge-clamped sticker stayed visible on the host's back.")
+	TEST_ASSERT_EQUAL(note.mouse_opacity, 0, "An edge-clamped sticky note stayed clickable on the host's back.")
+	host.change_dir(SOUTH)
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "An edge-clamped sticker stayed hidden after its host faced south again.")
+	TEST_ASSERT_EQUAL(note.pixel_x, 9, "An edge-clamped sticker did not return to the edge when its host faced south again.")
+
+/datum/unit_test/stickers/stuck_sticker_facing_east_then_south/start()
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	host.dir = EAST
+	note.stick_to(host, null, "icon-x=21;icon-y=16")
+	TEST_ASSERT_EQUAL(note.pixel_x, 5, "A sticker stuck near the front edge of an east-facing host did not land on the front edge.")
+
+	host.change_dir(SOUTH)
+	TEST_ASSERT_EQUAL(note.pixel_x, 0, "A sticker stuck on the chest of an east-facing host did not land near the centre when the host faced south.")
+	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A sticker stuck while facing east was hidden when the host faced south.")
+
+/datum/unit_test/stickers/glued_paper_turns_with_host/start()
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
+	host.dir = SOUTH
+	paper.glue_act(1 SECONDS, GLUE_STATE_TEMP)
+	paper.stick_to(host, null, "icon-x=16;icon-y=16")
+
+	TEST_ASSERT_EQUAL(paper.pixel_x, 0, "A centred glued paper did not start at the centre of its host.")
+	host.change_dir(EAST)
+	TEST_ASSERT_EQUAL(paper.invisibility, initial(paper.invisibility), "A glued paper was hidden when its host faced east.")
+	TEST_ASSERT_EQUAL(paper.pixel_x, 4, "A glued paper did not use its own smaller radius when its host faced east.")
+	host.change_dir(WEST)
+	TEST_ASSERT_EQUAL(paper.invisibility, initial(paper.invisibility), "A glued paper was hidden when its host faced west.")
+	TEST_ASSERT_EQUAL(paper.pixel_x, -4, "A glued paper did not use its own smaller radius when its host faced west.")
+	host.change_dir(NORTH)
+	TEST_ASSERT_EQUAL(paper.invisibility, INVISIBILITY_MAXIMUM, "A glued paper stayed visible on its host's back.")
+	host.change_dir(SOUTH)
+	TEST_ASSERT_EQUAL(paper.invisibility, initial(paper.invisibility), "A glued paper stayed hidden after its host faced south again.")
+	TEST_ASSERT_EQUAL(paper.pixel_x, 0, "A glued paper did not return to the centre when its host faced south again.")
