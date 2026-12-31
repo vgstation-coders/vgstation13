@@ -244,7 +244,7 @@
 /datum/unit_test/beekeeping_campfire_process/start()
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
 	hive.species = bees_species[BEESPECIES_NORMAL]
-	hive.wild = 2
+	hive.wild = APIARY_WILDERNESS_DANGER
 	hive.queen_bees_inside = 1
 	hive.worker_bees_inside = 10
 	var/obj/machinery/space_heater/campfire/fire = allocate(/obj/machinery/space_heater/campfire, get_test_turf(2, 0))
@@ -266,7 +266,7 @@
 	TEST_ASSERT(B_toxic.intent != BEE_OUT_FOR_ENEMIES, "A lit campfire did not stop the apiary from angering a toxic bee.")
 	TEST_ASSERT_NOTNULL(B_toxic.mob, "The toxic bee has no swarm.")
 	fire.on = FALSE
-	hive.wild = 2
+	hive.wild = APIARY_WILDERNESS_DANGER
 	hive.worker_bees_inside = 10
 	hive.lastcycle = world.time - hive.cycledelay - 1
 	hive.process()
@@ -282,19 +282,16 @@
 	hive.worker_bees_inside = 20
 	hive.lastcycle = world.time - hive.cycledelay - 1
 	hive.process()
-	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 1, "The wild hive did not send out a bee.")
-	var/datum/bee/B = hive.bees_outside_hive[1]
-	TEST_ASSERT_NOTNULL(B.mob, "The wild hive sent out a bee with no swarm.")
-	TEST_ASSERT(B.intent != BEE_OUT_FOR_ENEMIES, "A lit campfire did not stop the wild hive from angering a bee.")
-	TEST_ASSERT(B.mob.intent != BEE_OUT_FOR_ENEMIES, "A lit campfire did not stop the wild hive from sending out an angry swarm.")
+	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 0, "A lit campfire did not stop the wild hive from sending bees out.")
+	TEST_ASSERT_EQUAL(hive.worker_bees_inside, 20, "A lit campfire let a wild hive worker leave the hive.")
 	fire.on = FALSE
 	hive.worker_bees_inside = 20
 	hive.lastcycle = world.time - hive.cycledelay - 1
 	hive.process()
-	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 2, "The wild hive did not send out a second bee.")
-	var/datum/bee/B_angry = hive.bees_outside_hive[2]
+	TEST_ASSERT_EQUAL(hive.bees_outside_hive.len, 1, "The wild hive did not send out a bee beside an unlit campfire.")
+	var/datum/bee/B_angry = hive.bees_outside_hive[1]
 	TEST_ASSERT_EQUAL(B_angry.intent, BEE_OUT_FOR_ENEMIES, "An unlit campfire still suppressed the wild hive's anger.")
-	TEST_ASSERT_NOTNULL(B_angry.mob, "The second wild bee has no swarm.")
+	TEST_ASSERT_NOTNULL(B_angry.mob, "The wild bee has no swarm.")
 
 /datum/unit_test/beekeeping_campfire_reanger/start()
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
@@ -337,3 +334,13 @@
 	net.afterattack(swarm, user, TRUE)
 	TEST_ASSERT_EQUAL(swarm.intent, BEE_OUT_FOR_ENEMIES, "An unlit campfire still suppressed a failed net swing.")
 	TEST_ASSERT_EQUAL(swarm.target, user, "A failed net swing did not target the swinger beside an unlit campfire.")
+
+/datum/unit_test/beekeeping_chill_attack_cooldown/start()
+	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/simple_animal/bee/chillgun/chill = allocate(/mob/living/simple_animal/bee/chillgun, get_test_turf(0, 0))
+	chill.target = target
+	chill.AttackTarget()
+	chill.AttackTarget()
+	TEST_ASSERT_EQUAL(target.reagents.get_reagent_amount(CHILLWAX), CHILL_CUDDLE_WAX, "Two non-forced chill attacks delivered more than one cuddle.")
+	chill.AttackTarget(TRUE)
+	TEST_ASSERT_EQUAL(target.reagents.get_reagent_amount(CHILLWAX), CHILL_CUDDLE_WAX * 2, "A forced chill hit did not cuddle while cooling down.")

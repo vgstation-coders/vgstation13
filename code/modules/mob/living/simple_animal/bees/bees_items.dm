@@ -154,14 +154,9 @@
 				B = null
 			else
 				user.visible_message("<span class='warning'>[user] swings at some [B.bee_species.common_name]\s, they don't seem to like it.</span>","<span class='warning'>You swing at some [B.bee_species.common_name]\s, they don't seem to like it.</span>")
-				if(campfire_calmed)
-					B.calming()
-					B.target = null
-				else
-					B.intent = BEE_OUT_FOR_ENEMIES
-					B.target = user
 		else
 			user.visible_message("<span class='warning'>[user] swings at some [B.bee_species.common_name]\s, they don't seem to like it.</span>","<span class='warning'>The [B.bee_species.common_name]\s are too angry to let themselves get caught.</span>")
+		if(B)
 			if(campfire_calmed)
 				B.calming()
 				B.target = null
@@ -197,18 +192,11 @@
 				var/datum/bee/BEE = pick(caught_bees)
 				caught_bees.Remove(BEE)
 				if (current_species.angery)
-					if (BEE.home && BEE.home.campfire_calms())
-						BEE.intent = BEE_HEADING_HOME
-					else
-						BEE.intent = BEE_OUT_FOR_ENEMIES
+					BEE.intent = BEE_OUT_FOR_ENEMIES
 				B.addBee(BEE)
 			if (current_species.angery)
-				if (B.home && B.home.campfire_calms())
-					B.intent = BEE_HEADING_HOME
-					B.target = null
-				else
-					B.intent = BEE_OUT_FOR_ENEMIES
-					B.target = M
+				B.intent = BEE_OUT_FOR_ENEMIES
+				B.target = M
 
 
 		//what's left over
@@ -217,18 +205,11 @@
 			var/datum/bee/BEE = pick(caught_bees)
 			caught_bees.Remove(BEE)
 			if (current_species.angery)
-				if (BEE.home && BEE.home.campfire_calms())
-					BEE.intent = BEE_HEADING_HOME
-				else
-					BEE.intent = BEE_OUT_FOR_ENEMIES
+				BEE.intent = BEE_OUT_FOR_ENEMIES
 			B.addBee(BEE)
 		if (current_species.angery)
-			if (B.home && B.home.campfire_calms())
-				B.intent = BEE_HEADING_HOME
-				B.target = null
-			else
-				B.intent = BEE_OUT_FOR_ENEMIES
-				B.target = M
+			B.intent = BEE_OUT_FOR_ENEMIES
+			B.target = M
 		current_species = null
 	else
 		to_chat(M, "<span class='warning'>There are no bees inside the net!</span>")

@@ -38,8 +38,8 @@ var/list/bee_calmers = list(
 	var/current_poison_damage = 0
 	var/obj/machinery/apiary/home = null
 	var/calmed = 0
-	var/wet_until = FALSE
-	var/next_cuddle = FALSE
+	var/wet_until = 0
+	var/next_cuddle = 0
 	var/pollinating = 0
 	var/obj/machinery/portable_atmospherics/hydroponics/target_plant = null
 	var/list/visited_plants = list()
@@ -335,7 +335,7 @@ var/list/bee_calmers = list(
 	if(timestopped)
 		return 0
 	if(wet_until && !is_wet())
-		wet_until = FALSE
+		wet_until = 0
 		transform = matrix()
 		flying = TRUE
 		visible_message("<span class='notice'>\The [src] dries off and takes flight again.</span>")
@@ -790,7 +790,10 @@ var/list/bee_calmers = list(
 		if(!L.tangibility)
 			return
 	if(!bee_species.can_sting())
-		bee_species.cuddle(target)
+		if(force_pierce)
+			bee_species.cuddle(target)
+		else if(world.time >= next_cuddle && bee_species.cuddle(target))
+			next_cuddle = world.time + CHILL_CUDDLE_COOLDOWN
 		return
 	var/mob/living/carbon/human/M = target
 	var/sting_prob = 100

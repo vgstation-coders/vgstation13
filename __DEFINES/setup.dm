@@ -769,6 +769,10 @@ SEE_PIXELS	(1<<8)
 #define BEE_STING_PIERCE	1
 #define BEE_STING_NORMAL	2
 
+#define APIARY_WILDERNESS_NONE		0	// a regular apiary
+#define APIARY_WILDERNESS_WILD		1	// can only harvest its content by breaking it, but bees will come outside to pollinate flowers as normal
+#define APIARY_WILDERNESS_DANGER	2	// can only harvest its content by breaking it, and all bees that come outside will be angry
+
 #define MAX_BEES_PER_SWARM	20
 
 #define BEE_WET_DURATION 30 SECONDS

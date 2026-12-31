@@ -18,7 +18,7 @@ var/bees_count = 0
 	var/datum/bee_species/species = null
 	var/species_key = BEESPECIES_NORMAL
 	var/datum/seed/genome = null
-	var/spent = FALSE
+	var/spent = 0
 	var/wild = 0//will keep being angry whenever not calmed
 
 //When a bee leaves the hive, it takes on the hive's damage and toxic values

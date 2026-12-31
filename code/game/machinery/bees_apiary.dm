@@ -2,9 +2,6 @@
 
 #define MAX_BEES_PER_HIVE	40
 #define EXILE_RESTRICTION	200
-#define APIARY_WILDERNESS_NONE		0	// a regular apiary
-#define APIARY_WILDERNESS_WILD		1	// can only harvest its content by breaking it, but bees will come outside to pollinate flowers as normal
-#define APIARY_WILDERNESS_DANGER	2	// can only harvest its content by breaking it, and all bees that come outside will be angry
 
 /*
 
@@ -725,7 +722,7 @@ var/list/apiaries_list = list()
 			playsound(src, 'sound/effects/bees.ogg', min(20+(reagents.total_volume),100), 1)
 
 		//sending out bees to KILL
-		if(worker_bees_inside >= 10 && bees_outside_hive.len < 15)
+		if(worker_bees_inside >= 10 && bees_outside_hive.len < 15 && !campfire_calms())
 			var/turf/T = get_turf(src)
 			var/mob/living/simple_animal/bee/B_mob = new /mob/living/simple_animal/bee(T, src)
 			var/datum/bee/B = new species.bee_type(src)
@@ -734,8 +731,7 @@ var/list/apiaries_list = list()
 			worker_bees_inside--
 			bees_outside_hive.Add(B)
 			B_mob.addBee(B)
-			if (!campfire_calms())
-				B_mob.mood_change(BEE_OUT_FOR_ENEMIES)
+			B_mob.mood_change(BEE_OUT_FOR_ENEMIES)
 			B_mob.update_icon()
 
 
@@ -778,6 +774,3 @@ var/list/apiaries_list = list()
 
 #undef MAX_BEES_PER_HIVE
 #undef EXILE_RESTRICTION
-#undef APIARY_WILDERNESS_NONE
-#undef APIARY_WILDERNESS_WILD
-#undef APIARY_WILDERNESS_DANGER
