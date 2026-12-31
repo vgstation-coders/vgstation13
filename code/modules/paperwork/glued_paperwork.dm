@@ -4,14 +4,12 @@
 	unstick_destroys = FALSE
 	stick_art_halfsize = PAPERWORK_STICK_HALFSIZE
 	stuck_scale = 0.5
+	stuck_hand_use = TRUE
 
 /obj/item/weapon/paper/preattack(atom/target, mob/user, proximity_flag, click_parameters)
 	if(proximity_flag && attempt_glue_stick(target, user, click_parameters))
 		return 1
 	return ..()
-
-/obj/item/weapon/paper/stuck_is_clickable()
-	return TRUE
 
 /obj/item/weapon/paper/takes_click_while_stuck(mob/user, obj/item/held_item)
 	return ..() || istype(held_item, /obj/item/weapon/pen) || istype(held_item, /obj/item/toy/crayon) || istype(held_item, /obj/item/weapon/stamp) || istype(held_item, /obj/item/weapon/photo) || held_item?.is_hot()
@@ -39,14 +37,12 @@
 	unstick_destroys = FALSE
 	stick_art_halfsize = PAPERWORK_STICK_HALFSIZE
 	stuck_scale = 0.5
+	stuck_hand_use = TRUE
 
 /obj/item/weapon/photo/preattack(atom/target, mob/user, proximity_flag, click_parameters)
 	if(proximity_flag && attempt_glue_stick(target, user, click_parameters))
 		return 1
 	return ..()
-
-/obj/item/weapon/photo/stuck_is_clickable()
-	return TRUE
 
 /obj/item/weapon/photo/takes_click_while_stuck(mob/user, obj/item/held_item)
 	return ..() || istype(held_item, /obj/item/weapon/pen) || istype(held_item, /obj/item/toy/crayon)

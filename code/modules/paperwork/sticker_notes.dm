@@ -5,6 +5,7 @@
 	desc = "A small yellow sticky note."
 	icon = 'icons/obj/stickers.dmi'
 	icon_state = "postit"
+	stuck_hand_use = TRUE
 	var/info
 	var/stamped_with
 
@@ -18,10 +19,6 @@
 	if(info)
 		return "<span class='notice'>It reads: \"[info]\"</span>"
 	return "<span class='notice'>It's blank.</span>"
-
-// Notes stay clickable (for writing, stamping and peeling), unlike other stuck stickers.
-/obj/item/weapon/sticker/note/stuck_is_clickable()
-	return TRUE
 
 /obj/item/weapon/sticker/note/takes_click_while_stuck(mob/user, obj/item/held_item)
 	return ..() || istype(held_item, /obj/item/weapon/pen) || istype(held_item, /obj/item/weapon/stamp)

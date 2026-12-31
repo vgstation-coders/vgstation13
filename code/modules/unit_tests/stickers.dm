@@ -24,7 +24,6 @@
 	TEST_ASSERT_NULL(sticker.loc, "A stuck decorative sticker was not moved into nullspace.")
 	TEST_ASSERT(target.stuck_stickers && (sticker in target.stuck_stickers), "Sticking a decorative sticker onto an obj did not register it with the target.")
 	TEST_ASSERT(sticker in target.vis_contents, "Sticking a decorative sticker onto an obj did not add it to the obj's vis_contents.")
-	TEST_ASSERT_EQUAL(sticker.mouse_opacity, 0, "A stuck decorative sticker could still be clicked directly instead of passing clicks through to its host.")
 
 // KEEP_TOGETHER on the host would pull its other-plane overlays (glowing eyes, lights) onto its plane.
 /datum/unit_test/stickers/sticker_leaves_host_appearance_alone/start()
@@ -519,12 +518,16 @@
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/ashtype = paper.ashtype()
 
+	var/obj/item/weapon/lighter/lighter = allocate(/obj/item/weapon/lighter)
+	lighter.lit = TRUE
+	user.put_in_hands(lighter)
+
 	paper.stick_to(target, null)
 	var/ash_before = 0
 	for(var/atom/A in get_turf(target))
 		if(istype(A, ashtype))
 			ash_before++
-	paper.ashify_item(user)
+	click_as(user, paper)
 
 	var/ash_after = 0
 	for(var/atom/A in get_turf(target))
@@ -690,3 +693,50 @@
 	TEST_ASSERT_EQUAL(examined.get_examine_spot(), target, "The Examine verb would measure its distance to a stuck paper in nullspace, not to its host.")
 	TEST_ASSERT(examined.detonating, "Examining stuck explosive paper from next to it did not set it off.")
 	TEST_ASSERT(clicked.detonating, "Reading stuck explosive paper by clicking it did not set it off.")
+
+/datum/unit_test/stickers/lit_welder_burns_one_sticker_off/start()
+	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/unlit_user = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/decorative/heart/burned = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/weapon/sticker/decorative/heart/kept = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/tool/weldingtool/welder = allocate(/obj/item/tool/weldingtool)
+	var/obj/item/tool/weldingtool/unlit_welder = allocate(/obj/item/tool/weldingtool)
+	burned.stick_to(target, null)
+	kept.stick_to(target, null)
+	unlit_user.put_in_hands(unlit_welder)
+	welder.setWelding(TRUE)
+	user.put_in_hands(welder)
+
+	TEST_ASSERT_EQUAL(click_as(unlit_user, burned), target, "An unlit welder used on a sticker did not act on the sticker's host.")
+	TEST_ASSERT_EQUAL(length(target.stuck_stickers), 2, "An unlit welder burned a sticker off.")
+
+	click_as(user, burned)
+	TEST_ASSERT(QDELETED(burned), "A lit welder did not burn off the sticker it was used on.")
+	TEST_ASSERT_EQUAL(kept.stuck_to, target, "A lit welder burned off more than the sticker it was used on.")
+
+/datum/unit_test/stickers/lighter_burns_sticker_off_own_body/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/weapon/lighter/lighter = allocate(/obj/item/weapon/lighter)
+	sticker.stick_to(user, null)
+	lighter.lit = TRUE
+	user.put_in_hands(lighter)
+
+	click_as(user, sticker)
+	TEST_ASSERT(QDELETED(sticker), "A lit lighter did not burn a sticker off its holder's own body.")
+
+/datum/unit_test/stickers/welding_stickered_cyborg_still_repairs_it/start()
+	var/mob/living/silicon/robot/cyborg = allocate(/mob/living/silicon/robot, get_test_turf(1, 0))
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/tool/weldingtool/welder = allocate(/obj/item/tool/weldingtool)
+	sticker.stick_to(cyborg, null)
+	cyborg.adjustBruteLoss(30)
+	var/dents = cyborg.getBruteLoss()
+	welder.setWelding(TRUE)
+	user.put_in_hands(welder)
+
+	click_as(user, cyborg)
+	TEST_ASSERT(cyborg.getBruteLoss() < dents, "A lit welder used on a stickered cyborg did not repair it.")
+	TEST_ASSERT_EQUAL(sticker.stuck_to, cyborg, "Repairing a stickered cyborg with a welder burned its sticker off.")

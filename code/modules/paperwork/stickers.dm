@@ -2,6 +2,8 @@
 
 #define STICKER_MAX_PER_HOST 8
 
+#define STICKER_BURN_TIME (1 SECONDS)
+
 /atom/var/list/stuck_stickers
 
 // Lets heat sources skip walking turf contents when nothing anywhere is stuck.
@@ -13,13 +15,12 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/var/unstick_destroys = TRUE
 /obj/item/weapon/var/stick_art_halfsize = STICKER_ART_HALFSIZE
 /obj/item/weapon/var/stuck_scale = 1
+// Whether a help-intent empty hand is used on the stuck item rather than on its host.
+/obj/item/weapon/var/stuck_hand_use = FALSE
 
 /obj/item/weapon/Destroy()
 	detach_from_host()
 	return ..()
-
-/obj/item/weapon/proc/stuck_is_clickable()
-	return FALSE
 
 // A stuck item is in nullspace, so range checks have to use its host instead.
 /obj/item/weapon/Adjacent(atom/neighbor, recurse = 1)
@@ -31,7 +32,9 @@ var/global/stuck_sticker_count = 0
 	return stuck_to || src
 
 /obj/item/weapon/proc/takes_click_while_stuck(mob/user, obj/item/held_item)
-	return !held_item && user.a_intent == I_HELP
+	if(user.a_intent != I_HELP)
+		return FALSE
+	return held_item ? unstick_destroys && held_item.is_hot() : stuck_hand_use
 
 // A stuck item must not shield its host, so only its own uses reach it. Shift-click still examines the stuck item.
 /obj/item/weapon/Click(location, control, params)
@@ -39,6 +42,16 @@ var/global/stuck_sticker_count = 0
 		var/list/modifiers = params2list(params)
 		if(!modifiers["shift"] && (usr.in_throw_mode || !Adjacent(usr) || !takes_click_while_stuck(usr, usr.get_active_hand())))
 			return stuck_to.Click(location, control, params)
+	return ..()
+
+/obj/item/weapon/attackby(obj/item/W, mob/user)
+	if(stuck_to && unstick_destroys && user.a_intent == I_HELP && W.is_hot())
+		var/atom/host = stuck_to
+		user.visible_message("<span class='notice'>[user] holds \the [W] to \a [src].</span>", "<span class='notice'>You hold \the [W] to \the [src].</span>")
+		if(do_after(user, host, STICKER_BURN_TIME) && stuck_to == host && W.is_hot())
+			to_chat(user, "<span class='notice'>You burn \the [src] off [host == user ? "yourself" : "\the [host]"].</span>")
+			destroy_while_stuck()
+		return TRUE
 	return ..()
 
 // The school glue timer must not drop a stuck item off on its own.
@@ -67,7 +80,6 @@ var/global/stuck_sticker_count = 0
 	pixel_y = initial(pixel_y)
 	layer = initial(layer)
 	vis_flags = initial(vis_flags)
-	mouse_opacity = initial(mouse_opacity)
 	invisibility = initial(invisibility)
 	transform = null
 	on_unstuck(host)
@@ -211,7 +223,6 @@ var/global/stuck_sticker_count = 0
 	stuck_sticker_count++
 	pixel_x = px
 	pixel_y = py
-	mouse_opacity = stuck_is_clickable() ? initial(mouse_opacity) : 0
 	if(stuck_scale != 1)
 		transform = matrix(stuck_scale, 0, 0, 0, stuck_scale, 0)
 	vis_flags |= VIS_INHERIT_PLANE
@@ -536,3 +547,4 @@ var/global/stuck_sticker_count = 0
 
 #undef STICKER_ART_HALFSIZE
 #undef STICKER_MAX_PER_HOST
+#undef STICKER_BURN_TIME
