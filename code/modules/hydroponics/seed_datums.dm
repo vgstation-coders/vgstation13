@@ -279,6 +279,8 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	if(immutable > 0)
 		return
 
+	var/gene_values_len = length(gene.values)
+
 	switch(gene.genetype)
 		if(GENE_PHYTOCHEMISTRY)
 			if(!chems || mode == GENEGUN_MODE_PURGE)
@@ -330,11 +332,11 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 						ligneous 			= gene.values[4]
 					if(!isnull(gene.values[5]))
 						juicy 				= gene.values[5]
-					if(!isnull(gene.values[6]))
+					if(gene_values_len >= 6 && !isnull(gene.values[6]))
 						chitinous 			= gene.values[6]
-					if(!isnull(gene.values[7]))
+					if(gene_values_len >= 7 && !isnull(gene.values[7]))
 						larval_dependent 	= gene.values[7]
-					if(!isnull(gene.values[8]))
+					if(gene_values_len >= 8 && !isnull(gene.values[8]))
 						waxy 				= gene.values[8]
 				if(GENEGUN_MODE_SPLICE)
 					if(!isnull(gene.values[2]))
@@ -345,14 +347,14 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 						ligneous 			= max(gene.values[4], ligneous)
 					if(!isnull(gene.values[5]))
 						juicy 				= max(gene.values[5], juicy)
-					if(!isnull(gene.values[6]))
+					if(gene_values_len >= 6 && !isnull(gene.values[6]))
 						chitinous 			= max(gene.values[6], chitinous)
-					if(!isnull(gene.values[7]))
+					if(gene_values_len >= 7 && !isnull(gene.values[7]))
 						larval_dependent 	= max(gene.values[7], larval_dependent)
-					if(!isnull(gene.values[8]))
+					if(gene_values_len >= 8 && !isnull(gene.values[8]))
 						waxy 				= max(gene.values[8], waxy)
 			if(chitinous && ligneous)
-				if(length(gene.values) >= 6 && gene.values[6])
+				if(gene_values_len >= 6 && gene.values[6])
 					ligneous = 0
 				else
 					chitinous = 0
@@ -374,14 +376,16 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 					ideal_light 		= gene.values[3]
 					light_tolerance 	= gene.values[4]
 					lowkpa_tolerance	= gene.values[5]
-					highkpa_tolerance	= gene.values[6]
+					if(gene_values_len >= 6)
+						highkpa_tolerance	= gene.values[6]
 				if(GENEGUN_MODE_SPLICE)
 					ideal_heat 			= Ceiling(mix(gene.values[1], ideal_heat, 		rand(40, 60)/100))
 					heat_tolerance 		= Ceiling(mix(gene.values[2], heat_tolerance, 	rand(40, 60)/100))
 					ideal_light 		= Ceiling(mix(gene.values[3], ideal_light,		rand(40, 60)/100))
 					light_tolerance 	= Ceiling(mix(gene.values[4], light_tolerance, 	rand(40, 60)/100))
 					lowkpa_tolerance	= Ceiling(mix(gene.values[5], lowkpa_tolerance, rand(40, 60)/100))
-					highkpa_tolerance	= Ceiling(mix(gene.values[6], highkpa_tolerance,rand(40, 60)/100))
+					if(gene_values_len >= 6)
+						highkpa_tolerance	= Ceiling(mix(gene.values[6], highkpa_tolerance,rand(40, 60)/100))
 
 		if(GENE_ECOPHYSIOLOGY)
 			switch(mode)
@@ -434,13 +438,13 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 						alter_temp 			= gene.values[2]
 					if(!isnull(gene.values[3]))
 						noreact 			= gene.values[3]
-					if(!isnull(gene.values[6]))
+					if(gene_values_len >= 6 && !isnull(gene.values[6]))
 						gas_absorb          = gene.values[6]
-					if(!isnull(gene.values[7]))
+					if(gene_values_len >= 7 && !isnull(gene.values[7]))
 						eusocial 			= gene.values[7]
-					if(!isnull(gene.values[8]))
+					if(gene_values_len >= 8 && !isnull(gene.values[8]))
 						tranquil 			= gene.values[8]
-					if(!isnull(gene.values[9]))
+					if(gene_values_len >= 9 && !isnull(gene.values[9]))
 						hyperaggressive 	= gene.values[9]
 				if(GENEGUN_MODE_SPLICE)
 					if(!isnull(gene.values[1]))
@@ -449,13 +453,13 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 						alter_temp 			= max(gene.values[2], alter_temp)
 					if(!isnull(gene.values[3]))
 						noreact 			= max(gene.values[3], noreact)
-					if(!isnull(gene.values[6]))
+					if(gene_values_len >= 6 && !isnull(gene.values[6]))
 						gas_absorb          = max(gene.values[6], gas_absorb)
-					if(!isnull(gene.values[7]))
+					if(gene_values_len >= 7 && !isnull(gene.values[7]))
 						eusocial 			= max(gene.values[7], eusocial)
-					if(!isnull(gene.values[8]))
+					if(gene_values_len >= 8 && !isnull(gene.values[8]))
 						tranquil 			= max(gene.values[8], tranquil)
-					if(!isnull(gene.values[9]))
+					if(gene_values_len >= 9 && !isnull(gene.values[9]))
 						hyperaggressive 	= max(gene.values[9], hyperaggressive)
 			var/list/new_gasses = gene.values[4]
 			if(islist(new_gasses))
@@ -663,49 +667,32 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 										var/drawing = min(15, H.vessel.get_reagent_amount(BLOOD))
 										H.vessel.remove_reagent(BLOOD, drawing)
 										tray.reagents.add_reagent(BLOOD, drawing)
-	if(ligneous && success)
+	if(success && (ligneous || chitinous))
 		success = 0
+		var/required_flags = chitinous ? CHOPWOOD : (SHARP_BLADE|SERRATED_BLADE)
+		var/message_noun = chitinous ? "hard chitin" : "stems"
+		var/required_tool = chitinous ? "an axe" : "something sharp"
+		var/robot_tool = chitinous ? "an axe" : "a sharper tool"
+		var/is_are = chitinous ? "is" : "are"
 		if(istype(user, /mob/living/carbon))
 			var/mob/living/carbon/M = user
 			for(var/obj/item/I in M.held_items)
-				if(I.sharpness_flags & (SHARP_BLADE|SERRATED_BLADE))
+				if(I.sharpness_flags & required_flags)
 					success = 1
 					break
 
 			if(!success)
-				to_chat(M, "<span class='warning'>The stems on this plant are too tough to cut by hand, you'll need something sharp in one of your hands to harvest it.</span>")
+				to_chat(M, "<span class='warning'>The [message_noun] on this plant [is_are] too tough to cut by hand, you'll need [required_tool] in one of your hands to harvest it.</span>")
 
 		if(istype(user, /mob/living/silicon/robot))
 			var/mob/living/silicon/robot/M = user
 			if(M.module_active)
 				var/obj/item/I = M.module_active
-				if(I.sharpness_flags & (SHARP_BLADE|SERRATED_BLADE))
+				if(I.sharpness_flags & required_flags)
 					success = 1
 
 			if(!success)
-				to_chat(M, "<span class='warning'>The stems on this plant are too tough to cut with your claws, you'll need a sharper tool to harvest it.</span>")
-
-	if(chitinous && success)
-		success = 0
-		if(istype(user, /mob/living/carbon))
-			var/mob/living/carbon/M = user
-			for(var/obj/item/I in M.held_items)
-				if(I.sharpness_flags & CHOPWOOD)
-					success = 1
-					break
-
-			if(!success)
-				to_chat(M, "<span class='warning'>The hard chitin on this plant is too tough to cut by hand, you'll need an axe in one of your hands to harvest it.</span>")
-
-		if(istype(user, /mob/living/silicon/robot))
-			var/mob/living/silicon/robot/M = user
-			if(M.module_active)
-				var/obj/item/I = M.module_active
-				if(I.sharpness_flags & CHOPWOOD)
-					success = 1
-
-			if(!success)
-				to_chat(M, "<span class='warning'>The hard chitin on this plant is too tough to cut with your claws, you'll need an axe to harvest it.</span>")
+				to_chat(M, "<span class='warning'>The [message_noun] on this plant [is_are] too tough to cut with your claws, you'll need [robot_tool] to harvest it.</span>")
 
 	return success
 

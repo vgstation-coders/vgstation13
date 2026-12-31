@@ -537,9 +537,6 @@ var/list/hydro_trays = list()
 			reagents.add_reagent(R.id, volume)
 		R.reaction_obj(src, volume)
 		return TRUE
-	var/turf/T = get_turf(src)
-	if(T)
-		R.reaction_turf(T, volume)
 	return TRUE
 
 /obj/machinery/portable_atmospherics/hydroponics/reagent_transfer_message(var/transfer_amt)

@@ -233,15 +233,15 @@
 	tray.seed = waxy_seed
 
 	var/obj/effect/decal/cleanable/dirt/dirt = allocate(/obj/effect/decal/cleanable/dirt, T)
-	var/obj/item/weapon/reagent_containers/spray/cleaner_spray = allocate(/obj/item/weapon/reagent_containers/spray)
-	cleaner_spray.reagents.add_reagent(CLEANER, 10)
-	cleaner_spray.reagents.reaction(tray)
-	TEST_ASSERT(QDELETED(dirt), "a waxy tray did not dump a cleaner spray onto the floor")
-	TEST_ASSERT_EQUAL(tray.reagents.get_reagent_amount(CLEANER), 0, "a waxy tray absorbed a cleaner spray")
+	var/obj/effect/decal/chemical_puff/cleaner_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
+	cleaner_puff.reagents.add_reagent(CLEANER, 10)
+	cleaner_puff.react(0)
+	TEST_ASSERT(QDELETED(dirt), "a chem puff over a waxy tray did not react with the floor")
+	TEST_ASSERT_EQUAL(tray.reagents.get_reagent_amount(CLEANER), 0, "a waxy tray absorbed a chem puff")
 
 	for(var/acid in list(PACID, PHENOL))
-		var/obj/item/weapon/reagent_containers/spray/acid_spray = allocate(/obj/item/weapon/reagent_containers/spray)
-		acid_spray.reagents.add_reagent(acid, 10)
-		acid_spray.reagents.reaction(tray)
+		var/obj/effect/decal/chemical_puff/acid_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
+		acid_puff.reagents.add_reagent(acid, 10)
+		acid_puff.react(0)
 		TEST_ASSERT(tray.reagents.get_reagent_amount(acid) > 0, "[acid] did not pierce the wax and enter the tray")
 		tray.reagents.clear_reagents()
