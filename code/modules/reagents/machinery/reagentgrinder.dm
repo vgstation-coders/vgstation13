@@ -220,7 +220,7 @@ var/global/list/juice_items = list (
 		src.updateUsrDialog()
 		return 0
 
-	if (!is_type_in_list(O, blend_items) && !is_type_in_list(O, juice_items))
+	if (!is_type_in_list(O, blend_items) && !is_type_in_list(O, juice_items) && !is_chitinous_produce(O))
 		to_chat(user, "Cannot refine into a reagent.")
 		return 1
 
@@ -276,7 +276,7 @@ var/global/list/juice_items = list (
 			return FALSE
 		return TRUE
 
-	if (!is_type_in_list(AM, blend_items) && !is_type_in_list(AM, juice_items))
+	if (!is_type_in_list(AM, blend_items) && !is_type_in_list(AM, juice_items) && !is_chitinous_produce(AM))
 		return FALSE
 
 	if(istype(AM,/obj/item))
@@ -431,6 +431,12 @@ var/global/list/juice_items = list (
 		holdingitems -= O
 	holdingitems = list()
 
+/obj/machinery/reagentgrinder/proc/is_chitinous_produce(var/obj/item/O)
+	if(!istype(O, /obj/item/weapon/reagent_containers/food/snacks/grown))
+		return FALSE
+	var/obj/item/weapon/reagent_containers/food/snacks/grown/G = O
+	return G.seed && G.seed.chitinous
+
 /obj/machinery/reagentgrinder/proc/is_allowed(var/obj/item/weapon/reagent_containers/O)
 	for (var/i in blend_items)
 		if(istype(O, i))
@@ -483,6 +489,10 @@ var/global/list/juice_items = list (
 	for (var/obj/item/O in holdingitems)
 		if (beaker.reagents.total_volume >= beaker.reagents.maximum_volume)
 			break
+		if(is_chitinous_produce(O))
+			beaker.reagents.add_reagent(CHITOSAN, min(CHITOSAN_PER_ITEM, beaker.reagents.maximum_volume - beaker.reagents.total_volume))
+			remove_object(O)
+			continue
 
 		var/allowed = get_allowed_juice_by_id(O)
 		if(!islist(allowed))
@@ -517,6 +527,10 @@ var/global/list/juice_items = list (
 	for (var/obj/item/weapon/reagent_containers/food/snacks/O in holdingitems)
 		if (beaker.reagents.total_volume >= beaker.reagents.maximum_volume)
 			break
+		if(is_chitinous_produce(O))
+			beaker.reagents.add_reagent(CHITOSAN, min(CHITOSAN_PER_ITEM, beaker.reagents.maximum_volume - beaker.reagents.total_volume))
+			remove_object(O)
+			continue
 
 		var/allowed = get_allowed_by_id(O)
 		if(isnull(allowed))

@@ -213,7 +213,7 @@
 			S.handle_item_insertion(G, 1)
 	else
 		..()
-		if(W.is_hot() || (W.is_sharp() && !seed.ligneous))
+		if(W.is_hot() || (W.is_sharp() && !seed.ligneous && (!seed.chitinous || (W.sharpness_flags & CHOPWOOD))))
 			take_damage(W.force * 4)
 		else
 			take_damage(W.force)

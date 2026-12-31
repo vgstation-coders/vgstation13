@@ -529,6 +529,19 @@ var/list/hydro_trays = list()
 	else
 		examine(user) //using examine() to display the reagents inside the tray as well
 
+/obj/machinery/portable_atmospherics/hydroponics/reagent_splash(var/datum/reagent/R, var/volume, var/datum/reagents/source)
+	if(!seed || !seed.waxy)
+		return FALSE
+	if(R.id == PACID || R.id == PHENOL)
+		if(volume > 0)
+			reagents.add_reagent(R.id, volume)
+		R.reaction_obj(src, volume)
+		return TRUE
+	var/turf/T = get_turf(src)
+	if(T)
+		R.reaction_turf(T, volume)
+	return TRUE
+
 /obj/machinery/portable_atmospherics/hydroponics/reagent_transfer_message(var/transfer_amt)
 	if (closed_system)
 		return "<span class='notice'>You open \the [src.name]'s injection port and transfer [transfer_amt] units of the solution in it.</span>"
@@ -767,6 +780,8 @@ var/list/hydro_trays = list()
 	spawn(1)
 		//since reagents might change multiple times during a tick as they get processed, let's wait for the tick after they've all been processed.
 		//thanks to last_update_icon, this call should regardless only happen once per tick.
+		if(QDELETED(src))
+			return
 		update_icon()
 
 /datum/locking_category/hydro_tray

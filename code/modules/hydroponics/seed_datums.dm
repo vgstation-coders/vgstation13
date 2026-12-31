@@ -60,6 +60,12 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	var/juicy = 0					// 0 = no, 1 = splatters when thrown, 2 = slips
 	var/noreact = 0					// If 1, chems do not react inside the plant.
 	var/gas_absorb = 0              // If 1, absorbs the gasses from consume_gasses and turns them into reagents inside the fruit.
+	var/eusocial = 0
+	var/tranquil = 0
+	var/hyperaggressive = 0
+	var/chitinous = 0
+	var/larval_dependent = 0
+	var/waxy = 0
 
 	// Cosmetics.
 	var/plant_dmi = 'icons/obj/hydroponics/apple.dmi'// DMI  to use for the plant growing in the tray.
@@ -316,15 +322,40 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 				products |= gene.values[1]
 			switch(mode)
 				if(GENEGUN_MODE_PURGE)
-					thorny 				= gene.values[2]
-					stinging 			= gene.values[3]
-					ligneous 			= gene.values[4]
-					juicy 				= gene.values[5]
+					if(!isnull(gene.values[2]))
+						thorny 				= gene.values[2]
+					if(!isnull(gene.values[3]))
+						stinging 			= gene.values[3]
+					if(!isnull(gene.values[4]))
+						ligneous 			= gene.values[4]
+					if(!isnull(gene.values[5]))
+						juicy 				= gene.values[5]
+					if(!isnull(gene.values[6]))
+						chitinous 			= gene.values[6]
+					if(!isnull(gene.values[7]))
+						larval_dependent 	= gene.values[7]
+					if(!isnull(gene.values[8]))
+						waxy 				= gene.values[8]
 				if(GENEGUN_MODE_SPLICE)
-					thorny 				= max(gene.values[2], thorny)
-					stinging 			= max(gene.values[3], stinging)
-					ligneous 			= max(gene.values[4], ligneous)
-					juicy 				= max(gene.values[5], juicy)
+					if(!isnull(gene.values[2]))
+						thorny 				= max(gene.values[2], thorny)
+					if(!isnull(gene.values[3]))
+						stinging 			= max(gene.values[3], stinging)
+					if(!isnull(gene.values[4]))
+						ligneous 			= max(gene.values[4], ligneous)
+					if(!isnull(gene.values[5]))
+						juicy 				= max(gene.values[5], juicy)
+					if(!isnull(gene.values[6]))
+						chitinous 			= max(gene.values[6], chitinous)
+					if(!isnull(gene.values[7]))
+						larval_dependent 	= max(gene.values[7], larval_dependent)
+					if(!isnull(gene.values[8]))
+						waxy 				= max(gene.values[8], waxy)
+			if(chitinous && ligneous)
+				if(length(gene.values) >= 6 && gene.values[6])
+					ligneous = 0
+				else
+					chitinous = 0
 
 		if(GENE_BIOLUMINESCENCE)
 			switch(mode)
@@ -397,21 +428,41 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		if(GENE_XENOPHYSIOLOGY)
 			switch(mode)
 				if(GENEGUN_MODE_PURGE)
-					teleporting 		= gene.values[1]
-					alter_temp 			= gene.values[2]
-					noreact 			= gene.values[3]
-					gas_absorb          = gene.values[6]
+					if(!isnull(gene.values[1]))
+						teleporting 		= gene.values[1]
+					if(!isnull(gene.values[2]))
+						alter_temp 			= gene.values[2]
+					if(!isnull(gene.values[3]))
+						noreact 			= gene.values[3]
+					if(!isnull(gene.values[6]))
+						gas_absorb          = gene.values[6]
+					if(!isnull(gene.values[7]))
+						eusocial 			= gene.values[7]
+					if(!isnull(gene.values[8]))
+						tranquil 			= gene.values[8]
+					if(!isnull(gene.values[9]))
+						hyperaggressive 	= gene.values[9]
 				if(GENEGUN_MODE_SPLICE)
-					teleporting 		= max(gene.values[1], teleporting)
-					alter_temp 			= max(gene.values[2], alter_temp)
-					noreact 			= max(gene.values[3], noreact)
-					gas_absorb          = max(gene.values[6], gas_absorb)
+					if(!isnull(gene.values[1]))
+						teleporting 		= max(gene.values[1], teleporting)
+					if(!isnull(gene.values[2]))
+						alter_temp 			= max(gene.values[2], alter_temp)
+					if(!isnull(gene.values[3]))
+						noreact 			= max(gene.values[3], noreact)
+					if(!isnull(gene.values[6]))
+						gas_absorb          = max(gene.values[6], gas_absorb)
+					if(!isnull(gene.values[7]))
+						eusocial 			= max(gene.values[7], eusocial)
+					if(!isnull(gene.values[8]))
+						tranquil 			= max(gene.values[8], tranquil)
+					if(!isnull(gene.values[9]))
+						hyperaggressive 	= max(gene.values[9], hyperaggressive)
 			var/list/new_gasses = gene.values[4]
 			if(islist(new_gasses))
 				if(!exude_gasses || mode == GENEGUN_MODE_PURGE)
 					exude_gasses = list()
 				exude_gasses |= new_gasses
-			new_gasses.len = 0
+				new_gasses.len = 0
 			new_gasses = gene.values[5]
 			if(islist(new_gasses))
 				if(!consume_gasses || mode == GENEGUN_MODE_PURGE)
@@ -450,7 +501,10 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 				(thorny           	 	? thorny           		: 0),
 				(stinging            	? stinging            	: 0),
 				(ligneous             	? ligneous            	: 0),
-				(juicy             		? juicy             	: 0)
+				(juicy             		? juicy             	: 0),
+				(chitinous 				? chitinous 			: 0),
+				(larval_dependent 		? larval_dependent 		: 0),
+				(waxy 					? waxy 					: 0)
 			)
 		if(GENE_BIOLUMINESCENCE)
 			P.values = list(
@@ -496,7 +550,10 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 				(noreact				? noreact				: 0),
 				(exude_gasses    		? exude_gasses    		: 0),
 				(consume_gasses    		? consume_gasses    	: 0),
-				(gas_absorb             ? gas_absorb            : 0)
+				(gas_absorb             ? gas_absorb            : 0),
+				(eusocial 				? eusocial 				: 0),
+				(tranquil 				? tranquil 				: 0),
+				(hyperaggressive 		? hyperaggressive 		: 0)
 			)
 	return (P ? P : 0)
 
@@ -628,6 +685,27 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 			if(!success)
 				to_chat(M, "<span class='warning'>The stems on this plant are too tough to cut with your claws, you'll need a sharper tool to harvest it.</span>")
 
+	if(chitinous && success)
+		success = 0
+		if(istype(user, /mob/living/carbon))
+			var/mob/living/carbon/M = user
+			for(var/obj/item/I in M.held_items)
+				if(I.sharpness_flags & CHOPWOOD)
+					success = 1
+					break
+
+			if(!success)
+				to_chat(M, "<span class='warning'>The hard chitin on this plant is too tough to cut by hand, you'll need an axe in one of your hands to harvest it.</span>")
+
+		if(istype(user, /mob/living/silicon/robot))
+			var/mob/living/silicon/robot/M = user
+			if(M.module_active)
+				var/obj/item/I = M.module_active
+				if(I.sharpness_flags & CHOPWOOD)
+					success = 1
+
+			if(!success)
+				to_chat(M, "<span class='warning'>The hard chitin on this plant is too tough to cut with your claws, you'll need an axe to harvest it.</span>")
 
 	return success
 
@@ -710,6 +788,12 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	new_seed.ligneous =				ligneous
 	new_seed.teleporting =			teleporting
 	new_seed.juicy =				juicy
+	new_seed.eusocial =				eusocial
+	new_seed.tranquil =				tranquil
+	new_seed.hyperaggressive =		hyperaggressive
+	new_seed.chitinous =			chitinous
+	new_seed.larval_dependent =		larval_dependent
+	new_seed.waxy =					waxy
 	new_seed.plant_icon_state =		plant_icon_state
 	new_seed.splat_type =			splat_type
 	new_seed.packet_icon =			packet_icon

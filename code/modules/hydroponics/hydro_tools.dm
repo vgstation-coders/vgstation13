@@ -190,6 +190,24 @@
 	if(grown_seed.ligneous)
 		dat += "It is a ligneous plant with strong and robust stems.<br>"
 
+	if(grown_seed.chitinous)
+		dat += "It is chitinous and possesses a hardened shell that requires an axe to harvest.<br>"
+
+	if(grown_seed.larval_dependent)
+		dat += "It is larval-dependent and its mature form needs an immature plant of the same trait nearby to subsist.<br>"
+
+	if(grown_seed.waxy)
+		dat += "It is waxy and coated in a layer that deflects liquid sprays, though strong acids can pierce it.<br>"
+
+	if(grown_seed.eusocial)
+		dat += "It is eusocial and will slowly spread to nearby trays.<br>"
+
+	if(grown_seed.tranquil)
+		dat += "It is tranquil and lives peacefully with pests and weeds.<br>"
+
+	if(grown_seed.hyperaggressive)
+		dat += "It is hyperaggressive and its traits turn hostile.<br>"
+
 	if(grown_seed.thorny)
 		dat += "It possesses a cover of sharp thorns.<br>"
 
@@ -334,7 +352,7 @@
 		return
 	if(istype(A, /obj/effect/plantsegment) || istype(A, /turf/simulated/floor) || istype(A, /obj/effect/biomass) || istype(A, /obj/structure/cable/powercreeper))
 		for(var/obj/effect/plantsegment/B in range(user,1))
-			if(is_hot() || (is_sharp() && !B.seed.ligneous))
+			if(is_hot() || (is_sharp() && !B.seed.ligneous && (!B.seed.chitinous || (sharpness_flags & CHOPWOOD))))
 				B.take_damage(force * 4)
 			else
 				B.take_damage(force)

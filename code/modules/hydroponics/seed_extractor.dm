@@ -313,6 +313,18 @@
 				dat += "<span title=\"This plant possesses a cover of fine stingers capable of releasing chemicals on touch.\">STING </span>"
 			if(P.seed.ligneous)
 				dat += "<span title=\"This is a ligneous plant with strong and robust stems.\">WOOD </span>"
+			if(P.seed.chitinous)
+				dat += "<span title=\"This chitinous plant possesses a hardened shell that requires an axe to harvest.\">CHIT </span>"
+			if(P.seed.larval_dependent)
+				dat += "<span title=\"This larval-dependent plant's mature form needs an immature plant of the same trait nearby.\">LARVA </span>"
+			if(P.seed.waxy)
+				dat += "<span title=\"This waxy plant is coated in a layer that deflects liquid sprays, though strong acids can pierce it.\">WAX </span>"
+			if(P.seed.eusocial)
+				dat += "<span title=\"This eusocial plant will slowly spread to nearby trays.\">EUSOC </span>"
+			if(P.seed.tranquil)
+				dat += "<span title=\"This tranquil plant lives peacefully with pests and weeds.\">TRANQ </span>"
+			if(P.seed.hyperaggressive)
+				dat += "<span title=\"This hyperaggressive plant's traits turn hostile.\">HYPER </span>"
 			if(P.seed.teleporting)
 				dat += "<span title=\"This plant possesses a high degree of temporal/spatial instability and may cause spontaneous bluespace disruptions.\">TELE </span>"
 			if(P.seed.toxin_affinity > 7)

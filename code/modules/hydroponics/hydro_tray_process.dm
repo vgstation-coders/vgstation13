@@ -97,8 +97,23 @@
 		if(prob(5))
 			mutate()
 
+	var/larval_suppressed = FALSE
+	var/larval_starving = FALSE
+	if(seed.larval_dependent && age >= seed.maturation)
+		var/larval_range = mix(BEE_LARVAL_RANGE_MIN, BEE_LARVAL_RANGE_MAX, clamp(seed.potency / BEE_LARVAL_POTENCY_MAX, 0, 1))
+		for(var/obj/machinery/portable_atmospherics/hydroponics/tray in hydro_trays)
+			if(tray == src || tray.z != z)
+				continue
+			if(get_dist(tray, src) > larval_range)
+				continue
+			if(tray.dead || !tray.seed || !tray.seed.larval_dependent || tray.age >= tray.seed.maturation)
+				continue
+			larval_suppressed = TRUE
+			break
+		larval_starving = !larval_suppressed
+
 	//Consume, 25% of the time
-	if(prob(25))
+	if(prob(25) && !larval_suppressed)
 		if(seed.nutrient_consumption > 0)
 			add_nutrientlevel(-seed.nutrient_consumption * HYDRO_SPEED_MULTIPLIER)
 		if(seed.fluid_consumption > 0)
@@ -139,6 +154,8 @@
 				lastproduce = age
 
 	process_health()
+	if(larval_starving)
+		add_planthealth(-LARVAL_STARVE_DAMAGE)
 	check_light(T)
 	check_gasses(environment)
 	check_kpa(environment)

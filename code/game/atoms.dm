@@ -977,6 +977,9 @@ its easier to just keep the beam vertical.
 /atom/proc/splashable()
 	return TRUE
 
+/atom/proc/reagent_splash(var/datum/reagent/R, var/volume, var/datum/reagents/source)
+	return FALSE
+
 /obj/item/weapon/storage/splashable() // I don't know where to put this, aaaaaaaaaaaaaa
 	return FALSE
 

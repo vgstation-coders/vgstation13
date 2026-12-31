@@ -738,14 +738,16 @@ var/list/bee_carnivore_prey = list(
 				var/precise_fraction = clamp(bluespace_genome.potency / BEE_BLUESPACE_PRECISE_POTENCY, 0, 1)
 				var/scatter_radius = max(1, (1 - precise_fraction) * BEE_BLUESPACE_MAX_SCATTER)
 				var/scan_range = ceil(scatter_radius)
-				var/list/visible_turfs = view(target, scan_range)
+				var/list/visible_turfs = list()
+				for(var/turf/visible in view(scan_range, target_turf))
+					visible_turfs[visible] = TRUE
 				var/list/landing_turfs = list()
 				for(var/turf/landing in range(scan_range, target_turf))
 					if(landing == target_turf || get_dist(landing, target_turf) > scatter_radius)
 						continue
-					if(!(landing in visible_turfs))
+					if(!visible_turfs[landing])
 						continue
-					if(landing.turf_flags & NOJAUNT || istype(landing, /turf/unsimulated/wall/supermatter))
+					if((landing.turf_flags & NOJAUNT) || istype(landing, /turf/unsimulated/wall/supermatter))
 						continue
 					if(landing.get_virtual_z() != target_turf.get_virtual_z())
 						continue

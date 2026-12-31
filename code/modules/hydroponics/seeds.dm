@@ -2209,6 +2209,36 @@
 	toxin_affinity = BEE_TOX_AFFINITY_MIN
 
 /datum/seed/insect/get_gene(var/genetype)
+	switch(genetype)
+		if(GENE_MORPHOLOGY)
+			var/datum/plantgene/morphology = new()
+			morphology.genetype = genetype
+			morphology.values = list(
+				null,
+				null,
+				(stinging ? stinging : 0),
+				null,
+				null,
+				(chitinous ? chitinous : 0),
+				(larval_dependent ? larval_dependent : 0),
+				(waxy ? waxy : 0)
+			)
+			return morphology
+		if(GENE_XENOPHYSIOLOGY)
+			var/datum/plantgene/xenophysiology = new()
+			xenophysiology.genetype = genetype
+			xenophysiology.values = list(
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				(eusocial ? eusocial : 0),
+				(tranquil ? tranquil : 0),
+				(hyperaggressive ? hyperaggressive : 0)
+			)
+			return xenophysiology
 	return null
 
 /datum/seed/insect/make_diverged_copy()
@@ -2229,6 +2259,9 @@
 	seed_name = "honeybee"
 	display_name = "honeybees"
 	plural = 1
+	eusocial = TRUE
+	chitinous = TRUE
+	stinging = TRUE
 	ideal_heat = INSECT_BEE_IDEAL_HEAT
 	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
 	chems = list(APITOXIN = list(BEE_APITOXIN_BASE, BEE_APITOXIN_POTENCY_DIVISOR))
@@ -2240,6 +2273,11 @@
 	seed_name = "hornet"
 	display_name = "hornets"
 	plural = 1
+	eusocial = TRUE
+	hyperaggressive = TRUE
+	chitinous = TRUE
+	stinging = TRUE
+	larval_dependent = TRUE
 	ideal_heat = INSECT_BEE_IDEAL_HEAT
 	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
 	ligneous = TRUE
@@ -2253,6 +2291,9 @@
 	seed_name = "chill bug"
 	display_name = "chill bugs"
 	plural = 1
+	tranquil = TRUE
+	chitinous = TRUE
+	waxy = TRUE
 	ideal_heat = INSECT_CHILL_IDEAL_HEAT
 	heat_tolerance = INSECT_CHILL_HEAT_TOLERANCE
 	chems = list()

@@ -113,18 +113,17 @@
 	var/datum/seed/genome = packet.seed
 	machine.loaded_seed = packet
 	TEST_ASSERT(parity_act(machine, "scan_genome", list(), ui), "botany isolator scan_genome action was refused")
-	TEST_ASSERT_NULL(machine.genetics, "botany isolator scanned a genome from a queen packet")
-	TEST_ASSERT_EQUAL(machine.loaded_seed, packet, "botany isolator consumed a queen packet with nothing to isolate")
-	TEST_ASSERT(!QDELETED(packet), "botany isolator deleted a queen packet with nothing to isolate")
-	TEST_ASSERT(parity_act(machine, "eject_packet", list(), ui), "botany isolator could not eject the refused packet")
-	TEST_ASSERT_NULL(machine.loaded_seed, "botany isolator did not release the refused packet")
-	machine.genetics = genome
+	TEST_ASSERT_EQUAL(machine.genetics, genome, "botany isolator did not buffer a queen packet genome")
+	TEST_ASSERT_NULL(machine.loaded_seed, "botany isolator did not consume the queen packet")
+	TEST_ASSERT(QDELETED(packet), "botany isolator did not delete the consumed queen packet")
 	var/obj/item/weapon/disk/botany/disk = allocate(/obj/item/weapon/disk/botany, machine)
 	machine.loaded_disk = disk
 	TEST_ASSERT(parity_act(machine, "get_gene", list("get_gene" = GENE_PHYTOCHEMISTRY), ui), "botany isolator get_gene was refused")
-	TEST_ASSERT(!length(disk.genes), "botany isolator wrote an insect gene to the disk")
+	TEST_ASSERT(!length(disk.genes), "botany isolator wrote an unsupported insect gene to the disk")
 	TEST_ASSERT_EQUAL(disk.genesource, "unknown", "botany isolator changed the disk source")
 	TEST_ASSERT_EQUAL(machine.eject_disk, 0, "botany isolator marked an untouched disk for ejection")
+	TEST_ASSERT(parity_act(machine, "get_gene", list("get_gene" = GENE_MORPHOLOGY), ui), "botany isolator get_gene refused the insect morphology gene")
+	TEST_ASSERT_EQUAL(disk.genes.len, 1, "botany isolator did not write the insect morphology gene to the disk")
 
 /datum/unit_test/beekeeping_genome_setup_packets
 	var/saved_ticker_state = null

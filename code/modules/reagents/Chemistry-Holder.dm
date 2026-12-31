@@ -650,7 +650,8 @@ trans_to_atmos(var/datum/gas_mixture/target, var/amount=1, var/multiplier=1, var
 		else if (isturf(A))
 			R.reaction_turf(A, amount_splashed)
 		else if (istype(A, /obj))
-			R.reaction_obj(A, amount_splashed)
+			if(!A.reagent_splash(R, amount_splashed, src))
+				R.reaction_obj(A, amount_splashed)
 
 /datum/reagents/proc/reaction_dropper(var/atom/A, var/volume_modifier=0)
 
