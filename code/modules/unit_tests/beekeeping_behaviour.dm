@@ -1,3 +1,9 @@
+/turf/simulated/wall/behaviour_test
+	var/ex_act_calls = 0
+
+/turf/simulated/wall/behaviour_test/ex_act(var/severity)
+	ex_act_calls++
+
 /datum/unit_test/proc/behaviour_neutral_seed(var/datum/seed/seed, var/turf/T)
 	seed.ideal_heat = T.return_air().temperature
 	seed.heat_tolerance = 1000
@@ -421,6 +427,15 @@
 	TEST_ASSERT_EQUAL(victim.reagents.get_reagent_amount(TOMATOJUICE), 0, "A tranquil kudzu injected reagents.")
 	TEST_ASSERT_EQUAL(victim.vessel.get_reagent_amount(BLOOD), blood_before, "A tranquil kudzu drank blood.")
 
+	var/datum/log/reader = new
+	segment.examine(reader)
+	TEST_ASSERT(!findtext(reader.log, "quivering viciously"), "A tranquil kudzu examine described it as vicious.")
+	TEST_ASSERT(!findtext(reader.log, "tiny stingers"), "A tranquil kudzu examine described stingers.")
+	TEST_ASSERT(!findtext(reader.log, "sharp thorns"), "A tranquil kudzu examine described thorns.")
+	TEST_ASSERT(!findtext(reader.log, "roots are blood red"), "A tranquil kudzu examine described blood-red roots.")
+	segment.update_icon()
+	TEST_ASSERT_NULL(segment.color, "A tranquil hematophage kudzu kept its blood-red color.")
+
 	var/turf/spread_turf = get_test_turf(4, 4)
 	var/obj/effect/plantsegment/spreader = allocate(/obj/effect/plantsegment, spread_turf, seed)
 	spreader.health = spreader.maxHealth
@@ -436,6 +451,35 @@
 			spread_child_found = TRUE
 			break
 	TEST_ASSERT(spread_child_found, "A tranquil kudzu did not spread.")
+
+	var/turf/phenol_turf = get_test_turf(6, 6)
+	phenol_turf.ChangeTurf(/turf/simulated/wall/behaviour_test)
+	var/turf/simulated/wall/behaviour_test/phenol_wall = phenol_turf
+	var/datum/seed/phenol_seed = behaviour_tranquil_seed()
+	phenol_seed.spread = PLANT_SPREAD_VINE
+	phenol_seed.thorny = TRUE
+	phenol_seed.stinging = TRUE
+	phenol_seed.voracious = VORACIOUS_CARNIVOROUS
+	phenol_seed.hematophage = TRUE
+	phenol_seed.chems[PHENOL] = list(1, 1)
+	allocate(/obj/effect/plantsegment, phenol_turf, phenol_seed)
+	sleep(2)
+	TEST_ASSERT_EQUAL(phenol_wall.ex_act_calls, 0, "A tranquil kudzu still ate through a wall with phenol.")
+	phenol_seed.tranquil = FALSE
+	var/turf/control_turf = get_test_turf(8, 6)
+	control_turf.ChangeTurf(/turf/simulated/wall/behaviour_test)
+	var/turf/simulated/wall/behaviour_test/control_wall = control_turf
+	var/obj/effect/plantsegment/control_segment = allocate(/obj/effect/plantsegment, control_turf, phenol_seed)
+	sleep(2)
+	TEST_ASSERT_EQUAL(control_wall.ex_act_calls, 1, "A non-tranquil phenol kudzu did not try to eat through a wall.")
+	var/datum/log/control_reader = new
+	control_segment.examine(control_reader)
+	TEST_ASSERT(findtext(control_reader.log, "quivering viciously"), "A non-tranquil kudzu examine did not describe it as vicious.")
+	TEST_ASSERT(findtext(control_reader.log, "tiny stingers"), "A non-tranquil kudzu examine did not describe stingers.")
+	TEST_ASSERT(findtext(control_reader.log, "sharp thorns"), "A non-tranquil kudzu examine did not describe thorns.")
+	TEST_ASSERT(findtext(control_reader.log, "roots are blood red"), "A non-tranquil kudzu examine did not describe blood-red roots.")
+	control_segment.update_icon()
+	TEST_ASSERT_EQUAL(control_segment.color, "#800000", "A non-tranquil hematophage kudzu lost its blood-red color.")
 
 /datum/unit_test/beekeeping_tranquil_bee_genome/start()
 	var/datum/seed/genome = beekeeping_test_genome()
