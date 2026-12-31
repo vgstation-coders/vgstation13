@@ -21,21 +21,32 @@
 	var/datum/bee/hot_datum = hot_bee.bees[1]
 	hot_bee.Life()
 	TEST_ASSERT_EQUAL(hot_datum.health, hot_datum.maxHealth - BEE_ENVIRONMENT_DAMAGE, "A bee swarm did not take the named environment damage outside temperature tolerance.")
-	TEST_ASSERT_EQUAL(hot_bee.heat_move_delay, BEE_HEAT_SLOWDOWN_MAX, "A bee swarm at the temperature edge did not get the maximum slowdown.")
+	TEST_ASSERT_EQUAL(hot_bee.heat_slowdown_fraction, 1, "A bee swarm at the temperature edge did not get the maximum heat slowdown fraction.")
+	TEST_ASSERT_EQUAL(hot_bee.get_heat_slowdown_multiplier(), BEE_HEAT_SLOWDOWN_FACTOR, "A bee swarm at the temperature edge did not get the maximum heat slowdown multiplier.")
 
 	air.temperature = genome.ideal_heat
 	var/mob/living/simple_animal/bee/adminSpawned/ideal_bee = beekeeping_ecology_bee(genome, get_test_turf(2, 0))
 	var/datum/bee/ideal_datum = ideal_bee.bees[1]
 	ideal_bee.Life()
 	TEST_ASSERT_EQUAL(ideal_datum.health, ideal_datum.maxHealth, "A bee swarm took damage at its ideal temperature.")
-	TEST_ASSERT_EQUAL(ideal_bee.heat_move_delay, 0, "A bee swarm slowed down at its ideal temperature.")
+	TEST_ASSERT_EQUAL(ideal_bee.heat_slowdown_fraction, 0, "A bee swarm slowed down at its ideal temperature.")
+	TEST_ASSERT_EQUAL(ideal_bee.get_heat_slowdown_multiplier(), 1, "A bee swarm got a heat slowdown multiplier at its ideal temperature.")
 
 	air.temperature = genome.ideal_heat + genome.heat_tolerance * (BEE_HEAT_COMFORT_FRACTION + (1 - BEE_HEAT_COMFORT_FRACTION) / 2)
 	var/mob/living/simple_animal/bee/adminSpawned/warm_bee = beekeeping_ecology_bee(genome, get_test_turf(4, 0))
 	var/datum/bee/warm_datum = warm_bee.bees[1]
 	warm_bee.Life()
 	TEST_ASSERT_EQUAL(warm_datum.health, warm_datum.maxHealth, "A bee swarm took damage inside its comfort band.")
-	TEST_ASSERT(abs(warm_bee.heat_move_delay - BEE_HEAT_SLOWDOWN_MAX * 0.5) < 0.001, "Temperature slowdown is not linear past the comfort band.")
+	TEST_ASSERT(abs(warm_bee.heat_slowdown_fraction - 0.5) < 0.001, "Temperature slowdown is not linear past the comfort band.")
+	TEST_ASSERT(abs(warm_bee.get_heat_slowdown_multiplier() - (1 + 0.5 * (BEE_HEAT_SLOWDOWN_FACTOR - 1))) < 0.001, "The heat slowdown multiplier does not share the slowdown fraction.")
+
+	air.temperature = genome.ideal_heat + genome.heat_tolerance + 1
+	var/datum/seed/fragile_genome = beekeeping_test_genome()
+	fragile_genome.endurance = 50
+	var/mob/living/simple_animal/bee/adminSpawned/fragile_bee = beekeeping_ecology_bee(fragile_genome, get_test_turf(6, 0))
+	var/datum/bee/fragile_datum = fragile_bee.bees[1]
+	fragile_bee.Life()
+	TEST_ASSERT_EQUAL(fragile_datum.health, fragile_datum.maxHealth - BEE_ENVIRONMENT_DAMAGE * 2, "Environment damage did not scale with endurance.")
 	air.temperature = original_temperature
 
 /datum/unit_test/beekeeping_ecology_baseline/start()
@@ -52,7 +63,7 @@
 	var/datum/bee/B = bee.bees[1]
 	bee.Life()
 	TEST_ASSERT_EQUAL(B.health, B.maxHealth, "Baseline bees took temperature or pressure damage at room temperature and station pressure.")
-	TEST_ASSERT_EQUAL(bee.heat_move_delay, 0, "Baseline bees slowed down at room temperature.")
+	TEST_ASSERT_EQUAL(bee.heat_slowdown_fraction, 0, "Baseline bees slowed down at room temperature.")
 	TEST_ASSERT_EQUAL(bee.light_erratic_chance, 0, "Baseline bees moved erratically in baseline lighting.")
 
 /datum/unit_test/beekeeping_ecology_pressure/start()
@@ -86,6 +97,20 @@
 	baseline_bee.Life()
 	TEST_ASSERT_EQUAL(baseline_bee.light_erratic_chance, 0, "Baseline bees moved erratically in baseline lighting.")
 
+	var/turf/T = get_test_turf(6, 6)
+	TEST_ASSERT(T.dynamic_lighting, "The test turf is not dynamic-lit, so get_lumcount() cannot be tested.")
+	SSlighting.fire(FALSE, FALSE)
+	TEST_ASSERT_NOTNULL(T.lighting_overlay, "The test turf has no lighting overlay, so get_lumcount() would not read real lighting.")
+	var/lumcount = T.get_lumcount()
+	TEST_ASSERT(lumcount > 0, "The test turf is completely dark, so the light test cannot distinguish real lighting.")
+	var/datum/seed/actual_genome = beekeeping_test_genome()
+	actual_genome.ideal_light = 0
+	actual_genome.light_tolerance = 0
+	var/mob/living/simple_animal/bee/adminSpawned/actual_bee = beekeeping_ecology_bee(actual_genome, T)
+	actual_bee.Life()
+	var/expected_chance = min(BEE_LIGHT_ERRATIC_MAX_CHANCE, lumcount * BEE_LIGHT_ERRATIC_MAX_CHANCE)
+	TEST_ASSERT_EQUAL(round(actual_bee.light_erratic_chance, 0.01), round(expected_chance, 0.01), "A swarm's erratic chance did not use the turf's get_lumcount() lighting.")
+
 	var/datum/seed/erratic_genome = beekeeping_test_genome()
 	erratic_genome.ideal_light = BEE_LIGHT_LEVEL_MAX * 2
 	erratic_genome.light_tolerance = 0
@@ -100,14 +125,16 @@
 
 /datum/unit_test/beekeeping_endurance_tiers/start()
 	var/list/endurances = list(50, 100, 150)
-	var/list/expected_health = list(4, 7, 8)
+	var/list/expected_multipliers = list(2, 1, 0.5)
+	var/list/expected_health = list(4, 7, 8.5)
 	for(var/i = 1 to endurances.len)
 		var/datum/seed/genome = beekeeping_test_genome()
 		genome.endurance = endurances[i]
 		var/mob/living/simple_animal/bee/adminSpawned/bee = beekeeping_ecology_bee(genome, get_test_turf((i - 1) * 2, 0))
 		var/datum/bee/B = bee.bees[1]
+		TEST_ASSERT_EQUAL(bee.get_endurance_damage_multiplier(), expected_multipliers[i], "Endurance [endurances[i]] gave the wrong brute damage multiplier.")
 		bee.adjustBruteLoss(3)
-		TEST_ASSERT_EQUAL(round(B.health, 0.01), expected_health[i], "Endurance [endurances[i]] gave the wrong brute damage multiplier.")
+		TEST_ASSERT_EQUAL(B.health, expected_health[i], "Endurance [endurances[i]] gave the wrong brute damage result.")
 	var/datum/seed/fire_genome = beekeeping_test_genome()
 	fire_genome.endurance = 50
 	var/mob/living/simple_animal/bee/adminSpawned/fire_bee = beekeeping_ecology_bee(fire_genome, get_test_turf(0, 1))
@@ -207,8 +234,97 @@
 	var/mob/living/simple_animal/bee/adminSpawnedSwarm/partial_insect = beekeeping_ecology_swarm(partial_genome, get_test_turf(0, 3))
 	var/partial_before = partial_insect.bees.len
 	partial_insect.reagent_act(INSECTICIDE, TOUCH, 5)
-	var/expected_kills = floor(partial_before * abs(partial_genome.toxin_affinity - BEE_TOX_AFFINITY_MID) / (BEE_TOX_AFFINITY_MAX - BEE_TOX_AFFINITY_MID))
+	var/expected_kills = floor(partial_before * abs(partial_genome.toxin_affinity - BEE_TOX_AFFINITY_MID) / (BEE_TOX_AFFINITY_MAX - BEE_TOX_AFFINITY_MID) + BEE_KILL_ROUNDING_EPSILON)
 	TEST_ASSERT_EQUAL(partial_before - partial_insect.bees.len, expected_kills, "A partial toxin affinity did not kill the right share.")
+
+/datum/unit_test/beekeeping_water_single_dose/start()
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.toxin_affinity = 6
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = beekeeping_ecology_swarm(genome, T)
+	var/before = swarm.bees.len
+	var/obj/effect/smoke/chem/water_smoke = allocate(/obj/effect/smoke/chem, T)
+	water_smoke.reagents.add_reagent(WATER, 10)
+	swarm.Life()
+	var/expected_kills = floor(before * (genome.toxin_affinity - BEE_TOX_AFFINITY_MID) / (BEE_TOX_AFFINITY_MAX - BEE_TOX_AFFINITY_MID) + BEE_KILL_ROUNDING_EPSILON)
+	TEST_ASSERT_EQUAL(before - swarm.bees.len, expected_kills, "Water did not kill one fraction of a high-affinity swarm on the dry-to-wet transition.")
+	TEST_ASSERT(swarm.is_wet(), "Water did not wet the high-affinity swarm.")
+	for(var/i = 1 to 3)
+		swarm.Life()
+	TEST_ASSERT_EQUAL(swarm.bees.len, before - expected_kills, "A wet swarm in water was killed again on later Life ticks.")
+
+/datum/unit_test/beekeeping_insecticide_single_dose/start()
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.toxin_affinity = 3
+	var/turf/T = get_test_turf(2, 0)
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = beekeeping_ecology_swarm(genome, T)
+	var/before = swarm.bees.len
+	var/obj/effect/decal/chemical_puff/insect_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
+	insect_puff.reagents.add_reagent(INSECTICIDE, 10)
+	swarm.reagent_act(INSECTICIDE, TOUCH, 10)
+	var/expected_kills = floor(before * (BEE_TOX_AFFINITY_MID - genome.toxin_affinity) / (BEE_TOX_AFFINITY_MID - BEE_TOX_AFFINITY_MIN) + BEE_KILL_ROUNDING_EPSILON)
+	TEST_ASSERT_EQUAL(before - swarm.bees.len, expected_kills, "One insecticide dose did not kill its share.")
+	swarm.mood_change(BEE_ROAMING)
+	swarm.pollinating = 1 // Keep Life() from randomly splitting the swarm while it lingers on the insecticide.
+	for(var/i = 1 to 3)
+		swarm.Life()
+	TEST_ASSERT_EQUAL(swarm.bees.len, before - expected_kills, "Lingering insecticide killed bees again on later Life ticks.")
+
+/datum/unit_test/beekeeping_campfire_endurance/start()
+	var/turf/fire_turf = get_test_turf(6, 6)
+	var/obj/machinery/space_heater/campfire/fire = allocate(/obj/machinery/space_heater/campfire, fire_turf)
+	fire.on = TRUE
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.endurance = 150
+	var/turf/swarm_turf = get_test_turf(5, 6)
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = beekeeping_ecology_swarm(genome, swarm_turf)
+	TEST_ASSERT_EQUAL(swarm.get_endurance_damage_multiplier(), 0.5, "An endurance-150 swarm has the wrong damage multiplier.")
+	TEST_ASSERT(!swarm.Move(fire_turf), "A swarm moved onto a lit campfire.")
+	TEST_ASSERT(QDELETED(swarm), "An endurance-150 swarm did not roast completely on a lit campfire.")
+	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/bee) in swarm_turf, "Roasted bees left no corpse.")
+
+/datum/unit_test/beekeeping_welder_swarm/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/obj/item/tool/weldingtool/welder = allocate(/obj/item/tool/weldingtool, get_test_turf(2, 0))
+	welder.setWelding(TRUE)
+	TEST_ASSERT(welder.welding && welder.damtype == BURN, "The welding tool was not lit with fire damage.")
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, T)
+	swarm.burn_damage_modifier = 2
+	swarm.attackby(welder, user)
+	TEST_ASSERT_EQUAL(swarm.bees.len, MAX_BEES_PER_SWARM - 3, "A lit welding tool did not apply burn_damage_modifier before distributing fire damage.")
+	for(var/datum/bee/B in swarm.bees)
+		TEST_ASSERT_EQUAL(B.health, B.maxHealth, "Welder fire damage left a partially damaged bee when it should have killed three.")
+	swarm.mutations.Add(M_RESIST_HEAT)
+	swarm.attackby(welder, user)
+	TEST_ASSERT_EQUAL(swarm.bees.len, MAX_BEES_PER_SWARM - 3, "M_RESIST_HEAT did not block welder fire damage.")
+	swarm.mutations.Remove(M_RESIST_HEAT)
+	swarm.register_event(/event/damaged, src, nameof(src::block_burn()))
+	swarm.attackby(welder, user)
+	swarm.unregister_event(/event/damaged, src, nameof(src::block_burn()))
+	TEST_ASSERT_EQUAL(swarm.bees.len, MAX_BEES_PER_SWARM - 3, "The /event/damaged hook did not block welder fire damage.")
+	welder.setWelding(FALSE)
+
+/datum/unit_test/beekeeping_welder_swarm/proc/block_burn(var/kind, var/amount)
+	return TRUE
+
+/datum/unit_test/beekeeping_heat_slowdown_fast/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/simple_animal/bee/adminSpawned_hornet/hornet = allocate(/mob/living/simple_animal/bee/adminSpawned_hornet, T)
+	TEST_ASSERT(!hornet.bee_species.slow, "Hornets are not fast bees.")
+	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human, T)
+	hornet.target = target
+	hornet.target_turf = get_turf(target)
+	hornet.heat_slowdown_fraction = 0
+	hornet.MoveToTarget()
+	TEST_ASSERT_EQUAL(hornet.fast_walk_lag, BEE_FAST_MOVE_DELAY, "A fast bee at its comfort edge got the wrong walk lag.")
+	TEST_ASSERT_EQUAL(hornet.fast_walk_target, target, "A fast bee did not remember its walk target.")
+	hornet.heat_slowdown_fraction = 0.5
+	hornet.MoveToTarget()
+	TEST_ASSERT_EQUAL(hornet.fast_walk_lag, BEE_FAST_MOVE_DELAY, "A one-tick heat lag change restarted the walk.")
+	hornet.heat_slowdown_fraction = 1
+	hornet.MoveToTarget()
+	TEST_ASSERT_EQUAL(hornet.fast_walk_lag, BEE_FAST_MOVE_DELAY * BEE_HEAT_SLOWDOWN_FACTOR, "A fast bee at its tolerance edge got the wrong walk lag.")
 
 /datum/unit_test/beekeeping_waterproof_examine/start()
 	var/datum/seed/mid_genome = beekeeping_test_genome()

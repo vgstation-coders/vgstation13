@@ -41,8 +41,10 @@ var/list/bee_calmers = list(
 	var/wet_until = 0
 	var/next_cuddle = 0
 	var/next_thorny_message = 0
-	var/heat_move_delay = 0
+	var/heat_slowdown_fraction = 0
 	var/light_erratic_chance = 0
+	var/mob/fast_walk_target = null
+	var/fast_walk_lag = 0
 	var/pollinating = 0
 	var/obj/machinery/portable_atmospherics/hydroponics/target_plant = null
 	var/list/visited_plants = list()
@@ -117,7 +119,7 @@ var/list/bee_calmers = list(
 	for(var/datum/bee/B in bees)
 		roast_damage += B.health
 	visible_message("<span class='danger'>\The [src] flies into the flames and is burnt to a crisp!</span>")
-	adjustBruteLoss(roast_damage)
+	adjustBruteLoss(roast_damage, TRUE)
 
 /mob/living/simple_animal/bee/proc/turf_has_lit_campfire(turf/T)
 	if(!T)
@@ -130,7 +132,8 @@ var/list/bee_calmers = list(
 /mob/living/simple_animal/bee/proc/move_towards(var/atom/target)
 	if(!target || is_wet())
 		return
-	if(heat_move_delay > 0 && prob(heat_move_delay / (BEE_SLOW_MOVE_DELAY + heat_move_delay) * 100))
+	var/heat_multiplier = get_heat_slowdown_multiplier()
+	if(heat_multiplier > 1 && prob((1 - 1 / heat_multiplier) * 100))
 		return
 	var/turf/here = get_turf(src)
 	var/turf/goal = get_turf(target)
@@ -175,7 +178,11 @@ var/list/bee_calmers = list(
 	var/datum/seed/genome = get_swarm_genome()
 	if(!genome)
 		return 1
-	return BEE_ENDURANCE_REFERENCE / max(genome.endurance, BEE_ENDURANCE_MIN)
+	var/endurance = clamp(genome.endurance, BEE_ENDURANCE_MIN, BEE_ENDURANCE_MAX)
+	return 2 ** ((BEE_ENDURANCE_REFERENCE - endurance) / BEE_ENDURANCE_HALVING)
+
+/mob/living/simple_animal/bee/proc/get_heat_slowdown_multiplier()
+	return 1 + heat_slowdown_fraction * (BEE_HEAT_SLOWDOWN_FACTOR - 1)
 
 /mob/living/simple_animal/bee/proc/get_toxin_affinity()
 	var/datum/seed/genome = get_swarm_genome()
@@ -187,18 +194,21 @@ var/list/bee_calmers = list(
 	if(fraction <= 0 || !bees.len)
 		return
 	var/kill_count = fraction * bees.len
-	var/rounded = floor(kill_count)
-	if(prob((kill_count - rounded) * 100))
+	var/rounded = floor(kill_count + BEE_KILL_ROUNDING_EPSILON)
+	var/partial = kill_count - rounded
+	if(partial > BEE_KILL_ROUNDING_EPSILON && prob(partial * 100))
 		rounded++
 	if(rounded > 0)
 		crush_bees(rounded)
 
 /mob/living/simple_animal/bee/proc/apply_water()
-	var/affinity = get_toxin_affinity()
-	if(affinity > BEE_TOX_AFFINITY_MID)
-		kill_bee_fraction((affinity - BEE_TOX_AFFINITY_MID) / (BEE_TOX_AFFINITY_MAX - BEE_TOX_AFFINITY_MID))
-	if(!QDELETED(src))
-		get_wet()
+	if(!is_wet())
+		var/affinity = get_toxin_affinity()
+		if(affinity > BEE_TOX_AFFINITY_MID)
+			kill_bee_fraction((affinity - BEE_TOX_AFFINITY_MID) / (BEE_TOX_AFFINITY_MAX - BEE_TOX_AFFINITY_MID))
+			if(QDELETED(src))
+				return
+	get_wet()
 
 
 /mob/living/simple_animal/bee/Destroy()
@@ -211,6 +221,8 @@ var/list/bee_calmers = list(
 		home = null
 	destination = null
 	target = null
+	fast_walk_target = null
+	fast_walk_lag = 0
 	target_turf = null
 	target_plant = null
 	building = null
@@ -226,7 +238,7 @@ var/list/bee_calmers = list(
 
 /mob/living/simple_animal/bee/gib(var/animation = 0, var/meat = 1)
 	if(status_flags & BUDDHAMODE)
-		adjustBruteLoss(200)
+		adjustBruteLoss(200, TRUE)
 		return
 	death(1)
 	monkeyizing = 1
@@ -291,7 +303,10 @@ var/list/bee_calmers = list(
 		var/damage = O.force
 		if (O.damtype == HALLOSS)
 			damage = 0
-		adjustBruteLoss(damage)
+		if (O.damtype == BURN)
+			adjustFireLoss(damage)
+		else
+			adjustBruteLoss(damage)
 		user.visible_message("<span class='danger'>[src] has been attacked with [O] by [user]. </span>")
 		panic_attack(user)
 
@@ -315,9 +330,9 @@ var/list/bee_calmers = list(
 		if (1)
 			qdel(src)
 		if (2)
-			adjustBruteLoss(100)
+			adjustBruteLoss(100, TRUE)
 		if (3)
-			adjustBruteLoss(20)
+			adjustBruteLoss(20, TRUE)
 
 /mob/living/simple_animal/bee/nuke_act()
 	//first of all, we don't want more bees to come out of a hive that got nuked (for now at least)
@@ -326,7 +341,7 @@ var/list/bee_calmers = list(
 		home.worker_bees_inside = 0
 
 	//this may or may not kill them all, but it'll at least spawn a good amount of bee corpses
-	adjustBruteLoss(100)
+	adjustBruteLoss(100, TRUE)
 
 	//cleanup
 	if (src)
@@ -381,14 +396,7 @@ var/list/bee_calmers = list(
 
 	panic_attack(H)
 
-/mob/living/simple_animal/bee/adjustBruteLoss(var/amount, var/toxic = FALSE)
-	if(status_flags & GODMODE)
-		return 0
-	if(amount <= 0)
-		return 0
-	if(!toxic)
-		amount *= get_endurance_damage_multiplier()
-
+/mob/living/simple_animal/bee/proc/distribute_bee_damage(var/amount)
 	while (amount > 0 && bees.len)
 		var/datum/bee/B = pick(bees)
 		if (B.health > amount)
@@ -402,8 +410,21 @@ var/list/bee_calmers = list(
 		qdel(src)
 	updateDamage()
 
+/mob/living/simple_animal/bee/adjustBruteLoss(var/amount, var/ignore_endurance = FALSE)
+	if(status_flags & GODMODE)
+		return 0
+	if(amount <= 0)
+		return 0
+	if(!ignore_endurance)
+		amount *= get_endurance_damage_multiplier()
+	distribute_bee_damage(amount)
+
 /mob/living/simple_animal/bee/adjustFireLoss(var/amount)
-	return adjustBruteLoss(amount)
+	amount = get_fire_loss_after_modifiers(amount)
+	if(isnull(amount) || amount <= 0)
+		return 0
+	amount *= get_endurance_damage_multiplier()
+	distribute_bee_damage(amount)
 
 /mob/living/simple_animal/bee/adjustOxyLoss(var/damage)
 	if(damage > 0)
@@ -425,15 +446,14 @@ var/list/bee_calmers = list(
 		var/comfort_limit = genome.heat_tolerance * BEE_HEAT_COMFORT_FRACTION
 		if(temperature_distance > comfort_limit)
 			var/edge_span = genome.heat_tolerance - comfort_limit
-			var/slowdown_fraction = edge_span > 0 ? clamp((temperature_distance - comfort_limit) / edge_span, 0, 1) : 1
-			heat_move_delay = BEE_HEAT_SLOWDOWN_MAX * slowdown_fraction
+			heat_slowdown_fraction = edge_span > 0 ? clamp((temperature_distance - comfort_limit) / edge_span, 0, 1) : 1
 		else
-			heat_move_delay = 0
+			heat_slowdown_fraction = 0
 		var/pressure = environment.return_pressure()
 		if(pressure < genome.lowkpa_tolerance || pressure > genome.highkpa_tolerance)
 			damage_conditions++
 	else
-		heat_move_delay = 0
+		heat_slowdown_fraction = 0
 	var/turf/T = get_turf(src)
 	var/light_level = BEE_LIGHT_LEVEL_DEFAULT
 	if(T && T.dynamic_lighting)
@@ -462,6 +482,8 @@ var/list/bee_calmers = list(
 		return
 	if(is_wet())
 		walk(src, 0)
+		fast_walk_target = null
+		fast_walk_lag = 0
 		wander = FALSE
 	..()
 	if (!bees || bees.len <= 0)
@@ -469,6 +491,8 @@ var/list/bee_calmers = list(
 		return
 	if (!bee_species.slow && !target && !is_wet())
 		walk(src,0)
+		fast_walk_target = null
+		fast_walk_lag = 0
 	if(stat == DEAD)
 		death()
 		return
@@ -906,7 +930,13 @@ var/list/bee_calmers = list(
 	if (bee_species.slow)
 		move_towards(target_turf)//1 step per Life()
 	else
-		start_walk_to(target, 0, BEE_FAST_MOVE_DELAY + heat_move_delay)//fast bees however never stop chasing until their target is either dead or out of sight.
+		if (!target)
+			return
+		var/fast_lag = BEE_FAST_MOVE_DELAY * get_heat_slowdown_multiplier()
+		if (target != fast_walk_target || abs(fast_lag - fast_walk_lag) > BEE_FAST_WALK_LAG_CHANGE_THRESHOLD)
+			fast_walk_target = target
+			fast_walk_lag = fast_lag
+			start_walk_to(target, 0, fast_lag)//fast bees however never stop chasing until their target is either dead or out of sight.
 
 /mob/living/simple_animal/bee/proc/AttackTarget(var/force_pierce = FALSE)
 	if (!target)
