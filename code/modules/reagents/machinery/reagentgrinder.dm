@@ -73,6 +73,7 @@ var/global/list/juice_items = list (
 		/obj/item/weapon/reagent_containers/food/snacks/grown/cherries = list(CHERRYJELLY = 0),
 		/obj/item/weapon/reagent_containers/food/snacks/grown/plastellium = list(PLASTICIDE = 5),
 
+		/obj/item/queen_bee = list(ROYALJELLY = QUEEN_PACKET_ROYALJELLY),
 		/obj/item/seeds = list(BLACKPEPPER = 5),
 
 		//Other

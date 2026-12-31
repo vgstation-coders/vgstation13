@@ -132,9 +132,12 @@
 			return
 		var/obj/item/weapon/storage/P = O
 		var/loaded = 0
+		var/refused = FALSE
 		for(var/obj/item/seeds/G in P.contents)
 			if(!G.can_be_planted())
-				to_chat(user, "<span class='warning'>\The [src] only accepts plantable seeds.</span>")
+				if(!refused)
+					to_chat(user, "<span class='warning'>\The [src] can't make anything of \the [G].</span>")
+					refused = TRUE
 				continue
 			++loaded
 			moveToStorage(G)
@@ -143,7 +146,7 @@
 				return
 		if (loaded)
 			to_chat(user, "<span class='notice'>You put the seeds from \the [O.name] into [src].</span>")
-		else
+		else if (!refused)
 			to_chat(user, "<span class='notice'>There are no seeds in \the [O.name].</span>")
 		return
 
@@ -153,7 +156,7 @@
 			return
 		var/obj/item/seeds/S = O
 		if(!S.can_be_planted())
-			to_chat(user, "<span class='warning'>\The [src] only accepts plantable seeds.</span>")
+			to_chat(user, "<span class='warning'>\The [src] can't make anything of \the [S].</span>")
 			return
 		user.drop_item(force_drop = 1)
 		moveToStorage(O)

@@ -294,11 +294,12 @@
 	if(action == "get_gene")
 		if(!genetics || !loaded_disk)
 			return TRUE
-		last_action = world.time
-		active = 1
 		var/datum/plantgene/P = genetics.get_gene(params["get_gene"])
 		if(!P)
+			to_chat(usr, "<span class='warning'>\The [src] finds nothing it can isolate.</span>")
 			return TRUE
+		last_action = world.time
+		active = 1
 		loaded_disk.genes += P
 		loaded_disk.genesource = "[genetics.display_name]"
 		if(!genetics.roundstart)

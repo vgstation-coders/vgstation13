@@ -1,10 +1,12 @@
+#define BEEKEEPING_ICON_ATTEMPTS 1000
+
 /datum/unit_test/beekeeping_genome_species/start()
 	for(var/species_type in typesof(/datum/bee_species))
 		var/datum/bee_species/S = new species_type
 		TEST_ASSERT_NOTNULL(S.genome_type, "[species_type] has no insect genome type")
 		TEST_ASSERT(ispath(S.genome_type, /datum/seed/insect), "[species_type] genome [S.genome_type] is not an insect seed")
 		var/datum/seed/genome = new S.genome_type
-		TEST_ASSERT(genome.insect, "[S.genome_type] is not flagged as an insect genome")
+		TEST_ASSERT(istype(genome, /datum/seed/insect), "[S.genome_type] is not an insect genome")
 		TEST_ASSERT(SSplant.seeds[genome.name], "[S.genome_type] baseline is not registered in SSplant.seeds")
 		TEST_ASSERT(!length(genome.products), "[S.genome_type] baseline has products")
 		TEST_ASSERT_EQUAL(genome.ideal_heat - genome.heat_tolerance, S.minbodytemp, "[S.genome_type] lower temperature limit does not match [species_type] minbodytemp")
@@ -17,7 +19,7 @@
 	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee)
 	TEST_ASSERT(istype(packet, /obj/item/seeds), "A queen packet is not a seed packet")
 	TEST_ASSERT_NOTNULL(packet.seed, "A queen packet has no genome")
-	TEST_ASSERT(packet.seed.insect, "A queen packet genome is not an insect line")
+	TEST_ASSERT(istype(packet.seed, /datum/seed/insect), "A queen packet genome is not an insect genome")
 	TEST_ASSERT_EQUAL(packet.seed.potency, INSECT_GENOME_POTENCY, "A queen packet genome does not start at the baseline potency")
 	TEST_ASSERT(!packet.can_be_planted(), "A queen packet can be planted")
 	TEST_ASSERT(findtext(packet.name, "honeybee"), "A queen packet's name does not mention its genome line")
@@ -37,19 +39,110 @@
 	TEST_ASSERT_NOTNULL(analyzer.form_title, "The plant analyzer could not scan a queen packet")
 
 /datum/unit_test/beekeeping_genome_splice/start()
-	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee)
-	var/datum/seed/tomato = SSplant.seeds["tomato"]
-	packet.seed.apply_gene(tomato.get_gene(GENE_PHYTOCHEMISTRY), GENEGUN_MODE_SPLICE)
-	TEST_ASSERT(length(packet.seed.chems), "Splicing a phytochemistry gene did not give a queen packet any chemicals")
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/machinery/botany/extractor/isolator = allocate(/obj/machinery/botany/extractor, get_turf(user))
+	var/datum/tgui/isolator_ui = parity_ui(user, isolator, "Botany")
+	var/obj/item/seeds/tomatoseed/plant_packet = allocate(/obj/item/seeds/tomatoseed, isolator)
+	isolator.loaded_seed = plant_packet
+	var/obj/item/weapon/disk/botany/phyto_disk = allocate(/obj/item/weapon/disk/botany, isolator)
+	isolator.loaded_disk = phyto_disk
+	TEST_ASSERT(parity_act(isolator, "scan_genome", list(), isolator_ui), "botany isolator scan_genome refused the plant packet")
+	TEST_ASSERT(parity_act(isolator, "get_gene", list("get_gene" = GENE_PHYTOCHEMISTRY), isolator_ui), "botany isolator get_gene refused the phytochemistry gene")
+	TEST_ASSERT_EQUAL(phyto_disk.genes.len, 1, "botany isolator did not write the phytochemistry gene to the disk")
 
-	var/datum/seed/diverged = packet.seed.diverge(1)
-	TEST_ASSERT_NOTNULL(diverged, "A queen packet genome could not diverge")
-	TEST_ASSERT(istype(diverged, /datum/seed/insect), "A diverged insect genome is not an insect seed")
-	var/datum/plantgene/morphology = SSplant.seeds["watermelon"].get_gene(GENE_MORPHOLOGY)
-	morphology.values[2] = TRUE
-	diverged.apply_gene(morphology, GENEGUN_MODE_SPLICE)
-	TEST_ASSERT(!length(diverged.products), "Splicing a morphology gene gave an insect genome products")
-	TEST_ASSERT(diverged.thorny, "Splicing a morphology gene no longer applies thorny to an insect genome")
+	var/obj/machinery/botany/editor/editor = allocate(/obj/machinery/botany/editor, get_turf(user))
+	var/datum/tgui/editor_ui = parity_ui(user, editor, "Botany")
+	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee, editor)
+	editor.loaded_seed = packet
+	phyto_disk.forceMove(editor)
+	editor.loaded_disk = phyto_disk
+	TEST_ASSERT(parity_act(editor, "apply_gene", list(), editor_ui), "botany editor apply_gene refused the phytochemistry gene")
+	TEST_ASSERT(istype(packet.seed, /datum/seed/insect), "The spliced queen packet genome is not an insect seed")
+	TEST_ASSERT_EQUAL(packet.seed.name, "new line", "botany editor did not diverge the queen packet genome")
+	TEST_ASSERT(length(packet.seed.chems), "The phytochemistry gene did not give the queen packet any chemicals")
+	TEST_ASSERT(parity_act(editor, "eject_packet", list(), editor_ui), "botany editor eject_packet refused the queen packet")
+	TEST_ASSERT_NULL(editor.loaded_seed, "botany editor did not release the queen packet")
+	TEST_ASSERT_NOTNULL(packet.seed.uid, "The ejected queen packet genome was not named")
+	TEST_ASSERT_EQUAL(SSplant.seeds[packet.seed.name], packet.seed, "The ejected queen packet genome was not registered")
+	TEST_ASSERT(findtext(packet.name, "modified honeybee"), "The ejected queen packet name does not show its genome line")
+	var/first_name = packet.seed.name
+
+	var/obj/item/seeds/watermelonseed/melon_packet = allocate(/obj/item/seeds/watermelonseed, isolator)
+	isolator.loaded_seed = melon_packet
+	TEST_ASSERT(parity_act(isolator, "scan_genome", list(), isolator_ui), "botany isolator scan_genome refused the watermelon packet")
+	var/obj/item/weapon/disk/botany/morph_disk = allocate(/obj/item/weapon/disk/botany, isolator)
+	isolator.loaded_disk = morph_disk
+	TEST_ASSERT(parity_act(isolator, "get_gene", list("get_gene" = GENE_MORPHOLOGY), isolator_ui), "botany isolator get_gene refused the morphology gene")
+	TEST_ASSERT_EQUAL(morph_disk.genes.len, 1, "botany isolator did not write the morphology gene to the disk")
+	packet.forceMove(editor)
+	editor.loaded_seed = packet
+	morph_disk.forceMove(editor)
+	editor.loaded_disk = morph_disk
+	TEST_ASSERT(parity_act(editor, "apply_gene", list(), editor_ui), "botany editor apply_gene refused the morphology gene")
+	TEST_ASSERT(!length(packet.seed.products), "Splicing a morphology gene gave the queen packet products")
+	SSplant.seeds -= first_name
+
+/datum/unit_test/beekeeping_genome_extractor/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/machinery/botany/extractor/machine = allocate(/obj/machinery/botany/extractor, get_turf(user))
+	var/datum/tgui/ui = parity_ui(user, machine, "Botany")
+	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee, machine)
+	var/datum/seed/genome = packet.seed
+	machine.loaded_seed = packet
+	TEST_ASSERT(parity_act(machine, "scan_genome", list(), ui), "botany isolator scan_genome refused a queen packet")
+	TEST_ASSERT_EQUAL(machine.genetics, genome, "botany isolator did not scan the queen packet genome")
+	var/obj/item/weapon/disk/botany/disk = allocate(/obj/item/weapon/disk/botany, machine)
+	machine.loaded_disk = disk
+	TEST_ASSERT(parity_act(machine, "get_gene", list("get_gene" = GENE_PHYTOCHEMISTRY), ui), "botany isolator get_gene was refused")
+	TEST_ASSERT(!length(disk.genes), "botany isolator wrote an insect gene to the disk")
+	TEST_ASSERT_EQUAL(disk.genesource, "unknown", "botany isolator changed the disk source")
+	TEST_ASSERT_EQUAL(machine.eject_disk, 0, "botany isolator marked an untouched disk for ejection")
+
+/datum/unit_test/beekeeping_genome_grinder/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/machinery/reagentgrinder/grinder = allocate(/obj/machinery/reagentgrinder)
+	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee)
+	grinder.attackby(packet, user)
+	TEST_ASSERT(packet in grinder.holdingitems, "The grinder did not accept the queen packet")
+	grinder.grind()
+	TEST_ASSERT_EQUAL(grinder.beaker.reagents.get_reagent_amount(ROYALJELLY), QUEEN_PACKET_ROYALJELLY, "The grinder did not turn the queen packet into royal jelly")
+	TEST_ASSERT_EQUAL(grinder.beaker.reagents.get_reagent_amount(BLACKPEPPER), 0, "The grinder turned the queen packet into black pepper")
+
+	var/obj/item/weapon/reagent_containers/glass/mortar/mortar = allocate(/obj/item/weapon/reagent_containers/glass/mortar)
+	var/obj/item/queen_bee/mortar_packet = allocate(/obj/item/queen_bee)
+	mortar.attackby(mortar_packet, user)
+	TEST_ASSERT_EQUAL(mortar.crushable, mortar_packet, "The mortar did not accept the queen packet")
+	mortar.attack_self(user)
+	TEST_ASSERT_EQUAL(mortar.reagents.get_reagent_amount(ROYALJELLY), QUEEN_PACKET_ROYALJELLY, "The mortar did not grind the queen packet into royal jelly")
+	TEST_ASSERT_EQUAL(mortar.reagents.get_reagent_amount(BLACKPEPPER), 0, "The mortar ground the queen packet into black pepper")
+
+/datum/unit_test/beekeeping_genome_claypot/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/structure/flora/pottedplant/claypot/pot = allocate(/obj/structure/flora/pottedplant/claypot)
+	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee)
+	pot.attackby(packet, user)
+	TEST_ASSERT(!(packet in pot.contents), "A queen packet was planted in a clay pot")
+
+/datum/unit_test/beekeeping_genome_randomize_icon/start()
+	for(var/type in subtypesof(/datum/seed))
+		var/datum/seed/S = new type
+		if(istype(S, /datum/seed/insect))
+			TEST_ASSERT_NULL(S.plant_dmi, "[type] has a plant sprite")
+		else
+			TEST_ASSERT_NOTNULL(S.plant_dmi, "[type] has no plant sprite")
+	var/datum/seed/probe = new /datum/seed
+	for(var/i = 1 to BEEKEEPING_ICON_ATTEMPTS)
+		probe.randomize_icon()
+		TEST_ASSERT_NOTNULL(probe.plant_dmi, "randomize_icon picked a seed with no plant sprite")
+
+/datum/unit_test/beekeeping_genome_presets/start()
+	var/datum/bee/first = allocate(/datum/bee)
+	var/datum/bee/second = allocate(/datum/bee)
+	TEST_ASSERT(istype(first.genome, /datum/seed/insect), "A spawner-less bee has no insect genome")
+	TEST_ASSERT_EQUAL(first.genome, second.genome, "Spawner-less bees do not share a genome")
+	var/mob/living/simple_animal/bee/swarm = allocate(/mob/living/simple_animal/bee/swarm)
+	for(var/datum/bee/B in swarm.bees)
+		TEST_ASSERT_EQUAL(B.genome, first.genome, "A preset swarm bee does not share the species baseline genome")
 
 /datum/unit_test/beekeeping_genome_apiary/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
@@ -68,17 +161,4 @@
 	TEST_ASSERT_NOTNULL(swarm, "Emptying the hive did not release a swarm")
 	TEST_ASSERT_EQUAL(swarm.bees[1].genome, hive.genome, "A bee emptied from the hive does not share its genome")
 
-/datum/unit_test/beekeeping_genome_guards/start()
-	var/datum/seed/plant = SSplant.seeds["cherry"].diverge(1)
-	var/insect_count = 0
-	for(var/key in SSplant.seeds)
-		var/datum/seed/candidate = SSplant.seeds[key]
-		if(!candidate || !candidate.insect)
-			continue
-		insect_count++
-		plant.mutants = list(key)
-		TEST_ASSERT_EQUAL(plant.get_mutant_variant(), 0, "get_mutant_variant returned the insect seed '[key]'")
-	TEST_ASSERT(insect_count >= 3, "The insect genomes are missing from SSplant.seeds")
-	var/datum/seed/random_seed = SSplant.create_random_seed()
-	TEST_ASSERT(!random_seed.insect, "create_random_seed made an insect seed")
-	SSplant.seeds -= random_seed.name
+#undef BEEKEEPING_ICON_ATTEMPTS

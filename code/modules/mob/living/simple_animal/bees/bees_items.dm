@@ -28,10 +28,6 @@
 	w_class = W_CLASS_TINY
 	var/datum/bee_species/species = null
 
-/obj/item/queen_bee/New()
-	..()
-	initialize()
-
 /obj/item/queen_bee/initialize()
 	if(!species)
 		species = bees_species[BEESPECIES_NORMAL]
@@ -52,6 +48,10 @@
 		return
 	name = "[initial(name)] ([seed.seed_name])"
 
+/obj/item/queen_bee/examine_genome(mob/user)
+	if(species)
+		to_chat(user, "<span class='info'>The [species.common_name] queen inside looks [species.angery ? "feisty" : "placid"].</span>")
+
 /obj/item/queen_bee/can_be_planted()
 	return FALSE
 
@@ -68,10 +68,6 @@
 	w_class = W_CLASS_TINY
 	species = null
 
-/obj/item/queen_bee/chill/New()
-	..()
-	initialize()
-
 /obj/item/queen_bee/chill/initialize()
 	species = bees_species[BEESPECIES_VOX]
 	..()
@@ -85,10 +81,6 @@
 	icon_state = "hornet_queen_larvae"
 	w_class = W_CLASS_TINY
 	species = null
-
-/obj/item/queen_bee/hornet/New()
-	..()
-	initialize()
 
 /obj/item/queen_bee/hornet/initialize()
 	species = bees_species[BEESPECIES_HORNET]

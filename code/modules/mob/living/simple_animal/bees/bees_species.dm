@@ -21,6 +21,7 @@
 	var/common_name = BEESPECIES_NORMAL
 	var/prefix = ""
 	var/datum/seed/genome_type = /datum/seed/insect/bee
+	var/datum/seed/baseline_genome = null
 	var/worker_product = HONEY
 	var/queen_product = ROYALJELLY
 	var/list/toxic_reagents = list(

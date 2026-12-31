@@ -583,10 +583,6 @@ var/list/apiaries_list = list()
 			//The bees that built the hive become its starting population
 			if (B_mob.intent == BEE_BUILDING)
 				for(var/datum/bee/B in B_mob.bees)
-					if(istype(B, /datum/bee/queen_bee))
-						W.genome = B.genome
-						break
-				for(var/datum/bee/B in B_mob.bees)
 					W.enterHive(B)
 				qdel(B_mob)
 

@@ -42,6 +42,9 @@
 
 /obj/item/seeds/examine(mob/user)
 	..()
+	examine_genome(user)
+
+/obj/item/seeds/proc/examine_genome(mob/user)
 	if(seed && !seed.roundstart)
 		to_chat(user, "It's tagged as variety <span class='info'>#[seed.uid].</span>")
 	else
@@ -2188,10 +2191,8 @@
 	growth_stages = 2
 	voracious = 1
 
-// Insect genomes. They use the seed datum so botany machines can read and splice them, but nothing grows them.
 /datum/seed/insect
-	insect = TRUE
-	roundstart = TRUE
+	plant_dmi = null
 	products = list()
 	potency = INSECT_GENOME_POTENCY
 	yield = INSECT_GENOME_YIELD
@@ -2199,6 +2200,9 @@
 	production = INSECT_GENOME_PRODUCTION
 	endurance = INSECT_GENOME_ENDURANCE
 	lifespan = INSECT_GENOME_LIFESPAN
+
+/datum/seed/insect/get_gene(var/genetype)
+	return null
 
 /datum/seed/insect/make_diverged_copy()
 	return new type()

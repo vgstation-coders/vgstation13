@@ -44,6 +44,7 @@
 		/obj/item/trash/soda_cans										 = list(ALUMINUM,10),
 		/obj/item/weapon/ectoplasm 										 = list(ECTOPLASM,5),
 		/obj/item/trash/egg												 = list(CALCIUMCARBONATE,1),
+		/obj/item/queen_bee                   = list(ROYALJELLY, QUEEN_PACKET_ROYALJELLY),
 		/obj/item/seeds	                      = list(BLACKPEPPER,5),
 		/obj/item/device/flashlight/flare     = list(SULFUR,10),
 		/obj/item/stack/cable_coil            = list(COPPER, 10),

@@ -35,7 +35,9 @@ var/bees_count = 0
 			spawner.genome = new species.genome_type
 		genome = spawner.genome
 	else
-		genome = new species.genome_type
+		if(!species.baseline_genome)
+			species.baseline_genome = new species.genome_type
+		genome = species.baseline_genome
 
 //call to make bees go look out for plants
 /datum/bee/proc/goPollinate()
