@@ -44,6 +44,17 @@ var/global/stuck_sticker_count = 0
 			return stuck_to.Click(location, control, params)
 	return ..()
 
+// On the client because either end of a drag can be a stuck item, whatever is being dragged.
+/client/MouseDrop(src_object, over_object, src_location, over_location, src_control, over_control, params)
+	if(src_object != over_object)
+		var/obj/item/weapon/dragged = src_object
+		if(istype(dragged) && dragged.stuck_to)
+			src_object = dragged.stuck_to
+		var/obj/item/weapon/dropped_on = over_object
+		if(istype(dropped_on) && dropped_on.stuck_to)
+			over_object = dropped_on.stuck_to
+	return ..()
+
 /obj/item/weapon/attackby(obj/item/W, mob/user)
 	if(stuck_to && unstick_destroys && user.a_intent == I_HELP && W.is_hot())
 		var/atom/host = stuck_to
