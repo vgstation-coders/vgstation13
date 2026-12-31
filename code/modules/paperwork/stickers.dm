@@ -4,6 +4,8 @@
 
 // Keeps a sticker turned exactly side-on (cos 90 = 0) visible instead of flickering out.
 #define STICKER_SIDE_COS_EPSILON 0.000001
+// A body seen side-on is about half as wide as seen from the front.
+#define STICKER_BODY_DEPTH_RATIO 0.5
 
 /atom/var/list/stuck_stickers
 
@@ -249,9 +251,12 @@ var/global/stuck_sticker_count = 0
 	var/visible = TRUE
 	if(stuck_to.stuck_items_follow_facing())
 		var/radius = stuck_offset_limit()
-		var/angle = arcsin(clamp(stuck_px / radius, -1, 1)) + dir2angle(stuck_dir) - dir2angle(stuck_to.dir)
-		pixel_x = round(radius * sin(angle))
-		visible = cos(angle) >= -STICKER_SIDE_COS_EPSILON
+		var/base_angle = arcsin(clamp(stuck_px / radius, -1, 1))
+		var/turn = dir2angle(stuck_dir) - dir2angle(stuck_to.dir)
+		var/offset = radius * sin(base_angle) * cos(turn) + radius * STICKER_BODY_DEPTH_RATIO * cos(base_angle) * sin(turn)
+		// round(x, 1) still breaks ties toward +infinity, so round the magnitude to keep both sides symmetric.
+		pixel_x = offset >= 0 ? round(offset, 1) : -round(-offset, 1)
+		visible = cos(base_angle + turn) >= -STICKER_SIDE_COS_EPSILON
 	else
 		pixel_x = stuck_px
 	pixel_y = stuck_py
@@ -577,3 +582,4 @@ var/global/stuck_sticker_count = 0
 #undef STICKER_ART_HALFSIZE
 #undef STICKER_MAX_PER_HOST
 #undef STICKER_SIDE_COS_EPSILON
+#undef STICKER_BODY_DEPTH_RATIO

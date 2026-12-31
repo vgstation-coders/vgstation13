@@ -665,7 +665,7 @@
 
 	host.change_dir(WEST)
 	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A positive-offset sticker was hidden when the host turned to the side it wraps toward.")
-	TEST_ASSERT_EQUAL(note.pixel_x, -9, "A positive-offset sticker did not wrap to the screen-left edge when its host faced west.")
+	TEST_ASSERT_EQUAL(note.pixel_x, -4, "A positive-offset sticker did not wrap to the screen-left side when its host faced west.")
 	TEST_ASSERT_EQUAL(note.mouse_opacity, initial(note.mouse_opacity), "A side-facing sticky note was not clickable again.")
 
 	host.change_dir(SOUTH)
@@ -687,10 +687,12 @@
 
 	host.change_dir(EAST)
 	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A centered sticker was hidden when its host faced east.")
-	TEST_ASSERT_EQUAL(heart.pixel_x, 9, "A centered sticker did not move to the screen-right edge when its host faced east.")
+	TEST_ASSERT_EQUAL(heart.pixel_x, 5, "A centered sticker did not move to the screen-right side when its host faced east.")
+	var/east_x = heart.pixel_x
 	host.change_dir(WEST)
 	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A centered sticker was hidden when its host faced west.")
-	TEST_ASSERT_EQUAL(heart.pixel_x, -9, "A centered sticker did not move to the screen-left edge when its host faced west.")
+	TEST_ASSERT_EQUAL(heart.pixel_x, -5, "A centered sticker did not move to the screen-left side when its host faced west.")
+	TEST_ASSERT_EQUAL(heart.pixel_x, -east_x, "A centered sticker did not sit the same distance from the body on both sides.")
 	host.change_dir(NORTH)
 	TEST_ASSERT_EQUAL(heart.invisibility, INVISIBILITY_MAXIMUM, "A centered sticker stayed visible when its host turned away.")
 	host.change_dir(SOUTH)
