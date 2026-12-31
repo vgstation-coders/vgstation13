@@ -10,6 +10,7 @@
 #include "base_turf.dm"
 #include "beekeeping_genome.dm"
 #include "beekeeping_handling.dm"
+#include "beekeeping_chems.dm"
 #include "borer.dm"
 #include "bug_report.dm"
 #include "chair_overlays.dm"

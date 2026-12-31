@@ -201,11 +201,26 @@ var/list/bee_calmers = list(
 	return 1
 
 /mob/living/simple_animal/bee/Crossed(atom/movable/AM)
-	if(!is_wet() || !ishuman(AM))
-		return ..()
-	var/mob/living/carbon/human/H = AM
-	H.visible_message("<span class='danger'>\The [H] tramples the sodden bees underfoot!</span>", "<span class='warning'>You trample the wet bees underfoot!</span>")
-	crush_bees(BEE_WET_CRUSH_COUNT)
+	if(ishuman(AM))
+		var/mob/living/carbon/human/H = AM
+		if(H.on_foot())
+			var/thorny_count = 0
+			var/max_potency = 0
+			for(var/datum/bee/B in bees)
+				if(B.genome && B.genome.thorny)
+					thorny_count++
+					max_potency = max(max_potency, B.genome.potency)
+			if(thorny_count && !H.check_body_part_coverage(FEET))
+				var/datum/organ/external/affecting = H.get_organ(pick(LIMB_LEFT_FOOT, LIMB_RIGHT_FOOT))
+				if(affecting && affecting.is_organic())
+					var/damage = min(BEE_THORNY_DAMAGE_MAX, BEE_THORNY_DAMAGE_BASE * thorny_count * (max_potency / INSECT_GENOME_POTENCY))
+					if(damage > 0)
+						affecting.take_damage(damage, 0, 0, "bee thorns")
+						H.UpdateDamageIcon()
+						to_chat(H, "<span class='danger'>You step on \the [src]'s sharp thorns!</span>")
+		if(is_wet())
+			H.visible_message("<span class='danger'>\The [H] tramples the sodden bees underfoot!</span>", "<span class='warning'>You trample the wet bees underfoot!</span>")
+			crush_bees(BEE_WET_CRUSH_COUNT)
 	return ..()
 
 /mob/living/simple_animal/bee/examine(mob/user)
@@ -527,6 +542,8 @@ var/list/bee_calmers = list(
 			if (pollinating == 0)
 				for (var/datum/bee/B in bees)
 					B.pollens += target_plant.seed
+					B.last_pollen = target_plant.seed
+					B.last_pollen_time = world.time
 					B.toxins += target_plant.get_toxinlevel()
 					B.fatigue += FATIGUE_PER_POLLINATIONS
 					if (B.fatigue > FATIGUE_TO_RETURN)
@@ -790,7 +807,7 @@ var/list/bee_calmers = list(
 		if(!L.tangibility)
 			return
 	if(!bee_species.can_sting())
-		if(force_pierce)
+		if(force_pierce) // Bullets call AttackTarget(TRUE) to force a hit, skipping the cuddle cooldown.
 			bee_species.cuddle(target)
 		else if(world.time >= next_cuddle && bee_species.cuddle(target))
 			next_cuddle = world.time + CHILL_CUDDLE_COOLDOWN
@@ -808,9 +825,14 @@ var/list/bee_calmers = list(
 			var/bio_block = min(worn_helmet.armor["bio"],30)
 			var/perm_block = 30-30*worn_helmet.permeability_coefficient
 			sting_prob -= max(bio_block,perm_block) // Is your helmet sealed? I can't get to 30% of your body.
+	var/genome_pierces = FALSE
+	for(var/datum/bee/B in bees)
+		if(B.genome && (B.genome.ligneous || B.genome.thorny))
+			genome_pierces = TRUE
+			break
 	var/sting_quality = BEE_STING_NORMAL
 	if (!prob(sting_prob))
-		if (prob(bee_species.pierce_chance) || force_pierce)
+		if (prob(bee_species.pierce_chance) || force_pierce || genome_pierces)
 			sting_quality = BEE_STING_PIERCE
 		else
 			sting_quality = BEE_STING_BLOCK
@@ -841,7 +863,43 @@ var/list/bee_calmers = list(
 	M.apply_damage(tox_damage, TOX)
 	M.flash_pain()
 	for(var/datum/bee/B in stingers)
+		var/datum/seed/genome = B.genome
+		if(genome)
+			var/chem_mult = BEE_STING_CHEM_MULT_BASE
+			if(genome.juicy == PLANT_JUICY_SLIPPERY)
+				chem_mult = BEE_SLIPPERY_CHEM_MULT
+			else if(genome.juicy == PLANT_JUICY_SPLATTER)
+				chem_mult = BEE_JUICY_CHEM_MULT
+			var/list/genome_chems = genome.get_grown_chem_amounts(genome.potency)
+			for(var/chem in genome_chems)
+				if(M.reagents)
+					M.reagents.add_reagent(chem, genome_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult)
+			if(B.last_pollen && B.last_pollen_time && world.time - B.last_pollen_time <= BEE_POLLEN_MEMORY && prob(BEE_POLLEN_STING_CHANCE))
+				var/list/pollen_chems = B.last_pollen.get_grown_chem_amounts(B.last_pollen.potency)
+				for(var/chem in pollen_chems)
+					if(M.reagents)
+						M.reagents.add_reagent(chem, pollen_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult)
+			if(genome.juicy)
+				var/turf/T = get_turf(M)
+				if(T)
+					if(genome.splat_type)
+						new genome.splat_type(T)
+					var/burst_total = 0
+					for(var/chem in genome_chems)
+						burst_total += genome_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult
+					if(burst_total > 0)
+						var/datum/reagents/burst = new(burst_total)
+						burst.my_atom = T
+						for(var/chem in genome_chems)
+							burst.add_reagent(chem, genome_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult)
+						burst.splashplosion(genome.juicy * ceil(genome.potency / INSECT_GENOME_POTENCY), FALSE)
+				visible_message("<span class='danger'>\The [src] bursts in a splash of chemicals!</span>")
+				B.death()
+				continue
 		B.on_sting()
+	if(!bees.len)
+		qdel(src)
+		return
 
 //the swarm will navigate to an empty apiary to inhabit (the swarm must include a queen)
 /mob/living/simple_animal/bee/proc/exile_swarm(var/obj/machinery/apiary/A)
@@ -967,6 +1025,18 @@ var/list/bee_calmers = list(
 	else
 		gender = PLURAL
 		name = "swarm of [prefix][common]s"
+
+	var/datum/seed/glow_genome = null
+	for(var/datum/bee/B in bees)
+		if(B.genome && B.genome.biolum)
+			if(!glow_genome || B.genome.potency > glow_genome.potency)
+				glow_genome = B.genome
+	if(glow_genome)
+		var/glow_range = glow_genome.get_biolum()
+		if(light_range != glow_range || light_color != glow_genome.biolum_colour)
+			set_light(glow_range, l_color = glow_genome.biolum_colour)
+	else if(light_range)
+		set_light(0)
 
 
 

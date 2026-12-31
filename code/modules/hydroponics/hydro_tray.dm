@@ -472,7 +472,7 @@ var/list/hydro_trays = list()
 		return ..()
 
 /obj/machinery/portable_atmospherics/hydroponics/proc/get_biolum()
-	return (1 + Ceiling(seed.potency/10))
+	return seed ? seed.get_biolum() : 0
 
 /obj/machinery/portable_atmospherics/hydroponics/wrenchAnchor(var/mob/user, var/obj/item/I, var/time_to_wrench = 3 SECONDS)
 	. = ..()

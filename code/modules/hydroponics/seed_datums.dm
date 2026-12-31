@@ -734,6 +734,31 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		reagent_names += R.name
 	return reagent_names
 
+/datum/seed/proc/get_grown_chem_amounts(var/potency, var/max_volume = BEE_CHEM_VOLUME_CAP)
+	var/list/amounts = list()
+	if(!chems || !chems.len)
+		return amounts
+	var/list/totals = list()
+	var/totalreagents = 0
+	for(var/rid in chems)
+		var/list/reagent_data = chems[rid]
+		if(!islist(reagent_data) || !reagent_data.len)
+			continue
+		var/rtotal = reagent_data[1]
+		if(reagent_data.len > 1 && potency > 0)
+			rtotal += round(potency/reagent_data[2])
+		totals[rid] = rtotal
+		totalreagents += rtotal
+	if(!totalreagents)
+		return amounts
+	var/coeff = min(max_volume / totalreagents, 1)
+	for(var/rid in totals)
+		amounts[rid] = max(0.1, round(totals[rid]*coeff, 0.1))
+	return amounts
+
+/datum/seed/proc/get_biolum()
+	return BIOLUM_LIGHT_BASE + Ceiling(potency / BIOLUM_POTENCY_DIVISOR)
+
 /datum/seed/proc/update_product(var/maturation_level)
 	if (maturation_level > products_per_maturation_level.len)
 		plant_icon_state = "produce"

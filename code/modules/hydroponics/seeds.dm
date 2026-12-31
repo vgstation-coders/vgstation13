@@ -2224,6 +2224,7 @@
 	plural = 1
 	ideal_heat = INSECT_BEE_IDEAL_HEAT
 	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
+	chems = list(APITOXIN = list(BEE_APITOXIN_BASE, BEE_APITOXIN_POTENCY_DIVISOR))
 
 /datum/seed/insect/hornet
 	name = "hornet"
@@ -2234,6 +2235,7 @@
 	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
 	ligneous = TRUE
 	voracious = VORACIOUS_CARNIVOROUS
+	chems = list(APITOXIN = list(BEE_APITOXIN_BASE * HORNET_APITOXIN_RATIO, BEE_APITOXIN_POTENCY_DIVISOR / HORNET_APITOXIN_RATIO))
 
 /datum/seed/insect/chill
 	name = "chill bug"
@@ -2242,3 +2244,4 @@
 	plural = 1
 	ideal_heat = INSECT_CHILL_IDEAL_HEAT
 	heat_tolerance = INSECT_CHILL_HEAT_TOLERANCE
+	chems = list()

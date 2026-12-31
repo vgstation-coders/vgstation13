@@ -581,6 +581,25 @@
 			to_chat(H, "<span class='notice'>[pick("You feel at peace with the world.","Everyone is nice, everything is awesome.","You feel high and ecstatic.")]</span>")
 		..()
 
+/datum/reagent/apitoxin
+	name = "Apitoxin"
+	id = APITOXIN
+	description = "A painful venom produced by bees and wasps that leaves the airways tight and the body aching."
+	reagent_state = REAGENT_STATE_LIQUID
+	color = "#D8B32A"
+	density = 1.12
+	specheatcap = 1.1
+
+/datum/reagent/apitoxin/on_mob_life(var/mob/living/M)
+	if(..())
+		return 1
+	if(M.has_reagent_in_blood(ALBUTEROL))
+		return
+	M.adjustHalLoss(APITOXIN_HALLOSS_PER_TICK)
+	M.adjustOxyLoss(APITOXIN_OXYLOSS_PER_TICK)
+	if(prob(APITOXIN_SYMPTOM_CHANCE))
+		M.emote("me", 1, pick("wheezes.", "coughs.", "gasps for breath."))
+
 /datum/reagent/hot_ramen
 	name = "Hot Ramen"
 	id = HOT_RAMEN

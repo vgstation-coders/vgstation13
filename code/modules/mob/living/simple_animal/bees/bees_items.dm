@@ -143,14 +143,27 @@
 		var/campfire_calmed = B.home && B.home.campfire_calms()
 		if(wet || B.calmed > 0 || (B.intent != BEE_OUT_FOR_ENEMIES))
 			if (wet || !B.bee_species.angery || prob(max(0,100-B.bees.len*5)))
+				var/list/caught_now = list()
+				var/list/slipped = list()
 				for (var/datum/bee/BEES in B.bees)
+					if(BEES.genome && BEES.genome.juicy == PLANT_JUICY_SLIPPERY)
+						slipped += BEES
+					else
+						caught_now += BEES
+				for (var/datum/bee/BEES in caught_now)
 					caught_bees.Add(BEES)
 					B.bees.Remove(BEES)
 					BEES.home = null
 					if (B.home)
 						B.home.bees_outside_hive.Remove(BEES)
-				qdel(B)
-				user.visible_message("<span class='notice'>[user] nets some [B.bee_species.common_name]\s.</span>","<span class='notice'>You net up some of the [B.bee_species.common_name]\s.</span>")
+				if(caught_now.len)
+					user.visible_message("<span class='notice'>[user] nets some [B.bee_species.common_name]\s.</span>","<span class='notice'>You net up some of the [B.bee_species.common_name]\s.</span>")
+				if(slipped.len)
+					user.visible_message("<span class='warning'>[user] swings at some [B.bee_species.common_name]\s, but the slippery ones slip free!</span>","<span class='warning'>The slippery [B.bee_species.common_name]\s slip out of your net!</span>")
+				if(B.bees.len)
+					B.updateDamage()
+				else
+					qdel(B)
 				B = null
 			else
 				user.visible_message("<span class='warning'>[user] swings at some [B.bee_species.common_name]\s, they don't seem to like it.</span>","<span class='warning'>You swing at some [B.bee_species.common_name]\s, they don't seem to like it.</span>")

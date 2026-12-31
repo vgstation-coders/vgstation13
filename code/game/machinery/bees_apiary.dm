@@ -100,6 +100,14 @@ var/list/apiaries_list = list()
 			else
 				to_chat(user, "<span class='notice'>You somehow didn't find a single honeycomb in there.</span>")
 
+/obj/machinery/apiary/proc/get_comb_colour()
+	var/chem_colour = (reagents && reagents.reagent_list.len) ? mix_color_from_reagents(reagents.reagent_list) : null
+	if(genome && genome.biolum && genome.biolum_colour)
+		if(!(genome.chems && genome.chems.len) || !chem_colour)
+			return genome.biolum_colour
+		return BlendRGB(genome.biolum_colour, chem_colour, BEE_COMB_COLOR_BLEND)
+	return chem_colour
+
 /obj/machinery/apiary/update_icon()
 	overlays.len = 0
 	icon_state = "[apiary_icon][anchored ? "-anchored" : ""]"
@@ -112,12 +120,21 @@ var/list/apiaries_list = list()
 			I = image('icons/obj/apiary_bees_etc.dmi', icon_state="[apiary_icon]_honey_2")
 		if(90 to INFINITY)
 			I = image('icons/obj/apiary_bees_etc.dmi', icon_state="[apiary_icon]_honey_3")
-	if(!I)
-		return
-	I.color = mix_color_from_reagents(reagents.reagent_list)
-	overlays += I
+	if(I)
+		I.color = get_comb_colour()
+		overlays += I
 	if (on_fire)
 		overlays += fire_overlay
+	if(genome && genome.biolum)
+		var/image/glow = image(icon, src, icon_state)
+		update_moody_light_index("biolum", image_override = glow, moody_color = genome.biolum_colour)
+		var/glow_range = genome.get_biolum()
+		if(light_range != glow_range || light_color != genome.biolum_colour)
+			set_light(glow_range, l_color = genome.biolum_colour)
+	else
+		kill_moody_light_index("biolum")
+		if(light_range)
+			set_light(0)
 
 /obj/machinery/apiary/examine(mob/user)
 	..()
@@ -286,55 +303,70 @@ var/list/apiaries_list = list()
 		species = B.species
 	if (!genome)
 		genome = B.genome
+	if(genome && genome.noreact)
+		flags |= NOREACT
+	else
+		flags &= ~NOREACT
 	B.home = src
 	B.intent = null
 	B.health = B.maxHealth
-	for (var/datum/seed/S in B.pollens)
-		var/potency = round(S.potency)
-		var/totalreagents = 0
-		for(var/chem in S.chems)
-			var/list/reagent_data = list()
-			if (chem == NUTRIMENT)
-				if (S.products.len && juice_items.Find(S.products[1]))
-					reagent_data = S.chems[chem]
-				else
-					continue
-			else
-				reagent_data = S.chems[chem]
-			var/rtotal = reagent_data[1]
-			if(reagent_data.len > 1 && potency > 0)
-				rtotal += round(potency/reagent_data[2])
-			totalreagents += rtotal
-
-		if(totalreagents)
+	var/datum/seed/chem_genome = B.genome ? B.genome : genome
+	if(chem_genome && chem_genome.chems && chem_genome.chems.len)
+		var/list/chem_amounts = chem_genome.get_grown_chem_amounts(chem_genome.potency)
+		for(var/chem in chem_amounts)
+			var/amount = chem_amounts[chem] * BEE_HONEY_CHEM_FRACTION * yieldmod
+			if(amount > 0)
+				var/difference = amount + reagents.total_volume - reagents.maximum_volume
+				if(difference > 0)
+					reagents.trans_to(consume, difference)
+				reagents.add_reagent(chem, amount)
+	if(species.worker_product)
+		for (var/datum/seed/S in B.pollens)
+			var/potency = round(S.potency)
+			var/totalreagents = 0
 			for(var/chem in S.chems)
 				var/list/reagent_data = list()
-				var/chemToAdd = null
 				if (chem == NUTRIMENT)
 					if (S.products.len && juice_items.Find(S.products[1]))
-						var/i = juice_items.Find(S.products[1])
-						chemToAdd = pick(juice_items[juice_items[i]])
 						reagent_data = S.chems[chem]
 					else
 						continue
 				else
 					reagent_data = S.chems[chem]
-					chemToAdd = chem
 				var/rtotal = reagent_data[1]
 				if(reagent_data.len > 1 && potency > 0)
 					rtotal += round(potency/reagent_data[2])
-				var/amountToAdd = min(1, max(0.25, rtotal/4))
-				var/difference = amountToAdd + 0.25 + reagents.total_volume - reagents.maximum_volume
-				if (difference>0)
-					reagents.trans_to(consume, difference)//This allows bees to bring in new reagents even if the hive is full
-				reagents.add_reagent(chemToAdd, amountToAdd * yieldmod)
-		if (!pollen.Find(S))
-			pollen.Add(S)
-		if (istype(B,/datum/bee/queen_bee) && species.queen_product)
-			reagents.add_reagent(species.queen_product,0.75 * yieldmod)
-		else if (species.worker_product)
-			reagents.add_reagent(species.worker_product,0.75 * yieldmod)
-		reagents.add_reagent(SUGAR, 0.1 * yieldmod)
+				totalreagents += rtotal
+
+			if(totalreagents)
+				for(var/chem in S.chems)
+					var/list/reagent_data = list()
+					var/chemToAdd = null
+					if (chem == NUTRIMENT)
+						if (S.products.len && juice_items.Find(S.products[1]))
+							var/i = juice_items.Find(S.products[1])
+							chemToAdd = pick(juice_items[juice_items[i]])
+							reagent_data = S.chems[chem]
+						else
+							continue
+					else
+						reagent_data = S.chems[chem]
+						chemToAdd = chem
+					var/rtotal = reagent_data[1]
+					if(reagent_data.len > 1 && potency > 0)
+						rtotal += round(potency/reagent_data[2])
+					var/amountToAdd = min(1, max(0.25, rtotal/4))
+					var/difference = amountToAdd + 0.25 + reagents.total_volume - reagents.maximum_volume
+					if (difference>0)
+						reagents.trans_to(consume, difference)//This allows bees to bring in new reagents even if the hive is full
+					reagents.add_reagent(chemToAdd, amountToAdd * yieldmod)
+			if (!pollen.Find(S))
+				pollen.Add(S)
+			if (istype(B,/datum/bee/queen_bee) && species.queen_product)
+				reagents.add_reagent(species.queen_product,0.75 * yieldmod)
+			else if (species.worker_product)
+				reagents.add_reagent(species.worker_product,0.75 * yieldmod)
+			reagents.add_reagent(SUGAR, 0.1 * yieldmod)
 
 	if (B.toxins > toxic)
 		toxic += B.toxins * 0.1
@@ -351,13 +383,15 @@ var/list/apiaries_list = list()
 	var/turf/T = get_turf(src)
 
 	var/image/I = image('icons/obj/food.dmi', icon_state="honeycomb-color")
-	I.color = mix_color_from_reagents(reagents.reagent_list)
+	I.color = get_comb_colour()
 
 	var/image/glint = image('icons/obj/food.dmi',icon_state="honeycomb-glint")
 	glint.blend_mode = BLEND_ADD
 
 	for (var/i = 1 to number_of_honeycombs)
 		var/obj/item/weapon/reagent_containers/food/snacks/honeycomb/H = new(T)
+		if(genome && genome.noreact)
+			H.flags |= NOREACT
 		H.reagents.clear_reagents()
 		H.reagents.add_reagent(NUTRIMENT, 0.5)
 		H.icon_state = "[species.prefix]honeycomb-base"

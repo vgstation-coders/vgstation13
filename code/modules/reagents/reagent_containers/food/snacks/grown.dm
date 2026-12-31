@@ -71,23 +71,9 @@ var/list/special_fruits = list()
 		if(!seed.chems)
 			return
 
-		var/totalreagents = 0
-		for(var/rid in seed.chems)
-			var/list/reagent_data = seed.chems[rid]
-			var/rtotal = reagent_data[1]
-			if(reagent_data.len > 1 && potency > 0)
-				rtotal += round(potency/reagent_data[2])
-			totalreagents += rtotal
-
-		if(totalreagents)
-			var/coeff = min(reagents.maximum_volume / totalreagents, 1)
-
-			for(var/rid in seed.chems)
-				var/list/reagent_data = seed.chems[rid]
-				var/rtotal = reagent_data[1]
-				if(reagent_data.len > 1 && potency > 0)
-					rtotal += round(potency/reagent_data[2])
-				reagents.add_reagent(rid, max(0.1, round(rtotal*coeff, 0.1)))
+		var/list/chem_amounts = seed.get_grown_chem_amounts(potency, reagents.maximum_volume)
+		for(var/rid in chem_amounts)
+			reagents.add_reagent(rid, chem_amounts[rid])
 
 	if(reagents.total_volume > 0)
 		bitesize = 1 + round(reagents.total_volume/2, 1)
