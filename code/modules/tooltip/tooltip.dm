@@ -10,6 +10,9 @@
 #define TOOLTIP_LEFT 4
 #define TOOLTIP_CENTER 8
 
+#define OPENDREAM_TOOLTIP_WIDTH 320
+#define OPENDREAM_TOOLTIP_HEIGHT 600
+
 /datum/tooltips
 	/// The client
 	var/client/owner = null
@@ -155,6 +158,34 @@
 	if(!holder?.owner)
 		return
 	var/isDisabled = !pinned
+	var/sized_control = window
+	var/is_opendream = "false"
+#ifdef OPENDREAM
+	// Resizing a browser flashes white in OpenDream, so resize a box around it instead
+	is_opendream = "true"
+	sized_control = "[window]_box"
+	winclone(holder.owner, "window", "[window]_pane")
+	winset(holder.owner, "[window]_pane", "is-pane=true;background-color=#000")
+	winset(holder.owner, window, list2params(alist(
+		"parent" = "[window]_pane",
+		"type" = "browser",
+		"pos" = "0,0",
+		"size" = "[OPENDREAM_TOOLTIP_WIDTH]x[OPENDREAM_TOOLTIP_HEIGHT]",
+		"is-disabled" = isDisabled,
+		"background-color" = "#000",
+		"use-title" = TRUE,
+	)))
+	winset(holder.owner, sized_control, list2params(alist(
+		"parent" = holder.mapId,
+		"type" = "child",
+		"pos" = "10000,10000",
+		"size" = "1x1",
+		"anchor1" = "0,0",
+		"left" = "[window]_pane",
+		"is-disabled" = isDisabled,
+	)))
+	winset(holder.owner, "[window]_pane", "is-visible=true")
+#else
 	winset(holder.owner, window, list2params(alist(
 		"parent" = holder.mapId,
 		"type" = "browser",
@@ -166,13 +197,17 @@
 		"background-color" = "#000",
 		"use-title" = TRUE,
 	)))
+#endif
 
 	var/html = replacetext(holder.html, "<!-- TOOLTIP_CONFIG -->", {"
 		<script>
 			window.tooltip_config = {
 				ref: '\ref[src]',
-				windowId: '[window]',
+				windowId: '[sized_control]',
 				mapControlId: '[holder.mapId].[holder.mapControl]',
+				openDream: [is_opendream],
+				browserId: '[window]',
+				browserSize: { width: [OPENDREAM_TOOLTIP_WIDTH], height: [OPENDREAM_TOOLTIP_HEIGHT] },
 			};
 		</script>
 	"})
@@ -327,7 +362,12 @@
 
 /datum/tooltip/proc/remove()
 	hiding = TRUE
+#ifdef OPENDREAM
+	winset(holder.owner, "[window]_box", "parent=none")
+	winset(holder.owner, "[window]_pane", "parent=none")
+#else
 	winset(holder.owner, window, "parent=null")
+#endif
 	onHidden()
 	holder.onTooltipRemoved(src)
 

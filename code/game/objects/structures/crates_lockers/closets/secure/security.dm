@@ -60,6 +60,7 @@
 		/obj/item/weapon/card/debit/preferred/department/civilian,
 		/obj/item/mulebot_laser,
 		/obj/item/clothing/glasses/hud/wage,
+		/obj/item/weapon/storage/fancy/sticker_dispenser/postit_pad,
 	)
 
 /obj/structure/closet/secure_closet/hop2

@@ -36,6 +36,7 @@
 
 	var/mob/spell_holder
 	var/length = 9
+	var/movable_while_open = FALSE
 
 /obj/abstract/screen/movable/spell_master/Destroy()
 	..()
@@ -49,7 +50,7 @@
 		spell_holder = null
 
 /obj/abstract/screen/movable/spell_master/MouseDrop()
-	if(showing)
+	if(showing && !movable_while_open)
 		return
 
 	return ..()

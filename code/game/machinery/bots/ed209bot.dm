@@ -325,7 +325,7 @@ Auto Patrol: []"},
 
 	if(check_records)
 		for (var/datum/data/record/E in data_core.general)
-			var/perpname = perp.name
+			var/perpname = perp.get_visible_name()
 			var/obj/item/weapon/card/id/id = perp.get_visible_id()
 			if(id)
 				perpname = id.registered_name

@@ -137,7 +137,7 @@ var/creating_arena = FALSE
 	register_event(/event/after_move, src, nameof(src::update_holomaps()))
 	..()
 
-// Every spell a ghost is given goes on the bar at the bottom of the screen.
+// Every spell a ghost is given goes on the ghost bar.
 /mob/dead/observer/add_spell(var/spell/spell_to_add, var/spell_base = "grey_spell_ready", var/master_type = /obj/abstract/screen/movable/spell_master/bar/ghost, var/iswizard = FALSE, var/on_added = TRUE)
 	return ..(spell_to_add, spell_base, master_type, iswizard, on_added)
 
