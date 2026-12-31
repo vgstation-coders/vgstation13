@@ -735,11 +735,14 @@
 	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
 	host.dir = EAST
 	note.stick_to(host, null, "icon-x=21;icon-y=16")
-	TEST_ASSERT_EQUAL(note.pixel_x, 5, "A sticker stuck near the front edge of an east-facing host did not land on the front edge.")
+	TEST_ASSERT_EQUAL(note.pixel_x, 4, "A sticker stuck near the front edge of an east-facing host did not land on the front edge.")
 
 	host.change_dir(SOUTH)
-	TEST_ASSERT_EQUAL(note.pixel_x, 0, "A sticker stuck on the chest of an east-facing host did not land near the centre when the host faced south.")
+	TEST_ASSERT_EQUAL(note.pixel_x, -2, "A sticker stuck on the chest of an east-facing host did not land near the centre when the host faced south.")
 	TEST_ASSERT_EQUAL(note.invisibility, initial(note.invisibility), "A sticker stuck while facing east was hidden when the host faced south.")
+	host.change_dir(WEST)
+	TEST_ASSERT_EQUAL(note.invisibility, INVISIBILITY_MAXIMUM, "A sticker stuck while facing east stayed visible when the host turned to face west.")
+	TEST_ASSERT_EQUAL(note.mouse_opacity, 0, "A sticker stuck while facing east stayed clickable when the host turned to face west.")
 
 /datum/unit_test/stickers/glued_paper_turns_with_host/start()
 	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)

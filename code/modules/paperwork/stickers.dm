@@ -123,7 +123,7 @@ var/global/stuck_sticker_count = 0
 	stick_to(target, user, click_parameters)
 	return TRUE
 
-// Pulled crates and one-direction sprites change dir without turning their art, so only mobs turn their stickers.
+// Pulled crates and one-direction sprites change dir without turning their art.
 /atom/proc/stuck_items_follow_facing()
 	return FALSE
 
@@ -241,20 +241,11 @@ var/global/stuck_sticker_count = 0
 		target.register_event(/event/after_move, src, nameof(src::update_stuck_facing()))
 		var/radius = stuck_offset_limit()
 		var/depth = radius * STICKER_BODY_DEPTH_RATIO
-		switch(target.dir)
-			if(SOUTH)
-				stuck_body_angle = clamp(arcsin(clamp(px / radius, -1, 1)), -STICKER_MAX_WRAP_ANGLE, STICKER_MAX_WRAP_ANGLE)
-			if(NORTH)
-				stuck_body_angle = clamp(180 - arcsin(clamp(-px / radius, -1, 1)), 180 - STICKER_MAX_WRAP_ANGLE, 180 + STICKER_MAX_WRAP_ANGLE)
-			if(EAST)
-				stuck_body_angle = px ? -arccos(clamp(px / depth, -1, 1)) : -STICKER_MAX_WRAP_ANGLE
-			if(WEST)
-				stuck_body_angle = px ? arccos(clamp(-px / depth, -1, 1)) : STICKER_MAX_WRAP_ANGLE
-			else
-				var/t0 = 180 - dir2angle(target.dir)
-				var/axial = radius * cos(t0)
-				var/lateral = depth * sin(t0)
-				stuck_body_angle = arcsin(clamp(px / sqrt(axial * axial + lateral * lateral), -1, 1)) - Atan2(axial, lateral)
+		var/t0 = dir2angle(SOUTH) - dir2angle(target.dir)
+		var/axial = radius * cos(t0)
+		var/lateral = depth * sin(t0)
+		var/projection = sqrt(axial * axial + lateral * lateral)
+		stuck_body_angle = clamp(arcsin(clamp(px / projection, -1, 1)), -STICKER_MAX_WRAP_ANGLE, STICKER_MAX_WRAP_ANGLE) - Atan2(axial, lateral)
 	stuck_sticker_count++
 	if(stuck_scale != 1)
 		transform = matrix(stuck_scale, 0, 0, 0, stuck_scale, 0)
