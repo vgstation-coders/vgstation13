@@ -15,7 +15,6 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/var/unstick_destroys = TRUE
 /obj/item/weapon/var/stick_art_halfsize = STICKER_ART_HALFSIZE
 /obj/item/weapon/var/stuck_scale = 1
-// Whether a help-intent empty hand is used on the stuck item rather than on its host.
 /obj/item/weapon/var/stuck_hand_use = FALSE
 
 /obj/item/weapon/Destroy()
@@ -46,21 +45,23 @@ var/global/stuck_sticker_count = 0
 
 // On the client because either end of a drag can be a stuck item, whatever is being dragged.
 /client/MouseDrop(src_object, over_object, src_location, over_location, src_control, over_control, params)
-	if(src_object != over_object)
-		var/obj/item/weapon/dragged = src_object
-		if(istype(dragged) && dragged.stuck_to)
-			src_object = dragged.stuck_to
-		var/obj/item/weapon/dropped_on = over_object
-		if(istype(dropped_on) && dropped_on.stuck_to)
-			over_object = dropped_on.stuck_to
+	var/obj/item/weapon/dragged = src_object
+	var/obj/item/weapon/dropped_on = over_object
+	var/atom/drag_host = (istype(dragged) && dragged.stuck_to) || src_object
+	var/atom/drop_host = (istype(dropped_on) && dropped_on.stuck_to) || over_object
+	// A drag within one host is a shaky click, which the stuck item's own Click() has to judge.
+	if(drag_host != drop_host)
+		src_object = drag_host
+		over_object = drop_host
 	return ..()
 
 /obj/item/weapon/attackby(obj/item/W, mob/user)
 	if(stuck_to && unstick_destroys && user.a_intent == I_HELP && W.is_hot())
 		var/atom/host = stuck_to
-		user.visible_message("<span class='notice'>[user] holds \the [W] to \a [src].</span>", "<span class='notice'>You hold \the [W] to \the [src].</span>")
+		user.visible_message("<span class='notice'>[user] holds \the [W] to \the [src].</span>", "<span class='notice'>You hold \the [W] to \the [src].</span>")
+		host.add_fingerprint(user)
 		if(do_after(user, host, STICKER_BURN_TIME) && stuck_to == host && W.is_hot())
-			to_chat(user, "<span class='notice'>You burn \the [src] off [host == user ? "yourself" : "\the [host]"].</span>")
+			user.visible_message("<span class='notice'>[user] burns \the [src] off.</span>", "<span class='notice'>You burn \the [src] off [host == user ? "yourself" : "\the [host]"].</span>")
 			destroy_while_stuck()
 		return TRUE
 	return ..()

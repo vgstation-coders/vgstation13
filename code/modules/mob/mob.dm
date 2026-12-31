@@ -1172,7 +1172,7 @@ Use this proc preferably at the end of an equipment loadout
 			if(same_name == 1)
 				stuck_names += "<a href='?src=\ref[src];lookitem=\ref[stuck_item]'>\a [stuck_item]</a>"
 			else
-				stuck_names |= "[same_name] [stuck_item.name]\s"
+				stuck_names |= "[same_name] [stuck_item.name]s"
 		to_chat(src, "<span class='info'>You see [english_list(stuck_names)] stuck to [A == src ? "yourself" : "\the [A]"].</span>")
 	if(A.admin_desc && src.client?.holder?.admin_examine)
 		to_chat(src, "<span class='rough'>Admin-only: [A.admin_desc]</span>")

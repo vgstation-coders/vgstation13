@@ -12,11 +12,11 @@
 	return ..()
 
 /obj/item/weapon/paper/takes_click_while_stuck(mob/user, obj/item/held_item)
-	return ..() || istype(held_item, /obj/item/weapon/pen) || istype(held_item, /obj/item/toy/crayon) || istype(held_item, /obj/item/weapon/stamp) || istype(held_item, /obj/item/weapon/photo) || held_item?.is_hot()
+	return ..() || istype(held_item, /obj/item/weapon/pen) || istype(held_item, /obj/item/toy/crayon) || istype(held_item, /obj/item/weapon/stamp) || istype(held_item, /obj/item/weapon/photo) || (user.a_intent == I_HELP && held_item?.is_hot())
 
 /obj/item/weapon/paper/attack_hand(mob/user)
 	if(stuck_to)
-		if(user.a_intent == I_HELP && current_glue_state == GLUE_STATE_TEMP)
+		if(current_glue_state == GLUE_STATE_TEMP)
 			try_peel_glued(user)
 			return
 		examine(user)
@@ -52,7 +52,7 @@
 
 /obj/item/weapon/photo/attack_hand(mob/user)
 	if(stuck_to)
-		if(user.a_intent == I_HELP && current_glue_state == GLUE_STATE_TEMP)
+		if(current_glue_state == GLUE_STATE_TEMP)
 			try_peel_glued(user)
 			return
 		show(user)

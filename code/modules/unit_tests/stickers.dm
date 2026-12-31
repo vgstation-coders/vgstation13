@@ -5,7 +5,6 @@
 /datum/unit_test/stickers/proc/record_click(mob/user, list/modifiers, atom/target)
 	clicked = target
 
-// Returns what the click ended up acting on.
 /datum/unit_test/stickers/proc/click_as(mob/user, atom/target, params)
 	clicked = null
 	user.register_event(/event/clickon, src, nameof(src::record_click()))
@@ -596,6 +595,19 @@
 	TEST_ASSERT(length(wearer.attack_log), "A punch through paper glued to someone was not logged on the wearer.")
 	TEST_ASSERT(attacker.attack_delayer.blocked(), "A punch through paper glued to someone skipped the attack cooldown.")
 
+/datum/unit_test/stickers/harm_lit_item_through_stuck_paper_hits_wearer/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/burner = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
+	var/obj/item/weapon/lighter/lighter = allocate(/obj/item/weapon/lighter)
+	paper.current_glue_state = GLUE_STATE_PERMA
+	paper.stick_to(wearer, null)
+	lighter.lit = TRUE
+	burner.put_in_hands(lighter)
+	burner.zone_sel = allocate(/obj/abstract/screen/zone_sel)
+	burner.a_intent = I_HURT
+	TEST_ASSERT_EQUAL(click_as(burner, paper), wearer, "A harm-intent lit lighter aimed at paper glued to someone did not go to the wearer.")
+
 /datum/unit_test/stickers/weapon_through_stuck_note_hits_wearer/start()
 	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
 	var/mob/living/carbon/human/attacker = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
@@ -725,6 +737,21 @@
 
 	click_as(user, sticker)
 	TEST_ASSERT(QDELETED(sticker), "A lit lighter did not burn a sticker off its holder's own body.")
+
+/datum/unit_test/stickers/lit_welder_on_cyborg_sticker_burns_it/start()
+	var/mob/living/silicon/robot/cyborg = allocate(/mob/living/silicon/robot, get_test_turf(1, 0))
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/tool/weldingtool/welder = allocate(/obj/item/tool/weldingtool)
+	sticker.stick_to(cyborg, null)
+	cyborg.adjustBruteLoss(30)
+	var/dents = cyborg.getBruteLoss()
+	welder.setWelding(TRUE)
+	user.put_in_hands(welder)
+
+	click_as(user, sticker)
+	TEST_ASSERT(QDELETED(sticker), "A lit welder used on a sticker on a cyborg did not burn the sticker off.")
+	TEST_ASSERT_EQUAL(cyborg.getBruteLoss(), dents, "A lit welder used on a sticker on a cyborg repaired the cyborg too.")
 
 /datum/unit_test/stickers/welding_stickered_cyborg_still_repairs_it/start()
 	var/mob/living/silicon/robot/cyborg = allocate(/mob/living/silicon/robot, get_test_turf(1, 0))
