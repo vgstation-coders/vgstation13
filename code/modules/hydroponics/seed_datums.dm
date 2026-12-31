@@ -719,7 +719,8 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	new_seed.gas_absorb =           gas_absorb
 	new_seed.noreact =              noreact
 	new_seed.plant_dmi =			plant_dmi
-	new_seed.mutation_log =			mutation_log
+	if(mutation_log)
+		new_seed.mutation_log = mutation_log.Copy()
 	new_seed.mutation_log += "([timestamp()]) Diverged from seed with uid: [uid]."
 
 	ASSERT(istype(new_seed)) //something happened... oh no...
@@ -734,7 +735,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		reagent_names += R.name
 	return reagent_names
 
-/datum/seed/proc/get_grown_chem_amounts(var/potency, var/max_volume = BEE_CHEM_VOLUME_CAP)
+/datum/seed/proc/get_grown_chem_amounts(var/potency, var/max_volume = GROWN_CHEM_VOLUME_CAP)
 	var/list/amounts = list()
 	if(!chems || !chems.len)
 		return amounts

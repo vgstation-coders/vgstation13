@@ -589,10 +589,15 @@
 	color = "#D8B32A"
 	density = 1.12
 	specheatcap = 1.1
+	custom_metabolism = 0 // Removed in on_mob_life so the holder's half-metabolism floor does not delete sting and comb doses.
 
 /datum/reagent/apitoxin/on_mob_life(var/mob/living/M)
 	if(..())
 		return 1
+	if(volume <= APITOXIN_METABOLISM)
+		holder.del_reagent(id)
+	else
+		holder.remove_reagent(id, APITOXIN_METABOLISM)
 	if(M.has_reagent_in_blood(ALBUTEROL))
 		return
 	M.adjustHalLoss(APITOXIN_HALLOSS_PER_TICK)

@@ -35,7 +35,7 @@ var/bees_count = 0
 		damage = spawner.damage
 		toxic = spawner.toxic
 		if(!spawner.genome)
-			spawner.genome = new species.genome_type
+			spawner.set_genome(new species.genome_type)
 		genome = spawner.genome
 	else
 		if(!species.baseline_genome)

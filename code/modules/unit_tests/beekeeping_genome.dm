@@ -1,5 +1,16 @@
 #define BEEKEEPING_ICON_ATTEMPTS 1000
 
+/datum/unit_test/beekeeping_seed_diverge_log/start()
+	var/datum/seed/original = SSplant.seeds["tomato"]
+	var/original_log_length = length(original.mutation_log)
+	var/datum/seed/diverged = original.diverge(1)
+	TEST_ASSERT_EQUAL(length(original.mutation_log), original_log_length, "Diverging a seed changed the original's mutation log.")
+	TEST_ASSERT_EQUAL(length(diverged.mutation_log), original_log_length + 1, "A diverged seed did not get its own mutation log entry.")
+	var/diverged_log_length = length(diverged.mutation_log)
+	diverged.apply_gene(SSplant.seeds["watermelon"].get_gene(GENE_PHYTOCHEMISTRY), GENEGUN_MODE_SPLICE)
+	TEST_ASSERT_EQUAL(length(original.mutation_log), original_log_length, "Applying a gene to a diverged seed changed the original's mutation log.")
+	TEST_ASSERT(length(diverged.mutation_log) > diverged_log_length, "Applying a gene did not log to the diverged seed.")
+
 /datum/unit_test/beekeeping_genome_species/start()
 	for(var/species_type in typesof(/datum/bee_species))
 		var/datum/bee_species/S = new species_type

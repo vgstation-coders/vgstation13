@@ -66,6 +66,13 @@ var/list/apiaries_list = list()
 	spawn(EXILE_RESTRICTION)
 		open_for_exile = 1
 
+/obj/machinery/apiary/proc/set_genome(var/datum/seed/new_genome)
+	genome = new_genome
+	if(genome && genome.noreact)
+		flags |= NOREACT
+	else
+		flags &= ~NOREACT
+
 /obj/machinery/apiary/Destroy()
 	apiaries_list.Remove(src)
 	for (var/datum/bee/B in bees_outside_hive)
@@ -212,7 +219,7 @@ var/list/apiaries_list = list()
 			if (!species || !(queen_bees_inside || worker_bees_inside))
 				species = bee_packet.species
 			if (!genome || !(queen_bees_inside || worker_bees_inside))
-				genome = bee_packet.seed
+				set_genome(bee_packet.seed)
 			queen_bees_inside++
 			qdel(bee_packet)
 			to_chat(user, "<span class='notice'>You carefully insert the queen into \the [src], she gets busy managing the hive.</span>")
@@ -261,7 +268,7 @@ var/list/apiaries_list = list()
 					if (!species || !(queen_bees_inside || worker_bees_inside))
 						species = B.species
 					if (!genome || !(queen_bees_inside || worker_bees_inside))
-						genome = B.genome
+						set_genome(B.genome)
 					if (species == B.species)
 						enterHive(B)
 						N.caught_bees.Remove(B)
@@ -277,7 +284,7 @@ var/list/apiaries_list = list()
 						if (!species || !(queen_bees_inside || worker_bees_inside))
 							species = B.species
 						if (!genome || !(queen_bees_inside || worker_bees_inside))
-							genome = B.genome
+							set_genome(B.genome)
 						if (species == B.species)
 							enterHive(B)
 							N.caught_bees.Remove(B)
@@ -302,17 +309,15 @@ var/list/apiaries_list = list()
 	if (!species)
 		species = B.species
 	if (!genome)
-		genome = B.genome
-	if(genome && genome.noreact)
-		flags |= NOREACT
+		set_genome(B.genome)
 	else
-		flags &= ~NOREACT
+		set_genome(genome)
 	B.home = src
 	B.intent = null
 	B.health = B.maxHealth
 	var/datum/seed/chem_genome = B.genome ? B.genome : genome
-	if(chem_genome && chem_genome.chems && chem_genome.chems.len)
-		var/list/chem_amounts = chem_genome.get_grown_chem_amounts(chem_genome.potency)
+	if(B.pollens && B.pollens.len && chem_genome && chem_genome.chems && chem_genome.chems.len)
+		var/list/chem_amounts = chem_genome.get_grown_chem_amounts(round(chem_genome.potency))
 		for(var/chem in chem_amounts)
 			var/amount = chem_amounts[chem] * BEE_HONEY_CHEM_FRACTION * yieldmod
 			if(amount > 0)
@@ -408,7 +413,7 @@ var/list/apiaries_list = list()
 	if (!queen_bees_inside && !worker_bees_inside)
 		return
 	if (!genome)
-		genome = new species.genome_type
+		set_genome(new species.genome_type)
 	var/mob/living/simple_animal/bee/lastBees = new /mob/living/simple_animal/bee(get_turf(src))
 	for(var/i = 1 to worker_bees_inside)
 		worker_bees_inside--
@@ -482,7 +487,7 @@ var/list/apiaries_list = list()
 		else if (!species)//preventing runtimes caused by casual varedits
 			species = bees_species[BEESPECIES_NORMAL]
 		if (!genome)
-			genome = new species.genome_type
+			set_genome(new species.genome_type)
 
 		//HANDLE BEEZEEZ
 		if(beezeez)
@@ -738,7 +743,7 @@ var/list/apiaries_list = list()
 
 /obj/machinery/apiary/wild/angry/initialize()
 	species = bees_species[BEESPECIES_NORMAL]
-	genome = new species.genome_type
+	set_genome(new species.genome_type)
 
 /obj/machinery/apiary/wild/angry/process()
 	if(world.time > (lastcycle + cycledelay))
@@ -804,7 +809,7 @@ var/list/apiaries_list = list()
 
 /obj/machinery/apiary/wild/angry/hornet/initialize()
 	species = bees_species[BEESPECIES_HORNET]
-	genome = new species.genome_type
+	set_genome(new species.genome_type)
 
 #undef MAX_BEES_PER_HIVE
 #undef EXILE_RESTRICTION

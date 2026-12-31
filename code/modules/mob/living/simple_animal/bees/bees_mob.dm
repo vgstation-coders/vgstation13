@@ -217,7 +217,9 @@ var/list/bee_calmers = list(
 					if(damage > 0)
 						affecting.take_damage(damage, 0, 0, "bee thorns")
 						H.UpdateDamageIcon()
-						to_chat(H, "<span class='danger'>You step on \the [src]'s sharp thorns!</span>")
+						if(world.time >= H.next_thorny_step)
+							H.next_thorny_step = world.time + BEE_THORNY_MESSAGE_COOLDOWN
+							to_chat(H, "<span class='danger'>You step on \the [src]'s sharp thorns!</span>")
 		if(is_wet())
 			H.visible_message("<span class='danger'>\The [H] tramples the sodden bees underfoot!</span>", "<span class='warning'>You trample the wet bees underfoot!</span>")
 			crush_bees(BEE_WET_CRUSH_COUNT)
@@ -862,44 +864,57 @@ var/list/bee_calmers = list(
 	M.apply_damage(brute_damage, BRUTE)
 	M.apply_damage(tox_damage, TOX)
 	M.flash_pain()
+	var/juicy_count = 0
+	var/list/burst_chems = list()
+	var/burst_total = 0
+	var/burst_splasharea = 0
+	var/turf/burst_turf = null
+	var/datum/seed/burst_genome = null
 	for(var/datum/bee/B in stingers)
 		var/datum/seed/genome = B.genome
 		if(genome)
-			var/chem_mult = BEE_STING_CHEM_MULT_BASE
+			var/chem_mult = 1
 			if(genome.juicy == PLANT_JUICY_SLIPPERY)
 				chem_mult = BEE_SLIPPERY_CHEM_MULT
 			else if(genome.juicy == PLANT_JUICY_SPLATTER)
 				chem_mult = BEE_JUICY_CHEM_MULT
-			var/list/genome_chems = genome.get_grown_chem_amounts(genome.potency)
+			var/list/genome_chems = genome.get_grown_chem_amounts(round(genome.potency))
 			for(var/chem in genome_chems)
 				if(M.reagents)
 					M.reagents.add_reagent(chem, genome_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult)
 			if(B.last_pollen && B.last_pollen_time && world.time - B.last_pollen_time <= BEE_POLLEN_MEMORY && prob(BEE_POLLEN_STING_CHANCE))
-				var/list/pollen_chems = B.last_pollen.get_grown_chem_amounts(B.last_pollen.potency)
+				var/list/pollen_chems = B.last_pollen.get_grown_chem_amounts(round(B.last_pollen.potency))
 				for(var/chem in pollen_chems)
 					if(M.reagents)
 						M.reagents.add_reagent(chem, pollen_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult)
 			if(genome.juicy)
-				var/turf/T = get_turf(M)
-				if(T)
-					if(genome.splat_type)
-						new genome.splat_type(T)
-					var/burst_total = 0
-					for(var/chem in genome_chems)
-						burst_total += genome_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult
-					if(burst_total > 0)
-						var/datum/reagents/burst = new(burst_total)
-						burst.my_atom = T
-						for(var/chem in genome_chems)
-							burst.add_reagent(chem, genome_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult)
-						burst.splashplosion(genome.juicy * ceil(genome.potency / INSECT_GENOME_POTENCY), FALSE)
-				visible_message("<span class='danger'>\The [src] bursts in a splash of chemicals!</span>")
+				juicy_count++
+				if(!burst_genome)
+					burst_genome = genome
+					burst_turf = get_turf(M)
+				for(var/chem in genome_chems)
+					var/burst_amount = genome_chems[chem] * BEE_STING_CHEM_FRACTION * chem_mult
+					burst_chems[chem] = (burst_chems[chem] || 0) + burst_amount
+					burst_total += burst_amount
+				burst_splasharea = max(burst_splasharea, genome.juicy * ceil(genome.potency / INSECT_GENOME_POTENCY))
 				B.death()
 				continue
 		B.on_sting()
-	if(!bees.len)
-		qdel(src)
-		return
+	if(juicy_count)
+		if(burst_genome && burst_turf)
+			if(burst_genome.splat_type)
+				new burst_genome.splat_type(burst_turf)
+			if(burst_total > 0)
+				var/datum/reagents/burst = new(burst_total)
+				burst.my_atom = burst_turf
+				for(var/chem in burst_chems)
+					burst.add_reagent(chem, burst_chems[chem])
+				burst.splashplosion(burst_splasharea, FALSE)
+		visible_message("<span class='danger'>\The [src] bursts in a splash of chemicals!</span>")
+		updateDamage()
+		if(!bees.len)
+			qdel(src)
+			return
 
 //the swarm will navigate to an empty apiary to inhabit (the swarm must include a queen)
 /mob/living/simple_animal/bee/proc/exile_swarm(var/obj/machinery/apiary/A)
