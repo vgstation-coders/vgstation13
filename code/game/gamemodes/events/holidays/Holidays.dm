@@ -152,6 +152,10 @@ var/global/Holiday = null
 	if(time2text(world.timeofday, "DDD") == "Fri" && DD == 13)
 		return FRIDAY_THE_13TH
 
+//Smissmas things that wizards can buy are sold all December, not just on the day
+/proc/is_smissmas_season()
+	return text2num(time2text(world.timeofday, "MM")) == 12
+
 //Allows GA and GM to set the Holiday variable
 /client/proc/Set_Holiday(T as text|null)
 	set name = "Set Holiday"

@@ -174,6 +174,10 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 	charge_counter = charge_cooldown_max
 	initial_charge_cooldown_max = charge_cooldown_max //Let's not add charge_cooldown_max_initial to roughly 80 (at the time of this comment) spells
 
+/// Public: whether spellbooks sell this spell today
+/spell/proc/in_season()
+	return !holiday_required.len || (Holiday in holiday_required)
+
 /// Private: internal sanity check for setting holder
 /spell/proc/set_holder(var/new_holder)
 	if(holder == new_holder)
