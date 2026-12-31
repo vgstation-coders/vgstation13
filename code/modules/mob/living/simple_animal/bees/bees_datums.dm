@@ -23,6 +23,7 @@ var/bees_count = 0
 	var/spent = 0
 	var/wild = 0//will keep being angry whenever not calmed
 	var/birth = 0
+	var/datum/reagent/blood/carried_blood = null
 
 //When a bee leaves the hive, it takes on the hive's damage and toxic values
 /datum/bee/New(var/obj/machinery/apiary/spawner = null)
@@ -93,6 +94,7 @@ var/bees_count = 0
 	if (home)
 		home.bees_outside_hive -= src
 		home = null
+	carried_blood = null
 	..()
 
 //QUEEN BEE

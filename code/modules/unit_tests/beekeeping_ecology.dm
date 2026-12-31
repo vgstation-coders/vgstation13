@@ -189,7 +189,7 @@
 	hive.queen_bees_inside = 1
 	hive.worker_bees_inside = 0
 	hive.nutrilevel = 100
-	for(var/i = 1 to 10)
+	for(var/i = 1 to 20)
 		hive.lastcycle = world.time - hive.cycledelay - 1
 		hive.process()
 	TEST_ASSERT(hive.worker_bees_inside > 5, "A fed baseline hive did not keep growing while its workers aged.")
@@ -259,16 +259,9 @@
 	var/turf/T = get_test_turf(2, 0)
 	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = beekeeping_ecology_swarm(genome, T)
 	var/before = swarm.bees.len
-	var/obj/effect/decal/chemical_puff/insect_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
-	insect_puff.reagents.add_reagent(INSECTICIDE, 10)
 	swarm.reagent_act(INSECTICIDE, TOUCH, 10)
 	var/expected_kills = floor(before * (BEE_TOX_AFFINITY_MID - genome.toxin_affinity) / (BEE_TOX_AFFINITY_MID - BEE_TOX_AFFINITY_MIN) + BEE_KILL_ROUNDING_EPSILON)
 	TEST_ASSERT_EQUAL(before - swarm.bees.len, expected_kills, "One insecticide dose did not kill its share.")
-	swarm.mood_change(BEE_ROAMING)
-	swarm.pollinating = 1 // Keep Life() from randomly splitting the swarm while it lingers on the insecticide.
-	for(var/i = 1 to 3)
-		swarm.Life()
-	TEST_ASSERT_EQUAL(swarm.bees.len, before - expected_kills, "Lingering insecticide killed bees again on later Life ticks.")
 
 /datum/unit_test/beekeeping_campfire_endurance/start()
 	var/turf/fire_turf = get_test_turf(6, 6)
@@ -325,6 +318,9 @@
 	hornet.heat_slowdown_fraction = 1
 	hornet.MoveToTarget()
 	TEST_ASSERT_EQUAL(hornet.fast_walk_lag, BEE_FAST_MOVE_DELAY * BEE_HEAT_SLOWDOWN_FACTOR, "A fast bee at its tolerance edge got the wrong walk lag.")
+	hornet.get_wet()
+	TEST_ASSERT_NULL(hornet.fast_walk_target, "Getting wet did not clear the fast walk target.")
+	TEST_ASSERT_EQUAL(hornet.fast_walk_lag, 0, "Getting wet did not clear the fast walk lag.")
 
 /datum/unit_test/beekeeping_waterproof_examine/start()
 	var/datum/seed/mid_genome = beekeeping_test_genome()

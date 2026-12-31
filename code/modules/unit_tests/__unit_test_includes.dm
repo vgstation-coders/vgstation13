@@ -12,6 +12,7 @@
 #include "beekeeping_handling.dm"
 #include "beekeeping_chems.dm"
 #include "beekeeping_ecology.dm"
+#include "beekeeping_metabolism.dm"
 #include "borer.dm"
 #include "bug_report.dm"
 #include "chair_overlays.dm"

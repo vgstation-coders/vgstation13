@@ -70,6 +70,7 @@
 
 	var/pierce_chance = 0//100 = always pierce through protection
 	var/pierce_damage = 0//100 = deals 100 of the damage if pierce procs
+	var/feeds_larva_meat = FALSE
 
 	var/wild = 0	//wild bees will be angry all the time and never get exhausted
 
@@ -157,6 +158,7 @@
 
 	pierce_chance = 20
 	pierce_damage = 40
+	feeds_larva_meat = TRUE
 
 	wild = 1
 

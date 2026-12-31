@@ -19,6 +19,13 @@ var/list/bee_calmers = list(
 	/obj/effect/foam,
 	)
 
+var/list/bee_carnivore_prey = list(
+	/mob/living/simple_animal/hostile/giant_spider/spiderling,
+	/mob/living/simple_animal/cockroach,
+	/mob/living/simple_animal/cricket,
+	/mob/living/simple_animal/hostile/retaliate/creatinecricket,
+	)
+
 /mob/living/simple_animal/bee
 	name = "swarm of bees"
 	icon = 'icons/obj/apiary_bees_etc.dmi'
@@ -45,6 +52,7 @@ var/list/bee_calmers = list(
 	var/light_erratic_chance = 0
 	var/mob/fast_walk_target = null
 	var/fast_walk_lag = 0
+	var/fast_walk_last_moved = 0
 	var/pollinating = 0
 	var/obj/machinery/portable_atmospherics/hydroponics/target_plant = null
 	var/list/visited_plants = list()
@@ -111,6 +119,9 @@ var/list/bee_calmers = list(
 		transform = matrix().Turn(BEE_WET_TURN_ANGLE)
 		flying = FALSE
 	walk(src, 0)
+	fast_walk_target = null
+	fast_walk_lag = 0
+	fast_walk_last_moved = 0
 	wander = FALSE
 	wet_until = world.time + BEE_WET_DURATION
 
@@ -174,6 +185,31 @@ var/list/bee_calmers = list(
 		return null
 	return bees[1].genome
 
+/mob/living/simple_animal/bee/proc/is_carnivorous()
+	var/datum/seed/genome = get_swarm_genome()
+	if(!genome)
+		return FALSE
+	return genome.voracious == VORACIOUS_CARNIVOROUS
+
+/mob/living/simple_animal/bee/proc/is_foreign_swarm(var/mob/living/simple_animal/bee/other)
+	if(!istype(other) || other == src)
+		return FALSE
+	var/datum/seed/own_genome = get_swarm_genome()
+	var/datum/seed/other_genome = other.get_swarm_genome()
+	if(!own_genome || !other_genome || other_genome == own_genome)
+		return FALSE
+	if(bee_species && bee_species.baseline_genome && other_genome == bee_species.baseline_genome)
+		return FALSE
+	return TRUE
+
+/mob/living/simple_animal/bee/proc/is_hunt_target(var/mob/living/L)
+	if(!istype(L) || L == src || L.stat == DEAD)
+		return FALSE
+	if(istype(L, /mob/living/simple_animal/bee))
+		var/mob/living/simple_animal/bee/other = L
+		return is_foreign_swarm(other)
+	return is_type_in_list(L, bee_carnivore_prey)
+
 /mob/living/simple_animal/bee/proc/get_endurance_damage_multiplier()
 	var/datum/seed/genome = get_swarm_genome()
 	if(!genome)
@@ -223,6 +259,7 @@ var/list/bee_calmers = list(
 	target = null
 	fast_walk_target = null
 	fast_walk_lag = 0
+	fast_walk_last_moved = 0
 	target_turf = null
 	target_plant = null
 	building = null
@@ -484,6 +521,7 @@ var/list/bee_calmers = list(
 		walk(src, 0)
 		fast_walk_target = null
 		fast_walk_lag = 0
+		fast_walk_last_moved = 0
 		wander = FALSE
 	..()
 	if (!bees || bees.len <= 0)
@@ -493,6 +531,7 @@ var/list/bee_calmers = list(
 		walk(src,0)
 		fast_walk_target = null
 		fast_walk_lag = 0
+		fast_walk_last_moved = 0
 	if(stat == DEAD)
 		death()
 		return
@@ -578,15 +617,25 @@ var/list/bee_calmers = list(
 		playsound(src, 'sound/effects/bees.ogg', min(20 * bees.len, 100), 1)
 
 
+	var/carnivorous = is_carnivorous()
+	if(carnivorous)
+		for(var/mob/living/simple_animal/bee/other in loc)
+			if(QDELETED(other) || other == src)
+				continue
+			if(is_foreign_swarm(other))
+				other.crush_bees(BEE_CARNIVORE_BEES_EATEN)
+
 	//If there are other bee mobs on our tile we might group up with them
 	for(var/mob/living/simple_animal/bee/B_mob in src.loc)
-		if(B_mob == src)
+		if(B_mob == src || QDELETED(B_mob))
 			continue
 		//bees don't mix with bees from other hives
 		if(B_mob.home != home)
 			continue
 		//or other species
 		if(B_mob.bee_species != bee_species)
+			continue
+		if(is_foreign_swarm(B_mob) && (carnivorous || B_mob.is_carnivorous()))
 			continue
 		//no more than 20 bees per swarm to avoid people abusing their damage
 		if(bees.len + B_mob.bees.len > MAX_BEES_PER_SWARM)
@@ -607,6 +656,25 @@ var/list/bee_calmers = list(
 				break
 		if (intent != BEE_ROAMING || !queen)//homeless bees spread out if there's no queen among them
 			step_rand(SplitSwarm(list(pick(bees)),intent))
+
+	var/mob/living/hunt_target = null
+	if(carnivorous && (intent == BEE_ROAMING || intent == BEE_OUT_FOR_PLANTS))
+		if(target && target in view(src,7) && is_hunt_target(target) && target.stat != DEAD)
+			hunt_target = target
+		else
+			var/list/prey = list()
+			for(var/mob/living/L in view(src,7))
+				if(is_hunt_target(L))
+					prey += L
+			if(prey.len)
+				hunt_target = pick(prey)
+			target = hunt_target
+
+	if(!bee_species.slow && target)
+		if(fast_walk_target && last_moved == fast_walk_last_moved)
+			fast_walk_target = null
+			fast_walk_lag = 0
+		fast_walk_last_moved = last_moved
 
 	///////// Combat ! ////////
 
@@ -638,7 +706,7 @@ var/list/bee_calmers = list(
 
 	//////////// Pollinating ! //////////
 
-	if(intent == BEE_OUT_FOR_PLANTS)
+	if(intent == BEE_OUT_FOR_PLANTS && !hunt_target)
 		if (pollinating <= 0)//not yet pollinating
 			target_turf = null
 			if(target_plant && (target_plant in view(src,7)))
@@ -681,6 +749,11 @@ var/list/bee_calmers = list(
 					B.fatigue += FATIGUE_PER_POLLINATIONS
 					if (B.fatigue > FATIGUE_TO_RETURN)
 						B.homeCall()
+				if(target_plant)
+					var/datum/seed/pollinating_genome = get_swarm_genome()
+					if(pollinating_genome && pollinating_genome.voracious >= 1)
+						target_plant.add_pestlevel(-BEE_VORACIOUS_PEST_EAT)
+						target_plant.add_weedlevel(-BEE_VORACIOUS_WEED_EAT)
 				target_plant = null
 				wander = 1
 
@@ -709,7 +782,7 @@ var/list/bee_calmers = list(
 //////////////// Being Homeless ! ////////////////////
 
 	if(intent == BEE_ROAMING)
-		wander = 1
+		wander = hunt_target ? 0 : 1
 		for (var/datum/bee/B in bees)
 			B.home = null
 		home = null
@@ -727,7 +800,10 @@ var/list/bee_calmers = list(
 					if (bee_species == B.bee_species && B.intent == BEE_ROAMING && B.loc != T)
 						B.move_towards(T)//come closer, the GROUPING segment above should take care of the merging after a moment.
 
-			if (bees.len >= 11)
+			var/min_build_bees = BEE_EXILE_WORKERS + 1
+			if (queen.genome && queen.genome.spread == 2)
+				min_build_bees = BEE_VINE_EXILE_WORKERS + 1
+			if (!hunt_target && bees.len >= min_build_bees)
 			//once there's enough of us, let's find a new home
 				for(var/obj/machinery/apiary/A in range(src,3))
 					if (exile_swarm(A))
@@ -787,6 +863,21 @@ var/list/bee_calmers = list(
 					new /obj/structure/wild_apiary(loc,bee_species.prefix)
 		else
 			mood_change(BEE_ROAMING)
+
+	if(hunt_target && !is_wet())
+		if(QDELETED(hunt_target))
+			target = null
+		else
+			var/turf/hunt_turf = get_turf(hunt_target)
+			target_turf = hunt_turf
+			if(istype(hunt_target, /mob/living/simple_animal/bee))
+				if(hunt_turf && hunt_turf != get_turf(src))
+					MoveToTarget()
+			else
+				if(!Adjacent(hunt_target))
+					MoveToTarget()
+				if(Adjacent(hunt_target))
+					AttackTarget()
 
 	update_icon()
 
@@ -943,21 +1034,31 @@ var/list/bee_calmers = list(
 		return
 	if (!Adjacent(target))
 		return
+	if(istype(target, /mob/living/simple_animal/bee))
+		return
 	if(isliving(target))
 		var/mob/living/L = target
 		if(!L.tangibility)
 			return
-	if(!bee_species.can_sting())
+	var/datum/seed/swarm_genome = get_swarm_genome()
+	var/hematophage = swarm_genome && swarm_genome.hematophage
+	var/bites = is_carnivorous() && (!bee_species.feeds_larva_meat || (home && home.wants_meat()))
+	if(!bee_species.can_sting() && !hematophage && !bites)
 		if(force_pierce) // Bullets call AttackTarget(TRUE) to force a hit, skipping the cuddle cooldown.
 			bee_species.cuddle(target)
 		else if(world.time >= next_cuddle && bee_species.cuddle(target))
 			next_cuddle = world.time + CHILL_CUDDLE_COOLDOWN
 		return
-	var/mob/living/carbon/human/M = target
+	if(!isliving(target))
+		return
+	var/mob/living/M = target
+	var/mob/living/carbon/human/H
+	if(ishuman(M))
+		H = M
 	var/sting_prob = 100
-	if(istype(M))
-		var/obj/item/clothing/worn_suit = M.wear_suit
-		var/obj/item/clothing/worn_helmet = M.head
+	if(H)
+		var/obj/item/clothing/worn_suit = H.wear_suit
+		var/obj/item/clothing/worn_helmet = H.head
 		if(worn_suit)
 			var/bio_block = min(worn_suit.armor["bio"],70)
 			var/perm_block = 70-70*worn_suit.permeability_coefficient
@@ -982,7 +1083,7 @@ var/list/bee_calmers = list(
 		return
 	var/list/candidates = list()
 	for(var/datum/bee/B in bees)
-		if(B.can_sting())
+		if(hematophage || bites || B.can_sting())
 			candidates += B
 	if(!candidates.len)
 		return
@@ -990,6 +1091,32 @@ var/list/bee_calmers = list(
 	var/list/stingers = list()
 	for(var/i = 1 to count)
 		stingers += pick_n_take(candidates)
+	if(hematophage)
+		if(!ishuman(M) && !istype(M, /mob/living/carbon/monkey) && !istype(M, /mob/living/simple_animal/mouse))
+			return
+		var/drew_blood = FALSE
+		for(var/datum/bee/B in stingers)
+			var/datum/reagent/blood/drawn = M.take_blood(null, BEE_HEMATOPHAGE_BLOOD)
+			if(!drawn)
+				continue
+			if(B.carried_blood)
+				B.carried_blood.volume += drawn.volume
+				B.carried_blood.handle_data_mix(drawn.data, drawn.volume)
+			else
+				B.carried_blood = drawn
+			drew_blood = TRUE
+		if(drew_blood)
+			M.visible_message("<span class='warning'>\The [src] [gender == PLURAL ? "feed" : "feeds"] on \the [M]'s blood!</span>", "<span class='warning'>\The [src] [gender == PLURAL ? "drink" : "drinks"] your blood!</span>")
+		return
+	if(bites)
+		if(sting_quality == BEE_STING_PIERCE)
+			M.visible_message("<span class='warning'>\The [src] [gender == PLURAL ? "are" : "is"] biting \the [M] through their protection!</span>", "<span class='warning'>You have been bitten by \the [src] through your protection!</span>")
+		else
+			M.visible_message("<span class='warning'>\The [src] [gender == PLURAL ? "are" : "is"] biting \the [M]!</span>", "<span class='warning'>You have been bitten by \the [src]!</span>")
+		M.apply_damage(count * BEE_BITE_DAMAGE, BRUTE)
+		if(H)
+			H.flash_pain()
+		return
 	var/list/damage = get_sting_damage(stingers)
 	var/brute_damage = damage[1]
 	var/tox_damage = damage[2]
@@ -1002,7 +1129,8 @@ var/list/bee_calmers = list(
 		M.visible_message("<span class='warning'>\The [src] [gender == PLURAL ? "are" : "is"] stinging \the [M]!</span>", "<span class='warning'>You have been stung by \the [src]!</span>")
 	M.apply_damage(brute_damage, BRUTE)
 	M.apply_damage(tox_damage, TOX)
-	M.flash_pain()
+	if(H)
+		H.flash_pain()
 	var/juicy_count = 0
 	var/list/burst_chems = list()
 	var/burst_total = 0
