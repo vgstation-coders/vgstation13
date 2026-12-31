@@ -54,13 +54,11 @@
 	var/bee_type = /datum/bee
 	var/queen_type = /datum/bee/queen_bee
 
-	var/min_oxy = 5
 	var/max_oxy = 0
 	var/min_tox = 0
 	var/max_tox = 1
 	var/min_co2 = 0
 	var/max_co2 = 5
-	var/min_n2 = 0
 	var/max_n2 = 0
 	var/corpse = /obj/effect/decal/cleanable/bee
 
@@ -104,9 +102,7 @@
 	bee_type = /datum/bee/chill
 	queen_type = /datum/bee/queen_bee/chill
 
-	min_oxy = 0
 	max_oxy = 1
-	min_n2 = 5
 	corpse = /obj/effect/decal/cleanable/bee/chill
 
 	damage_coef = 0

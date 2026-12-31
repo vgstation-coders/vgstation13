@@ -51,6 +51,8 @@
 	if(!H.on_foot() || !H.shoes)
 		return
 	var/obj/item/teleported_shoes = H.shoes
+	if(teleported_shoes.cant_drop || !teleported_shoes.canremove)
+		return
 	var/turf/destination = pick_rand_tele_turf(H, 1, BEE_SHOE_TELEPORT_RANGE)
 	if(!destination)
 		return

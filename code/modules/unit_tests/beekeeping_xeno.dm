@@ -79,19 +79,19 @@
 
 /datum/unit_test/beekeeping_xeno_alter_temp/start()
 	var/turf/T = get_test_turf(0, 0)
-	var/datum/seed/plain_genome = beekeeping_test_genome()
-	var/start_temp = plain_genome.ideal_heat + 50
-	var/datum/gas_mixture/air = beekeeping_xeno_set_air(T, list(GAS_OXYGEN = MOLES_O2STANDARD, GAS_NITROGEN = MOLES_N2STANDARD), start_temp)
-	var/mob/living/simple_animal/bee/adminSpawned/plain_bee = beekeeping_ecology_bee(plain_genome, T)
-	plain_bee.Life()
-	TEST_ASSERT(abs(air.temperature - start_temp) < 0.001, "A baseline bee changed air temperature without alter_temp.")
-
 	var/datum/seed/altered_genome = beekeeping_test_genome()
 	altered_genome.alter_temp = TRUE
+	var/inside_temp = altered_genome.ideal_heat + 50
+	var/datum/gas_mixture/air = beekeeping_xeno_set_air(T, list(GAS_OXYGEN = MOLES_O2STANDARD, GAS_NITROGEN = MOLES_N2STANDARD), inside_temp)
 	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = beekeeping_ecology_swarm(altered_genome, T)
 	swarm.pollinating = 1
 	swarm.Life()
-	TEST_ASSERT(air.temperature < start_temp, "A swarm with alter_temp did not cool the air toward its ideal temperature.")
+	TEST_ASSERT(abs(air.temperature - inside_temp) < 0.001, "A swarm with alter_temp changed air temperature inside its heat tolerance.")
+	var/outside_temp = altered_genome.ideal_heat + altered_genome.heat_tolerance + 10
+	air.temperature = outside_temp
+	air.update_values()
+	swarm.Life()
+	TEST_ASSERT(air.temperature < outside_temp, "A swarm with alter_temp did not cool the air toward its ideal temperature outside its heat tolerance.")
 	TEST_ASSERT(air.temperature >= altered_genome.ideal_heat, "A swarm with alter_temp cooled the air past its ideal temperature.")
 
 /datum/unit_test/beekeeping_xeno_bluespace_teleport/start()
@@ -106,7 +106,7 @@
 	swarm.mood_change(BEE_OUT_FOR_ENEMIES, target)
 	swarm.Life()
 	TEST_ASSERT_EQUAL(get_dist(swarm, target), 1, "A precise bluespace swarm did not land adjacent to its target.")
-	TEST_ASSERT_NOTNULL(locate(/obj/effect/sparks, get_turf(swarm)), "A bluespace teleport did not leave sparks.")
+	TEST_ASSERT_NULL(locate(/obj/effect/sparks, get_turf(swarm)), "A bluespace teleport left sparks.")
 
 /datum/unit_test/beekeeping_xeno_bluespace_no_los/start()
 	var/turf/target_turf = get_test_turf(4, 4)
@@ -166,6 +166,57 @@
 	swarm.Life()
 	TEST_ASSERT(!swarm.turf_has_lit_campfire(get_turf(swarm)), "A bluespace swarm landed on a lit campfire.")
 	TEST_ASSERT(get_dist(swarm, target) > 1, "A bluespace swarm teleported when the only adjacent tiles were lit campfires.")
+	TEST_ASSERT(swarm.next_bluespace_teleport > world.time, "A failed bluespace teleport did not start its cooldown.")
+
+/datum/unit_test/beekeeping_xeno_bluespace_corpse_undroppable/start()
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.teleporting = TRUE
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/simple_animal/bee/adminSpawned/bee = allocate(/mob/living/simple_animal/bee/adminSpawned, T)
+	bee.bees[1].genome = genome
+	bee.bees[1].death()
+	var/obj/effect/decal/cleanable/bee/decal = locate() in T
+	var/mob/living/carbon/human/cursed_wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/obj/item/clothing/shoes/clown_shoes/stickymagic/cursed_shoes = allocate(/obj/item/clothing/shoes/clown_shoes/stickymagic)
+	TEST_ASSERT(!cursed_shoes.canremove, "The test cursed shoes can be removed.")
+	cursed_wearer.equip_to_slot(cursed_shoes, slot_shoes)
+	decal.Crossed(cursed_wearer)
+	TEST_ASSERT_EQUAL(cursed_wearer.shoes, cursed_shoes, "A blue-space corpse removed cursed shoes.")
+	TEST_ASSERT(decal.teleporting, "A blue-space corpse lost its charge on cursed shoes.")
+
+	var/turf/T2 = get_test_turf(0, 2)
+	var/mob/living/simple_animal/bee/adminSpawned/bee_two = allocate(/mob/living/simple_animal/bee/adminSpawned, T2)
+	bee_two.bees[1].genome = genome
+	bee_two.bees[1].death()
+	var/obj/effect/decal/cleanable/bee/decal_two = locate() in T2
+	var/mob/living/carbon/human/nodrop_wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 2))
+	var/obj/item/clothing/shoes/black/nodrop_shoes = allocate(/obj/item/clothing/shoes/black)
+	nodrop_shoes.cant_drop = TRUE
+	nodrop_wearer.equip_to_slot(nodrop_shoes, slot_shoes)
+	decal_two.Crossed(nodrop_wearer)
+	TEST_ASSERT_EQUAL(nodrop_wearer.shoes, nodrop_shoes, "A blue-space corpse removed NODROP shoes.")
+	TEST_ASSERT(decal_two.teleporting, "A blue-space corpse lost its charge on NODROP shoes.")
+
+/datum/unit_test/beekeeping_xeno_bluespace_corpse_merge/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/turf/T2 = get_test_turf(2, 0)
+	allocate(/obj/effect/decal/cleanable/bee, T)
+	var/obj/effect/decal/cleanable/bee/second = allocate(/obj/effect/decal/cleanable/bee, T2)
+	second.forceMove(T)
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.teleporting = TRUE
+	var/mob/living/simple_animal/bee/adminSpawned/bee = allocate(/mob/living/simple_animal/bee/adminSpawned, T)
+	bee.bees[1].genome = genome
+	bee.bees[1].death()
+	var/teleporting_decals = 0
+	var/obj/effect/decal/cleanable/bee/marked_decal = null
+	for(var/obj/effect/decal/cleanable/bee/corpse in T)
+		if(corpse.teleporting)
+			teleporting_decals++
+			marked_decal = corpse
+	TEST_ASSERT_EQUAL(teleporting_decals, 1, "A dying teleporting bee marked every corpse decal on the tile.")
+	TEST_ASSERT_NOTNULL(marked_decal, "A dying teleporting bee did not mark the surviving merged corpse decal.")
+	TEST_ASSERT(!marked_decal.single, "The marked corpse decal was not the one the dying bee merged into.")
 
 /datum/unit_test/beekeeping_xeno_bluespace_corpse/start()
 	TEST_ASSERT(!SSplant.seeds["bluespacebanana"].teleporting, "The bluespace banana genome unexpectedly carries the teleporting marker.")

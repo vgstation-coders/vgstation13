@@ -84,11 +84,16 @@ var/bees_count = 0
 /datum/bee/proc/death(var/gibbed = FALSE)
 	if (mob)
 		var/turf/mob_turf = get_turf(mob)
+		var/obj/effect/decal/cleanable/bee/existing = null
+		if(mob_turf)
+			for(var/obj/effect/decal/cleanable/bee/other in mob_turf)
+				existing = other
+				break
 		var/obj/effect/decal/cleanable/bee/decal = new corpse(mob_turf)
 		if(genome && genome.teleporting)
 			if(QDELETED(decal))
-				for(var/obj/effect/decal/cleanable/bee/other in mob_turf)
-					other.teleporting = TRUE
+				if(existing && !QDELETED(existing))
+					existing.teleporting = TRUE
 			else
 				decal.teleporting = TRUE
 	qdel(src)

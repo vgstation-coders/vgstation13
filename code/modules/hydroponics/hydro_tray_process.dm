@@ -429,7 +429,7 @@
 		improper_heat = 1
 		if(seed.alter_temp)
 			//This is totally arbitrary. It just serves to approximate the behavior from when this modified temperature rather than thermal energy.
-			var/energy_cap = seed.potency * 60 * MOLES_CELLSTANDARD
+			var/energy_cap = seed.potency * HYDRO_TRAY_TEMP_ENERGY_FACTOR
 			var/energy_change = clamp(environment.get_thermal_energy_change(seed.ideal_heat), -energy_cap, energy_cap)
 			environment.add_thermal_energy(energy_change)
 	else

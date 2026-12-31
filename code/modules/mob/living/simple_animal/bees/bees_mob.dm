@@ -510,7 +510,7 @@ var/list/bee_carnivore_prey = list(
 						air_changed = TRUE
 			if(air_changed)
 				environment.update_values()
-			if(genome.alter_temp)
+			if(genome.alter_temp && abs(environment.temperature - genome.ideal_heat) > genome.heat_tolerance)
 				var/energy_cap = genome.potency * bees.len * BEE_TEMP_ENERGY_SCALE
 				var/energy_change = clamp(environment.get_thermal_energy_change(genome.ideal_heat), -energy_cap, energy_cap)
 				if(energy_change)
@@ -734,13 +734,22 @@ var/list/bee_carnivore_prey = list(
 		if(target && target_turf && !is_wet())
 			var/datum/seed/bluespace_genome = get_swarm_genome()
 			if(bluespace_genome && bluespace_genome.teleporting && world.time >= next_bluespace_teleport)
+				next_bluespace_teleport = world.time + BEE_BLUESPACE_COOLDOWN
 				var/precise_fraction = clamp(bluespace_genome.potency / BEE_BLUESPACE_PRECISE_POTENCY, 0, 1)
 				var/scatter_radius = max(1, (1 - precise_fraction) * BEE_BLUESPACE_MAX_SCATTER)
+				var/scan_range = ceil(scatter_radius)
+				var/list/visible_turfs = view(target, scan_range)
 				var/list/landing_turfs = list()
-				for(var/turf/landing in range(ceil(scatter_radius), target_turf))
+				for(var/turf/landing in range(scan_range, target_turf))
 					if(landing == target_turf || get_dist(landing, target_turf) > scatter_radius)
 						continue
-					if(is_blocked_turf(landing) || istype(landing, /turf/space) || turf_has_lit_campfire(landing))
+					if(!(landing in visible_turfs))
+						continue
+					if(landing.turf_flags & NOJAUNT || istype(landing, /turf/unsimulated/wall/supermatter))
+						continue
+					if(landing.get_virtual_z() != target_turf.get_virtual_z())
+						continue
+					if(is_blocked_turf(landing) || turf_has_lit_campfire(landing))
 						continue
 					var/datum/gas_mixture/landing_air = landing.return_air()
 					if(!landing_air || landing_air.total_moles <= 0)
@@ -748,12 +757,9 @@ var/list/bee_carnivore_prey = list(
 					landing_turfs += landing
 				if(landing_turfs.len)
 					var/turf/chosen_landing = pick(landing_turfs)
-					var/turf/origin = get_turf(src)
 					if(do_teleport(src, chosen_landing))
-						spark(origin)
-						spark(chosen_landing)
-						next_bluespace_teleport = world.time + BEE_BLUESPACE_COOLDOWN
 						teleported = TRUE
+						visible_message("<span class='warning'>\The [src] blinks through blue-space!</span>")
 
 		if(target_turf)//got a target? let's move toward them now.
 			if(!teleported)
@@ -966,7 +972,6 @@ var/list/bee_carnivore_prey = list(
 		max_tox = bee_species.max_tox
 		min_co2 = bee_species.min_co2
 		max_co2 = bee_species.max_co2
-		min_n2 = 0
 		max_n2 = bee_species.max_n2
 		var/datum/seed/genome = B.genome
 		if(genome)
