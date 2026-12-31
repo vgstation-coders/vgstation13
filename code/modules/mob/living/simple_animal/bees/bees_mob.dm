@@ -54,6 +54,7 @@ var/list/bee_carnivore_prey = list(
 	var/fast_walk_lag = 0
 	var/fast_walk_last_moved = 0
 	var/hunt_scan_cooldown = 0
+	var/next_bluespace_teleport = 0
 	var/pollinating = 0
 	var/obj/machinery/portable_atmospherics/hydroponics/target_plant = null
 	var/list/visited_plants = list()
@@ -199,7 +200,9 @@ var/list/bee_carnivore_prey = list(
 	var/datum/seed/other_genome = other.get_swarm_genome()
 	if(!own_genome || !other_genome)
 		return FALSE
-	return own_genome.name != other_genome.name
+	if(own_genome.name != other_genome.name)
+		return TRUE
+	return own_genome.name == "new line" && own_genome != other_genome
 
 /mob/living/simple_animal/bee/proc/is_hunt_target(var/mob/living/L)
 	if(!istype(L) || L == src || L.stat == DEAD)
@@ -469,7 +472,7 @@ var/list/bee_carnivore_prey = list(
 	return ..()
 
 /mob/living/simple_animal/bee/handle_environment(var/datum/gas_mixture/environment)
-	..()
+	var/atmos_suitable = ..()
 	if(!bees || !bees.len)
 		return
 	var/datum/seed/genome = get_swarm_genome()
@@ -477,6 +480,42 @@ var/list/bee_carnivore_prey = list(
 		return
 	var/damage_conditions = 0
 	if(environment)
+		if(atmos_suitable && check_environment_susceptibility())
+			var/missing_gas = FALSE
+			if(genome.consume_gasses && genome.consume_gasses.len)
+				for(var/gas in genome.consume_gasses)
+					if(environment.molar_density(gas) < BEE_GAS_MIN_PRESSURE / CELL_VOLUME)
+						missing_gas = TRUE
+						if(gas == GAS_OXYGEN)
+							oxygen_alert = 1
+						break
+				if(!missing_gas && (GAS_OXYGEN in genome.consume_gasses))
+					oxygen_alert = 0
+			if(missing_gas)
+				adjustOxyLoss(unsuitable_atmos_damage)
+		if(environment.total_moles > 0)
+			var/air_changed = FALSE
+			if(genome.consume_gasses && genome.consume_gasses.len)
+				var/consume_mult = genome.gas_absorb ? 2 : 1
+				for(var/gas in genome.consume_gasses)
+					var/amount = min(environment[gas], genome.consume_gasses[gas] * bees.len * BEE_GAS_EXCHANGE_SCALE * consume_mult)
+					if(amount > 0)
+						environment.adjust_gas(gas, -amount, FALSE)
+						air_changed = TRUE
+			if(genome.exude_gasses && genome.exude_gasses.len)
+				for(var/gas in genome.exude_gasses)
+					var/amount = genome.exude_gasses[gas] * bees.len * BEE_GAS_EXCHANGE_SCALE
+					if(amount > 0)
+						environment.adjust_gas(gas, amount, FALSE)
+						air_changed = TRUE
+			if(air_changed)
+				environment.update_values()
+			if(genome.alter_temp)
+				var/energy_cap = genome.potency * bees.len * BEE_TEMP_ENERGY_SCALE
+				var/energy_change = clamp(environment.get_thermal_energy_change(genome.ideal_heat), -energy_cap, energy_cap)
+				if(energy_change)
+					environment.add_thermal_energy(energy_change)
+					environment.update_values()
 		var/temperature_distance = abs(environment.temperature - genome.ideal_heat)
 		if(temperature_distance > genome.heat_tolerance)
 			damage_conditions++
@@ -670,6 +709,8 @@ var/list/bee_carnivore_prey = list(
 			if(prey.len)
 				hunt_target = pick(prey)
 				target = hunt_target
+			else if(target && target.stat == DEAD)
+				target = null
 		else
 			hunt_scan_cooldown--
 
@@ -689,8 +730,34 @@ var/list/bee_carnivore_prey = list(
 		else//no target? let's find one!
 			FindTarget()
 
+		var/teleported = FALSE
+		if(target && target_turf && !is_wet())
+			var/datum/seed/bluespace_genome = get_swarm_genome()
+			if(bluespace_genome && bluespace_genome.teleporting && world.time >= next_bluespace_teleport)
+				var/precise_fraction = clamp(bluespace_genome.potency / BEE_BLUESPACE_PRECISE_POTENCY, 0, 1)
+				var/scatter_radius = max(1, (1 - precise_fraction) * BEE_BLUESPACE_MAX_SCATTER)
+				var/list/landing_turfs = list()
+				for(var/turf/landing in range(ceil(scatter_radius), target_turf))
+					if(landing == target_turf || get_dist(landing, target_turf) > scatter_radius)
+						continue
+					if(is_blocked_turf(landing) || istype(landing, /turf/space) || turf_has_lit_campfire(landing))
+						continue
+					var/datum/gas_mixture/landing_air = landing.return_air()
+					if(!landing_air || landing_air.total_moles <= 0)
+						continue
+					landing_turfs += landing
+				if(landing_turfs.len)
+					var/turf/chosen_landing = pick(landing_turfs)
+					var/turf/origin = get_turf(src)
+					if(do_teleport(src, chosen_landing))
+						spark(origin)
+						spark(chosen_landing)
+						next_bluespace_teleport = world.time + BEE_BLUESPACE_COOLDOWN
+						teleported = TRUE
+
 		if(target_turf)//got a target? let's move toward them now.
-			MoveToTarget()
+			if(!teleported)
+				MoveToTarget()
 
 			if(loc == target_turf)
 				wander = 1
@@ -893,13 +960,13 @@ var/list/bee_carnivore_prey = list(
 	home = B.home
 	if (!bee_species)
 		bee_species = B.species
-		min_oxy = bee_species.min_oxy
+		min_oxy = 0
 		max_oxy = bee_species.max_oxy
 		min_tox = bee_species.min_tox
 		max_tox = bee_species.max_tox
 		min_co2 = bee_species.min_co2
 		max_co2 = bee_species.max_co2
-		min_n2 = bee_species.min_n2
+		min_n2 = 0
 		max_n2 = bee_species.max_n2
 		var/datum/seed/genome = B.genome
 		if(genome)

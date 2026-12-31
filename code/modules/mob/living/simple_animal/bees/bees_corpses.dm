@@ -11,6 +11,7 @@
 	mouse_opacity = 1
 	plane = LYING_MOB_PLANE
 	var/single = 1
+	var/teleporting = FALSE
 
 /obj/effect/decal/cleanable/bee/New(var/loc, var/age, var/icon_state, var/color, var/dir, var/pixel_x, var/pixel_y)
 	..()
@@ -41,6 +42,22 @@
 			else
 				icon_state = "bees0"
 				overlays += I
+
+/obj/effect/decal/cleanable/bee/Crossed(atom/movable/AM)
+	..()
+	if(!teleporting || !ishuman(AM))
+		return
+	var/mob/living/carbon/human/H = AM
+	if(!H.on_foot() || !H.shoes)
+		return
+	var/obj/item/teleported_shoes = H.shoes
+	var/turf/destination = pick_rand_tele_turf(H, 1, BEE_SHOE_TELEPORT_RANGE)
+	if(!destination)
+		return
+	teleporting = FALSE
+	H.drop_from_inventory(teleported_shoes)
+	do_teleport(teleported_shoes, destination)
+	H.visible_message("<span class='warning'>\The [src] crackles with blue-space energy and whisks \the [H]'s shoes away!</span>", "<span class='warning'>\The [src] crackles with blue-space energy and whisks your shoes away!</span>")
 
 /obj/effect/decal/cleanable/bee/queen_bee
 	name = "dead queen bee"

@@ -111,6 +111,34 @@
 	TEST_ASSERT_EQUAL(first.bees.len, first_before, "A swarm ate its own genome.")
 	TEST_ASSERT_EQUAL(second.bees.len, second_before, "A swarm ate its own genome.")
 
+/datum/unit_test/beekeeping_carnivore_new_line_swarms/start()
+	var/datum/seed/attacker_genome = beekeeping_test_genome()
+	attacker_genome.voracious = VORACIOUS_CARNIVOROUS
+	var/datum/seed/prey_genome = beekeeping_test_genome()
+	TEST_ASSERT_EQUAL(attacker_genome.name, "new line", "The test attacker genome is no longer an unspliced new line.")
+	TEST_ASSERT_EQUAL(prey_genome.name, "new line", "The test prey genome is no longer an unspliced new line.")
+	TEST_ASSERT(attacker_genome != prey_genome, "Two separate test genomes shared a datum.")
+	var/turf/T = get_test_turf(4, 4)
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/attacker = beekeeping_ecology_swarm(attacker_genome, T)
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/prey = beekeeping_ecology_swarm(prey_genome, T)
+	attacker.pollinating = 1
+	prey.pollinating = 1
+	var/prey_before = prey.bees.len
+	attacker.Life()
+	TEST_ASSERT_EQUAL(prey.bees.len, prey_before - BEE_CARNIVORE_BEES_EATEN, "Two distinct new-line genomes were not treated as foreign swarms.")
+
+/datum/unit_test/beekeeping_carnivore_dead_target_cleared/start()
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.voracious = VORACIOUS_CARNIVOROUS
+	var/turf/T = get_test_turf(4, 4)
+	var/mob/living/simple_animal/cockroach/prey = allocate(/mob/living/simple_animal/cockroach, get_test_turf(1, 0))
+	prey.stat = DEAD
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/attacker = beekeeping_ecology_swarm(genome, T)
+	attacker.pollinating = 1
+	attacker.target = prey
+	attacker.Life()
+	TEST_ASSERT_NULL(attacker.target, "A dead target was kept when the prey scan found nothing.")
+
 /datum/unit_test/beekeeping_carnivore_plain_packets/start()
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/obj/machinery/apiary/first_hive = allocate(/obj/machinery/apiary, get_test_turf(0, 5))

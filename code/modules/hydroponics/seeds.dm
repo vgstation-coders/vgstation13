@@ -2232,6 +2232,8 @@
 	ideal_heat = INSECT_BEE_IDEAL_HEAT
 	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
 	chems = list(APITOXIN = list(BEE_APITOXIN_BASE, BEE_APITOXIN_POTENCY_DIVISOR))
+	consume_gasses = list(GAS_OXYGEN = BEE_GAS_CONSUME_AMOUNT)
+	exude_gasses = list(GAS_CARBON = BEE_GAS_EXUDE_AMOUNT)
 
 /datum/seed/insect/hornet
 	name = "hornet"
@@ -2243,6 +2245,8 @@
 	ligneous = TRUE
 	voracious = VORACIOUS_CARNIVOROUS
 	chems = list(APITOXIN = list(BEE_APITOXIN_BASE * HORNET_APITOXIN_RATIO, BEE_APITOXIN_POTENCY_DIVISOR / HORNET_APITOXIN_RATIO))
+	consume_gasses = list(GAS_OXYGEN = BEE_GAS_CONSUME_AMOUNT)
+	exude_gasses = list(GAS_CARBON = BEE_GAS_EXUDE_AMOUNT)
 
 /datum/seed/insect/chill
 	name = "chill bug"
@@ -2252,3 +2256,5 @@
 	ideal_heat = INSECT_CHILL_IDEAL_HEAT
 	heat_tolerance = INSECT_CHILL_HEAT_TOLERANCE
 	chems = list()
+	consume_gasses = list(GAS_NITROGEN = BEE_GAS_CONSUME_AMOUNT)
+	exude_gasses = list(GAS_OXYGEN = BEE_GAS_EXUDE_AMOUNT)

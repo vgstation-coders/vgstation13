@@ -424,6 +424,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 		else
 			temperature_alert = TEMP_ALARM_HEAT_STRONG
 			adjustBruteLoss(heat_damage_per_tick)
+	return atmos_suitable
 
 /mob/living/simple_animal/gib(var/animation = 0, var/meat = 1)
 	if(status_flags & BUDDHAMODE)
