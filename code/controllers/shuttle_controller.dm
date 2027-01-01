@@ -304,7 +304,6 @@ var/global/datum/emergency_shuttle/emergency_shuttle
 
 			if (!casual)
 				settimeleft(SHUTTLELEAVETIME)
-				send2mainirc("The Emergency Shuttle has docked with the station.")
 				send2maindiscord("The **Emergency Shuttle** has docked with the station.")
 				send2ickdiscord("The **Emergency Shuttle** has docked with the station.")
 				command_alert(/datum/command_alert/emergency_shuttle_docked)

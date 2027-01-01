@@ -204,10 +204,6 @@ GUEST_BAN
 ##Remove the # mark infront of this to forbid admins from posssessing the singularity.
 #FORBID_SINGULO_POSSESSION
 
-## Remove the # to show a popup 'reply to' window to every non-admin that receives an adminPM.
-## The intention is to make adminPMs more visible. (although I fnd popups annoying so this defaults to off)
-#POPUP_ADMIN_PM
-
 ## Remove the # to allow special 'Easter-egg' events on special holidays such as seasonal holidays and stuff like 'Talk Like a Pirate Day' :3 YAARRR
 ALLOW_HOLIDAYS
 ##Defines the ticklag for the world.  0.9 is the normal one, 0.5 is smoother.
@@ -264,21 +260,6 @@ RESPAWN_AS_MOMMI
 
 ## Uncomment to use the paperwork library
 #PAPERWORK_LIBRARY
-
-## Uncomment to enable sending data to the IRC bot.
-#USE_IRC_BOT
-
-## Password used for authorizing ircbot and other external tools.
-#COMMS_PASSWORD
-
-## Host where the IRC bot is hosted.
-#IRC_BOT_HOST localhost
-
-## Port used for communications. Default: 45678
-#IRC_BOT_PORT 45678
-
-## ID tag used to identify the server in the channel
-#IRC_BOT_SERVER_ID Server 1
 
 ## Copy logs to a location on server startup?
 ## IPs are automatically removed.

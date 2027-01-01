@@ -3,8 +3,6 @@
 	var/server_suffix = 0				// generate numeric suffix based on server port
 	var/world_style_config = world_style
 
-	var/nudge_script_path = "nudge.py"  // where the nudge.py script is located
-
 	var/localhost_autoadmin = TRUE			// Give local host clients +HOST upon joining
 
 	var/log_ooc = 0						// log OOC channel
@@ -48,7 +46,6 @@
 	var/protect_roles_from_antagonist = 0// If security and such can be tratior/cult/other
 	var/continous_rounds = 0			// Gamemodes which end instantly will instead keep on going until the round ends by escape shuttle or nuke.
 	var/allow_Metadata = 0				// Metadata is supported.
-	var/popup_admin_pm = 0				//adminPMs to non-admins show in a pop-up 'reply' window when set to 1.
 	var/Ticklag = 0.9
 	var/socket_talk	= 0					// use socket_talk to communicate with other processes
 	var/list/resource_urls = null
@@ -161,13 +158,8 @@
 
 	var/human_captive_kickbite = 0 //Can restrained humans still kick and bite while also being pulled, grabbed, or buckled?
 
-	var/comms_password = ""
 	var/paperwork_library = 0 //use the library DLL.
 
-	var/use_irc_bot = 0
-	var/irc_bot_host = "localhost"
-	var/irc_bot_port = 45678
-	var/irc_bot_server_id = 45678
 	var/python_path = "" //Path to the python executable.  Defaults to "python" on windows and "/usr/bin/env python2" on unix
 
 	var/assistantlimit = 0 //enables assistant limiting
@@ -436,9 +428,6 @@
 				if ("serversuffix")
 					config.server_suffix = 1
 
-				if ("nudge_script_path")
-					config.nudge_script_path = value
-
 				if ("hostedby")
 					config.hostedby = value
 
@@ -526,14 +515,8 @@
 				if("forbid_singulo_possession")
 					forbid_singulo_possession = 1
 
-				if("popup_admin_pm")
-					config.popup_admin_pm = 1
-
 				if("allow_holidays")
 					Holiday = 1
-
-				if("use_irc_bot")
-					use_irc_bot = 1
 
 				if("ticklag")
 					Ticklag = text2num(value)
@@ -580,20 +563,8 @@
 				if("human_captive_kickbite")
 					config.human_captive_kickbite = 1
 
-				if("comms_password")
-					config.comms_password = value
-
 				if("paperwork_library")
 					config.paperwork_library = 1
-
-				if("irc_bot_host")
-					config.irc_bot_host = value
-
-				if("irc_bot_port")
-					config.irc_bot_port = text2num(value)
-
-				if("irc_bot_server_id")
-					config.irc_bot_server_id = value
 
 				if("python_path")
 					if(value)
