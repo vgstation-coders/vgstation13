@@ -161,6 +161,20 @@
 	grinder.grind()
 	TEST_ASSERT_EQUAL(round(grinder.beaker.reagents.get_reagent_amount(CHITOSAN), 0.1), round(CHITOSAN_PER_ITEM, 0.1), "chitinous produce did not grind into chitosan")
 
+/datum/unit_test/beekeeping_plant_gene_chitinous_mortar/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/reagent_containers/glass/mortar/mortar = allocate(/obj/item/weapon/reagent_containers/glass/mortar)
+	var/datum/seed/chitinous = SSplant.seeds["tomato"].diverge(1)
+	chitinous.chitinous = TRUE
+	chitinous.add_newline_to_controller()
+	var/registered_name = chitinous.name
+	var/obj/item/weapon/reagent_containers/food/snacks/grown/tomato/product = allocate(/obj/item/weapon/reagent_containers/food/snacks/grown/tomato, null, registered_name)
+	SSplant.seeds -= registered_name
+	mortar.attackby(product, user)
+	TEST_ASSERT_EQUAL(mortar.crushable, product, "the mortar did not accept chitinous produce")
+	mortar.attack_self(user)
+	TEST_ASSERT_EQUAL(round(mortar.reagents.get_reagent_amount(CHITOSAN), 0.1), round(CHITOSAN_PER_ITEM, 0.1), "chitinous produce did not grind into chitosan in the mortar")
+
 /datum/unit_test/beekeeping_plant_gene_larval_consumption/start()
 	var/turf/T = get_test_turf(0, 0)
 	var/obj/machinery/portable_atmospherics/hydroponics/mature = allocate(/obj/machinery/portable_atmospherics/hydroponics, T)
@@ -226,22 +240,66 @@
 	TEST_ASSERT_EQUAL(mature.get_planthealth(), 50 - LARVAL_STARVE_DAMAGE, "a mature larval-dependent plant without a larva did not lose LARVAL_STARVE_DAMAGE health")
 
 /datum/unit_test/beekeeping_plant_gene_waxy_spray/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/turf/T = get_test_turf(0, 0)
-	var/obj/machinery/portable_atmospherics/hydroponics/tray = allocate(/obj/machinery/portable_atmospherics/hydroponics, T)
+	var/obj/machinery/portable_atmospherics/hydroponics/waxy_tray = allocate(/obj/machinery/portable_atmospherics/hydroponics, T)
 	var/datum/seed/waxy_seed = SSplant.seeds["tomato"].diverge(1)
 	waxy_seed.waxy = TRUE
-	tray.seed = waxy_seed
+	waxy_tray.seed = waxy_seed
+	waxy_tray.plant_health = 50
+
+	var/turf/C = get_test_turf(2, 0)
+	var/obj/machinery/portable_atmospherics/hydroponics/control_tray = allocate(/obj/machinery/portable_atmospherics/hydroponics, C)
+	control_tray.seed = SSplant.seeds["tomato"].diverge(1)
+	control_tray.plant_health = 50
 
 	var/obj/effect/decal/cleanable/dirt/dirt = allocate(/obj/effect/decal/cleanable/dirt, T)
 	var/obj/effect/decal/chemical_puff/cleaner_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
 	cleaner_puff.reagents.add_reagent(CLEANER, 10)
 	cleaner_puff.react(0)
 	TEST_ASSERT(QDELETED(dirt), "a chem puff over a waxy tray did not react with the floor")
-	TEST_ASSERT_EQUAL(tray.reagents.get_reagent_amount(CLEANER), 0, "a waxy tray absorbed a chem puff")
+	TEST_ASSERT_EQUAL(waxy_tray.reagents.get_reagent_amount(CLEANER), 0, "a waxy tray absorbed a chem puff")
 
-	for(var/acid in list(PACID, PHENOL))
-		var/obj/effect/decal/chemical_puff/acid_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
-		acid_puff.reagents.add_reagent(acid, 10)
-		acid_puff.react(0)
-		TEST_ASSERT(tray.reagents.get_reagent_amount(acid) > 0, "[acid] did not pierce the wax and enter the tray")
-		tray.reagents.clear_reagents()
+	var/obj/effect/decal/chemical_puff/waxy_poison_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
+	waxy_poison_puff.reagents.add_reagent(PLANTBGONE, 10)
+	waxy_poison_puff.react(0)
+	TEST_ASSERT(!waxy_tray.dead, "a waxy tray plant was harmed by a plant-b-gone chem puff")
+	TEST_ASSERT_EQUAL(waxy_tray.reagents.get_reagent_amount(PLANTBGONE), 0, "a waxy tray absorbed a plant-b-gone chem puff")
+
+	var/obj/effect/decal/chemical_puff/control_poison_puff = allocate(/obj/effect/decal/chemical_puff, C, null, 10)
+	control_poison_puff.reagents.add_reagent(PLANTBGONE, 10)
+	control_poison_puff.react(0)
+	TEST_ASSERT(control_tray.dead, "a non-waxy control tray plant survived a plant-b-gone chem puff")
+
+	var/list/acids = list(PACID, PHENOL)
+	for(var/acid_index = 1 to acids.len)
+		var/acid = acids[acid_index]
+		var/turf/W = get_test_turf(4, (acid_index - 1) * 2)
+		var/turf/N = get_test_turf(6, (acid_index - 1) * 2)
+		var/obj/machinery/portable_atmospherics/hydroponics/waxy_acid_tray = allocate(/obj/machinery/portable_atmospherics/hydroponics, W)
+		waxy_acid_tray.seed = SSplant.seeds["tomato"].diverge(1)
+		waxy_acid_tray.seed.waxy = TRUE
+		waxy_acid_tray.plant_health = 50
+		var/obj/machinery/portable_atmospherics/hydroponics/acid_control = allocate(/obj/machinery/portable_atmospherics/hydroponics, N)
+		acid_control.seed = SSplant.seeds["tomato"].diverge(1)
+		acid_control.plant_health = 50
+
+		var/obj/effect/decal/chemical_puff/waxy_acid_puff = allocate(/obj/effect/decal/chemical_puff, W, null, 10)
+		waxy_acid_puff.reagents.add_reagent(acid, 10)
+		waxy_acid_puff.react(0)
+		var/obj/effect/decal/chemical_puff/control_acid_puff = allocate(/obj/effect/decal/chemical_puff, N, null, 10)
+		control_acid_puff.reagents.add_reagent(acid, 10)
+		control_acid_puff.react(0)
+		TEST_ASSERT_EQUAL(waxy_acid_tray.reagents.get_reagent_amount(acid), acid_control.reagents.get_reagent_amount(acid), "[acid] treated a waxy tray differently from a non-waxy tray when sprayed")
+		TEST_ASSERT_EQUAL(waxy_acid_tray.dead, acid_control.dead, "[acid] harmed a waxy tray differently from a non-waxy tray when sprayed")
+
+		var/obj/item/weapon/reagent_containers/glass/beaker/waxy_beaker = allocate(/obj/item/weapon/reagent_containers/glass/beaker, W)
+		waxy_beaker.reagents.add_reagent(acid, 10)
+		waxy_beaker.afterattack(waxy_acid_tray, user, TRUE)
+		var/obj/item/weapon/reagent_containers/glass/beaker/control_beaker = allocate(/obj/item/weapon/reagent_containers/glass/beaker, N)
+		control_beaker.reagents.add_reagent(acid, 10)
+		control_beaker.afterattack(acid_control, user, TRUE)
+		waxy_acid_tray.process_reagents()
+		acid_control.process_reagents()
+		TEST_ASSERT_EQUAL(waxy_acid_tray.get_planthealth(), acid_control.get_planthealth(), "[acid] affected a waxy tray plant differently from a non-waxy tray plant")
+		TEST_ASSERT(waxy_acid_tray.get_planthealth() < 50, "[acid] did not affect the waxy tray plant at all")

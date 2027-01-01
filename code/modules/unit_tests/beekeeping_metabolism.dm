@@ -1,5 +1,3 @@
-/obj/machinery/apiary/beekeeping_meat_hive/wants_meat()
-	return TRUE
 
 /datum/unit_test/beekeeping_voracious_pollination/start()
 	var/datum/seed/genome = beekeeping_test_genome()
@@ -223,9 +221,11 @@
 	TEST_ASSERT(!bees_species[BEESPECIES_NORMAL].feeds_larva_meat, "Normal bees are marked as feeding larva meat.")
 	TEST_ASSERT(bees_species[BEESPECIES_HORNET].feeds_larva_meat, "Hornets are not marked as feeding larva meat.")
 	var/obj/machinery/apiary/base_hive = allocate(/obj/machinery/apiary, get_test_turf(4, 2))
-	TEST_ASSERT(!base_hive.wants_meat(), "The base apiary wants meat.")
-	var/obj/machinery/apiary/beekeeping_meat_hive/meat_hive = allocate(/obj/machinery/apiary/beekeeping_meat_hive, get_test_turf(4, 3))
-	TEST_ASSERT(meat_hive.wants_meat(), "The test meat hive does not want meat.")
+	var/obj/machinery/apiary/meat_hive = allocate(/obj/machinery/apiary, get_test_turf(4, 3))
+	meat_hive.species = bees_species[BEESPECIES_HORNET]
+	var/datum/seed/meat_genome = beekeeping_test_genome()
+	meat_hive.set_genome(meat_genome)
+	meat_hive.brood.Add(new /datum/bee_brood(BEE_BROOD_STAGES * meat_genome.maturation, FALSE))
 
 	var/mob/living/carbon/human/stung_target = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
 	var/mob/living/simple_animal/bee/adminSpawned_hornet/hornet = allocate(/mob/living/simple_animal/bee/adminSpawned_hornet, get_test_turf(0, 0))

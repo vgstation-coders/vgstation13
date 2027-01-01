@@ -344,9 +344,7 @@
 
 /mob/living/carbon/clean_blood()
 	. = ..()
-	var/datum/component/hyper_thorns/thorns = get_component(/datum/component/hyper_thorns)
-	if(thorns)
-		qdel(thorns)
+	INVOKE_EVENT(src, /event/cleaned_blood)
 	if(ishuman(src))
 		var/mob/living/carbon/human/H = src
 		if(H.gloves)

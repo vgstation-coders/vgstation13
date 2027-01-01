@@ -348,24 +348,36 @@ var/list/apiaries_list = list()
 	if(!queen_species)
 		return BEE_QUEEN_REJECTED
 	var/queen_rank = queen_species.queen_rank
-	var/is_same_line = species == queen_species && genome && queen_genome && genome.same_line(queen_genome)
+	var/resident_rank = species ? species.queen_rank : BEE_QUEEN_RANK_BEE
+	var/same_species = species == queen_species
+	var/is_same_line = same_species && genome && queen_genome && genome.same_line(queen_genome)
 	if(queen_bees_inside > 0)
 		if(is_same_line)
 			queen_bees_inside++
 			return BEE_QUEEN_INSTALLED
-		var/resident_rank = species ? species.queen_rank : BEE_QUEEN_RANK_BEE
-		if(queen_rank <= resident_rank)
+		if(same_species)
 			var/datum/bee/queen_bee/leaving = new queen_species.queen_type()
 			leaving.genome = queen_genome
 			leaving.rival_leave_time = world.time + BEE_RIVAL_QUEEN_LEAVE_TIME
 			rival_queens.Add(leaving)
 			queen_bees_inside++
 			return BEE_QUEEN_LEAVING
-		var/resident_type = species ? species.queen_type : queen_species.queen_type
-		var/datum/bee/queen_bee/resident = new resident_type()
-		resident.genome = genome
-		resident.rival_leave_time = world.time + BEE_RIVAL_QUEEN_LEAVE_TIME
-		rival_queens.Add(resident)
+		if(queen_rank <= resident_rank)
+			new queen_species.queen_corpse(get_turf(src))
+			var/weaker_resident_name = species ? species.common_name : BEESPECIES_NORMAL
+			if(user)
+				to_chat(user, "<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [weaker_resident_name]s reject her.</span>")
+			else
+				visible_message("<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [weaker_resident_name]s reject her.</span>")
+			return BEE_QUEEN_REJECTED
+		var/datum/bee_species/resident_species = species ? species : queen_species
+		new resident_species.queen_corpse(get_turf(src))
+		var/killed_resident_name = resident_species.common_name
+		if(user)
+			to_chat(user, "<span class='warning'>The resident [killed_resident_name] queen dies inside \the [src]; the [queen_species.common_name]s take over the hive.</span>")
+		else
+			visible_message("<span class='warning'>The resident [killed_resident_name] queen dies inside \the [src]; the [queen_species.common_name]s take over the hive.</span>")
+		queen_bees_inside = max(0, queen_bees_inside - 1)
 	else
 		if(!(worker_bees_inside > 0 || foreign_workers.len > 0))
 			species = queen_species
@@ -375,16 +387,14 @@ var/list/apiaries_list = list()
 		if(is_same_line)
 			queen_bees_inside++
 			return BEE_QUEEN_INSTALLED
-		if(species != queen_species)
-			var/resident_rank = species ? species.queen_rank : BEE_QUEEN_RANK_BEE
-			if(queen_rank <= resident_rank)
-				new queen_species.queen_corpse(get_turf(src))
-				var/resident_name = species ? species.common_name : BEESPECIES_NORMAL
-				if(user)
-					to_chat(user, "<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [resident_name]s reject her.</span>")
-				else
-					visible_message("<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [resident_name]s reject her.</span>")
-				return BEE_QUEEN_REJECTED
+		if(!same_species && queen_rank <= resident_rank)
+			new queen_species.queen_corpse(get_turf(src))
+			var/queenless_resident_name = species ? species.common_name : BEESPECIES_NORMAL
+			if(user)
+				to_chat(user, "<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [queenless_resident_name]s reject her.</span>")
+			else
+				visible_message("<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [queenless_resident_name]s reject her.</span>")
+			return BEE_QUEEN_REJECTED
 	var/datum/bee_species/old_species = species
 	var/datum/seed/old_genome = genome
 	if(old_species && worker_bees_inside > 0)
@@ -525,6 +535,7 @@ var/list/apiaries_list = list()
 
 	for (var/i = 1 to number_of_honeycombs)
 		var/obj/item/weapon/reagent_containers/food/snacks/honeycomb/H = new(T)
+		H.genome = genome
 		if(genome && genome.noreact)
 			H.flags |= NOREACT
 		H.reagents.clear_reagents()
@@ -616,13 +627,6 @@ var/list/apiaries_list = list()
 /obj/machinery/apiary/proc/get_brood_room()
 	return min(MAX_BEES_PER_HIVE/2 - (worker_bees_inside + foreign_workers.len + brood.len), MAX_BEES_PER_HIVE - (worker_bees_inside + foreign_workers.len + queen_bees_inside + bees_outside_hive.len + brood.len))
 
-/obj/machinery/apiary/proc/wants_meat()
-	if(!species || !species.feeds_larva_meat)
-		return FALSE
-	for(var/datum/bee_brood/L in brood)
-		if(!L.fed)
-			return TRUE
-	return FALSE
 
 /obj/machinery/apiary/proc/angry_swarm(var/mob/M = null)
 	if (genome && genome.tranquil)
@@ -937,6 +941,8 @@ var/list/apiaries_list = list()
 /obj/machinery/apiary/wild/proc/updateHealth()
 	if(health <= 0)
 		visible_message("<span class='notice'>\The [src] falls apart.</span>")
+		if(genome && genome.ligneous)
+			drop_stack(/obj/item/stack/sheet/wood, get_turf(src), LIGNEOUS_NEST_WOOD, null)
 
 		harvest_honeycombs()
 

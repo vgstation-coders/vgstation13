@@ -55,6 +55,8 @@
 	var/obj/item/device/analyzer/plant_analyzer/analyzer = allocate(/obj/item/device/analyzer/plant_analyzer)
 	analyzer.afterattack(packet, user, TRUE)
 	TEST_ASSERT_NOTNULL(analyzer.form_title, "The plant analyzer could not scan a queen packet")
+	TEST_ASSERT(!findtext(analyzer.last_data, "requires an axe to harvest"), "The plant analyzer printed plant-harvest text for a queen packet")
+	TEST_ASSERT(!findtext(analyzer.last_data, "It is a ligneous plant"), "The plant analyzer printed plant traits for a queen packet")
 
 /datum/unit_test/beekeeping_genome_splice/start()
 	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)

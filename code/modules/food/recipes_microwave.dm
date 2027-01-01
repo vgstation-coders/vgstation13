@@ -542,10 +542,29 @@
 	result = /obj/item/weapon/reagent_containers/food/snacks/poppypretzel
 
 /datum/recipe/poppypretzel/check_items(obj/container)
-	. = ..()
+	var/list/checklist = items.Copy()
+	. = 1
+	for(var/obj/O in container)
+		if(istype(O, /obj/item/seeds))
+			var/obj/item/seeds/S = O
+			if(!S.can_be_planted())
+				continue
+		var/found = FALSE
+		for(var/type in checklist)
+			if(istype(O, type))
+				checklist -= type
+				found = TRUE
+				break
+		if(!found)
+			. = -1
+	if(checklist.len)
+		return 0
 	if(. == 1)
-		var/obj/item/seeds/seed_item = locate() in container // Parent call returned 1 so this is expected to be non-null
-		return seed_item.seed_type == "poppies"
+		for(var/obj/item/seeds/seed_item in container)
+			if(seed_item.can_be_planted() && seed_item.seed_type == "poppies")
+				return TRUE
+		return FALSE
+	return .
 
 /datum/recipe/rofflewaffles
 	reagents = list(PSILOCYBIN = 5, FLOUR = 10)

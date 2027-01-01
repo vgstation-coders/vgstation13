@@ -76,7 +76,7 @@ var/list/weed_invasion_seeds = list("reishi","nettles","amanita","mushrooms","pl
 
 	// Seed details/line data.
 	var/datum/seed/seed = null // The currently planted seed
-	var/obj/machinery/portable_atmospherics/hydroponics/eusocial_queen = null // The queen tray of this eusocial colony
+	var/obj/machinery/portable_atmospherics/hydroponics/eusocial_queen = null
 	var/eusocial_spread_timer = 0
 
 /obj/machinery/portable_atmospherics/hydroponics/loose
@@ -243,59 +243,6 @@ var/list/weed_invasion_seeds = list("reishi","nettles","amanita","mushrooms","pl
 /obj/machinery/portable_atmospherics/hydroponics/proc/is_eusocial_queen()
 	return seed && seed.eusocial && !dead && eusocial_queen == src
 
-/obj/machinery/portable_atmospherics/hydroponics/proc/process_eusocial()
-	if(!seed || !seed.eusocial || dead)
-		eusocial_spread_timer = 0
-		return
-	if(eusocial_queen != src && !(eusocial_queen && !QDELETED(eusocial_queen) && eusocial_queen.seed == seed && eusocial_queen.is_eusocial_queen()))
-		var/eusocial_range = get_eusocial_range()
-		var/obj/machinery/portable_atmospherics/hydroponics/found_queen = null
-		if(eusocial_range > 0)
-			for(var/obj/machinery/portable_atmospherics/hydroponics/tray in hydro_trays)
-				if(QDELETED(tray) || tray == src || tray.z != z)
-					continue
-				if(get_dist(src, tray) > eusocial_range)
-					continue
-				if(!tray.is_eusocial_queen() || tray.seed != seed)
-					continue
-				found_queen = tray
-				break
-		if(found_queen)
-			eusocial_queen = found_queen
-		else
-			add_planthealth(-EUSOCIAL_ORPHAN_DAMAGE)
-			if(prob(EUSOCIAL_REQUEEN_CHANCE))
-				eusocial_queen = src
-		if(dead)
-			return
-	eusocial_spread_timer++
-	if(eusocial_spread_timer < max(1, round(seed.maturation)))
-		return
-	eusocial_spread_timer = 0
-	var/eusocial_range = get_eusocial_range()
-	if(eusocial_range <= 0)
-		return
-	var/list/targets = list()
-	for(var/obj/machinery/portable_atmospherics/hydroponics/tray in hydro_trays)
-		if(QDELETED(tray) || tray == src || tray.z != z || !isturf(tray.loc) || tray.dead || tray.closed_system)
-			continue
-		if(get_dist(src, tray) > eusocial_range)
-			continue
-		if(tray.seed && !tray.seed.is_baseline_weed())
-			continue
-		targets += tray
-	if(!targets.len)
-		return
-	var/obj/machinery/portable_atmospherics/hydroponics/target = pick(targets)
-	var/claimed_weed = target.seed && target.seed.is_baseline_weed()
-	if(claimed_weed)
-		target.remove_plant()
-	target.plant_seed(seed, eusocial_queen)
-	if(claimed_weed)
-		target.weedlevel = WEEDLEVEL_MAX
-		target.pestlevel = PESTLEVEL_MAX
-		target.update_icon()
-	msg_admin_attack("eusocial ([seed.display_name]) has spread out of a tray. <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[target.x];Y=[target.y];Z=[target.z]'>(JMP)</a>, last touched by [key_name_last_user]. Seed id: [seed.uid]. ([bad_stuff()])")
 
  // If a weed growth is sufficient, this proc is called.
 /obj/machinery/portable_atmospherics/hydroponics/proc/weed_invasion()
@@ -608,10 +555,7 @@ var/list/weed_invasion_seeds = list("reishi","nettles","amanita","mushrooms","pl
 	if(!seed || !seed.waxy)
 		return FALSE
 	if(R.id == PACID || R.id == PHENOL)
-		if(volume > 0)
-			reagents.add_reagent(R.id, volume)
-		R.reaction_obj(src, volume)
-		return TRUE
+		return FALSE
 	return TRUE
 
 /obj/machinery/portable_atmospherics/hydroponics/reagent_transfer_message(var/transfer_amt)

@@ -169,6 +169,7 @@
 	TEST_ASSERT_NOTNULL(eggs, "A Langstroth harvest did not yield bee eggs.")
 	TEST_ASSERT_EQUAL(eggs.amount, LANGSTROTH_EGGS_PER_HARVEST, "A Langstroth harvest yielded the wrong number of bee eggs.")
 	TEST_ASSERT_EQUAL(eggs.genome, genome, "Harvested bee eggs do not remember the hive genome.")
+	TEST_ASSERT_NOTNULL(eggs.color, "Harvested bee eggs have no tint to distinguish them from a queen packet.")
 
 /datum/unit_test/beekeeping_items/langstroth_eggs_into_apiary/start()
 	var/turf/T = get_test_turf(0, 0)
@@ -248,10 +249,12 @@
 	mortar.attackby(mortar_eggs, user)
 	TEST_ASSERT_EQUAL(mortar.crushable.type, /obj/item/stack/bee_eggs, "The mortar did not accept a bee egg.")
 	TEST_ASSERT_EQUAL(mortar_eggs.amount, 1, "The mortar took more than one egg from the stack.")
-	mortar.attack_self(user)
+	var/datum/log/egg_log = new
+	mortar.attack_self(egg_log)
 	TEST_ASSERT_EQUAL(round(mortar.reagents.get_reagent_amount(NUTRIMENT), 0.1), round(BEE_EGG_NUTRIMENT, 0.1), "The mortar did not grind a bee egg into the expected nutriment.")
+	TEST_ASSERT(findtext(egg_log.log, "crush an egg into the mortar"), "The mortar gave no in-character message when grinding one egg, saw \"[egg_log.log]\".")
 	mortar.attackby(mortar_eggs, user)
-	mortar.attack_self(user)
+	mortar.attack_self(egg_log)
 	TEST_ASSERT_EQUAL(round(mortar.reagents.get_reagent_amount(NUTRIMENT), 0.1), round(BEE_EGG_NUTRIMENT * 2, 0.1), "The mortar did not grind the second egg one use at a time.")
 
 /datum/unit_test/beekeeping_items/bluespace_net/start()
@@ -319,3 +322,78 @@
 	TEST_ASSERT_EQUAL(design.build_path, /obj/item/weapon/bee_net/bluespace, "The bluespace bug net design builds the wrong path.")
 	TEST_ASSERT(design.build_type & PROTOLATHE, "The bluespace bug net design is not a protolathe design.")
 	TEST_ASSERT(design.materials[MAT_PLASMA] && design.materials[MAT_DIAMOND], "The bluespace bug net design does not use bluespace materials.")
+/datum/unit_test/beekeeping_items/bee_egg_and_larva_tints/start()
+	var/obj/item/stack/bee_eggs/eggs = allocate(/obj/item/stack/bee_eggs)
+	var/obj/item/weapon/reagent_containers/food/snacks/wasp_larva/larva = allocate(/obj/item/weapon/reagent_containers/food/snacks/wasp_larva)
+	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee)
+	TEST_ASSERT_NOTNULL(eggs.color, "Bee eggs have no tint.")
+	TEST_ASSERT_NOTNULL(larva.color, "Wasp larva have no tint.")
+	TEST_ASSERT_NOTEQUAL(eggs.color, larva.color, "Bee eggs and wasp larva share a tint.")
+	TEST_ASSERT_NOTEQUAL(eggs.color, packet.color, "Bee eggs share a queen packet's tint.")
+	TEST_ASSERT_NOTEQUAL(larva.color, packet.color, "Wasp larva share a queen packet's tint.")
+	TEST_ASSERT_EQUAL(eggs.icon_state, packet.icon_state, "Bee eggs no longer reuse the queen packet icon state.")
+
+/datum/unit_test/beekeeping_items/ligneous_comb_and_nest/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
+	hive.species = bees_species[BEESPECIES_HORNET]
+	var/datum/seed/hornet_genome = SSplant.seeds["hornet"]
+	hive.set_genome(hornet_genome)
+	hive.reagents.add_reagent(HONEY, 50)
+	hive.harvest_honeycombs()
+	var/obj/item/weapon/reagent_containers/food/snacks/honeycomb/comb = locate(/obj/item/weapon/reagent_containers/food/snacks/honeycomb) in T
+	TEST_ASSERT_NOTNULL(comb, "A ligneous hornet hive did not produce a honeycomb.")
+	TEST_ASSERT_EQUAL(comb.genome, hornet_genome, "A harvested ligneous honeycomb has no genome reference.")
+	var/obj/item/tool/wrench/wrench = allocate(/obj/item/tool/wrench, T)
+	comb.attackby(wrench, user)
+	TEST_ASSERT(!QDELETED(comb), "A wrench cut a ligneous honeycomb.")
+	TEST_ASSERT_NULL(locate(/obj/item/stack/sheet/wood) in T, "A wrench made planks from a ligneous honeycomb.")
+	var/obj/item/weapon/hatchet/hatchet = allocate(/obj/item/weapon/hatchet, T)
+	comb.attackby(hatchet, user)
+	TEST_ASSERT(QDELETED(comb), "A hatchet did not cut a ligneous honeycomb.")
+	var/obj/item/stack/sheet/wood/comb_planks = locate(/obj/item/stack/sheet/wood) in T
+	TEST_ASSERT_NOTNULL(comb_planks, "A hatchet made no wooden planks from a ligneous honeycomb.")
+	TEST_ASSERT_EQUAL(comb_planks.amount, LIGNEOUS_COMB_WOOD, "A ligneous honeycomb made the wrong number of wooden planks.")
+
+	var/obj/item/weapon/reagent_containers/food/snacks/honeycomb/knife_comb = allocate(/obj/item/weapon/reagent_containers/food/snacks/honeycomb, T)
+	knife_comb.genome = hornet_genome
+	var/obj/item/weapon/kitchen/utensil/knife/knife = allocate(/obj/item/weapon/kitchen/utensil/knife, T)
+	knife_comb.attackby(knife, user)
+	TEST_ASSERT(QDELETED(knife_comb), "A knife did not cut a ligneous honeycomb.")
+	comb_planks = locate(/obj/item/stack/sheet/wood) in T
+	TEST_ASSERT_EQUAL(comb_planks.amount, LIGNEOUS_COMB_WOOD * 2, "Cutting a second ligneous honeycomb did not add its planks to the stack.")
+
+	var/obj/item/weapon/reagent_containers/food/snacks/honeycomb/plain_comb = allocate(/obj/item/weapon/reagent_containers/food/snacks/honeycomb, T)
+	plain_comb.genome = SSplant.seeds["honeybee"]
+	plain_comb.attackby(hatchet, user)
+	TEST_ASSERT(!QDELETED(plain_comb), "A hatchet cut a non-ligneous honeycomb into planks.")
+
+	var/turf/N = get_test_turf(2, 0)
+	var/obj/machinery/apiary/wild/wild = allocate(/obj/machinery/apiary/wild, N)
+	var/datum/bee/queen_bee/hornet/wild_queen = new()
+	wild_queen.genome = hornet_genome
+	wild.enterHive(wild_queen)
+	wild.health = 0
+	wild.updateHealth()
+	var/obj/item/stack/sheet/wood/nest_planks = locate(/obj/item/stack/sheet/wood) in N
+	TEST_ASSERT_NOTNULL(nest_planks, "A wild nest built by a ligneous queen dropped no wooden planks.")
+	TEST_ASSERT_EQUAL(nest_planks.amount, LIGNEOUS_NEST_WOOD, "A wild ligneous nest dropped the wrong number of wooden planks.")
+
+	var/turf/B = get_test_turf(4, 0)
+	var/obj/machinery/apiary/wild/plain_wild = allocate(/obj/machinery/apiary/wild, B)
+	var/datum/bee/queen_bee/plain_queen = new()
+	plain_queen.genome = SSplant.seeds["honeybee"]
+	plain_wild.enterHive(plain_queen)
+	plain_wild.health = 0
+	plain_wild.updateHealth()
+	TEST_ASSERT_NULL(locate(/obj/item/stack/sheet/wood) in B, "A non-ligneous wild nest dropped wooden planks.")
+
+/datum/unit_test/beekeeping_items/poppy_pretzel_queen_packet/start()
+	var/obj/machinery/microwave/microwave = allocate(/obj/machinery/microwave)
+	var/datum/recipe/poppypretzel/recipe = new()
+	allocate(/obj/item/queen_bee, microwave)
+	allocate(/obj/item/weapon/reagent_containers/food/snacks/egg, microwave)
+	TEST_ASSERT(!recipe.check_items(microwave), "A queen packet satisfied the poppy pretzel recipe.")
+	allocate(/obj/item/seeds/poppyseed, microwave)
+	TEST_ASSERT_EQUAL(recipe.check_items(microwave), 1, "A queen packet broke the poppy pretzel recipe when a poppy seed packet was present.")

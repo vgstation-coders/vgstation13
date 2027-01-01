@@ -1157,7 +1157,13 @@ var/list/bee_carnivore_prey = list(
 			return
 	var/datum/seed/swarm_genome = get_swarm_genome()
 	var/hematophage = swarm_genome && swarm_genome.hematophage && !swarm_genome.tranquil
-	var/bites = is_carnivorous() && (!bee_species.feeds_larva_meat || (home && home.wants_meat()))
+	var/carnivorous = is_carnivorous()
+	var/bites = carnivorous && !bee_species.feeds_larva_meat
+	if(carnivorous && !bites && home && home.species && home.species.feeds_larva_meat)
+		for(var/datum/bee_brood/L in home.brood)
+			if(!L.fed)
+				bites = TRUE
+				break
 	if(!bee_species.can_sting() && !hematophage && !bites)
 		if(force_pierce) // Bullets call AttackTarget(TRUE) to force a hit, skipping the cuddle cooldown.
 			bee_species.cuddle(target)

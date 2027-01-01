@@ -25,6 +25,12 @@ var/global/list/juice_items = list (
 	/obj/item/dictionary = list(PULP = 5),
 	)
 
+/proc/is_chitinous_produce(var/obj/item/O)
+	if(!istype(O, /obj/item/weapon/reagent_containers/food/snacks/grown))
+		return FALSE
+	var/obj/item/weapon/reagent_containers/food/snacks/grown/G = O
+	return G.seed && G.seed.chitinous
+
 /obj/machinery/reagentgrinder
 	name = "All-In-One Grinder"
 	icon = 'icons/obj/kitchen.dmi'
@@ -433,11 +439,6 @@ var/global/list/juice_items = list (
 		holdingitems -= O
 	holdingitems = list()
 
-/obj/machinery/reagentgrinder/proc/is_chitinous_produce(var/obj/item/O)
-	if(!istype(O, /obj/item/weapon/reagent_containers/food/snacks/grown))
-		return FALSE
-	var/obj/item/weapon/reagent_containers/food/snacks/grown/G = O
-	return G.seed && G.seed.chitinous
 
 /obj/machinery/reagentgrinder/proc/is_allowed(var/obj/item/weapon/reagent_containers/O)
 	for (var/i in blend_items)

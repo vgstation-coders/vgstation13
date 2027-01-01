@@ -157,7 +157,54 @@
 	if(larval_starving)
 		add_planthealth(-LARVAL_STARVE_DAMAGE)
 	if(seed.eusocial)
-		process_eusocial()
+		if(dead)
+			eusocial_spread_timer = 0
+		else
+			if(eusocial_queen != src && !(eusocial_queen && !QDELETED(eusocial_queen) && eusocial_queen.seed == seed && eusocial_queen.is_eusocial_queen()))
+				var/eusocial_range = get_eusocial_range()
+				var/obj/machinery/portable_atmospherics/hydroponics/found_queen = null
+				if(eusocial_range > 0)
+					for(var/obj/machinery/portable_atmospherics/hydroponics/tray in hydro_trays)
+						if(QDELETED(tray) || tray == src || tray.z != z)
+							continue
+						if(get_dist(src, tray) > eusocial_range)
+							continue
+						if(!tray.is_eusocial_queen() || tray.seed != seed)
+							continue
+						found_queen = tray
+						break
+				if(found_queen)
+					eusocial_queen = found_queen
+				else
+					add_planthealth(-EUSOCIAL_ORPHAN_DAMAGE)
+					if(prob(EUSOCIAL_REQUEEN_CHANCE))
+						eusocial_queen = src
+			if(!dead)
+				eusocial_spread_timer++
+				if(eusocial_spread_timer >= max(1, round(seed.maturation)))
+					eusocial_spread_timer = 0
+					var/eusocial_range = get_eusocial_range()
+					if(eusocial_range > 0)
+						var/list/targets = list()
+						for(var/obj/machinery/portable_atmospherics/hydroponics/tray in hydro_trays)
+							if(QDELETED(tray) || tray == src || tray.z != z || !isturf(tray.loc) || tray.dead || tray.closed_system)
+								continue
+							if(get_dist(src, tray) > eusocial_range)
+								continue
+							if(tray.seed && !tray.seed.is_baseline_weed())
+								continue
+							targets += tray
+						if(targets.len)
+							var/obj/machinery/portable_atmospherics/hydroponics/target = pick(targets)
+							var/claimed_weed = target.seed && target.seed.is_baseline_weed()
+							if(claimed_weed)
+								target.remove_plant()
+							target.plant_seed(seed, eusocial_queen)
+							if(claimed_weed)
+								target.weedlevel = WEEDLEVEL_MAX
+								target.pestlevel = PESTLEVEL_MAX
+								target.update_icon()
+							msg_admin_attack("eusocial ([seed.display_name]) has spread out of a tray. <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[target.x];Y=[target.y];Z=[target.z]'>(JMP)</a>, last touched by [key_name_last_user]. Seed id: [seed.uid]. ([bad_stuff()])")
 	check_light(T)
 	check_gasses(environment)
 	check_kpa(environment)

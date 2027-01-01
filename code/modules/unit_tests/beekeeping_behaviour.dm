@@ -24,7 +24,7 @@
 
 /datum/unit_test/proc/behaviour_run_tray_cycles(var/obj/machinery/portable_atmospherics/hydroponics/tray, var/cycles)
 	for(var/i = 1 to cycles)
-		tray.force_update = TRUE
+		tray.lastcycle = world.time - tray.cycledelay - 1
 		tray.process()
 
 /datum/unit_test/proc/behaviour_grown(var/datum/seed/seed, var/turf/T)
@@ -182,7 +182,12 @@
 	worker.plant_seed(seed, queen)
 	queen.die()
 	worker.plant_health = 50
-	worker.process_eusocial()
+	worker.nutrientlevel = 0
+	worker.waterlevel = 0
+	worker.toxinlevel = 0
+	worker.pestlevel = 0
+	worker.weedlevel = 0
+	behaviour_run_tray_cycles(worker, 1)
 	TEST_ASSERT_EQUAL(worker.get_planthealth(), 50 - EUSOCIAL_ORPHAN_DAMAGE, "An orphaned worker did not lose EUSOCIAL_ORPHAN_DAMAGE.")
 
 /datum/unit_test/beekeeping_eusocial_requeen/start()
@@ -199,7 +204,7 @@
 	queen.die()
 	for(var/i = 1 to 1000)
 		worker.plant_health = seed.endurance
-		worker.process_eusocial()
+		behaviour_run_tray_cycles(worker, 1)
 		if(worker.eusocial_queen == worker)
 			break
 	TEST_ASSERT_EQUAL(worker.eusocial_queen, worker, "An orphaned eusocial worker never became a queen.")
@@ -225,7 +230,12 @@
 	TEST_ASSERT_EQUAL(packet_tray.seed, seed, "The eusocial packet was not planted.")
 	TEST_ASSERT_EQUAL(packet_tray.eusocial_queen, packet_tray, "A packet-planted eusocial tray did not become a queen.")
 	worker.plant_health = 50
-	worker.process_eusocial()
+	worker.nutrientlevel = 0
+	worker.waterlevel = 0
+	worker.toxinlevel = 0
+	worker.pestlevel = 0
+	worker.weedlevel = 0
+	behaviour_run_tray_cycles(worker, 1)
 	TEST_ASSERT_EQUAL(worker.eusocial_queen, packet_tray, "An orphaned worker did not adopt a packet-planted queen of the same line.")
 	TEST_ASSERT_EQUAL(worker.get_planthealth(), 50, "An orphaned worker took damage while a packet-planted queen was in range.")
 
@@ -338,9 +348,11 @@
 	seed.products = list(/obj/item/weapon/reagent_containers/food/snacks/grown/tomato)
 	seed.potency = 173
 	var/saw_weed = FALSE
-	var/saw_critter = FALSE
+	var/saw_bee = FALSE
+	var/saw_cockroach = FALSE
+	var/saw_cricket = FALSE
 	var/saw_reagent_product = FALSE
-	for(var/i = 1 to 300)
+	for(var/i = 1 to 600)
 		seed.harvest(user)
 		for(var/obj/item/weapon/reagent_containers/food/snacks/grown/G in T)
 			if(istype(G, /obj/item/weapon/reagent_containers/food/snacks/grown/tomato))
@@ -385,13 +397,21 @@
 				TEST_ASSERT_NULL(bee_datum.home, "A tranquil harvest extra bee datum was not homeless.")
 				TEST_ASSERT_EQUAL(bee_datum.species.common_name, BEESPECIES_NORMAL, "A tranquil harvest extra bee was not the baseline species.")
 				TEST_ASSERT_EQUAL(bee_datum.genome, bees_species[BEESPECIES_NORMAL].baseline_genome, "A tranquil harvest extra bee did not have the baseline genome.")
-			saw_critter = TRUE
+				saw_bee = TRUE
+			else if(A.type == /mob/living/simple_animal/cockroach)
+				saw_cockroach = TRUE
+			else if(A.type == /mob/living/simple_animal/cricket)
+				saw_cricket = TRUE
+			else
+				TEST_ASSERT(FALSE, "A tranquil harvest dropped an unexpected critter [A.type].")
 			qdel(A)
-		if(saw_weed && saw_critter && saw_reagent_product)
+		if(saw_weed && saw_bee && saw_cockroach && saw_cricket && saw_reagent_product)
 			break
 	TEST_ASSERT(saw_weed, "A tranquil plant never dropped a weed product.")
 	TEST_ASSERT(saw_reagent_product, "A tranquil plant never dropped a weed product with reagents.")
-	TEST_ASSERT(saw_critter, "A tranquil plant never dropped a small critter.")
+	TEST_ASSERT(saw_bee, "A tranquil plant never dropped a small baseline bee.")
+	TEST_ASSERT(saw_cockroach, "A tranquil plant never dropped a cockroach.")
+	TEST_ASSERT(saw_cricket, "A tranquil plant never dropped a cricket.")
 
 /datum/unit_test/beekeeping_tranquil_harvest_extra/Destroy()
 	if(registered_seed && SSplant)

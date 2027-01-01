@@ -713,20 +713,6 @@
 	else
 		menustat = "void"
 
-/obj/machinery/biogenerator/proc/check_cost(var/cost, var/uses_cbiomass = FALSE)
-	var/available = uses_cbiomass ? cpoints : points
-	if (cost > available)
-		menustat = uses_cbiomass ? "nocpoints" : "nopoints"
-		return 1
-	if (uses_cbiomass)
-		cpoints -= cost
-	else
-		points -= cost
-	processing = 1
-	update_icon()
-	updateUsrDialog()
-	sleep(30)
-
 /obj/machinery/biogenerator/proc/create_product(var/item, var/num)
 	var/datum/biogen_recipe/recipe=recipes[item]
 	if(!recipe)
@@ -735,8 +721,19 @@
 	if(!(num in (recipe.other_amounts + 1)))
 		return 0
 
-	if(check_cost(recipe.cost*num, recipe.uses_cbiomass))
+	var/cost = recipe.cost * num
+	var/available = recipe.uses_cbiomass ? cpoints : points
+	if(cost > available)
+		menustat = recipe.uses_cbiomass ? "nocpoints" : "nopoints"
 		return 0
+	if(recipe.uses_cbiomass)
+		cpoints -= cost
+	else
+		points -= cost
+	processing = 1
+	update_icon()
+	updateUsrDialog()
+	sleep(30)
 
 	if(recipe.reagent)
 		beaker.reagents.add_reagent(recipe.reagent,recipe.amount_per_unit*num)

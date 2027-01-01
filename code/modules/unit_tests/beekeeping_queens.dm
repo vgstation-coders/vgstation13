@@ -14,7 +14,6 @@
 	hive.brood.Add(larva)
 	hive.nutrilevel = 50
 	hive.worker_bees_inside = 1
-	TEST_ASSERT(hive.wants_meat(), "A hornet hive with an unfed larva does not want meat.")
 	var/time_before = larva.time
 	for(var/i = 1 to WASP_LARVA_STARVE_CYCLES + 1)
 		hive.lastcycle = world.time - hive.cycledelay - 1
@@ -41,7 +40,6 @@
 	TEST_ASSERT_EQUAL(target.getBruteLoss(), BEE_BITE_DAMAGE, "A hornet whose hive wants meat did not bite.")
 	hive.enterHive(B)
 	TEST_ASSERT(larva.fed, "Returning with meat did not feed the unfed larva.")
-	TEST_ASSERT(!hive.wants_meat(), "The hive still wants meat after feeding its only larva.")
 
 /datum/unit_test/beekeeping_queens/hornet_larva_hatch/start()
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
@@ -275,6 +273,30 @@
 	TEST_ASSERT(hive.genome == resident_genome, "A rejected weaker queen changed the hive genome.")
 	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/bee/queen_bee) in T, "A weaker cross-species queen did not leave a corpse.")
 
+/datum/unit_test/beekeeping_queens/requeen_weaker_cross_species_with_queen_dies/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
+	hive.species = bees_species[BEESPECIES_HORNET]
+	var/datum/seed/resident_genome = beekeeping_test_genome()
+	resident_genome.name = "resident hornet queen line"
+	resident_genome.lifespan = 0
+	hive.set_genome(resident_genome)
+	hive.queen_bees_inside = 1
+	hive.worker_bees_inside = 2
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/obj/item/queen_bee/packet = allocate(/obj/item/queen_bee, get_test_turf(1, 0))
+	packet.species = bees_species[BEESPECIES_NORMAL]
+	packet.seed = beekeeping_test_genome()
+	hive.attackby(packet, user)
+	TEST_ASSERT(QDELETED(packet), "A rejected weaker cross-species queen packet was not consumed.")
+	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 1, "A weaker cross-species queen did not leave the resident queen alone.")
+	TEST_ASSERT_EQUAL(hive.rival_queens.len, 0, "A weaker cross-species queen was scheduled as a leaving rival.")
+	TEST_ASSERT_EQUAL(hive.worker_bees_inside, 2, "Rejecting a weaker cross-species queen displaced the resident workers.")
+	TEST_ASSERT(hive.species == bees_species[BEESPECIES_HORNET], "A weaker cross-species queen changed the hive species.")
+	TEST_ASSERT(hive.genome == resident_genome, "A weaker cross-species queen changed the hive genome.")
+	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/bee/queen_bee) in T, "A weaker cross-species queen did not leave a corpse when a resident queen was present.")
+	TEST_ASSERT_NULL(locate(/obj/effect/decal/cleanable/bee/queen_bee/hornet) in T, "A weaker cross-species queen killed the resident hornet queen.")
+
 /datum/unit_test/beekeeping_queens/requeen_stronger_cross_species_takes_over/start()
 	var/turf/T = get_test_turf(0, 0)
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
@@ -332,7 +354,7 @@
 	TEST_ASSERT_EQUAL(left_queen.genome, rival, "The departing rival queen did not keep her genome.")
 	TEST_ASSERT_EQUAL(hive.genome, resident, "A losing rival queen changed the hive genome.")
 
-/datum/unit_test/beekeeping_queens/requeen_stronger_rival_displaces_resident/start()
+/datum/unit_test/beekeeping_queens/requeen_stronger_cross_species_kills_resident/start()
 	var/turf/T = get_test_turf(0, 0)
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
 	hive.species = bees_species[BEESPECIES_NORMAL]
@@ -349,21 +371,14 @@
 	var/obj/item/queen_bee/hornet/packet = allocate(/obj/item/queen_bee/hornet, get_test_turf(1, 0))
 	packet.seed = rival
 	hive.attackby(packet, user)
-	TEST_ASSERT(hive.species == bees_species[BEESPECIES_HORNET], "A stronger rival queen did not take over the hive species.")
-	TEST_ASSERT(hive.genome == rival, "A stronger rival queen did not set the hive genome.")
-	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 2, "A stronger rival queen did not join the hive while the resident is still inside.")
-	TEST_ASSERT_EQUAL(hive.rival_queens.len, 1, "The weaker resident queen was not scheduled to leave.")
-	TEST_ASSERT_EQUAL(hive.worker_bees_inside, 0, "A stronger rival queen did not displace the resident workers.")
-	TEST_ASSERT_EQUAL(hive.foreign_workers.len, 2, "A stronger rival queen did not track the resident workers as foreign_workers.")
-	hive.rival_queens[1].rival_leave_time = world.time - BEE_RIVAL_QUEEN_LEAVE_TIME
-	hive.lastcycle = world.time - hive.cycledelay - 1
-	hive.process()
-	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 1, "The weaker resident queen did not leave after BEE_RIVAL_QUEEN_LEAVE_TIME.")
-	var/mob/living/simple_animal/bee/left = locate(/mob/living/simple_animal/bee) in T
-	TEST_ASSERT_NOTNULL(left, "The weaker resident queen did not become a homeless queen swarm.")
-	var/datum/bee/queen_bee/left_queen = locate(/datum/bee/queen_bee) in left.bees
-	TEST_ASSERT_NOTNULL(left_queen, "The departing resident swarm has no queen.")
-	TEST_ASSERT_EQUAL(left_queen.genome, resident, "The departing resident queen did not keep her genome.")
+	TEST_ASSERT(hive.species == bees_species[BEESPECIES_HORNET], "A stronger cross-species queen did not take over the hive species.")
+	TEST_ASSERT(hive.genome == rival, "A stronger cross-species queen did not set the hive genome.")
+	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 1, "A stronger cross-species queen did not replace the resident queen.")
+	TEST_ASSERT_EQUAL(hive.rival_queens.len, 0, "A stronger cross-species queen scheduled the resident queen as a leaving rival.")
+	TEST_ASSERT_EQUAL(hive.worker_bees_inside, 0, "A stronger cross-species queen did not displace the resident workers.")
+	TEST_ASSERT_EQUAL(hive.foreign_workers.len, 2, "A stronger cross-species queen did not track the resident workers as foreign_workers.")
+	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/bee/queen_bee) in T, "A stronger cross-species queen did not leave a resident queen corpse.")
+	TEST_ASSERT_NULL(locate(/obj/effect/decal/cleanable/bee/queen_bee/hornet) in T, "A stronger cross-species queen left a hornet corpse instead of the resident bee corpse.")
 
 /datum/unit_test/beekeeping_queens/grab_two_sorters_one_queen/start()
 	var/turf/T = get_test_turf(0, 0)

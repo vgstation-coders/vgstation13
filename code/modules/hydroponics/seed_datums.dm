@@ -598,8 +598,148 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 				if(weed && weed.products && weed.products.len)
 					weed.generate_product(harvest_turf, user, round(potency), 1)
 			else
-				var/mob/living/simple_animal/bee/harvested_bee = new /mob/living/simple_animal/bee(harvest_turf)
-				harvested_bee.addBee(new /datum/bee())
+				var/critter_type = pick(/mob/living/simple_animal/bee, /mob/living/simple_animal/cockroach, /mob/living/simple_animal/cricket)
+				if(critter_type == /mob/living/simple_animal/bee)
+					var/mob/living/simple_animal/bee/harvested_bee = new(harvest_turf)
+					harvested_bee.addBee(new /datum/bee())
+				else
+					new critter_type(harvest_turf)
+
+/datum/seed/proc/get_analyzer_other_data()
+	var/list/dat = list()
+	if(harvest_repeat)
+		dat += "This plant can be harvested repeatedly.<br>"
+		if(harvest_repeat > 1)
+			dat += "This plant harvests itself when ready.<br>"
+
+	if(immutable == -1)
+		dat += "This plant is highly mutable.<br>"
+	else if(immutable > 0)
+		dat += "This plant does not possess genetics that are alterable.<br>"
+
+	if(mutants && mutants.len)
+		dat += "It exhibits a high degree of potential subspecies mutations.<br>"
+
+	if(products && products.len)
+		dat += "The mature plant will produce [products.len == 1 ? "fruit" : "[products.len] varieties of fruit"].<br>"
+
+	if(nutrient_consumption == 0)
+		dat += "It does not require nutrients to subsist.<br>"
+	else
+		dat += "It consumes [nutrient_consumption] unit[nutrient_consumption == 1 ? "" : "s"] of nutrient per cycle.<br>"
+
+	if(fluid_consumption == 0)
+		dat += "It does not require any fluids to subsist.<br>"
+	else if(toxin_affinity < 5)
+		dat += "It requires [fluid_consumption] unit[fluid_consumption == 1 ? "" : "s"] of water per cycle.<br>"
+	else if(toxin_affinity > 7)
+		dat += "It requires [fluid_consumption] unit[fluid_consumption == 1 ? "" : "s"] of toxins per cycle.<br>"
+	else if(toxin_affinity >= 5 && toxin_affinity <= 7)
+		dat += "It requires [fluid_consumption * 0.5] unit[fluid_consumption == 1 ? "" : "s"] of both water and toxins per cycle.<br>"
+
+	dat += "It thrives in a temperature of [ideal_heat] Kelvin and can tolerate deviations of up to [heat_tolerance] Kelvin.<br>"
+
+	dat += "It can tolerate pressures between [lowkpa_tolerance] and [highkpa_tolerance] kPa.<br>"
+
+	dat += "It thrives in a light level of [ideal_light] lumen[ideal_light == 1 ? "" : "s"], and can tolerate a deviation of up to [light_tolerance] lumen[light_tolerance == 1 ? "" : "s"] from it.<br>"
+
+	dat += "It has a toxin affinity of [toxin_affinity] "
+	if(toxin_affinity < 5)
+		dat += "and will get damaged if exposed to them.<br>"
+	else if(toxin_affinity > 7)
+		dat += "and will require toxins as a fluid, getting damaged if exposed to water.<br>"
+	else if(toxin_affinity >= 5 && toxin_affinity <= 7)
+		dat += "and requires both water and toxins, being able somewhat to tolerate either.<br>"
+
+	dat += "It has a pest tolerance of [pest_tolerance]. "
+	if(pest_tolerance < 30)
+		dat += "It is highly sensitive to them.<br>"
+	else if(pest_tolerance > 70)
+		dat += "It is remarkably resistant to them.<br>"
+	else
+		dat += "It is average.<br>"
+
+	dat += "It has a weed tolerance of [weed_tolerance]. "
+	if(weed_tolerance < 30)
+		dat += "It is highly sensitive to them.<br>"
+	else if(weed_tolerance > 70)
+		dat += "It is remarkably resistant to them.<br>"
+	else
+		dat += "It is average.<br>"
+
+	if(consume_gasses)
+		for(var/gas in consume_gasses)
+			dat += "It will consume [consume_gasses[gas]] moles of [gas] from the environment per cycle.<br>"
+	if(gas_absorb)
+		dat += "It will absorb the consumed gases, slowly gaining potency as it does.<br>Its produce can also absorb the consumed gases and will slowly turn them into reagents.<br>"
+	if(exude_gasses)
+		for(var/gas in exude_gasses)
+			var/amount = max(1,round((exude_gasses[gas]*round(potency))/exude_gasses.len))
+			dat += "It will exude [amount] moles of [gas] into the environment per cycle.<br>"
+
+	switch(spread)
+		if(1)
+			dat += "It is capable of growing beyond the confines of a tray.<br>"
+		if(2)
+			dat += "It is a robust and vigorous vine that will spread rapidly.<br>"
+
+	if(hematophage)
+		dat += "It is a highly specialized hematophage that will only draw nutrients from blood.<br>"
+
+	switch(voracious)
+		if(1)
+			dat += "It is omnivorous and will eat tray pests and weeds for sustenance.<br>"
+		if(2)
+			dat	+= "It is carnivorous and poses a significant threat to living things around it.<br>"
+
+	if(alter_temp)
+		dat += "It will gradually alter the local room temperature to match its ideal habitat.<br>"
+
+	if(ligneous)
+		dat += "It is a ligneous plant with strong and robust stems.<br>"
+
+	if(chitinous)
+		dat += "It is chitinous and possesses a hardened shell that requires an axe to harvest.<br>"
+
+	if(larval_dependent)
+		dat += "It is larval-dependent and its mature form needs an immature plant of the same trait nearby to subsist.<br>"
+
+	if(waxy)
+		dat += "It is waxy and coated in a layer that deflects liquid sprays, though strong acids can pierce it.<br>"
+
+	if(eusocial)
+		dat += "It is eusocial and will slowly spread to nearby trays.<br>"
+
+	if(tranquil)
+		dat += "It is tranquil and lives peacefully with pests and weeds.<br>"
+
+	if(hyperaggressive)
+		dat += "It is hyperaggressive and its traits turn hostile.<br>"
+
+	if(thorny)
+		dat += "It possesses a cover of sharp thorns.<br>"
+
+	if(stinging)
+		dat += "It possesses a cover of fine stingers capable of releasing chemicals on touch.<br>"
+
+	if(teleporting)
+		dat += "It possesses a high degree of temporal/spatial instability and may cause spontaneous bluespace disruptions.<br>"
+
+	switch(juicy)
+		if(1)
+			dat += "Its fruit is soft-skinned and abudantly juicy.<br>"
+		if(2)
+			dat	+= "Its fruit is excessively soft and juicy.<br>"
+
+	if(biolum)
+		if(biolum_colour == "#FFFFFF")
+			dat += "It is bio-luminescent and glows pure white.<br>" //exception for shardlime
+		else
+			dat += "It is [biolum_colour ? "<font color='[biolum_colour]'>bio-luminescent</font>" : "bio-luminescent"].<br>"
+	return dat
+
+/datum/seed/insect/get_analyzer_other_data()
+	return list()
 
 /datum/seed/proc/is_baseline_weed()
 	return (name in weed_invasion_seeds) && roundstart && SSplant && SSplant.seeds[name] == src

@@ -200,9 +200,7 @@
 		stop_pulling()
 
 	update_inv_hand(index)
-	var/datum/component/hyper_thorns/thorns = get_component(/datum/component/hyper_thorns)
-	if(thorns)
-		thorns.hurt_hand(src, W)
+	INVOKE_EVENT(src, /event/item_picked_up, "item" = W)
 	W.pickup(src)
 	return 1
 

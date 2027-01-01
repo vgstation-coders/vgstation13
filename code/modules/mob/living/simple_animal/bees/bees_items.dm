@@ -403,6 +403,7 @@
 	desc = "A clutch of bee eggs, each carrying the genome of the hive they came from."
 	icon = 'icons/obj/apiary_bees_etc.dmi'
 	icon_state = "queen_larvae"
+	color = "#F2E2A4"
 	item_state = "egg"
 	w_class = W_CLASS_TINY
 	max_amount = BEE_EGGS_MAX_AMOUNT
@@ -453,6 +454,7 @@
 	desc = "A plump, wriggling wasp larva. It is rich in nutrients."
 	icon = 'icons/obj/apiary_bees_etc.dmi'
 	icon_state = "hornet_queen_larvae"
+	color = "#D8A878"
 	w_class = W_CLASS_TINY
 
 /obj/item/weapon/reagent_containers/food/snacks/wasp_larva/New()
@@ -467,6 +469,16 @@
 	desc = "Dripping with sugary sweetness. Grind it to separate the honey."
 	starting_materials = list(MAT_WAX = 4*CC_PER_SHEET_WAX)
 	var/list/authentic = list()
+	var/datum/seed/genome = null
+
+/obj/item/weapon/reagent_containers/food/snacks/honeycomb/attackby(obj/item/W, mob/user)
+	if(genome && genome.ligneous && (W.sharpness_flags & (CHOPWOOD|SHARP_BLADE)))
+		user.show_message("<span class='notice'>You cut \the [src] into wooden planks.</span>", MESSAGE_SEE)
+		playsound(loc, 'sound/effects/woodcutting.ogg', 50, 1)
+		drop_stack(/obj/item/stack/sheet/wood, get_turf(user), LIGNEOUS_COMB_WOOD, user)
+		qdel(src)
+		return
+	return ..()
 
 /obj/item/weapon/reagent_containers/food/snacks/honeycomb/New()
 	. = ..()
