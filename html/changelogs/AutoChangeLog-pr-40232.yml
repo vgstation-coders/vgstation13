@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Attackers no longer disappear, light up in the dark or turn around for a
+    moment with the "Person" attack animation.
