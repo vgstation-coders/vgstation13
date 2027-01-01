@@ -1,4 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- bugfix: Walker syndrome now makes the infected kick the people next to them.
