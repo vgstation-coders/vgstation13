@@ -8,17 +8,20 @@
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
 	hive.species = bees_species[BEESPECIES_HORNET]
 	var/datum/seed/genome = beekeeping_test_genome()
+	genome.lifespan = 0
 	hive.set_genome(genome)
 	var/datum/bee_brood/larva = new /datum/bee_brood(BEE_BROOD_STAGES * genome.maturation, FALSE)
 	hive.brood.Add(larva)
 	hive.nutrilevel = 50
+	hive.worker_bees_inside = 1
 	TEST_ASSERT(hive.wants_meat(), "A hornet hive with an unfed larva does not want meat.")
 	var/time_before = larva.time
-	hive.lastcycle = world.time - hive.cycledelay - 1
-	hive.process()
-	TEST_ASSERT_EQUAL(hive.brood.len, 1, "An unfed larva died before WASP_LARVA_STARVE_CYCLES.")
-	TEST_ASSERT_EQUAL(larva.time, time_before, "An unfed larva advanced its hatch countdown.")
-	TEST_ASSERT_EQUAL(larva.starve, 1, "An unfed larva did not track starvation.")
+	for(var/i = 1 to WASP_LARVA_STARVE_CYCLES + 1)
+		hive.lastcycle = world.time - hive.cycledelay - 1
+		hive.process()
+	TEST_ASSERT_EQUAL(hive.brood.len, 1, "An unfed larva died while adult workers were present.")
+	TEST_ASSERT_EQUAL(larva.time, time_before, "An unfed larva advanced its hatch countdown while adult workers were present.")
+	TEST_ASSERT_EQUAL(larva.starve, 0, "An unfed larva starved while adult workers were present.")
 
 /datum/unit_test/beekeeping_queens/hornet_meat_feeds_larva/start()
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
@@ -350,6 +353,8 @@
 	TEST_ASSERT(hive.genome == rival, "A stronger rival queen did not set the hive genome.")
 	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 2, "A stronger rival queen did not join the hive while the resident is still inside.")
 	TEST_ASSERT_EQUAL(hive.rival_queens.len, 1, "The weaker resident queen was not scheduled to leave.")
+	TEST_ASSERT_EQUAL(hive.worker_bees_inside, 0, "A stronger rival queen did not displace the resident workers.")
+	TEST_ASSERT_EQUAL(hive.foreign_workers.len, 2, "A stronger rival queen did not track the resident workers as foreign_workers.")
 	hive.rival_queens[1].rival_leave_time = world.time - BEE_RIVAL_QUEEN_LEAVE_TIME
 	hive.lastcycle = world.time - hive.cycledelay - 1
 	hive.process()
@@ -359,6 +364,84 @@
 	var/datum/bee/queen_bee/left_queen = locate(/datum/bee/queen_bee) in left.bees
 	TEST_ASSERT_NOTNULL(left_queen, "The departing resident swarm has no queen.")
 	TEST_ASSERT_EQUAL(left_queen.genome, resident, "The departing resident queen did not keep her genome.")
+
+/datum/unit_test/beekeeping_queens/grab_two_sorters_one_queen/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/turf/U = get_test_turf(1, 0)
+	var/mob/living/carbon/human/first = allocate(/mob/living/carbon/human, U)
+	first.a_intent = I_GRAB
+	var/mob/living/carbon/human/second = allocate(/mob/living/carbon/human, U)
+	second.a_intent = I_GRAB
+	var/mob/living/simple_animal/bee/adminSpawned/swarm = allocate(/mob/living/simple_animal/bee/adminSpawned, T)
+	swarm.addBee(new /datum/bee/queen_bee())
+	swarm.timestopped = TRUE
+	swarm.wander = FALSE
+	var/obj/item/weapon/bee_net/first_net = allocate(/obj/item/weapon/bee_net, U)
+	var/obj/item/weapon/bee_net/second_net = allocate(/obj/item/weapon/bee_net, U)
+	spawn(0)
+		first_net.afterattack(swarm, first, TRUE)
+	spawn(0)
+		second_net.afterattack(swarm, second, TRUE)
+	sleep(BEE_QUEEN_SORT_TIME + 5)
+	TEST_ASSERT_EQUAL(first_net.caught_bees.len + second_net.caught_bees.len, 1, "Two sorters on one swarm did not end with exactly one queen.")
+	TEST_ASSERT(first_net.caught_bees.len != second_net.caught_bees.len, "Both sorters ended up with the queen.")
+	TEST_ASSERT_EQUAL(swarm.sorting, 0, "The sorting counter was not cleared after both sorters finished.")
+
+/datum/unit_test/beekeeping_queens/queen_packet_on_insertion/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/turf/U = get_test_turf(1, 0)
+	var/mob/living/carbon/human/first_user = allocate(/mob/living/carbon/human, U)
+	var/mob/living/carbon/human/second_user = allocate(/mob/living/carbon/human, U)
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
+	var/datum/seed/first_genome = beekeeping_test_genome()
+	first_genome.name = "first hornet line"
+	first_genome.lifespan = 0
+	var/obj/item/queen_bee/hornet/first_packet = allocate(/obj/item/queen_bee/hornet, U)
+	first_packet.seed = first_genome
+	hive.attackby(first_packet, first_user)
+	TEST_ASSERT_EQUAL(hive.faction, "\ref[first_user]", "An installed hornet queen did not run on_insertion.")
+	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 1, "An installed hornet queen did not enter the empty hive.")
+	var/datum/seed/second_genome = beekeeping_test_genome()
+	second_genome.name = "second hornet line"
+	second_genome.lifespan = 0
+	var/obj/item/queen_bee/hornet/second_packet = allocate(/obj/item/queen_bee/hornet, U)
+	second_packet.seed = second_genome
+	hive.attackby(second_packet, second_user)
+	TEST_ASSERT_EQUAL(hive.rival_queens.len, 1, "A second hornet line did not become a leaving rival.")
+	TEST_ASSERT_EQUAL(hive.faction, "\ref[first_user]", "A leaving rival hornet queen ran on_insertion.")
+
+	var/turf/T2 = get_test_turf(2, 0)
+	var/obj/machinery/apiary/rejecting = allocate(/obj/machinery/apiary, T2)
+	var/datum/bee_species/high_rank_species = allocate(/datum/bee_species)
+	high_rank_species.queen_rank = BEE_QUEEN_RANK_HORNET + 1
+	rejecting.species = high_rank_species
+	rejecting.set_genome(beekeeping_test_genome())
+	rejecting.worker_bees_inside = 1
+	rejecting.faction = "original"
+	var/obj/item/queen_bee/hornet/rejected_packet = allocate(/obj/item/queen_bee/hornet, U)
+	rejected_packet.seed = beekeeping_test_genome()
+	rejecting.attackby(rejected_packet, second_user)
+	TEST_ASSERT_EQUAL(rejecting.queen_bees_inside, 0, "A rejected weaker hornet queen entered the hive.")
+	TEST_ASSERT_EQUAL(rejecting.faction, "original", "A rejected hornet queen ran on_insertion.")
+
+/datum/unit_test/beekeeping_queens/nuke_act_clears_queen_queues/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	hive.set_genome(beekeeping_test_genome())
+	var/datum/bee/foreign = new /datum/bee()
+	var/datum/bee/queen_bee/rival = new /datum/bee/queen_bee()
+	hive.foreign_workers.Add(foreign)
+	hive.rival_queens.Add(rival)
+	hive.next_foreign_worker_leave = world.time + BEE_DISPLACE_INTERVAL
+	var/mob/living/simple_animal/bee/adminSpawned/bee = allocate(/mob/living/simple_animal/bee/adminSpawned, T)
+	bee.home = hive
+	bee.nuke_act()
+	TEST_ASSERT(QDELETED(foreign), "nuke_act did not clear foreign_workers.")
+	TEST_ASSERT(QDELETED(rival), "nuke_act did not clear rival_queens.")
+	TEST_ASSERT_EQUAL(hive.foreign_workers.len, 0, "nuke_act left foreign_workers behind.")
+	TEST_ASSERT_EQUAL(hive.rival_queens.len, 0, "nuke_act left rival_queens behind.")
+	TEST_ASSERT_EQUAL(hive.next_foreign_worker_leave, 0, "nuke_act did not clear the displacement timer.")
 
 /datum/unit_test/beekeeping_queens/requeen_same_line/start()
 	var/turf/T = get_test_turf(0, 0)

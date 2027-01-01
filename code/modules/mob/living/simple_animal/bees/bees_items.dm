@@ -144,7 +144,7 @@
 /obj/item/weapon/bee_smoker/proc/puff(var/turf/T, var/mob/user)
 	if(!T)
 		return FALSE
-	if(user && !(T in view(user)))
+	if(user && !(T in view(BEE_SMOKER_RANGE, user)))
 		to_chat(user, "<span class='warning'>You can't see that spot from here.</span>")
 		return FALSE
 	if(fuel < BEE_SMOKER_FUEL_PER_PUFF)
@@ -224,14 +224,24 @@
 			var/mob/living/carbon/human/H = user
 			if(H.gloves)
 				gloved = TRUE
+		var/mob/previous_target = queen_swarm.target
+		var/turf/previous_target_turf = queen_swarm.target_turf
+		var/angry_at_user = queen_swarm.intent == BEE_OUT_FOR_ENEMIES && queen_swarm.target == user
 		if(queen_species.stings_while_sorting && !gloved)
 			queen_swarm.target = user
 			queen_swarm.target_turf = get_turf(user)
 			queen_swarm.AttackTarget()
-		queen_swarm.sorting = TRUE
+			if(!angry_at_user)
+				queen_swarm.target = previous_target
+				queen_swarm.target_turf = previous_target_turf
+		queen_swarm.sorting++
 		var/sorted = do_after(user, queen_swarm, BEE_QUEEN_SORT_TIME)
-		queen_swarm.sorting = FALSE
+		if(!queen_swarm.gcDestroyed)
+			queen_swarm.sorting = max(0, queen_swarm.sorting - 1)
 		if(!sorted)
+			return
+		if(queen_swarm.gcDestroyed || !(queen in queen_swarm.bees))
+			to_chat(user, "<span class='warning'>The queen slipped away before you could net her.</span>")
 			return
 		queen_swarm.bees.Remove(queen)
 		queen.mob = null

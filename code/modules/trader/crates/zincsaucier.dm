@@ -646,14 +646,17 @@ var/global/global_cricket_population = 0
 			visible_message("<span class='good'>The hive fans smoke, calming the residents for the harvest.</span>")
 
 		if(do_after(user, loc, 50))
-			var/had_honey = reagents.total_volume > 0
+			var/had_honey = reagents.total_volume >= 1
+			var/had_larva = species && species.feeds_larva_meat && brood.len
 			var/brood_before = brood.len
 			var/harvested_combs = harvest_honeycombs()
 			var/harvested_eggs = brood.len < brood_before && !(species && species.feeds_larva_meat)
 			if(harvested_combs && harvested_eggs)
 				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs and collect some brood eggs.</span>")
 			else if(harvested_combs)
-				if(!had_honey && species && species.feeds_larva_meat)
+				if(had_honey && had_larva)
+					to_chat(user, "<span class='notice'>You harvest the honeycombs and collect some wasp larva.</span>")
+				else if(had_larva)
 					to_chat(user, "<span class='notice'>You raid the brood comb and collect some wasp larva.</span>")
 				else
 					to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")

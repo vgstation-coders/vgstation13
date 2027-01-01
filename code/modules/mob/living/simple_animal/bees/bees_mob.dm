@@ -60,7 +60,7 @@ var/list/bee_carnivore_prey = list(
 	var/list/visited_plants = list()
 	var/datum/bee_species/bee_species = null
 	var/turf/building = null
-	var/sorting = FALSE
+	var/sorting = 0
 	pass_flags = PASSTABLE | PASSRAILING
 	turns_per_move = 6
 	density = 0
@@ -95,12 +95,21 @@ var/list/bee_carnivore_prey = list(
 		var/list/open_turfs = list()
 		for(var/step_dir in alldirs)
 			var/turf/candidate = get_step(src, step_dir)
-			if(candidate && !is_blocked_turf(candidate))
+			if(candidate && !is_blocked_turf(candidate) && check_path_to(src, candidate, 1))
 				open_turfs += candidate
-		if(open_turfs.len)
+		while(open_turfs.len)
 			var/turf/erratic_turf = pick(open_turfs)
-			NewLoc = erratic_turf
-			Dir = get_dir(src, erratic_turf)
+			open_turfs -= erratic_turf
+			if(turf_has_lit_campfire(erratic_turf))
+				roast()
+				return FALSE
+			if(is_wet())
+				return FALSE
+			. = ..(erratic_turf, get_dir(src, erratic_turf), step_x, step_y, glide_size_override)
+			if(.)
+				if(single_direction)
+					dir = SOUTH
+				return .
 	if(isturf(NewLoc) && turf_has_lit_campfire(NewLoc))
 		roast()
 		return FALSE
@@ -383,6 +392,13 @@ var/list/bee_carnivore_prey = list(
 		home.queen_bees_inside = 0
 		home.worker_bees_inside = 0
 		home.brood.Cut()
+		for(var/datum/bee/B in home.foreign_workers)
+			qdel(B)
+		home.foreign_workers.Cut()
+		for(var/datum/bee/queen_bee/Q in home.rival_queens)
+			qdel(Q)
+		home.rival_queens.Cut()
+		home.next_foreign_worker_leave = 0
 
 	//this may or may not kill them all, but it'll at least spawn a good amount of bee corpses
 	adjustBruteLoss(100, TRUE)
@@ -1127,7 +1143,7 @@ var/list/bee_carnivore_prey = list(
 			start_walk_to(target, 0, fast_lag)//fast bees however never stop chasing until their target is either dead or out of sight.
 
 /mob/living/simple_animal/bee/proc/AttackTarget(var/force_pierce = FALSE)
-	if (sorting)
+	if (sorting > 0)
 		return
 	if (!target)
 		return

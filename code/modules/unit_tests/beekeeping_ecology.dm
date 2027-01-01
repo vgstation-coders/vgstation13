@@ -129,6 +129,38 @@
 	erratic_bee.Move(erratic_turf)
 	TEST_ASSERT_EQUAL(get_turf(erratic_bee), open_turf, "Erratic light movement did not take the only open adjacent step.")
 
+/datum/unit_test/beekeeping_ecology_light_diagonal/start()
+	var/turf/start = get_test_turf(4, 4)
+	var/turf/diagonal = get_step(start, NORTHEAST)
+	for(var/dir in alldirs)
+		if(dir == NORTHEAST)
+			continue
+		allocate(/obj/structure/closet, get_step(start, dir))
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.ideal_light = BEE_LIGHT_LEVEL_MAX * 2
+	genome.light_tolerance = 0
+	var/mob/living/simple_animal/bee/adminSpawned/bee = beekeeping_ecology_bee(genome, start)
+	bee.light_erratic_chance = 100
+	bee.Move(start)
+	TEST_ASSERT(!is_blocked_turf(diagonal), "The diagonal erratic test target is blocked.")
+	TEST_ASSERT_EQUAL(get_turf(bee), start, "Erratic light movement cut the corner between two walls.")
+
+/datum/unit_test/beekeeping_ecology_light_windoor/start()
+	var/turf/start = get_test_turf(4, 4)
+	for(var/dir in alldirs)
+		if(dir == EAST)
+			continue
+		allocate(/obj/structure/closet, get_step(start, dir))
+	var/obj/machinery/door/window/windoor = allocate(/obj/machinery/door/window, start)
+	windoor.dir = EAST
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.ideal_light = BEE_LIGHT_LEVEL_MAX * 2
+	genome.light_tolerance = 0
+	var/mob/living/simple_animal/bee/adminSpawned/bee = beekeeping_ecology_bee(genome, start)
+	bee.light_erratic_chance = 100
+	bee.Move(start)
+	TEST_ASSERT_EQUAL(get_turf(bee), start, "Erratic light movement passed through a closed windoor.")
+
 /datum/unit_test/beekeeping_endurance_tiers/start()
 	var/list/endurances = list(50, 100, 150)
 	var/list/expected_multipliers = list(2, 1, 0.5)
