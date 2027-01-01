@@ -44,6 +44,10 @@
 	vz.movementJammed = FALSE
 	vz.update_settings()
 	middle.set_area(new /area/planet)
+#ifdef OPENDREAM_SKY_EXISTS
+	vz.update_opendream_sky(0) // Without a fade, as that starts dark
+	TEST_ASSERT(opendream_lumcount(middle), "The vLevel's sky doesn't light its outdoors")
+#endif
 	middle.ChangeTurf(/turf/simulated/wall)
 	var/turf/hyperspace = locate(middle.x + 3, middle.y, middle.z)
 	hyperspace.ChangeTurf(/turf/space/transit)
@@ -80,6 +84,12 @@
 	TEST_ASSERT(QDELETED(closet), "A closet was left behind")
 	TEST_ASSERT(!(locate(/obj/item) in locate(middle.x, middle.y + 1, middle.z)), "A bookcase's book was left behind")
 	TEST_ASSERT(!QDELETED(ghost), "A ghost was deleted")
+#ifdef OPENDREAM_SKY_EXISTS
+	middle.set_area(new /area/planet)
+	var/light = opendream_lumcount(middle)
+	middle.set_area(get_space_area())
+	TEST_ASSERT_EQUAL(light, 0, "The vLevel's sky was left behind.")
+#endif
 	next.remove(instant = TRUE)
 
 // A vLevel with a player's body or a shuttle on it is not removed
