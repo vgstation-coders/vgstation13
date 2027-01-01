@@ -1004,7 +1004,6 @@ window "mainwindow"
 		is-default = true
 		saved-params = "pos;size;is-minimized;is-maximized;theme-button-color;theme-checked-color;theme-background-color;theme-text-color;theme-title-color;theme-font;theme-title-font;theme-panel-color;theme-border-color;theme-link-color;theme-heading-color;theme-corners"
 		is-maximized = true
-		statusbar = false
 		icon = 'icons\\ss13_64.png'
 		macro = "macro"
 		menu = "none"
