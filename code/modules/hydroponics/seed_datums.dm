@@ -570,6 +570,13 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		name = "[uid]"
 		SSplant.seeds[name] = src
 
+/datum/seed/proc/same_line(var/datum/seed/other)
+	if(!other)
+		return FALSE
+	if(other == src)
+		return TRUE
+	return name == other.name && name != "new line"
+
 //Place the plant products at the feet of the user.
 /datum/seed/proc/harvest(var/mob/user, var/atom/movable/holder)
 	if(!user)

@@ -590,6 +590,7 @@
 			N.current_species = null
 			cpoints += gained
 			to_chat(user, "<span class='notice'>You empty \the [O] into \the [src]; the bees are rendered down into chitinous biomass.</span>")
+		return TRUE
 
 	else if(!istype(O, /obj/item/weapon/reagent_containers/food/snacks/grown))
 		to_chat(user, "<span class='warning'>You cannot put this in [src.name]</span>")
@@ -751,6 +752,8 @@
 	return 1
 
 /obj/machinery/biogenerator/proc/exchange_biomass(var/to_chitinous)
+	if(processing)
+		return FALSE
 	if(to_chitinous)
 		if(points < CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO)
 			menustat = "nopoints"

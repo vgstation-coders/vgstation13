@@ -46,7 +46,15 @@
 	TEST_ASSERT_EQUAL(smoker.fuel, BEE_SMOKER_FUEL_PER_PUFF, "An afterattack puff within BEE_SMOKER_RANGE did not spend fuel.")
 	sleep(1)
 	TEST_ASSERT_NOTNULL(locate(/obj/effect/smoke) in range_turf, "An afterattack puff did not create smoke on the target tile.")
-	sleep(35)
+	var/turf/blocked_turf = get_test_turf(4, 7)
+	var/turf/wall_turf = get_test_turf(4, 5)
+	wall_turf.ChangeTurf(/turf/simulated/wall)
+	smoker.fuel = BEE_SMOKER_FUEL_PER_PUFF
+	smoker.afterattack(blocked_turf, user, FALSE)
+	TEST_ASSERT_EQUAL(smoker.fuel, BEE_SMOKER_FUEL_PER_PUFF, "A puff target out of view spent fuel.")
+	sleep(1)
+	TEST_ASSERT_NULL(locate(/obj/effect/smoke) in blocked_turf, "A puff target out of view created smoke.")
+	sleep(34)
 
 /datum/unit_test/beekeeping_items/smoker_empty/start()
 	var/turf/T = get_test_turf(0, 4)
@@ -65,7 +73,8 @@
 	var/obj/item/weapon/bee_net/net = allocate(/obj/item/weapon/bee_net, T)
 	net.caught_bees = list(allocate(/datum/bee), allocate(/datum/bee), allocate(/datum/bee/queen_bee))
 	net.current_species = bees_species[BEESPECIES_NORMAL]
-	biogen.attackby(net, user)
+	var/resolved = biogen.attackby(net, user)
+	TEST_ASSERT(resolved, "The biogenerator did not resolve a bee net attackby.")
 	TEST_ASSERT_EQUAL(biogen.cpoints, CBIOMASS_PER_BEE * 2 + CBIOMASS_PER_QUEEN, "The bee net did not give the expected chitinous biomass.")
 	TEST_ASSERT_EQUAL(net.caught_bees.len, 0, "The bee net was not emptied into the biogenerator.")
 	TEST_ASSERT_NULL(net.current_species, "The emptied bee net kept its species.")
@@ -102,6 +111,13 @@
 	TEST_ASSERT(biogen.exchange_biomass(FALSE), "Converting chitinous biomass into biomass failed.")
 	TEST_ASSERT_EQUAL(biogen.cpoints, 0, "Chitinous biomass to biomass left chitinous biomass.")
 	TEST_ASSERT_EQUAL(biogen.points, starting_points, "The two conversions were not lossless.")
+	biogen.points = CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO
+	biogen.cpoints = 0
+	biogen.processing = 1
+	TEST_ASSERT(!biogen.exchange_biomass(TRUE), "Biomass conversion succeeded while the biogenerator was processing.")
+	TEST_ASSERT_EQUAL(biogen.points, CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO, "A processing conversion changed biomass.")
+	TEST_ASSERT_EQUAL(biogen.cpoints, 0, "A processing conversion changed chitinous biomass.")
+	biogen.processing = 0
 
 /datum/unit_test/beekeeping_items/biogen_cbiomass_recipe/start()
 	var/turf/T = get_test_turf(0, 0)
@@ -231,8 +247,12 @@
 	var/obj/item/stack/bee_eggs/mortar_eggs = allocate(/obj/item/stack/bee_eggs, get_test_turf(2, 0), 2, genome)
 	mortar.attackby(mortar_eggs, user)
 	TEST_ASSERT_EQUAL(mortar.crushable.type, /obj/item/stack/bee_eggs, "The mortar did not accept a bee egg.")
+	TEST_ASSERT_EQUAL(mortar_eggs.amount, 1, "The mortar took more than one egg from the stack.")
 	mortar.attack_self(user)
 	TEST_ASSERT_EQUAL(round(mortar.reagents.get_reagent_amount(NUTRIMENT), 0.1), round(BEE_EGG_NUTRIMENT, 0.1), "The mortar did not grind a bee egg into the expected nutriment.")
+	mortar.attackby(mortar_eggs, user)
+	mortar.attack_self(user)
+	TEST_ASSERT_EQUAL(round(mortar.reagents.get_reagent_amount(NUTRIMENT), 0.1), round(BEE_EGG_NUTRIMENT * 2, 0.1), "The mortar did not grind the second egg one use at a time.")
 
 /datum/unit_test/beekeeping_items/bluespace_net/start()
 	var/turf/T = get_test_turf(0, 0)
@@ -253,16 +273,49 @@
 	usr = user
 	net.empty_bees()
 	usr = null
-	TEST_ASSERT_EQUAL(net.caught_bees.len, 0, "The bluespace bug net was not emptied.")
+	var/released_once = min(expected_total, BEE_NET_MAX_RELEASE_SWARMS * MAX_BEES_PER_SWARM)
+	TEST_ASSERT_EQUAL(net.caught_bees.len, expected_total - released_once, "One release action did not leave the excess bees in the net.")
+	TEST_ASSERT_NOTNULL(net.current_species, "The net forgot its species while bees remained inside.")
 	var/total_released = 0
 	var/largest_swarm = 0
+	var/swarm_mobs = 0
+	for(var/mob/living/simple_animal/bee/B in T)
+		swarm_mobs++
+		total_released += B.bees.len
+		largest_swarm = max(largest_swarm, B.bees.len)
+	TEST_ASSERT_EQUAL(swarm_mobs, BEE_NET_MAX_RELEASE_SWARMS, "One release action spawned the wrong number of swarms.")
+	TEST_ASSERT_EQUAL(total_released, released_once, "One release action released the wrong number of bees.")
+	TEST_ASSERT(largest_swarm <= MAX_BEES_PER_SWARM, "Releasing the bluespace bug net made a swarm larger than MAX_BEES_PER_SWARM.")
+	var/release_actions = 1
+	while(net.caught_bees.len > 0 && release_actions < 10)
+		usr = user
+		net.empty_bees()
+		usr = null
+		release_actions++
+	TEST_ASSERT_EQUAL(net.caught_bees.len, 0, "Repeated releases did not empty the bluespace bug net.")
+	TEST_ASSERT_NULL(net.current_species, "The emptied bluespace bug net kept its species.")
+	total_released = 0
+	largest_swarm = 0
 	for(var/mob/living/simple_animal/bee/B in T)
 		total_released += B.bees.len
 		largest_swarm = max(largest_swarm, B.bees.len)
 	TEST_ASSERT_EQUAL(total_released, expected_total, "Releasing the bluespace bug net did not release all its bees.")
 	TEST_ASSERT(largest_swarm <= MAX_BEES_PER_SWARM, "Releasing the bluespace bug net made a swarm larger than MAX_BEES_PER_SWARM.")
 
+	var/turf/base_turf = get_test_turf(0, 4)
+	var/mob/living/carbon/human/base_user = allocate(/mob/living/carbon/human, base_turf)
+	var/obj/item/weapon/bee_net/base_net = allocate(/obj/item/weapon/bee_net, base_turf)
+	base_net.current_species = bees_species[BEESPECIES_NORMAL]
+	for(var/i = 1 to BEE_NET_MAX_RELEASE_SWARMS * MAX_BEES_PER_SWARM + 5)
+		base_net.caught_bees += allocate(/datum/bee)
+	usr = base_user
+	base_net.empty_bees()
+	usr = null
+	TEST_ASSERT_EQUAL(base_net.caught_bees.len, 5, "The regular bug net did not stop releasing after BEE_NET_MAX_RELEASE_SWARMS swarms.")
+	TEST_ASSERT_EQUAL(base_net.current_species, bees_species[BEESPECIES_NORMAL], "The regular bug net forgot its species while bees remained.")
+
 	var/datum/design/bluespace_bee_net/design = allocate(/datum/design/bluespace_bee_net)
 	TEST_ASSERT_EQUAL(design.req_tech[Tc_BLUESPACE], 3, "The bluespace bug net design does not require bluespace 3.")
 	TEST_ASSERT_EQUAL(design.build_path, /obj/item/weapon/bee_net/bluespace, "The bluespace bug net design builds the wrong path.")
 	TEST_ASSERT(design.build_type & PROTOLATHE, "The bluespace bug net design is not a protolathe design.")
+	TEST_ASSERT(design.materials[MAT_PLASMA] && design.materials[MAT_DIAMOND], "The bluespace bug net design does not use bluespace materials.")

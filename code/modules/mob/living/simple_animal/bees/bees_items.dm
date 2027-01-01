@@ -144,6 +144,9 @@
 /obj/item/weapon/bee_smoker/proc/puff(var/turf/T, var/mob/user)
 	if(!T)
 		return FALSE
+	if(user && !(T in view(user)))
+		to_chat(user, "<span class='warning'>You can't see that spot from here.</span>")
+		return FALSE
 	if(fuel < BEE_SMOKER_FUEL_PER_PUFF)
 		if(user)
 			to_chat(user, "<span class='warning'>\The [src] is empty.</span>")
@@ -262,14 +265,23 @@
 		M = usr
 
 	if (caught_bees.len > 0)
+		var/max_release = BEE_NET_MAX_RELEASE_SWARMS * MAX_BEES_PER_SWARM
+		var/partial_release = caught_bees.len > max_release
 		if (current_species.angery)
-			to_chat(M, "<span class='warning'>You empty \the [src]. The [current_species.common_name]\s are furious!</span>")
+			if(partial_release)
+				to_chat(M, "<span class='warning'>You shake some of the [current_species.common_name]\s out of \the [src]. They are furious!</span>")
+			else
+				to_chat(M, "<span class='warning'>You empty \the [src]. The [current_species.common_name]\s are furious!</span>")
 		else
-			to_chat(M, "<span class='notice'>You empty \the [src].</span>")
-		//release a few swarms
-		while(caught_bees.len > MAX_BEES_PER_SWARM)
+			if(partial_release)
+				to_chat(M, "<span class='notice'>You shake some of the [current_species.common_name]\s out of \the [src].</span>")
+			else
+				to_chat(M, "<span class='notice'>You empty \the [src].</span>")
+		var/released_swarms = 0
+		while(caught_bees.len > 0 && released_swarms < BEE_NET_MAX_RELEASE_SWARMS)
 			var/mob/living/simple_animal/bee/B = new(get_turf(src))
-			for (var/i = 1 to MAX_BEES_PER_SWARM)
+			var/swarm_size = min(MAX_BEES_PER_SWARM, caught_bees.len)
+			for (var/i = 1 to swarm_size)
 				var/datum/bee/BEE = pick(caught_bees)
 				caught_bees.Remove(BEE)
 				if (current_species.angery)
@@ -278,20 +290,11 @@
 			if (current_species.angery)
 				B.intent = BEE_OUT_FOR_ENEMIES
 				B.target = M
-
-
-		//what's left over
-		var/mob/living/simple_animal/bee/B = new(get_turf(src))
-		while(caught_bees.len > 0)
-			var/datum/bee/BEE = pick(caught_bees)
-			caught_bees.Remove(BEE)
-			if (current_species.angery)
-				BEE.intent = BEE_OUT_FOR_ENEMIES
-			B.addBee(BEE)
-		if (current_species.angery)
-			B.intent = BEE_OUT_FOR_ENEMIES
-			B.target = M
-		current_species = null
+			released_swarms++
+		if(caught_bees.len > 0)
+			to_chat(M, "<span class='warning'>Some of the [current_species.common_name]\s are still inside \the [src].</span>")
+		else
+			current_species = null
 	else
 		to_chat(M, "<span class='warning'>There are no bees inside the net!</span>")
 
@@ -357,9 +360,8 @@
 	if(!istype(other_stack, /obj/item/stack/bee_eggs))
 		return FALSE
 	var/obj/item/stack/bee_eggs/E = other_stack
-	if(genome != E.genome)
-		if(!genome || !E.genome || genome.name != E.genome.name || genome.name == "new line")
-			return FALSE
+	if(genome != E.genome && (!genome || !E.genome || !genome.same_line(E.genome)))
+		return FALSE
 	return ..(other_stack)
 
 /obj/item/stack/bee_eggs/transfer_data_from(var/obj/item/stack/bee_eggs/S, var/amount)

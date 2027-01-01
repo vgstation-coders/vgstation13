@@ -647,11 +647,14 @@ var/global/global_cricket_population = 0
 
 		if(do_after(user, loc, 50))
 			var/brood_before = brood.len
-			if(harvest_honeycombs())
-				if(brood.len < brood_before)
-					to_chat(user, "<span class='notice'>You successfully harvest the honeycombs and collect some brood eggs.</span>")
-				else
-					to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
+			var/harvested_combs = harvest_honeycombs()
+			var/harvested_eggs = brood.len < brood_before
+			if(harvested_combs && harvested_eggs)
+				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs and collect some brood eggs.</span>")
+			else if(harvested_combs)
+				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
+			else if(harvested_eggs)
+				to_chat(user, "<span class='notice'>You collect some brood eggs.</span>")
 			else
 				to_chat(user, "<span class='notice'>You somehow didn't find a single honeycomb in there.</span>")
 
@@ -666,4 +669,4 @@ var/global/global_cricket_population = 0
 		set_genome(new species.genome_type)
 	new /obj/item/stack/bee_eggs(get_turf(src), egg_count, genome)
 	brood.Cut(1, egg_count + 1)
-	return TRUE
+	return .

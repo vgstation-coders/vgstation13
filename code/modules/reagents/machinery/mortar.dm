@@ -143,12 +143,19 @@
 				break
 		if(!id)
 			return
-		if(istype(crushable, /obj/item/weapon/reagent_containers/food/snacks)) //Most growable food
+		if(istype(crushable, /obj/item/stack/bee_eggs))
+			var/obj/item/stack/bee_eggs/eggs = crushable
+			if(!eggs.use(1))
+				return
+			reagents.add_reagent(NUTRIMENT, min(BEE_EGG_NUTRIMENT, space))
+			if(!QDELETED(eggs) && eggs.amount > 0)
+				return
+		else if(istype(crushable, /obj/item/weapon/reagent_containers/food/snacks)) //Most growable food
 			if(id[1] == "generic")
 				crushable.reagents.trans_to(src,crushable.reagents.total_volume)
 			else
 				reagents.add_reagent(id[1],min(id[2], space))
-		else if(istype(crushable, /obj/item/stack/sheet) || istype(crushable, /obj/item/stack/bee_eggs) || istype(crushable, /obj/item/seeds) || /obj/item/device/flashlight/flare || /obj/item/stack/cable_coil || /obj/item/weapon/cell || /obj/item/clothing/head/butt) //Generic processes
+		else if(istype(crushable, /obj/item/stack/sheet) || istype(crushable, /obj/item/seeds) || /obj/item/device/flashlight/flare || /obj/item/stack/cable_coil || /obj/item/weapon/cell || /obj/item/clothing/head/butt) //Generic processes
 			reagents.add_reagent(id[1],min(id[2], space))
 		else if(istype(crushable, /obj/item/weapon/grown)) //Nettle and death nettle
 			crushable.reagents.trans_to(src,crushable.reagents.total_volume)

@@ -257,10 +257,10 @@ var/list/apiaries_list = list()
 		if(!queen_bees_inside)
 			to_chat(user, "<span class='warning'>\The [src] has no queen to tend new eggs.</span>")
 			return
-		if(!genome || !eggs.genome || eggs.genome.name != genome.name || (genome.name == "new line" && eggs.genome != genome))
+		if(!genome || !eggs.genome || !genome.same_line(eggs.genome))
 			to_chat(user, "<span class='warning'>\The [eggs] belong to a different colony line, and \the [src]'s queen would reject them.</span>")
 			return
-		var/room = min(MAX_BEES_PER_HIVE/2 - (worker_bees_inside + brood.len), MAX_BEES_PER_HIVE - (worker_bees_inside + queen_bees_inside + bees_outside_hive.len + brood.len))
+		var/room = get_brood_room()
 		var/added = min(eggs.amount, room)
 		if(added <= 0)
 			to_chat(user, "<span class='warning'>\The [src] has no room for more brood.</span>")
@@ -508,6 +508,9 @@ var/list/apiaries_list = list()
 			return TRUE
 	return FALSE
 
+/obj/machinery/apiary/proc/get_brood_room()
+	return min(MAX_BEES_PER_HIVE/2 - (worker_bees_inside + brood.len), MAX_BEES_PER_HIVE - (worker_bees_inside + queen_bees_inside + bees_outside_hive.len + brood.len))
+
 /obj/machinery/apiary/proc/wants_meat()
 	return FALSE
 
@@ -587,9 +590,9 @@ var/list/apiaries_list = list()
 
 
 		//PRODUCING WORKER BEES
-		if(nutrilevel > 10 && queen_bees_inside > 0 && (worker_bees_inside + brood.len) < MAX_BEES_PER_HIVE/2)
+		if(nutrilevel > 10 && queen_bees_inside > 0 && get_brood_room() > 0)
 			if(genome && genome.yield > 0)
-				var/available_brood = MAX_BEES_PER_HIVE/2 - (worker_bees_inside + brood.len)
+				var/available_brood = get_brood_room()
 				var/birth_count = min(queen_bees_inside * genome.yield, available_brood)
 				var/whole_births = floor(birth_count + BEE_BROOD_ROUNDING_EPSILON)
 				var/partial_birth = birth_count - whole_births

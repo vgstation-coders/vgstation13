@@ -91,8 +91,13 @@ var/list/bee_carnivore_prey = list(
 
 /mob/living/simple_animal/bee/Move(NewLoc, Dir = 0, step_x = 0, step_y = 0, glide_size_override = 0)
 	if(light_erratic_chance && prob(light_erratic_chance))
-		var/turf/erratic_turf = get_step(src, pick(alldirs))
-		if(erratic_turf)
+		var/list/open_turfs = list()
+		for(var/step_dir in alldirs)
+			var/turf/candidate = get_step(src, step_dir)
+			if(candidate && !is_blocked_turf(candidate))
+				open_turfs += candidate
+		if(open_turfs.len)
+			var/turf/erratic_turf = pick(open_turfs)
 			NewLoc = erratic_turf
 			Dir = get_dir(src, erratic_turf)
 	if(isturf(NewLoc) && turf_has_lit_campfire(NewLoc))
@@ -200,9 +205,7 @@ var/list/bee_carnivore_prey = list(
 	var/datum/seed/other_genome = other.get_swarm_genome()
 	if(!own_genome || !other_genome)
 		return FALSE
-	if(own_genome.name != other_genome.name)
-		return TRUE
-	return own_genome.name == "new line" && own_genome != other_genome
+	return !own_genome.same_line(other_genome)
 
 /mob/living/simple_animal/bee/proc/is_hunt_target(var/mob/living/L)
 	if(!istype(L) || L == src || L.stat == DEAD)

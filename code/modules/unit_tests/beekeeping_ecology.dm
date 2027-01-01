@@ -114,14 +114,20 @@
 	var/datum/seed/erratic_genome = beekeeping_test_genome()
 	erratic_genome.ideal_light = BEE_LIGHT_LEVEL_MAX * 2
 	erratic_genome.light_tolerance = 0
-	var/mob/living/simple_animal/bee/adminSpawned/erratic_bee = beekeeping_ecology_bee(erratic_genome, get_test_turf(2, 2))
+	var/turf/erratic_turf = get_test_turf(2, 2)
+	var/turf/open_turf = get_step(erratic_turf, EAST)
+	for(var/dir in alldirs)
+		if(dir == EAST)
+			continue
+		var/turf/neighbor = get_step(erratic_turf, dir)
+		if(neighbor)
+			allocate(/obj/structure/closet, neighbor)
+	var/mob/living/simple_animal/bee/adminSpawned/erratic_bee = beekeeping_ecology_bee(erratic_genome, erratic_turf)
 	erratic_bee.Life()
 	TEST_ASSERT_EQUAL(erratic_bee.light_erratic_chance, BEE_LIGHT_ERRATIC_MAX_CHANCE, "A swarm far out of light tolerance did not reach the erratic movement cap.")
 	erratic_bee.light_erratic_chance = 100
-	var/turf/start_turf = get_turf(erratic_bee)
-	erratic_bee.Move(start_turf)
-	TEST_ASSERT(get_turf(erratic_bee) != start_turf, "Erratic light movement did not take a random adjacent step.")
-	TEST_ASSERT_EQUAL(get_dist(get_turf(erratic_bee), start_turf), 1, "Erratic light movement did not stay adjacent.")
+	erratic_bee.Move(erratic_turf)
+	TEST_ASSERT_EQUAL(get_turf(erratic_bee), open_turf, "Erratic light movement did not take the only open adjacent step.")
 
 /datum/unit_test/beekeeping_endurance_tiers/start()
 	var/list/endurances = list(50, 100, 150)
