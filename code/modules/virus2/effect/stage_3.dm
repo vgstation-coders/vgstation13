@@ -915,11 +915,23 @@
 	max_multiplier = 5
 
 /datum/disease2/effect/walker/activate(var/mob/living/mob)
-	if (prob(20 * multiplier) && ishuman(mob))
-		var/atom/A = pick(adjacent_atoms(mob))
-		if(A && A.mouse_opacity && !A.invisibility && A != mob && !(A in mob))
-			mob.face_atom(A)
-			A.kick_act(mob)
+	if(!prob(20 * multiplier) || !ishuman(mob) || mob.isStunned())
+		return
+	var/mob/living/carbon/human/H = mob
+	var/list/victims = list()
+	var/list/others = list()
+	for(var/atom/A in adjacent_atoms(H))
+		if(A == H || !A.mouse_opacity || A.invisibility || !H.can_kick(A))
+			continue
+		if(isliving(A))
+			victims += A
+		else
+			others += A
+	//Most of what's around, such as the floor, doesn't react to kicks, so go on until something does
+	for(var/atom/A in shuffle(victims) + shuffle(others))
+		H.face_atom(A)
+		if(A.kick_act(H) != SPECIAL_ATTACK_CANCEL)
+			return
 
 /datum/disease2/effect/cult_vomit
 	name = "Hemoptysis"
