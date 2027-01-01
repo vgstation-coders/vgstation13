@@ -60,6 +60,7 @@ var/list/bee_carnivore_prey = list(
 	var/list/visited_plants = list()
 	var/datum/bee_species/bee_species = null
 	var/turf/building = null
+	var/sorting = FALSE
 	pass_flags = PASSTABLE | PASSRAILING
 	turns_per_move = 6
 	density = 0
@@ -845,10 +846,23 @@ var/list/bee_carnivore_prey = list(
 		target_turf = get_turf(home)
 		if(target_turf)
 			if(src.loc == target_turf)
-				if (!home.species || bee_species == home.species)
-					for(var/datum/bee/B in bees)
+				if (!home.species || bee_species == home.species || locate(/datum/bee/queen_bee) in bees)
+					var/list/arriving = bees.Copy()
+					for(var/datum/bee/queen_bee/Q in arriving)
+						home.enterHive(Q)
+					var/skipped = FALSE
+					for(var/datum/bee/B in arriving)
+						if(istype(B, /datum/bee/queen_bee))
+							continue
+						if(home && home.species && home.species != B.species)
+							skipped = TRUE
+							continue
 						home.enterHive(B)
-					qdel(src)
+					if(skipped)
+						home = null
+						mood_change(BEE_ROAMING)
+					else
+						qdel(src)
 				else
 					visible_message("<span class='notice'>A swarm has lost its way.</span>")
 					home = null
@@ -1113,6 +1127,8 @@ var/list/bee_carnivore_prey = list(
 			start_walk_to(target, 0, fast_lag)//fast bees however never stop chasing until their target is either dead or out of sight.
 
 /mob/living/simple_animal/bee/proc/AttackTarget(var/force_pierce = FALSE)
+	if (sorting)
+		return
 	if (!target)
 		return
 	if (!Adjacent(target))
@@ -1201,6 +1217,8 @@ var/list/bee_carnivore_prey = list(
 			M.visible_message("<span class='warning'>\The [src] [gender == PLURAL ? "are" : "is"] biting \the [M] through their protection!</span>", "<span class='warning'>You have been bitten by \the [src] through your protection!</span>")
 		else
 			M.visible_message("<span class='warning'>\The [src] [gender == PLURAL ? "are" : "is"] biting \the [M]!</span>", "<span class='warning'>You have been bitten by \the [src]!</span>")
+		for(var/datum/bee/B in stingers)
+			B.carried_meat++
 		M.apply_damage(count * BEE_BITE_DAMAGE, BRUTE)
 		if(H)
 			H.flash_pain()

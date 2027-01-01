@@ -313,7 +313,9 @@
 	hive.process()
 	TEST_ASSERT_EQUAL(hive.brood.len, 3, "A yield 3 hive did not lay three eggs in one cycle.")
 	TEST_ASSERT_EQUAL(hive.worker_bees_inside, 0, "A hive turned eggs into workers immediately.")
-	TEST_ASSERT_EQUAL(hive.brood[1], BEE_BROOD_STAGES * genome.maturation, "A new egg has the wrong maturation time.")
+	var/datum/bee_brood/first_egg = hive.brood[1]
+	TEST_ASSERT_EQUAL(first_egg.time, BEE_BROOD_STAGES * genome.maturation, "A new egg has the wrong maturation time.")
+	TEST_ASSERT(first_egg.fed, "A non-wasp egg did not start fed.")
 
 /datum/unit_test/beekeeping_brood_hatch/start()
 	var/datum/seed/genome = beekeeping_test_genome()
@@ -342,7 +344,7 @@
 /datum/unit_test/beekeeping_brood_empty/start()
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(4, 0))
 	hive.species = bees_species[BEESPECIES_NORMAL]
-	hive.brood = list(BEE_BROOD_STAGES, BEE_BROOD_STAGES)
+	hive.brood = list(new /datum/bee_brood(BEE_BROOD_STAGES, TRUE), new /datum/bee_brood(BEE_BROOD_STAGES, TRUE))
 	hive.empty_beehive()
 	TEST_ASSERT_EQUAL(hive.brood.len, 0, "Emptying a hive did not lose its brood.")
 

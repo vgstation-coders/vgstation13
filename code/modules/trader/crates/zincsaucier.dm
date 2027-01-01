@@ -646,13 +646,17 @@ var/global/global_cricket_population = 0
 			visible_message("<span class='good'>The hive fans smoke, calming the residents for the harvest.</span>")
 
 		if(do_after(user, loc, 50))
+			var/had_honey = reagents.total_volume > 0
 			var/brood_before = brood.len
 			var/harvested_combs = harvest_honeycombs()
-			var/harvested_eggs = brood.len < brood_before
+			var/harvested_eggs = brood.len < brood_before && !(species && species.feeds_larva_meat)
 			if(harvested_combs && harvested_eggs)
 				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs and collect some brood eggs.</span>")
 			else if(harvested_combs)
-				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
+				if(!had_honey && species && species.feeds_larva_meat)
+					to_chat(user, "<span class='notice'>You raid the brood comb and collect some wasp larva.</span>")
+				else
+					to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
 			else if(harvested_eggs)
 				to_chat(user, "<span class='notice'>You collect some brood eggs.</span>")
 			else
@@ -660,6 +664,8 @@ var/global/global_cricket_population = 0
 
 /obj/machinery/apiary/langstroth/harvest_honeycombs()
 	. = ..()
+	if(species && species.feeds_larva_meat)
+		return .
 	var/egg_count = min(brood.len, LANGSTROTH_EGGS_PER_HARVEST)
 	if(!egg_count)
 		return .

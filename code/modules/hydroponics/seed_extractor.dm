@@ -172,6 +172,26 @@
 		new /obj/item/seeds/grassseed(loc)
 		return
 
+	if(istype(O, /obj/item/weapon/bee_net))
+		var/obj/item/weapon/bee_net/N = O
+		var/datum/bee/queen_bee/queen = locate(/datum/bee/queen_bee) in N.caught_bees
+		if(!queen)
+			to_chat(user, "<span class='warning'>There's no queen in \the [N].</span>")
+			return
+		if(N.caught_bees.len > 1)
+			to_chat(user, "<span class='warning'>There's more than just the queen in \the [N]. Sort them out first.</span>")
+			return
+		var/obj/item/queen_bee/packet = new queen.species.queen_packet_type(get_turf(src))
+		packet.species = queen.species
+		packet.seed = queen.genome
+		packet.update_seed()
+		N.caught_bees.Remove(queen)
+		N.current_species = null
+		queen.mob = null
+		qdel(queen)
+		to_chat(user, "<span class='notice'>You coax the queen into a fresh packet.</span>")
+		return
+
 	if(seedify(O, src, user))
 		to_chat(user, "<span class='notice'>You extract some seeds from [O].</span>")
 		return

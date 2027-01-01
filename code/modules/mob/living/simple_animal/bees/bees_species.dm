@@ -69,6 +69,10 @@
 	var/pierce_chance = 0//100 = always pierce through protection
 	var/pierce_damage = 0//100 = deals 100 of the damage if pierce procs
 	var/feeds_larva_meat = FALSE
+	var/queen_rank = BEE_QUEEN_RANK_BEE
+	var/stings_while_sorting = FALSE
+	var/queen_packet_type = /obj/item/queen_bee
+	var/queen_corpse = /obj/effect/decal/cleanable/bee/queen_bee
 
 	var/wild = 0	//wild bees will be angry all the time and never get exhausted
 
@@ -101,6 +105,9 @@
 	queen_wanders = 0
 	bee_type = /datum/bee/chill
 	queen_type = /datum/bee/queen_bee/chill
+	queen_rank = BEE_QUEEN_RANK_CHILL
+	queen_packet_type = /obj/item/queen_bee/chill
+	queen_corpse = /obj/effect/decal/cleanable/bee/queen_bee/chill
 
 	max_oxy = 1
 	corpse = /obj/effect/decal/cleanable/bee/chill
@@ -145,6 +152,9 @@
 	queen_wanders = 0
 	bee_type = /datum/bee/hornet
 	queen_type = /datum/bee/queen_bee/hornet
+	queen_rank = BEE_QUEEN_RANK_HORNET
+	queen_packet_type = /obj/item/queen_bee/hornet
+	queen_corpse = /obj/effect/decal/cleanable/bee/queen_bee/hornet
 
 	corpse = /obj/effect/decal/cleanable/bee/hornet
 
@@ -155,6 +165,7 @@
 	pierce_chance = 20
 	pierce_damage = 40
 	feeds_larva_meat = TRUE
+	stings_while_sorting = TRUE
 
 	wild = 1
 

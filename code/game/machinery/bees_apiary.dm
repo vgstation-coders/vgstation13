@@ -37,6 +37,9 @@ var/list/apiaries_list = list()
 	var/queen_bees_inside = 0
 	var/worker_bees_inside = 0
 	var/list/brood = list()
+	var/list/foreign_workers = list()
+	var/next_foreign_worker_leave = 0
+	var/list/rival_queens = list()
 	var/list/bees_outside_hive = list()
 
 	var/kit_type = /obj/item/apiary
@@ -88,6 +91,12 @@ var/list/apiaries_list = list()
 /obj/machinery/apiary/Destroy()
 	apiaries_list.Remove(src)
 	brood.Cut()
+	for(var/datum/bee/B in foreign_workers)
+		qdel(B)
+	foreign_workers.Cut()
+	for(var/datum/bee/queen_bee/Q in rival_queens)
+		qdel(Q)
+	rival_queens.Cut()
 	for (var/datum/bee/B in bees_outside_hive)
 		B.home = null
 		if (B.mob)
@@ -103,7 +112,8 @@ var/list/apiaries_list = list()
 	if(isobserver(user) && !isAdminGhost(user))
 		to_chat(user, "<span class='warning'>Your ghostly limb passes right through \the [src].</span>")
 		return
-	if(reagents.total_volume <= 0)
+	var/can_raid_larva = species && species.feeds_larva_meat && brood.len
+	if(reagents.total_volume <= 0 && !can_raid_larva)
 		alert(user,"There's no honey to harvest yet!","[name]","Ok")
 		return
 
@@ -115,8 +125,12 @@ var/list/apiaries_list = list()
 			angry_swarm(user)
 
 		if(do_after(user, loc, 50))
+			var/had_honey = reagents.total_volume > 0
 			if(harvest_honeycombs())
-				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
+				if(!had_honey && species && species.feeds_larva_meat)
+					to_chat(user, "<span class='notice'>You raid the brood comb and collect some wasp larva.</span>")
+				else
+					to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
 			else
 				to_chat(user, "<span class='notice'>You somehow didn't find a single honeycomb in there.</span>")
 
@@ -228,14 +242,10 @@ var/list/apiaries_list = list()
 		var/obj/item/queen_bee/bee_packet = O
 		if(user.drop_item(bee_packet))
 			bee_packet.on_insertion(src,user)
-			nutrilevel = max(15,nutrilevel+15)
-			if (!species || !(queen_bees_inside || worker_bees_inside))
-				species = bee_packet.species
-			if (!genome || !(queen_bees_inside || worker_bees_inside))
-				set_genome(bee_packet.seed)
-			queen_bees_inside++
+			if(receive_queen(bee_packet.species, bee_packet.seed, user))
+				nutrilevel = max(15,nutrilevel+15)
+				to_chat(user, "<span class='notice'>You carefully insert the queen into \the [src], she gets busy managing the hive.</span>")
 			qdel(bee_packet)
-			to_chat(user, "<span class='notice'>You carefully insert the queen into \the [src], she gets busy managing the hive.</span>")
 	else if(istype(O, /obj/item/weapon/reagent_containers/food/snacks/beezeez))
 		var/i = O.reagents.trans_id_to(consume,NUTRIMENT,3)
 		if (i)
@@ -266,8 +276,9 @@ var/list/apiaries_list = list()
 			to_chat(user, "<span class='warning'>\The [src] has no room for more brood.</span>")
 			return
 		var/brood_time = BEE_BROOD_STAGES * genome.maturation
+		var/brood_fed = !(species && species.feeds_larva_meat)
 		for(var/i = 1 to added)
-			brood.Add(brood_time)
+			brood.Add(new /datum/bee_brood(brood_time, brood_fed))
 		eggs.use(added)
 		to_chat(user, "<span class='notice'>You place [added] [added == 1 ? "egg" : "eggs"] into the brood comb of \the [src].</span>")
 	else if(istype(O, /obj/item/weapon/hatchet) || iscrowbar(O))
@@ -294,19 +305,19 @@ var/list/apiaries_list = list()
 	else if(istype(O, /obj/item/weapon/bee_net))
 		var/obj/item/weapon/bee_net/N = O
 		if(N.caught_bees.len)
-			if (N.caught_bees.len+worker_bees_inside+queen_bees_inside+bees_outside_hive.len+brood.len <= MAX_BEES_PER_HIVE)
+			if (N.caught_bees.len+worker_bees_inside+queen_bees_inside+bees_outside_hive.len+brood.len+foreign_workers.len <= MAX_BEES_PER_HIVE)
 				for (var/datum/bee/B in N.caught_bees)
 					if (!species || !(queen_bees_inside || worker_bees_inside))
 						species = B.species
 					if (!genome || !(queen_bees_inside || worker_bees_inside))
 						set_genome(B.genome)
-					if (species == B.species)
-						enterHive(B)
+					if (species == B.species || istype(B, /datum/bee/queen_bee))
+						enterHive(B, user)
 						N.caught_bees.Remove(B)
 				N.current_species = null
 				to_chat(user, "<span class='notice'>You empty the [species.common_name] into the apiary.</span>")
 			else
-				var allowed = MAX_BEES_PER_HIVE - (worker_bees_inside+queen_bees_inside+bees_outside_hive.len+brood.len)
+				var allowed = MAX_BEES_PER_HIVE - (worker_bees_inside+queen_bees_inside+bees_outside_hive.len+brood.len+foreign_workers.len)
 				if (allowed <= 0)
 					to_chat(user, "<span class='warning'>There are too many [species.common_name] in the apiary already.</span>")
 				else
@@ -316,8 +327,8 @@ var/list/apiaries_list = list()
 							species = B.species
 						if (!genome || !(queen_bees_inside || worker_bees_inside))
 							set_genome(B.genome)
-						if (species == B.species)
-							enterHive(B)
+						if (species == B.species || istype(B, /datum/bee/queen_bee))
+							enterHive(B, user)
 							N.caught_bees.Remove(B)
 					to_chat(user, "<span class='notice'>You empty [allowed] [species.common_name] into the apiary.</span>")
 		else
@@ -326,23 +337,85 @@ var/list/apiaries_list = list()
 		user.visible_message("<span class='warning'>\The [user] hits \the [src] with \the [O]!</span>","<span class='warning'>You hit \the [src] with \the [O]!</span>")
 		angry_swarm(user)
 
+/obj/machinery/apiary/proc/receive_queen(var/datum/bee_species/queen_species, var/datum/seed/queen_genome, var/mob/user = null)
+	if(!queen_species)
+		return FALSE
+	var/queen_rank = queen_species.queen_rank
+	var/is_same_line = species == queen_species && genome && queen_genome && genome.same_line(queen_genome)
+	if(queen_bees_inside > 0)
+		if(is_same_line)
+			queen_bees_inside++
+			return TRUE
+		var/resident_rank = species ? species.queen_rank : BEE_QUEEN_RANK_BEE
+		if(queen_rank > resident_rank)
+			var/resident_type = species ? species.queen_type : queen_species.queen_type
+			var/datum/bee/queen_bee/resident = new resident_type()
+			resident.genome = genome
+			resident.rival_leave_time = world.time + BEE_RIVAL_QUEEN_LEAVE_TIME
+			rival_queens.Add(resident)
+			species = queen_species
+			set_genome(queen_genome)
+		else
+			var/datum/bee/queen_bee/leaving = new queen_species.queen_type()
+			leaving.genome = queen_genome
+			leaving.rival_leave_time = world.time + BEE_RIVAL_QUEEN_LEAVE_TIME
+			rival_queens.Add(leaving)
+		queen_bees_inside++
+		return TRUE
+	if(!(worker_bees_inside > 0 || foreign_workers.len > 0))
+		species = queen_species
+		set_genome(queen_genome)
+		queen_bees_inside++
+		return TRUE
+	if(is_same_line)
+		queen_bees_inside++
+		return TRUE
+	if(species != queen_species)
+		var/resident_rank = species ? species.queen_rank : BEE_QUEEN_RANK_BEE
+		if(queen_rank <= resident_rank)
+			new queen_species.queen_corpse(get_turf(src))
+			var/resident_name = species ? species.common_name : BEESPECIES_NORMAL
+			if(user)
+				to_chat(user, "<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [resident_name]s reject her.</span>")
+			else
+				visible_message("<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [resident_name]s reject her.</span>")
+			return FALSE
+	var/datum/bee_species/old_species = species
+	var/datum/seed/old_genome = genome
+	if(old_species && worker_bees_inside > 0)
+		for(var/i = 1 to worker_bees_inside)
+			var/datum/bee/B = new old_species.bee_type(src)
+			B.genome = old_genome
+			B.home = null
+			foreign_workers.Add(B)
+		worker_bees_inside = 0
+		next_foreign_worker_leave = world.time + BEE_DISPLACE_INTERVAL
+	species = queen_species
+	set_genome(queen_genome)
+	queen_bees_inside++
+	return TRUE
+
 //Called every time a bee enters the hive.
-/obj/machinery/apiary/proc/enterHive(var/datum/bee/B)
+/obj/machinery/apiary/proc/enterHive(var/datum/bee/B, var/mob/user = null)
 	bees_outside_hive.Remove(B)
 	if (istype(B,/datum/bee/queen_bee))
-		queen_bees_inside++
 		var/datum/bee/queen_bee/Q = B
 		if (Q.colonizing)
 			apiary_reservation.Remove(src)
+		if (!receive_queen(Q.species, Q.genome, user))
+			qdel(B)
+			update_icon()
+			return
+		if (Q.colonizing)
 			nutrilevel = max(15,nutrilevel+15)
 	else
 		worker_bees_inside++
-	if (!species)
-		species = B.species
-	if (!genome)
-		set_genome(B.genome)
-	else
-		set_genome(genome)
+		if (!species)
+			species = B.species
+		if (!genome)
+			set_genome(B.genome)
+		else
+			set_genome(genome)
 	B.home = src
 	B.intent = null
 	B.health = B.maxHealth
@@ -411,12 +484,29 @@ var/list/apiaries_list = list()
 		reagents.add_reagent(BLOOD, B.carried_blood.volume, B.carried_blood.data)
 		B.carried_blood = null
 
+	if(B.carried_meat && species && species.feeds_larva_meat)
+		var/meals = B.carried_meat
+		for(var/datum/bee_brood/L in brood)
+			if(meals <= 0)
+				break
+			if(!L.fed)
+				L.fed = TRUE
+				L.starve = 0
+				meals--
+		B.carried_meat = 0
+
 	qdel(B)
 	update_icon()
 
 /obj/machinery/apiary/proc/harvest_honeycombs()
+	var/larva_count = 0
+	if(species && species.feeds_larva_meat && brood.len)
+		larva_count = min(brood.len, WASP_LARVA_PER_RAID)
+		for(var/i = 1 to larva_count)
+			new /obj/item/weapon/reagent_containers/food/snacks/wasp_larva(get_turf(src))
+		brood.Cut(1, larva_count + 1)
 	if (reagents.total_volume < 1)
-		return 0
+		return larva_count > 0
 
 	var/number_of_honeycombs = min(round(reagents.total_volume / 12.5) + 1 , 8)
 	var/reagents_per_honeycomb = reagents.total_volume / number_of_honeycombs
@@ -446,7 +536,7 @@ var/list/apiaries_list = list()
 
 /obj/machinery/apiary/proc/empty_beehive()
 	brood.Cut()
-	if (!queen_bees_inside && !worker_bees_inside)
+	if (!queen_bees_inside && !worker_bees_inside && !foreign_workers.len && !rival_queens.len)
 		return
 	if (!genome)
 		set_genome(new species.genome_type)
@@ -456,6 +546,16 @@ var/list/apiaries_list = list()
 		var/datum/bee/B = new species.bee_type()
 		B.genome = genome
 		lastBees.addBee(B)
+	while(foreign_workers.len)
+		var/datum/bee/B = foreign_workers[1]
+		foreign_workers.Cut(1, 2)
+		lastBees.addBee(B)
+	while(rival_queens.len)
+		var/datum/bee/queen_bee/Q = rival_queens[1]
+		rival_queens.Cut(1, 2)
+		if(queen_bees_inside > 0)
+			queen_bees_inside--
+		lastBees.addBee(Q)
 	for(var/i = 1 to queen_bees_inside)
 		queen_bees_inside--
 		var/datum/bee/B = new species.queen_type()
@@ -509,9 +609,14 @@ var/list/apiaries_list = list()
 	return FALSE
 
 /obj/machinery/apiary/proc/get_brood_room()
-	return min(MAX_BEES_PER_HIVE/2 - (worker_bees_inside + brood.len), MAX_BEES_PER_HIVE - (worker_bees_inside + queen_bees_inside + bees_outside_hive.len + brood.len))
+	return min(MAX_BEES_PER_HIVE/2 - (worker_bees_inside + foreign_workers.len + brood.len), MAX_BEES_PER_HIVE - (worker_bees_inside + foreign_workers.len + queen_bees_inside + bees_outside_hive.len + brood.len))
 
 /obj/machinery/apiary/proc/wants_meat()
+	if(!species || !species.feeds_larva_meat)
+		return FALSE
+	for(var/datum/bee_brood/L in brood)
+		if(!L.fed)
+			return TRUE
 	return FALSE
 
 /obj/machinery/apiary/proc/angry_swarm(var/mob/M = null)
@@ -537,7 +642,7 @@ var/list/apiaries_list = list()
 	if(world.time > (lastcycle + cycledelay))//about 10 seconds by default
 		lastcycle = world.time
 
-		if(!queen_bees_inside && !worker_bees_inside && !brood.len)//if the apiary is empty, let's not waste time processing it
+		if(!queen_bees_inside && !worker_bees_inside && !brood.len && !foreign_workers.len && !rival_queens.len)//if the apiary is empty, let's not waste time processing it
 			return
 		else if (!species)//preventing runtimes caused by casual varedits
 			species = bees_species[BEESPECIES_NORMAL]
@@ -567,16 +672,27 @@ var/list/apiaries_list = list()
 				if (R == NUTRIMENT) continue
 				reagents.del_reagent(R.id,update_totals=0)
 
-		nutrilevel = min(max(nutrilevel,-10),100)
-
 		if(brood.len)
 			var/hatched = 0
+			var/larva_income = 0
+			var/feeds_larva_meat = species.feeds_larva_meat
 			for(var/i = brood.len, i >= 1, i--)
-				brood[i] -= 1
-				if(brood[i] <= 0)
+				var/datum/bee_brood/L = brood[i]
+				if(feeds_larva_meat && !L.fed)
+					L.starve++
+					if(L.starve >= WASP_LARVA_STARVE_CYCLES)
+						brood.Cut(i, i + 1)
+					continue
+				if(feeds_larva_meat)
+					larva_income += WASP_LARVA_NUTRIENT
+				L.time -= 1
+				if(L.time <= 0)
 					brood.Cut(i, i + 1)
 					hatched++
 			worker_bees_inside += hatched
+			nutrilevel += larva_income
+
+		nutrilevel = min(max(nutrilevel,-10),100)
 
 		//PRODUCING QUEEN BEES
 		if(reagents.get_reagent_amount(species.queen_product) >= 0.5 && nutrilevel > 10 && queen_bees_inside < species.max_queen_inside && worker_bees_inside > 1)
@@ -599,8 +715,9 @@ var/list/apiaries_list = list()
 				if(partial_birth > BEE_BROOD_ROUNDING_EPSILON && prob(partial_birth * 100))
 					whole_births++
 				whole_births = min(whole_births, available_brood)
+				var/brood_fed = !species.feeds_larva_meat
 				for(var/i = 1 to whole_births)
-					brood.Add(BEE_BROOD_STAGES * genome.maturation)
+					brood.Add(new /datum/bee_brood(BEE_BROOD_STAGES * genome.maturation, brood_fed))
 
 		// We're getting in dire need of nutrients, let's starve bees so others can survive
 		else if (nutrilevel < -5 && worker_bees_inside >= 10)
@@ -616,6 +733,26 @@ var/list/apiaries_list = list()
 					B.homeCall()
 
 		age_workers()
+
+		if(foreign_workers.len && world.time >= next_foreign_worker_leave)
+			var/datum/bee/B = foreign_workers[1]
+			foreign_workers.Cut(1, 2)
+			if(B)
+				var/mob/living/simple_animal/bee/B_mob = new /mob/living/simple_animal/bee(get_turf(src))
+				B_mob.addBee(B)
+				B_mob.mood_change(BEE_ROAMING)
+				B_mob.update_icon()
+			next_foreign_worker_leave = world.time + BEE_DISPLACE_INTERVAL
+
+		for(var/i = rival_queens.len, i >= 1, i--)
+			var/datum/bee/queen_bee/Q = rival_queens[i]
+			if(world.time >= Q.rival_leave_time)
+				rival_queens.Cut(i, i + 1)
+				queen_bees_inside = max(0, queen_bees_inside - 1)
+				var/mob/living/simple_animal/bee/B_mob = new /mob/living/simple_animal/bee(get_turf(src))
+				B_mob.addBee(Q)
+				B_mob.mood_change(BEE_ROAMING)
+				B_mob.update_icon()
 
 		//HANDLE TOXICITY
 		for(var/datum/reagent/R in consume.reagents.reagent_list)
@@ -722,7 +859,7 @@ var/list/apiaries_list = list()
 				qdel(B_mob)
 
 			//Nearby homeless bees get a free invite.
-			if (W.species && W.species == B_mob.bee_species && (B_mob.bees.len + W.worker_bees_inside + W.queen_bees_inside + W.brood.len) <= MAX_BEES_PER_HIVE)
+			if (W.species && W.species == B_mob.bee_species && (B_mob.bees.len + W.worker_bees_inside + W.queen_bees_inside + W.brood.len + W.foreign_workers.len) <= MAX_BEES_PER_HIVE)
 				for(var/datum/bee/B in B_mob.bees)
 					W.enterHive(B)
 				qdel(B_mob)
@@ -794,10 +931,10 @@ var/list/apiaries_list = list()
 	if(health <= 0)
 		visible_message("<span class='notice'>\The [src] falls apart.</span>")
 
+		harvest_honeycombs()
+
 		if (queen_bees_inside || worker_bees_inside)
 			empty_beehive()
-
-		harvest_honeycombs()
 
 		qdel(src)
 

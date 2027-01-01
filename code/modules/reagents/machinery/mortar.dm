@@ -45,6 +45,7 @@
 		/obj/item/weapon/ectoplasm 										 = list(ECTOPLASM,5),
 		/obj/item/trash/egg												 = list(CALCIUMCARBONATE,1),
 		/obj/item/stack/bee_eggs											 = list(NUTRIMENT, BEE_EGG_NUTRIMENT),
+		/obj/item/weapon/reagent_containers/food/snacks/wasp_larva			 = list(NUTRIMENT, WASP_LARVA_NUTRIENT),
 		/obj/item/queen_bee                   = list(ROYALJELLY, QUEEN_PACKET_ROYALJELLY),
 		/obj/item/seeds	                      = list(BLACKPEPPER,5),
 		/obj/item/device/flashlight/flare     = list(SULFUR,10),

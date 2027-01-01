@@ -196,6 +196,56 @@
 	if(istype(A,/obj/machinery/apiary))
 		return
 	var/turf/T = get_turf(A)
+	if(user.a_intent == I_GRAB)
+		var/mob/living/simple_animal/bee/queen_swarm = null
+		var/any_swarm = FALSE
+		for(var/mob/living/simple_animal/bee/S in T)
+			any_swarm = TRUE
+			if(locate(/datum/bee/queen_bee) in S.bees)
+				queen_swarm = S
+				break
+		if(!queen_swarm)
+			if(any_swarm)
+				to_chat(user, "<span class='warning'>There's no queen in that swarm to sort out.</span>")
+			else
+				to_chat(user, "<span class='warning'>There are no bugs in front of you!</span>")
+			return
+		if (capacity && caught_bees.len >= capacity)
+			to_chat(user, "<span class='warning'>There are too many [current_species.common_name]\s inside \the [src] already! You have to release some before you can catch more.</span>")
+			return
+		if (current_species && current_species != queen_swarm.bee_species)
+			to_chat(user, "<span class='warning'>You gotta empty \the [src] of [current_species.common_name]\s before you can catch [queen_swarm.bee_species.common_name]\s with it!</span>")
+			return
+		var/datum/bee/queen_bee/queen = locate(/datum/bee/queen_bee) in queen_swarm.bees
+		var/datum/bee_species/queen_species = queen_swarm.bee_species
+		user.visible_message("<span class='notice'>[user] starts sorting through the [queen_species.common_name]\s for the queen.</span>", "<span class='notice'>You start sorting through the [queen_species.common_name]\s for the queen.</span>")
+		var/gloved = FALSE
+		if(ishuman(user))
+			var/mob/living/carbon/human/H = user
+			if(H.gloves)
+				gloved = TRUE
+		if(queen_species.stings_while_sorting && !gloved)
+			queen_swarm.target = user
+			queen_swarm.target_turf = get_turf(user)
+			queen_swarm.AttackTarget()
+		queen_swarm.sorting = TRUE
+		var/sorted = do_after(user, queen_swarm, BEE_QUEEN_SORT_TIME)
+		queen_swarm.sorting = FALSE
+		if(!sorted)
+			return
+		queen_swarm.bees.Remove(queen)
+		queen.mob = null
+		queen.home = null
+		if(queen_swarm.home)
+			queen_swarm.home.bees_outside_hive.Remove(queen)
+		caught_bees.Add(queen)
+		current_species = queen_species
+		if(queen_swarm.bees.len)
+			queen_swarm.updateDamage()
+		else
+			qdel(queen_swarm)
+		user.visible_message("<span class='notice'>[user] sorts the [queen_species.common_name] queen out of the swarm.</span>", "<span class='notice'>You sort the [queen_species.common_name] queen out of the swarm.</span>")
+		return
 	var/caught = FALSE
 	for(var/mob/living/simple_animal/bee/B in T)
 		if (capacity && caught_bees.len >= capacity)
@@ -387,6 +437,18 @@
 	name = "empty packet of BeezEez"
 	icon = 'icons/obj/apiary_bees_etc.dmi'
 	icon_state = "beezeez-empty"
+
+/obj/item/weapon/reagent_containers/food/snacks/wasp_larva
+	name = "wasp larva"
+	desc = "A plump, wriggling wasp larva. It is rich in nutrients."
+	icon = 'icons/obj/apiary_bees_etc.dmi'
+	icon_state = "hornet_queen_larvae"
+	w_class = W_CLASS_TINY
+
+/obj/item/weapon/reagent_containers/food/snacks/wasp_larva/New()
+	..()
+	reagents.add_reagent(NUTRIMENT, WASP_LARVA_NUTRIENT)
+	bitesize = 2
 
 
 /obj/item/weapon/reagent_containers/food/snacks/honeycomb

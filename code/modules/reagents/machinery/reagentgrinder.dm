@@ -80,6 +80,7 @@ var/global/list/juice_items = list (
 		/obj/item/weapon/ectoplasm = list(ECTOPLASM = 5),
 		/obj/item/trash/egg = list(CALCIUMCARBONATE = 1),
 		/obj/item/stack/bee_eggs = list(NUTRIMENT = BEE_EGG_NUTRIMENT),
+		/obj/item/weapon/reagent_containers/food/snacks/wasp_larva = list(NUTRIMENT = WASP_LARVA_NUTRIENT),
 
 		//archaeology!
 		/obj/item/weapon/rocksliver = list(GROUND_ROCK = 30),

@@ -1,6 +1,15 @@
 
 var/bees_count = 0
 
+/datum/bee_brood
+	var/time = 0
+	var/fed = FALSE
+	var/starve = 0
+
+/datum/bee_brood/New(var/remaining, var/is_fed = FALSE)
+	time = remaining
+	fed = is_fed
+
 /datum/bee
 	var/mob/living/simple_animal/bee/mob = null
 	var/obj/machinery/apiary/home = null
@@ -24,6 +33,7 @@ var/bees_count = 0
 	var/wild = 0//will keep being angry whenever not calmed
 	var/birth = 0
 	var/datum/reagent/blood/carried_blood = null
+	var/carried_meat = 0
 	var/cbiomass = CBIOMASS_PER_BEE
 
 //When a bee leaves the hive, it takes on the hive's damage and toxic values
@@ -108,6 +118,7 @@ var/bees_count = 0
 		home.bees_outside_hive -= src
 		home = null
 	carried_blood = null
+	carried_meat = 0
 	..()
 
 //QUEEN BEE
@@ -118,6 +129,7 @@ var/bees_count = 0
 	cbiomass = CBIOMASS_PER_QUEEN
 	var/colonizing = 0
 	var/searching = 0//only attempt building our own hive once we've searched for a while already.
+	var/rival_leave_time = 0
 
 /datum/bee/queen_bee/can_sting()
 	return ..() && prob(BEE_QUEEN_STING_CHANCE)
