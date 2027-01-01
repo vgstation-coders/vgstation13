@@ -1,0 +1,268 @@
+/datum/unit_test/beekeeping_items
+	abstract_type = /datum/unit_test/beekeeping_items
+
+/datum/unit_test/beekeeping_items/Destroy()
+	usr = null
+	return ..()
+
+/datum/unit_test/beekeeping_items/smoker_refuel/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/item/weapon/bee_smoker/smoker = allocate(/obj/item/weapon/bee_smoker, T)
+	var/obj/item/stack/sheet/wood/planks = allocate(/obj/item/stack/sheet/wood, T, 2)
+	smoker.attackby(planks, user)
+	TEST_ASSERT_EQUAL(smoker.fuel, min(BEE_SMOKER_FUEL_PER_PLANK, BEE_SMOKER_MAX_FUEL), "Planks did not refuel the bee smoker.")
+	TEST_ASSERT_EQUAL(planks.amount, 1, "Refuelling with a plank did not consume one plank.")
+	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper, T)
+	smoker.fuel = 0
+	smoker.attackby(paper, user)
+	TEST_ASSERT(QDELETED(paper), "Paper was not consumed when refuelling the bee smoker.")
+	TEST_ASSERT_EQUAL(smoker.fuel, min(BEE_SMOKER_FUEL_PER_PAPER, BEE_SMOKER_MAX_FUEL), "Paper did not refuel the bee smoker.")
+	smoker.fuel = BEE_SMOKER_MAX_FUEL
+	smoker.attackby(planks, user)
+	TEST_ASSERT_EQUAL(planks.amount, 1, "A full bee smoker consumed a plank.")
+	TEST_ASSERT_EQUAL(smoker.fuel, BEE_SMOKER_MAX_FUEL, "A full bee smoker gained fuel.")
+
+/datum/unit_test/beekeeping_items/smoker_puff/start()
+	var/turf/T = get_test_turf(4, 4)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/item/weapon/bee_smoker/smoker = allocate(/obj/item/weapon/bee_smoker, T)
+	smoker.fuel = BEE_SMOKER_FUEL_PER_PUFF * 3
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, T)
+	swarm.wander = FALSE
+	swarm.mood_change(BEE_OUT_FOR_ENEMIES, user)
+	smoker.attack_self(user)
+	TEST_ASSERT_EQUAL(smoker.fuel, BEE_SMOKER_FUEL_PER_PUFF * 2, "A puff did not spend BEE_SMOKER_FUEL_PER_PUFF.")
+	sleep(world.tick_lag)
+	TEST_ASSERT_NOTNULL(locate(/obj/effect/smoke) in T, "A smoker puff did not create smoke on the user's tile.")
+	swarm.Life()
+	TEST_ASSERT(swarm.calmed > 0, "Bee smoker smoke did not calm an angry swarm.")
+	var/turf/far_turf = get_test_turf(8, 4)
+	smoker.fuel = BEE_SMOKER_FUEL_PER_PUFF * 2
+	smoker.afterattack(far_turf, user, FALSE)
+	TEST_ASSERT_EQUAL(smoker.fuel, BEE_SMOKER_FUEL_PER_PUFF * 2, "A puff beyond BEE_SMOKER_RANGE spent fuel.")
+	var/turf/range_turf = get_test_turf(6, 4)
+	smoker.afterattack(range_turf, user, FALSE)
+	TEST_ASSERT_EQUAL(smoker.fuel, BEE_SMOKER_FUEL_PER_PUFF, "An afterattack puff within BEE_SMOKER_RANGE did not spend fuel.")
+	sleep(1)
+	TEST_ASSERT_NOTNULL(locate(/obj/effect/smoke) in range_turf, "An afterattack puff did not create smoke on the target tile.")
+	sleep(35)
+
+/datum/unit_test/beekeeping_items/smoker_empty/start()
+	var/turf/T = get_test_turf(0, 4)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/item/weapon/bee_smoker/smoker = allocate(/obj/item/weapon/bee_smoker, T)
+	smoker.attack_self(user)
+	smoker.afterattack(T, user, TRUE)
+	TEST_ASSERT_EQUAL(smoker.fuel, 0, "An empty bee smoker gained fuel.")
+	sleep(1)
+	TEST_ASSERT_NULL(locate(/obj/effect/smoke) in T, "An empty bee smoker produced smoke.")
+
+/datum/unit_test/beekeeping_items/biogen_bee_net/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/machinery/biogenerator/biogen = allocate(/obj/machinery/biogenerator, T)
+	var/obj/item/weapon/bee_net/net = allocate(/obj/item/weapon/bee_net, T)
+	net.caught_bees = list(allocate(/datum/bee), allocate(/datum/bee), allocate(/datum/bee/queen_bee))
+	net.current_species = bees_species[BEESPECIES_NORMAL]
+	biogen.attackby(net, user)
+	TEST_ASSERT_EQUAL(biogen.cpoints, CBIOMASS_PER_BEE * 2 + CBIOMASS_PER_QUEEN, "The bee net did not give the expected chitinous biomass.")
+	TEST_ASSERT_EQUAL(net.caught_bees.len, 0, "The bee net was not emptied into the biogenerator.")
+	TEST_ASSERT_NULL(net.current_species, "The emptied bee net kept its species.")
+
+/datum/unit_test/beekeeping_items/biogen_chitinous_produce/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/machinery/biogenerator/biogen = allocate(/obj/machinery/biogenerator, T)
+	biogen.stat = 0
+	var/datum/seed/chitinous = SSplant.seeds["tomato"].diverge(1)
+	chitinous.chitinous = TRUE
+	var/obj/item/weapon/reagent_containers/food/snacks/grown/tomato/chitin_produce = allocate(/obj/item/weapon/reagent_containers/food/snacks/grown/tomato, biogen)
+	chitin_produce.seed = chitinous
+	chitin_produce.reagents.clear_reagents()
+	chitin_produce.reagents.add_reagent(NUTRIMENT, 5)
+	var/obj/item/weapon/reagent_containers/food/snacks/grown/tomato/normal_produce = allocate(/obj/item/weapon/reagent_containers/food/snacks/grown/tomato, biogen)
+	normal_produce.seed = SSplant.seeds["tomato"]
+	normal_produce.reagents.clear_reagents()
+	normal_produce.reagents.add_reagent(NUTRIMENT, 5)
+	usr = user
+	biogen.activate()
+	usr = null
+	var/expected = 5 * biogen.biomass_coefficient
+	TEST_ASSERT_EQUAL(round(biogen.cpoints, 0.01), round(expected, 0.01), "Chitinous produce did not give chitinous biomass.")
+	TEST_ASSERT_EQUAL(round(biogen.points, 0.01), round(expected, 0.01), "Normal produce did not give biomass.")
+
+/datum/unit_test/beekeeping_items/biogen_exchange/start()
+	var/obj/machinery/biogenerator/biogen = allocate(/obj/machinery/biogenerator, get_test_turf(0, 0))
+	biogen.points = CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO
+	var/starting_points = biogen.points
+	TEST_ASSERT(biogen.exchange_biomass(TRUE), "Converting biomass into chitinous biomass failed.")
+	TEST_ASSERT_EQUAL(biogen.cpoints, CBIOMASS_EXCHANGE_CHUNK, "Biomass to chitinous biomass gave the wrong amount.")
+	TEST_ASSERT_EQUAL(biogen.points, starting_points - CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO, "Biomass to chitinous biomass lost or gained biomass.")
+	TEST_ASSERT(biogen.exchange_biomass(FALSE), "Converting chitinous biomass into biomass failed.")
+	TEST_ASSERT_EQUAL(biogen.cpoints, 0, "Chitinous biomass to biomass left chitinous biomass.")
+	TEST_ASSERT_EQUAL(biogen.points, starting_points, "The two conversions were not lossless.")
+
+/datum/unit_test/beekeeping_items/biogen_cbiomass_recipe/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/machinery/biogenerator/biogen = allocate(/obj/machinery/biogenerator, T)
+	biogen.stat = 0
+	var/list/recipe_ids = list("apitoxin", "chitosan", "bee_net_cbiomass", "bee_smoker")
+	for(var/id in recipe_ids)
+		var/datum/biogen_recipe/recipe = biogen.recipes[id]
+		TEST_ASSERT_NOTNULL(recipe, "The biogenerator is missing the chitinous recipe [id].")
+		TEST_ASSERT(recipe.uses_cbiomass, "The chitinous recipe [id] does not use chitinous biomass.")
+		TEST_ASSERT_EQUAL(recipe.category, "Chitinous", "The chitinous recipe [id] is in the wrong category.")
+	var/datum/biogen_recipe/apitoxin = biogen.recipes["apitoxin"]
+	biogen.cpoints = apitoxin.cost + 10
+	var/starting_cpoints = biogen.cpoints
+	biogen.points = 100
+	usr = user
+	var/created = biogen.create_product("apitoxin", 1)
+	usr = null
+	TEST_ASSERT(created, "The biogenerator did not create the chitinous apitoxin recipe.")
+	TEST_ASSERT_EQUAL(biogen.cpoints, starting_cpoints - apitoxin.cost, "The chitinous recipe did not spend chitinous biomass.")
+	TEST_ASSERT_EQUAL(biogen.points, 100, "The chitinous recipe spent ordinary biomass.")
+	TEST_ASSERT_EQUAL(round(biogen.beaker.reagents.get_reagent_amount(APITOXIN), 0.1), round(apitoxin.amount_per_unit, 0.1), "The chitinous apitoxin recipe produced the wrong amount.")
+
+/datum/unit_test/beekeeping_items/langstroth_recipe/start()
+	var/datum/stack_recipe/langstroth_recipe = null
+	for(var/entry in wood_recipes)
+		if(istype(entry, /datum/stack_recipe))
+			var/datum/stack_recipe/R = entry
+			if(R.result_type == /obj/item/apiary/langstroth)
+				langstroth_recipe = R
+				break
+	TEST_ASSERT_NOTNULL(langstroth_recipe, "No wood stack recipe produces a Langstroth hive.")
+	TEST_ASSERT_EQUAL(langstroth_recipe.req_amount, LANGSTROTH_WOOD_COST, "The Langstroth recipe does not consume LANGSTROTH_WOOD_COST wood.")
+	TEST_ASSERT_EQUAL(langstroth_recipe.other_reqs[/obj/item/stack/sheet/plasteel], LANGSTROTH_PLASTEEL_COST, "The Langstroth recipe does not require LANGSTROTH_PLASTEEL_COST plasteel.")
+
+/datum/unit_test/beekeeping_items/langstroth_harvest_eggs/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/obj/machinery/apiary/langstroth/hive = allocate(/obj/machinery/apiary/langstroth, T)
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	var/datum/seed/genome = beekeeping_test_genome()
+	hive.set_genome(genome)
+	hive.reagents.add_reagent(HONEY, 50)
+	for(var/i = 1 to LANGSTROTH_EGGS_PER_HARVEST + 3)
+		hive.brood.Add(BEE_BROOD_STAGES * genome.maturation)
+	hive.harvest_honeycombs()
+	TEST_ASSERT_EQUAL(hive.brood.len, 3, "Harvesting a Langstroth hive did not remove LANGSTROTH_EGGS_PER_HARVEST brood entries.")
+	var/obj/item/stack/bee_eggs/eggs = locate(/obj/item/stack/bee_eggs) in T
+	TEST_ASSERT_NOTNULL(eggs, "A Langstroth harvest did not yield bee eggs.")
+	TEST_ASSERT_EQUAL(eggs.amount, LANGSTROTH_EGGS_PER_HARVEST, "A Langstroth harvest yielded the wrong number of bee eggs.")
+	TEST_ASSERT_EQUAL(eggs.genome, genome, "Harvested bee eggs do not remember the hive genome.")
+
+/datum/unit_test/beekeeping_items/langstroth_eggs_into_apiary/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/datum/seed/genome_a = beekeeping_test_genome()
+	genome_a.name = "line a"
+	var/datum/seed/genome_b = beekeeping_test_genome()
+	genome_b.name = "line b"
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	hive.set_genome(genome_a)
+	hive.queen_bees_inside = 1
+	var/obj/item/stack/bee_eggs/matching = allocate(/obj/item/stack/bee_eggs, T, 3, genome_a)
+	hive.attackby(matching, user)
+	TEST_ASSERT_EQUAL(hive.brood.len, 3, "Matching bee eggs were not added to the brood.")
+	for(var/stage in hive.brood)
+		TEST_ASSERT_EQUAL(stage, BEE_BROOD_STAGES * genome_a.maturation, "Added bee eggs have the wrong brood maturation.")
+	TEST_ASSERT_EQUAL(matching.amount, 0, "Inserting matching bee eggs did not consume them.")
+	var/obj/item/stack/bee_eggs/different = allocate(/obj/item/stack/bee_eggs, T, 2, genome_b)
+	hive.attackby(different, user)
+	TEST_ASSERT_EQUAL(hive.brood.len, 3, "Bee eggs from a different colony line were accepted.")
+	TEST_ASSERT_EQUAL(different.amount, 2, "Refused bee eggs were consumed.")
+
+	var/obj/machinery/apiary/queenless = allocate(/obj/machinery/apiary, get_test_turf(2, 0))
+	queenless.species = bees_species[BEESPECIES_NORMAL]
+	queenless.set_genome(genome_a)
+	var/obj/item/stack/bee_eggs/queenless_eggs = allocate(/obj/item/stack/bee_eggs, get_test_turf(2, 0), 2, genome_a)
+	queenless.attackby(queenless_eggs, user)
+	TEST_ASSERT_EQUAL(queenless.brood.len, 0, "A queenless hive accepted bee eggs.")
+	TEST_ASSERT_EQUAL(queenless_eggs.amount, 2, "A queenless hive consumed bee eggs.")
+
+	var/obj/machinery/apiary/crowded = allocate(/obj/machinery/apiary, get_test_turf(4, 0))
+	crowded.species = bees_species[BEESPECIES_NORMAL]
+	crowded.set_genome(genome_a)
+	crowded.queen_bees_inside = 1
+	crowded.worker_bees_inside = MAX_BEES_PER_HIVE/2 - 1
+	var/obj/item/stack/bee_eggs/crowded_eggs = allocate(/obj/item/stack/bee_eggs, get_test_turf(4, 0), 5, genome_a)
+	crowded.attackby(crowded_eggs, user)
+	TEST_ASSERT_EQUAL(crowded.brood.len, 1, "A hive accepted eggs beyond its brood cap.")
+	TEST_ASSERT_EQUAL(crowded_eggs.amount, 4, "The hive consumed eggs it had no room for.")
+
+/datum/unit_test/beekeeping_items/bee_eggs_merge/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/datum/seed/genome_a = beekeeping_test_genome()
+	genome_a.name = "line a"
+	var/datum/seed/genome_b = beekeeping_test_genome()
+	genome_b.name = "line b"
+	var/obj/item/stack/bee_eggs/first = allocate(/obj/item/stack/bee_eggs, T, 5, genome_a)
+	var/obj/item/stack/bee_eggs/second = allocate(/obj/item/stack/bee_eggs, T, 3, genome_a)
+	var/obj/item/stack/bee_eggs/other = allocate(/obj/item/stack/bee_eggs, T, 4, genome_b)
+	first.merge(second)
+	TEST_ASSERT_EQUAL(second.amount, 8, "Stacks of bee eggs from the same genome did not merge.")
+	TEST_ASSERT_EQUAL(first.amount, 0, "The emptied bee egg stack kept its eggs after merging.")
+	first = allocate(/obj/item/stack/bee_eggs, T, 5, genome_a)
+	first.merge(other)
+	TEST_ASSERT_EQUAL(first.amount, 5, "Bee eggs from a different genome merged.")
+	TEST_ASSERT_EQUAL(other.amount, 4, "Bee eggs from a different genome were consumed by merging.")
+	var/obj/item/stack/bee_eggs/new_line_a = allocate(/obj/item/stack/bee_eggs, T, 2, beekeeping_test_genome())
+	var/obj/item/stack/bee_eggs/new_line_b = allocate(/obj/item/stack/bee_eggs, T, 2, beekeeping_test_genome())
+	new_line_a.merge(new_line_b)
+	TEST_ASSERT_EQUAL(new_line_b.amount, 2, "Bee eggs from different unregistered genome lines merged.")
+
+/datum/unit_test/beekeeping_items/bee_eggs_grind/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/machinery/reagentgrinder/grinder = allocate(/obj/machinery/reagentgrinder, T)
+	var/datum/seed/genome = beekeeping_test_genome()
+	var/obj/item/stack/bee_eggs/eggs = allocate(/obj/item/stack/bee_eggs, T, 2, genome)
+	grinder.attackby(eggs, user)
+	TEST_ASSERT(eggs in grinder.holdingitems, "The grinder did not accept bee eggs.")
+	grinder.grind()
+	TEST_ASSERT_EQUAL(round(grinder.beaker.reagents.get_reagent_amount(NUTRIMENT), 0.1), round(BEE_EGG_NUTRIMENT * 2, 0.1), "Bee eggs did not grind into the expected nutriment.")
+	TEST_ASSERT(QDELETED(eggs), "Grinding bee eggs did not consume the stack.")
+
+	var/obj/item/weapon/reagent_containers/glass/mortar/mortar = allocate(/obj/item/weapon/reagent_containers/glass/mortar, get_test_turf(2, 0))
+	var/obj/item/stack/bee_eggs/mortar_eggs = allocate(/obj/item/stack/bee_eggs, get_test_turf(2, 0), 2, genome)
+	mortar.attackby(mortar_eggs, user)
+	TEST_ASSERT_EQUAL(mortar.crushable.type, /obj/item/stack/bee_eggs, "The mortar did not accept a bee egg.")
+	mortar.attack_self(user)
+	TEST_ASSERT_EQUAL(round(mortar.reagents.get_reagent_amount(NUTRIMENT), 0.1), round(BEE_EGG_NUTRIMENT, 0.1), "The mortar did not grind a bee egg into the expected nutriment.")
+
+/datum/unit_test/beekeeping_items/bluespace_net/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, T)
+	var/obj/item/weapon/bee_net/bluespace/net = allocate(/obj/item/weapon/bee_net/bluespace, T)
+	TEST_ASSERT_NULL(net.capacity, "The bluespace bug net still has a capacity limit.")
+	net.current_species = bees_species[BEESPECIES_NORMAL]
+	var/preloaded = MAX_BEES_PER_NET + 5
+	for(var/i = 1 to preloaded)
+		net.caught_bees += allocate(/datum/bee)
+	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, T)
+	var/swarm_count = swarm.bees.len
+	swarm.get_wet()
+	net.afterattack(swarm, user, TRUE)
+	TEST_ASSERT(net.caught_bees.len > MAX_BEES_PER_NET, "The bluespace bug net did not hold more than MAX_BEES_PER_NET bees.")
+	TEST_ASSERT(QDELETED(swarm), "A wet swarm was not caught by the bluespace bug net.")
+	var/expected_total = preloaded + swarm_count
+	usr = user
+	net.empty_bees()
+	usr = null
+	TEST_ASSERT_EQUAL(net.caught_bees.len, 0, "The bluespace bug net was not emptied.")
+	var/total_released = 0
+	var/largest_swarm = 0
+	for(var/mob/living/simple_animal/bee/B in T)
+		total_released += B.bees.len
+		largest_swarm = max(largest_swarm, B.bees.len)
+	TEST_ASSERT_EQUAL(total_released, expected_total, "Releasing the bluespace bug net did not release all its bees.")
+	TEST_ASSERT(largest_swarm <= MAX_BEES_PER_SWARM, "Releasing the bluespace bug net made a swarm larger than MAX_BEES_PER_SWARM.")
+
+	var/datum/design/bluespace_bee_net/design = allocate(/datum/design/bluespace_bee_net)
+	TEST_ASSERT_EQUAL(design.req_tech[Tc_BLUESPACE], 3, "The bluespace bug net design does not require bluespace 3.")
+	TEST_ASSERT_EQUAL(design.build_path, /obj/item/weapon/bee_net/bluespace, "The bluespace bug net design builds the wrong path.")
+	TEST_ASSERT(design.build_type & PROTOLATHE, "The bluespace bug net design is not a protolathe design.")

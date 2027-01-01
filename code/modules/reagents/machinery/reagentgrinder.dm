@@ -79,6 +79,7 @@ var/global/list/juice_items = list (
 		//Other
 		/obj/item/weapon/ectoplasm = list(ECTOPLASM = 5),
 		/obj/item/trash/egg = list(CALCIUMCARBONATE = 1),
+		/obj/item/stack/bee_eggs = list(NUTRIMENT = BEE_EGG_NUTRIMENT),
 
 		//archaeology!
 		/obj/item/weapon/rocksliver = list(GROUND_ROCK = 30),
@@ -570,6 +571,16 @@ var/global/list/juice_items = list (
 					break
 				beaker.reagents.add_reagent(r_id, allowed[r_id], additional_data = list("color" = O.color))
 		if(O.gcDestroyed)
+			holdingitems -= O
+
+	for(var/obj/item/stack/bee_eggs/O in holdingitems)
+		var/allowed = get_allowed_by_id(O)
+		while(beaker.reagents.total_volume < beaker.reagents.maximum_volume && O.use(1))
+			for(var/r_id in allowed)
+				if(beaker.reagents.total_volume >= beaker.reagents.maximum_volume)
+					break
+				beaker.reagents.add_reagent(r_id, allowed[r_id])
+		if(!O.amount || O.gcDestroyed)
 			holdingitems -= O
 
 	//xenoarch

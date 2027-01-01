@@ -24,6 +24,7 @@ var/bees_count = 0
 	var/wild = 0//will keep being angry whenever not calmed
 	var/birth = 0
 	var/datum/reagent/blood/carried_blood = null
+	var/cbiomass = CBIOMASS_PER_BEE
 
 //When a bee leaves the hive, it takes on the hive's damage and toxic values
 /datum/bee/New(var/obj/machinery/apiary/spawner = null)
@@ -114,6 +115,7 @@ var/bees_count = 0
 	health = 15
 	maxHealth = 15
 	corpse = /obj/effect/decal/cleanable/bee/queen_bee
+	cbiomass = CBIOMASS_PER_QUEEN
 	var/colonizing = 0
 	var/searching = 0//only attempt building our own hive once we've searched for a while already.
 

@@ -13,8 +13,6 @@
 */
 
 
-#define MAX_BEES_PER_NET	100
-
 ////////////////////QUEEN BEE PACKET/////////////////////
 
 ////////////REGULAR BEES
@@ -96,6 +94,69 @@
 	A.faction = "\ref[user]"
 
 
+////////////////////BEE SMOKER/////////////////////
+
+/obj/item/weapon/bee_smoker
+	name = "bee smoker"
+	desc = "A metal canister with a spout and bellows, used to puff cool smoke over a hive."
+	icon = 'icons/obj/items.dmi'
+	icon_state = "fire_extinguisher0"
+	item_state = "fire_extinguisher"
+	w_class = W_CLASS_SMALL
+	starting_materials = list(MAT_IRON = CC_PER_SHEET_METAL * BEE_SMOKER_METAL_COST)
+	w_type = RECYK_METAL
+	var/fuel = 0
+
+/obj/item/weapon/bee_smoker/attackby(var/obj/item/W, var/mob/user)
+	if(istype(W, /obj/item/stack/sheet/wood))
+		if(fuel >= BEE_SMOKER_MAX_FUEL)
+			to_chat(user, "<span class='warning'>\The [src] is already full.</span>")
+			return
+		var/obj/item/stack/sheet/wood/planks = W
+		if(!planks.use(1))
+			return
+		fuel = min(fuel + BEE_SMOKER_FUEL_PER_PLANK, BEE_SMOKER_MAX_FUEL)
+		to_chat(user, "<span class='notice'>You pack [planks.singular_name] into \the [src].</span>")
+		return
+	if(istype(W, /obj/item/weapon/paper))
+		if(fuel >= BEE_SMOKER_MAX_FUEL)
+			to_chat(user, "<span class='warning'>\The [src] is already full.</span>")
+			return
+		var/paper_name = W.name
+		qdel(W)
+		fuel = min(fuel + BEE_SMOKER_FUEL_PER_PAPER, BEE_SMOKER_MAX_FUEL)
+		to_chat(user, "<span class='notice'>You stuff \the [paper_name] into \the [src].</span>")
+		return
+	return ..()
+
+/obj/item/weapon/bee_smoker/attack_self(var/mob/user)
+	puff(get_turf(user), user)
+
+/obj/item/weapon/bee_smoker/afterattack(var/atom/A, var/mob/user, var/proximity_flag, var/click_parameters)
+	var/turf/T = get_turf(A)
+	if(!T)
+		return
+	if(get_dist(user, T) > BEE_SMOKER_RANGE)
+		to_chat(user, "<span class='warning'>\The [src] cannot reach that far.</span>")
+		return
+	puff(T, user)
+
+/obj/item/weapon/bee_smoker/proc/puff(var/turf/T, var/mob/user)
+	if(!T)
+		return FALSE
+	if(fuel < BEE_SMOKER_FUEL_PER_PUFF)
+		if(user)
+			to_chat(user, "<span class='warning'>\The [src] is empty.</span>")
+		return FALSE
+	fuel -= BEE_SMOKER_FUEL_PER_PUFF
+	if(user)
+		user.visible_message("<span class='notice'>[user] works the bellows of \the [src], sending out a cloud of smoke.</span>", "<span class='notice'>You work the bellows of \the [src], sending out a cloud of smoke.</span>")
+	var/datum/effect/system/smoke_spread/smoke = new /datum/effect/system/smoke_spread()
+	smoke.set_up(BEE_SMOKER_PUFF_TILES, TRUE, T)
+	smoke.start()
+	return TRUE
+
+
 ////////////////////BUG NET/////////////////////
 
 /obj/item/weapon/bee_net
@@ -108,6 +169,13 @@
 	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/beekeeping.dmi', "right_hand" = 'icons/mob/in-hand/right/beekeeping.dmi')
 	var/list/caught_bees = list()
 	var/datum/bee_species/current_species = null
+	var/capacity = MAX_BEES_PER_NET
+
+/obj/item/weapon/bee_net/bluespace
+	name = "bluespace bug net"
+	desc = "A bug net woven with bluespace fibres, capable of holding an unlimited number of insects."
+	capacity = null
+	color = "#66ccff"
 
 /obj/item/weapon/bee_net/examine(mob/user)
 	..()
@@ -127,7 +195,7 @@
 	var/turf/T = get_turf(A)
 	var/caught = FALSE
 	for(var/mob/living/simple_animal/bee/B in T)
-		if (caught_bees.len >= MAX_BEES_PER_NET)
+		if (capacity && caught_bees.len >= capacity)
 			to_chat(user, "<span class='warning'>There are too many [current_species.common_name]\s inside \the [src] already! You have to release some before you can catch more.</span>")
 			return
 
@@ -199,9 +267,9 @@
 		else
 			to_chat(M, "<span class='notice'>You empty \the [src].</span>")
 		//release a few swarms
-		while(caught_bees.len > 20)
+		while(caught_bees.len > MAX_BEES_PER_SWARM)
 			var/mob/living/simple_animal/bee/B = new(get_turf(src))
-			for (var/i = 1 to 20)
+			for (var/i = 1 to MAX_BEES_PER_SWARM)
 				var/datum/bee/BEE = pick(caught_bees)
 				caught_bees.Remove(BEE)
 				if (current_species.angery)
@@ -265,6 +333,39 @@
 		user.drop_item(src, force_drop = 1)
 		new buildtype(T)
 		qdel(src)
+
+/obj/item/stack/bee_eggs
+	name = "bee eggs"
+	singular_name = "bee egg"
+	desc = "A clutch of bee eggs, each carrying the genome of the hive they came from."
+	icon = 'icons/obj/apiary_bees_etc.dmi'
+	icon_state = "queen_larvae"
+	item_state = "egg"
+	w_class = W_CLASS_TINY
+	max_amount = BEE_EGGS_MAX_AMOUNT
+	w_type = RECYK_BIOLOGICAL
+	var/datum/seed/genome = null
+
+/obj/item/stack/bee_eggs/New(var/loc, var/amount=null, var/datum/seed/genome)
+	..()
+	if(genome)
+		src.genome = genome
+
+/obj/item/stack/bee_eggs/can_stack_with(obj/item/other_stack)
+	if(ispath(other_stack))
+		return ..()
+	if(!istype(other_stack, /obj/item/stack/bee_eggs))
+		return FALSE
+	var/obj/item/stack/bee_eggs/E = other_stack
+	if(genome != E.genome)
+		if(!genome || !E.genome || genome.name != E.genome.name || genome.name == "new line")
+			return FALSE
+	return ..(other_stack)
+
+/obj/item/stack/bee_eggs/transfer_data_from(var/obj/item/stack/bee_eggs/S, var/amount)
+	..()
+	if(istype(S, /obj/item/stack/bee_eggs) && !genome)
+		genome = S.genome
 
 /obj/item/weapon/reagent_containers/food/snacks/beezeez
 	name = "packet of BeezEez"
@@ -431,6 +532,3 @@
 
 /obj/item/deployable_wild_hornet_hive/throw_impact(atom/hit_atom)
 	spawn_hive()
-
-
-#undef MAX_BEES_PER_NET

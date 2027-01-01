@@ -44,6 +44,7 @@
 		/obj/item/trash/soda_cans										 = list(ALUMINUM,10),
 		/obj/item/weapon/ectoplasm 										 = list(ECTOPLASM,5),
 		/obj/item/trash/egg												 = list(CALCIUMCARBONATE,1),
+		/obj/item/stack/bee_eggs											 = list(NUTRIMENT, BEE_EGG_NUTRIMENT),
 		/obj/item/queen_bee                   = list(ROYALJELLY, QUEEN_PACKET_ROYALJELLY),
 		/obj/item/seeds	                      = list(BLACKPEPPER,5),
 		/obj/item/device/flashlight/flare     = list(SULFUR,10),
@@ -147,7 +148,7 @@
 				crushable.reagents.trans_to(src,crushable.reagents.total_volume)
 			else
 				reagents.add_reagent(id[1],min(id[2], space))
-		else if(istype(crushable, /obj/item/stack/sheet) || istype(crushable, /obj/item/seeds) || /obj/item/device/flashlight/flare || /obj/item/stack/cable_coil || /obj/item/weapon/cell || /obj/item/clothing/head/butt) //Generic processes
+		else if(istype(crushable, /obj/item/stack/sheet) || istype(crushable, /obj/item/stack/bee_eggs) || istype(crushable, /obj/item/seeds) || /obj/item/device/flashlight/flare || /obj/item/stack/cable_coil || /obj/item/weapon/cell || /obj/item/clothing/head/butt) //Generic processes
 			reagents.add_reagent(id[1],min(id[2], space))
 		else if(istype(crushable, /obj/item/weapon/grown)) //Nettle and death nettle
 			crushable.reagents.trans_to(src,crushable.reagents.total_volume)

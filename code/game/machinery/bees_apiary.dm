@@ -1,6 +1,5 @@
 //http://www.youtube.com/watch?v=-1GadTfGFvU
 
-#define MAX_BEES_PER_HIVE	40
 #define EXILE_RESTRICTION	200
 
 /*
@@ -253,6 +252,24 @@ var/list/apiaries_list = list()
 		var/obj/item/trash/beezeez/TrashItem = new /obj/item/trash/beezeez(user)
 		user.put_in_hands(TrashItem)
 		qdel(O)
+	else if(istype(O, /obj/item/stack/bee_eggs))
+		var/obj/item/stack/bee_eggs/eggs = O
+		if(!queen_bees_inside)
+			to_chat(user, "<span class='warning'>\The [src] has no queen to tend new eggs.</span>")
+			return
+		if(!genome || !eggs.genome || eggs.genome.name != genome.name || (genome.name == "new line" && eggs.genome != genome))
+			to_chat(user, "<span class='warning'>\The [eggs] belong to a different colony line, and \the [src]'s queen would reject them.</span>")
+			return
+		var/room = min(MAX_BEES_PER_HIVE/2 - (worker_bees_inside + brood.len), MAX_BEES_PER_HIVE - (worker_bees_inside + queen_bees_inside + bees_outside_hive.len + brood.len))
+		var/added = min(eggs.amount, room)
+		if(added <= 0)
+			to_chat(user, "<span class='warning'>\The [src] has no room for more brood.</span>")
+			return
+		var/brood_time = BEE_BROOD_STAGES * genome.maturation
+		for(var/i = 1 to added)
+			brood.Add(brood_time)
+		eggs.use(added)
+		to_chat(user, "<span class='notice'>You place [added] [added == 1 ? "egg" : "eggs"] into the brood comb of \the [src].</span>")
 	else if(istype(O, /obj/item/weapon/hatchet) || iscrowbar(O))
 		user.visible_message("<span class='notice'>\The [user] begins dismantling the apiary.</span>","<span class='danger'>You begin to dismantle the apiary.</span>")
 
@@ -889,5 +906,4 @@ var/list/apiaries_list = list()
 	species = bees_species[BEESPECIES_HORNET]
 	set_genome(new species.genome_type)
 
-#undef MAX_BEES_PER_HIVE
 #undef EXILE_RESTRICTION

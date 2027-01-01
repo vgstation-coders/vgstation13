@@ -633,7 +633,7 @@ var/global/global_cricket_population = 0
 	kit_type = /obj/item/apiary/langstroth
 
 /obj/machinery/apiary/langstroth/attack_hand(mob/user)
-	if(reagents.total_volume <= 0)
+	if(reagents.total_volume <= 0 && !brood.len)
 		alert(user,"There's no honey to harvest yet!","[name]","Ok")
 		return
 
@@ -646,7 +646,24 @@ var/global/global_cricket_population = 0
 			visible_message("<span class='good'>The hive fans smoke, calming the residents for the harvest.</span>")
 
 		if(do_after(user, loc, 50))
+			var/brood_before = brood.len
 			if(harvest_honeycombs())
-				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
+				if(brood.len < brood_before)
+					to_chat(user, "<span class='notice'>You successfully harvest the honeycombs and collect some brood eggs.</span>")
+				else
+					to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
 			else
 				to_chat(user, "<span class='notice'>You somehow didn't find a single honeycomb in there.</span>")
+
+/obj/machinery/apiary/langstroth/harvest_honeycombs()
+	. = ..()
+	var/egg_count = min(brood.len, LANGSTROTH_EGGS_PER_HARVEST)
+	if(!egg_count)
+		return .
+	if(!genome)
+		if(!species)
+			species = bees_species[BEESPECIES_NORMAL]
+		set_genome(new species.genome_type)
+	new /obj/item/stack/bee_eggs(get_turf(src), egg_count, genome)
+	brood.Cut(1, egg_count + 1)
+	return TRUE
