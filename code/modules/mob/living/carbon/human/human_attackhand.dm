@@ -142,7 +142,7 @@
 	if(M.size != size) //The bigger the kicker, the more damage
 		damage = max(damage + (rand(1,5) * (1 + M.size - size)), 0)
 
-	var/datum/organ/external/affecting = get_organ(ran_zone(M.zone_sel.selecting))
+	var/datum/organ/external/affecting = get_organ(ran_zone(M.zone_sel?.selecting))
 
 	var/armorblock = run_armor_check(affecting, modifier = armor_modifier) //Bites are easy to stop, hence the modifier value
 	damage = max(0, (damage/100)*(100-armorblock))
