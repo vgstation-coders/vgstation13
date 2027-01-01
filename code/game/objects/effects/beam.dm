@@ -35,6 +35,9 @@
 	animate_movement = 0
 
 	luminosity = 2
+#ifdef OPENDREAM_GLOW
+	appearance_flags = OPENDREAM_GLOW
+#endif
 
 	var/def_zone=""
 	var/charged_up = FALSE
