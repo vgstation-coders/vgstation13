@@ -1,6 +1,7 @@
 /datum/unit_test/beekeeping_water_wet/start()
 	var/mob/living/carbon/human/target = allocate(/mob/living/carbon/human, get_test_turf(3, 0))
-	var/mob/living/simple_animal/bee/adminSpawnedSwarm/swarm = allocate(/mob/living/simple_animal/bee/adminSpawnedSwarm, get_test_turf(0, 0))
+	// A lone bee can't split, and the swarm it would split into leaves the test area from this corner and outlives the test.
+	var/mob/living/simple_animal/bee/adminSpawned/swarm = allocate(/mob/living/simple_animal/bee/adminSpawned, get_test_turf(0, 0))
 	swarm.mood_change(BEE_OUT_FOR_ENEMIES, target)
 	var/turf/start_turf = get_turf(swarm)
 	var/datum/reagent/water/reagent = allocate(/datum/reagent/water)
