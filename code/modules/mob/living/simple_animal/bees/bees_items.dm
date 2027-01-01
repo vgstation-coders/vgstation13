@@ -473,7 +473,7 @@
 
 /obj/item/weapon/reagent_containers/food/snacks/honeycomb/attackby(obj/item/W, mob/user)
 	if(genome && genome.ligneous && (W.sharpness_flags & (CHOPWOOD|SHARP_BLADE)))
-		user.show_message("<span class='notice'>You cut \the [src] into wooden planks.</span>", MESSAGE_SEE)
+		to_chat(user, "<span class='notice'>You cut \the [src] into wooden planks.</span>")
 		playsound(loc, 'sound/effects/woodcutting.ogg', 50, 1)
 		drop_stack(/obj/item/stack/sheet/wood, get_turf(user), LIGNEOUS_COMB_WOOD, user)
 		qdel(src)

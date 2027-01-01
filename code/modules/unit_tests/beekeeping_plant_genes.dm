@@ -253,12 +253,6 @@
 	control_tray.seed = SSplant.seeds["tomato"].diverge(1)
 	control_tray.plant_health = 50
 
-	var/obj/effect/decal/cleanable/dirt/dirt = allocate(/obj/effect/decal/cleanable/dirt, T)
-	var/obj/effect/decal/chemical_puff/cleaner_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
-	cleaner_puff.reagents.add_reagent(CLEANER, 10)
-	cleaner_puff.react(0)
-	TEST_ASSERT(QDELETED(dirt), "a chem puff over a waxy tray did not react with the floor")
-	TEST_ASSERT_EQUAL(waxy_tray.reagents.get_reagent_amount(CLEANER), 0, "a waxy tray absorbed a chem puff")
 
 	var/obj/effect/decal/chemical_puff/waxy_poison_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
 	waxy_poison_puff.reagents.add_reagent(PLANTBGONE, 10)

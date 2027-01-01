@@ -371,13 +371,15 @@ var/list/apiaries_list = list()
 				visible_message("<span class='warning'>The [queen_species.common_name] queen dies inside \the [src]; the resident [weaker_resident_name]s reject her.</span>")
 			return BEE_QUEEN_REJECTED
 		var/datum/bee_species/resident_species = species ? species : queen_species
-		new resident_species.queen_corpse(get_turf(src))
+		var/resident_queen_count = queen_bees_inside
+		for(var/i = 1 to resident_queen_count)
+			new resident_species.queen_corpse(get_turf(src))
 		var/killed_resident_name = resident_species.common_name
 		if(user)
 			to_chat(user, "<span class='warning'>The resident [killed_resident_name] queen dies inside \the [src]; the [queen_species.common_name]s take over the hive.</span>")
 		else
 			visible_message("<span class='warning'>The resident [killed_resident_name] queen dies inside \the [src]; the [queen_species.common_name]s take over the hive.</span>")
-		queen_bees_inside = max(0, queen_bees_inside - 1)
+		queen_bees_inside = 0
 	else
 		if(!(worker_bees_inside > 0 || foreign_workers.len > 0))
 			species = queen_species

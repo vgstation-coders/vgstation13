@@ -380,6 +380,31 @@
 	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/bee/queen_bee) in T, "A stronger cross-species queen did not leave a resident queen corpse.")
 	TEST_ASSERT_NULL(locate(/obj/effect/decal/cleanable/bee/queen_bee/hornet) in T, "A stronger cross-species queen left a hornet corpse instead of the resident bee corpse.")
 
+/datum/unit_test/beekeeping_queens/requeen_stronger_cross_species_kills_multiple_residents/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	var/datum/seed/resident = beekeeping_test_genome()
+	resident.name = "resident bee line"
+	resident.lifespan = 0
+	var/datum/seed/rival = beekeeping_test_genome()
+	rival.name = "invading hornet line"
+	rival.lifespan = 0
+	hive.set_genome(resident)
+	hive.queen_bees_inside = 2
+	hive.worker_bees_inside = 2
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/obj/item/queen_bee/hornet/packet = allocate(/obj/item/queen_bee/hornet, get_test_turf(1, 0))
+	packet.seed = rival
+	hive.attackby(packet, user)
+	TEST_ASSERT(hive.species == bees_species[BEESPECIES_HORNET], "A stronger invading queen did not take over a hive with several resident queens.")
+	TEST_ASSERT(hive.genome == rival, "A stronger invading queen did not set the genome of a hive with several resident queens.")
+	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 1, "A stronger invading queen did not leave exactly one hornet queen in the hive.")
+	TEST_ASSERT_EQUAL(hive.rival_queens.len, 0, "A stronger invading queen scheduled a resident queen as a leaving rival.")
+	TEST_ASSERT_EQUAL(hive.worker_bees_inside, 0, "A stronger invading queen did not displace the resident workers.")
+	TEST_ASSERT_EQUAL(hive.foreign_workers.len, 2, "A stronger invading queen did not track the resident workers as foreign_workers.")
+	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/bee/queen_bee) in T, "A stronger invading queen left no corpse.")
+
 /datum/unit_test/beekeeping_queens/grab_two_sorters_one_queen/start()
 	var/turf/T = get_test_turf(0, 0)
 	var/turf/U = get_test_turf(1, 0)
