@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- rscadd: On OpenDream, lasers, emitter beams and infrared beams glow in their own
+    color.
