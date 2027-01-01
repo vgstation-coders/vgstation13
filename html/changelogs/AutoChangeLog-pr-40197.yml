@@ -1,6 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- bugfix: Wage HUD payroll docks and bonuses now warn you in chat if the target leaves
-    view or loses eligibility while you are filling out the prompts, instead of failing
-    silently.
