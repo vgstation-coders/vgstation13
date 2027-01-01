@@ -366,4 +366,7 @@
 	var/datum/overmap_object/ship/owner = vz?.linked_shuttle?.overmap_ship
 	if(owner?.deep_space && vz.level_type == VZ_PARKING && owner.parking_port?.get_virtual_z() == vz)
 		return owner.deep_space
+	// One made to dock alongside a ship goes into hyperspace with it if the ship takes the shuttle docked there along
+	if(owner && vz.level_type == VZ_TRANSIT && D != owner.shuttle.transit_port)
+		return owner
 	return null

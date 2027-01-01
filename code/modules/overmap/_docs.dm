@@ -70,7 +70,8 @@ A docking port resolves to an overmap object through /datum/overmap/proc/object_
 2. a ship's own parking port -> its deep_space PoI
 3. otherwise the port's vLevel -> vz.overmap_poi, if that PoI is on this overmap
 4. any other port in a ship's parking vLevel (a dock made to dock alongside it) -> that ship's deep_space PoI
-5. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
+5. any other port in a ship's transit vLevel (the same dock, brought along through hyperspace) -> that ship
+6. nothing -> the port is off the chart (CentComm, transit, dungeons) and travel to/from it is not changed.
 
 An idle ship sits on its `anchor` (the object its current port resolves to) and follows it, so a shuttle docked
 to the Odyssey moves with the Odyssey. A travelling ship moves toward its target each SSovermap tick; if the
@@ -182,6 +183,8 @@ console's access.
   point on the chart and the other crew accepts it; once both are there, the requester docks without asking again
   (code/datums/docking.dm). A docking approach is a local hop, never an overmap trip. On a chart nobody flies (a
   station map's), range doesn't limit docking and there are no rendezvous.
+- Docked ships: when a ship leaves with others docked to it, its docking_link_policy() says which come along, which are
+  let go before it leaves or before it lands, and which keep it from setting a course (code/datums/docking.dm).
 - Jolts: a sudden change of speed (a ramp's own steps aside) as a share of the rated speed trips everyone loose aboard
   from SHIP_JOLT_TRIP_SHARE and throws them from SHIP_JOLT_THROW_SHARE: toward the bow on a brake or a failure,
   the stern on a throttle-up. Aft is the way most nozzles face. Buckled people and magboots ride it out; loose items

@@ -24,9 +24,9 @@ A /datum/shuttle_dock_request goes through these states:
 	ENDED: one of the shuttles left, or the approach was called off. The temporary port is deleted once the
 		initiator is no longer on it or flying to it.
 
-Docked shuttles don't drag each other along. When either one starts a departure countdown, both crews are told
-and the doors at the dock are closed. When it actually moves, the dock is released and the other shuttle stays
-where it is. A target that departs calls off any approach still under way.
+Docked shuttles don't drag each other along, unless the target's docking_link_policy() says so. When either one starts a
+departure countdown, both crews are told and the doors at the dock are closed. When it actually moves, the dock is released
+and the other shuttle stays where it is. A target that departs calls off any approach still under way.
 */
 
 #if SDR_DEBUG_PORT_SELECTION
@@ -512,7 +512,92 @@ where it is. A target that departs calls off any approach still under way.
 		return null
 	return rotation
 
-// The shuttle docked to dock, a destination port aboard src, which move_to_dock() carries along wherever src goes. Null if there's none.
+/* Docking links: what happens to the shuttles docked to src when it flies. Each is docked to a destination port aboard src,
+ * or alongside it through a /datum/shuttle_dock_request. docking_link_policy() decides for each of them, by where the
+ * flight ends. It's asked again for each leg, when src leaves and when it lands, since a ship can change course on the way:
+ * - DOCK_LINK_CARRY: it comes along, as part of the same /datum/shuttle_move_plan. If it has no room where src lands, it's
+ *   let go before src leaves.
+ * - DOCK_LINK_RELEASE: it's let go before src leaves.
+ * - DOCK_LINK_RELEASE_ON_ARRIVAL: it comes along through hyperspace, and is let go at its own parking spot in deep space
+ *   before src lands. On a flight that skips hyperspace it's let go before src leaves.
+ * - DOCK_LINK_BLOCK: src can't set a course while it's docked. It comes along on moves that doesn't stop: a flight that's
+ *   already counting down, one out of hyperspace, or an admin's.
+ * A round-end jump doesn't ask: it lets go of them all first (see release_docked_shuttles()).
+ */
+
+// What src does with S, docked to it, on a flight to D: one of the DOCK_LINK_* policies. D is null while src only looks
+// for room alongside another shuttle.
+/datum/shuttle/proc/docking_link_policy(datum/shuttle/S, obj/docking_port/D)
+	var/datum/shuttle_dock_request/R = S.active_dock
+	return (R?.target == src && R.state == SDR_STATE_DOCKED) ? DOCK_LINK_RELEASE : DOCK_LINK_CARRY
+
+// Would S, docked to src, come along on a flight to D? landing asks about the move that ends the flight, rather than the
+// one into hyperspace.
+/datum/shuttle/proc/will_carry_along(datum/shuttle/S, obj/docking_port/D = destination_port, landing = FALSE)
+	switch(docking_link_policy(S, D))
+		if(DOCK_LINK_RELEASE)
+			return FALSE
+		if(DOCK_LINK_RELEASE_ON_ARRIVAL)
+			return !landing
+	return TRUE
+
+// Every shuttle docked to src, associated with the port it's docked to
+/datum/shuttle/proc/docked_shuttles()
+	. = list()
+	for(var/obj/docking_port/destination/dock in docking_ports_aboard)
+		var/datum/shuttle/S = carried_shuttle_at(dock)
+		if(S)
+			.[S] = dock
+	for(var/datum/shuttle_dock_request/R in visiting_requests)
+		if(R.state == SDR_STATE_DOCKED)
+			.[R.initiator] = R.dest
+
+// Lets go of S, docked to src, before src moves without it. Its crew is told why.
+/datum/shuttle/proc/release_docked_shuttle(datum/shuttle/S, why)
+	var/datum/shuttle_dock_request/R = S.active_dock
+	if(R?.state == SDR_STATE_DOCKED)
+		R.seal_airlocks()
+	// Left in hyperspace it would be stranded there, so it drops out at its own parking spot, where src is on the overmap
+	if(in_hyperspace())
+		var/obj/docking_port/destination/spot = S.ensure_parking_port()
+		var/datum/overmap_object/chart_spot = S.overmap_ship?.deep_space
+		if(chart_spot && chart_spot.overmap == overmap_ship?.overmap)
+			chart_spot.x = overmap_ship.get_x()
+			chart_spot.y = overmap_ship.get_y()
+		if(spot && !spot.docked_with && S.move_to_dock(spot, ignore_innacuracy = TRUE))
+			S.overmap_ship?.refresh_anchor()
+			S.docking_announce("Docking clamps released: [why]. The shuttle has dropped out of hyperspace.")
+			return
+	if(R?.state == SDR_STATE_DOCKED)
+		R.end("Docking clamps released: [why].", "Released [S.name].")
+	else
+		cast_off_docked_shuttle(S, why)
+
+// Lets go of every shuttle docked to src, whatever its policy: a round-end jump takes none of them along
+/datum/shuttle/proc/release_docked_shuttles(why)
+	for(var/datum/shuttle/S in docked_shuttles())
+		log_game("[S.name] ([S.type]) was undocked from [name] ([type]): [why].")
+		release_docked_shuttle(S, why)
+
+// Tells whoever asked if a shuttle docked to src keeps it from setting a course for D. Returns TRUE if one does.
+/datum/shuttle/proc/links_block_travel(obj/docking_port/D, obj/machinery/computer/shuttle_control/broadcast, mob/user)
+	if(transit_port && current_port == transit_port) // It mustn't strand src in hyperspace
+		return FALSE
+	for(var/datum/shuttle/S in docked_shuttles())
+		if(docking_link_policy(S, D) != DOCK_LINK_BLOCK)
+			continue
+		var/msg = link_block_message(S)
+		if(broadcast)
+			broadcast.announce(msg)
+		else if(user)
+			to_chat(user, "<span class='warning'>[msg]</span>")
+		return TRUE
+	return FALSE
+
+/datum/shuttle/proc/link_block_message(datum/shuttle/S)
+	return "No course can be set while the [S.name] is docked with us."
+
+// The shuttle docked to dock, a destination port aboard src. Null if there's none.
 /datum/shuttle/proc/carried_shuttle_at(obj/docking_port/destination/dock)
 	if(QDELETED(dock))
 		return null
@@ -520,11 +605,6 @@ where it is. A target that departs calls off any approach still under way.
 	if(!istype(P) || P == linked_port)
 		return null
 	return P.linked_shuttle
-
-// Would src take S, docked to a destination port aboard it, along on its next move? A shuttle that src sends away
-// first needs no room where src is going.
-/datum/shuttle/proc/will_carry_along(datum/shuttle/S)
-	return TRUE
 
 // Where S goes, carried along at dock, when src moves so that the turf old_pivot lands on new_pivot, turned clockwise
 // by rotation degrees: list(the turf S's docking port lands on, S's own rotation), or null if that's off the map.
@@ -664,9 +744,13 @@ where it is. A target that departs calls off any approach still under way.
 		R.seal_airlocks()
 		docking_announce("Undocking from [R.target.name]. Closing the airlocks at the dock.")
 		R.target.docking_announce("[name] is undocking. Closing the airlocks at the dock.")
+	var/landing = !enters_hyperspace()
 	for(var/datum/shuttle_dock_request/V in visiting_requests)
 		if(V.state == SDR_STATE_INBOUND)
 			V.initiator.docking_announce("[name] is preparing to depart. Our approach will be called off if it leaves before we dock.")
+		else if(V.state == SDR_STATE_DOCKED && will_carry_along(V.initiator, D, landing))
+			V.initiator.docking_announce("[name] is departing for [D.areaname] and will take us along.")
+			docking_announce("Departing with [V.initiator.name] docked.")
 		else if(V.state == SDR_STATE_DOCKED)
 			V.seal_airlocks()
 			V.initiator.docking_announce("[name] is departing and will release us. Closing the airlocks at the dock.")
@@ -675,10 +759,11 @@ where it is. A target that departs calls off any approach still under way.
 // Called by actually_travel_to() once a departure countdown has run out and nothing stopped src from leaving.
 // Calls off approaches to src, and closes the doors at docks made during the countdown.
 /datum/shuttle/proc/docking_departure_committed(obj/docking_port/D)
+	var/landing = !enters_hyperspace()
 	for(var/datum/shuttle_dock_request/V in visiting_requests.Copy())
 		if(V.state == SDR_STATE_INBOUND)
 			V.abort_approach("[name] is departing.")
-		else if(V.state == SDR_STATE_DOCKED)
+		else if(V.state == SDR_STATE_DOCKED && !will_carry_along(V.initiator, D, landing))
 			V.seal_airlocks()
 
 // Called after src moved from old_port to D (see /datum/shuttle_move/proc/arrive()). old_port and D are the same port when src was carried
@@ -691,11 +776,10 @@ where it is. A target that departs calls off any approach still under way.
 		else if(R.state == SDR_STATE_DOCKED || D != transit_port)
 			// Left the dock, or went somewhere other than the dock or the transit on the way to it
 			R.end("Undocked from [R.target.name].", "[name] has undocked.")
+	// Shuttles docked alongside came along, or were let go before the move (see release_docked_shuttle())
 	for(var/datum/shuttle_dock_request/V in visiting_requests.Copy())
 		if(V.state == SDR_STATE_INBOUND)
 			V.abort_approach("[name] has departed.")
-		else
-			V.end("[name] has released us.", "Released [V.initiator.name].")
 	if(old_port != D && (old_port in temporary_destinations))
 		discard_dock_destination(old_port)
 

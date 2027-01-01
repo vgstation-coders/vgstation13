@@ -49,29 +49,30 @@
 	// A ship with no engines aboard yet is rated as if it had one stock gas injector
 	var/stock = stock_thrust()
 	stock_thrust_per_tile = (stock > 0 ? stock : GAS_INJECTOR_THRUST) / max(1, shuttle.floor_tiles())
-	ensure_parking_port()
+	shuttle.ensure_parking_port()
 	update_speed()
 	return TRUE
 
-/// Its parking spot in deep space, made if it has none
-/datum/overmap_object/ship/proc/ensure_parking_port()
-	if(parking_port || !shuttle)
-		return parking_port
-	var/obj/docking_port/destination/D = shuttle.parking_port
+/// This shuttle's parking spot in deep space, made if it has none, and charted if the shuttle is on an overmap
+/datum/shuttle/proc/ensure_parking_port()
+	RETURN_TYPE(/obj/docking_port/destination)
+	if(overmap_ship?.parking_port)
+		return overmap_ship.parking_port
+	var/obj/docking_port/destination/D = parking_port
 	if(!D)
-		for(var/obj/docking_port/destination/P in shuttle.docking_ports)
+		for(var/obj/docking_port/destination/P in docking_ports)
 			var/datum/virtual_z/vz = P.get_virtual_z()
-			if(vz?.level_type == VZ_PARKING && vz.linked_shuttle == shuttle)
+			if(vz?.level_type == VZ_PARKING && vz.linked_shuttle == src)
 				D = P
 				break
 	if(!D)
-		D = generate_parking_area(shuttle)
+		D = generate_parking_area(src)
 		if(!D)
 			return null
-		shuttle.parking_port = D
-	if(!(D in shuttle.docking_ports))
-		shuttle.add_dock(D)
-	set_parking_port(D)
+		parking_port = D
+	if(!(D in docking_ports))
+		add_dock(D)
+	overmap_ship?.set_parking_port(D)
 	return D
 
 /// Every engine aboard, working or not: the engine machines in its areas, and its free engines if it counts them
@@ -322,14 +323,13 @@
 			floor_tile_count++
 	overmap_ship?.update_speed()
 
-/// The shuttles this one carries along wherever it goes: those docked at ports aboard it, and the ones they carry
+/// The shuttles that come along on this one's flight: those docked to it, and the ones docked to them
 /datum/shuttle/proc/carried_shuttles(list/seen = null)
 	. = list()
 	if(!seen)
 		seen = list(src)
-	for(var/obj/docking_port/destination/D in docking_ports_aboard)
-		var/datum/shuttle/S = carried_shuttle_at(D)
-		if(!S || (S in seen) || !will_carry_along(S))
+	for(var/datum/shuttle/S in docked_shuttles())
+		if((S in seen) || !will_carry_along(S))
 			continue
 		seen += S
 		. += S
@@ -345,7 +345,14 @@
 			return S
 	return null
 
-/// Whether this shuttle is in hyperspace, by itself or aboard a ship that is
+/// The shuttle this one is docked to, at a port aboard it or alongside it, or null
+/datum/shuttle/proc/docked_to()
+	RETURN_TYPE(/datum/shuttle)
+	if(active_dock?.state == SDR_STATE_DOCKED)
+		return active_dock.target
+	return carrier()
+
+/// Whether this shuttle is in hyperspace, by itself or docked to a ship that is
 /datum/shuttle/proc/in_hyperspace()
 	var/list/seen = list()
 	var/datum/shuttle/S = src
@@ -353,7 +360,7 @@
 		if(S.transit_port && S.current_port == S.transit_port)
 			return TRUE
 		seen += S
-		S = S.carrier()
+		S = S.docked_to()
 	return FALSE
 
 /**
