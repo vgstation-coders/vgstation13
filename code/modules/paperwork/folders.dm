@@ -130,11 +130,11 @@
 				usr.put_in_hands(P)
 
 		if(href_list["read"])
-			var/obj/item/weapon/paper/P = locate(href_list["read"])
+			var/obj/item/weapon/paper/P = locate(href_list["read"]) in src
 			if(P)
 				P.show_text(usr)
 		if(href_list["look"])
-			var/obj/item/weapon/photo/P = locate(href_list["look"])
+			var/obj/item/weapon/photo/P = locate(href_list["look"]) in src
 			if(P)
 				P.show(usr)
 

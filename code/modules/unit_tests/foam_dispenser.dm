@@ -26,8 +26,6 @@
 /datum/unit_test/foam_dispenser/proc/make_user(turf/where)
 	return allocate(/mob/living/carbon/human, where)
 
-// A disabled dispenser never fires: neither the panel's Activate link nor the AI's
-// shift-click gets foam out of it, and both leave the uses alone.
 /datum/unit_test/foam_dispenser/disabled_dispenser_does_not_fire/start()
 	var/mob/living/carbon/human/user = make_user(centre)
 
@@ -44,8 +42,6 @@
 	TEST_ASSERT_EQUAL(ai_dispenser.uses, 3, "A disabled dispenser used up foam.")
 	TEST_ASSERT_EQUAL(ai_dispenser.cooldown_on, FALSE, "The dispenser went on cooldown without firing.")
 
-// An enabled dispenser fires from both controls, and a second activation during
-// the cooldown does nothing.
 /datum/unit_test/foam_dispenser/enabled_dispenser_fires/start()
 	var/mob/living/carbon/human/user = make_user(centre)
 
@@ -62,11 +58,9 @@
 	TEST_ASSERT_EQUAL(ai_dispenser.uses, 2, "The dispenser did not use exactly one charge of foam.")
 	TEST_ASSERT_EQUAL(ai_dispenser.cooldown_on, TRUE, "A fired dispenser did not go on cooldown.")
 
-	// Still cooling down: a second activation does nothing.
 	ai_dispenser.AIShiftClick(user)
 	TEST_ASSERT_EQUAL(ai_dispenser.uses, 2, "A dispenser fired again while cooling down.")
 
-// An empty dispenser must not fire or go below zero uses, from either control.
 /datum/unit_test/foam_dispenser/empty_dispenser_does_not_fire/start()
 	var/mob/living/carbon/human/user = make_user(centre)
 

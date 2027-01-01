@@ -55,7 +55,7 @@ var/list/shuttle_log = list()
 	var/prints_intercept = 1
 	var/authenticated = UNAUTH //1 = normal login, 2 = emagged or had access_captain, 0 = logged out. Gremlins can set to 1 or 0.
 	var/list/messagetitle = list()
-	var/list/messagetext = list()
+	var/list/messagetext = list() // The console shows these as HTML, so escape anything a player typed first
 	var/currmsg = 0
 	var/aicurrmsg = 0
 	var/menu_state = COMM_SCREEN_MAIN

@@ -38,8 +38,7 @@
 	qdel(src)
 
 
-/// TRUE when a spell belongs to this body rather than the player. A gene's spell lives and dies
-/// with the DNA (grant_spell, goon_powers.dm:86-109); the new body's own DNA grants its copy.
+/// TRUE when a spell belongs to this body rather than the player; a gene's spell lives and dies with the DNA.
 /mob/living/proc/is_body_spell(var/spell/S)
 	for(var/gene_type in dna_genes)
 		var/datum/dna/gene/basic/grant_spell/G = dna_genes[gene_type]
@@ -52,13 +51,12 @@
 		return TRUE
 	return ..()
 
-//Moves the spells that belong to the player, not to the body or to a role, over to their new body.
-//The original datums move, so charges and upgrades survive.
+/// Moves the spells that belong to the player, not to the body or a role, to their new body; the original datums move so charges survive.
 /mob/living/proc/move_player_spells(var/mob/living/new_body)
 	for(var/spell/S in spell_list.Copy())
 		if(is_body_spell(S))
 			continue
-		if(S.spell_flags & LOSE_IN_TRANSFER) //Spells that don't survive a mind transfer don't survive this either
+		if(S.spell_flags & LOSE_IN_TRANSFER)
 			continue
 		//Roles hand back their own spells after the mind transfer. Copying those here too would leave two copies of each.
 		if(mind && mind.role_restores_spell(S))
@@ -67,8 +65,7 @@
 			continue
 		transfer_spell(new_body, src, S)
 
-/// Moves the player's own spells to a new body. Only humans and monkeys carry player spells; any
-/// other body's spells are innate to it (an alien's resin, a construct's abilities) and stay behind.
+/// Moves the player's own spells to a new body; only humans and monkeys carry them, other bodies' spells are innate and stay behind.
 /mob/living/proc/transfer_player_spells(var/mob/living/new_body)
 	return
 
@@ -201,9 +198,7 @@
 
 	O.show_intro_text()
 
-// The mind keeps its antagonist roles when it moves into a new shell. Roles that
-// opt in via drops_on_borging are dropped here; roles that support silicon
-// bodies (like vampires) stay on the mind and restore themselves later.
+/// Drops the antagonist roles that opt in via drops_on_borging; roles that support silicon bodies stay on the mind.
 /mob/proc/drop_antag_roles_on_borging()
 	if(!mind)
 		return

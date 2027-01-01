@@ -91,10 +91,6 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 				thermal_mass = 50.0
 	if(thermal_mass)
 		initial_thermal_mass = thermal_mass
-	if(flammable)
-		var/turf/simulated/T = get_turf(src)
-		if(istype(T))
-			T.zone?.burnable_atoms |= src
 	if(verb_rotates)
 		verbs += /obj/proc/rotate_cw
 		verbs += /obj/proc/rotate_ccw
@@ -399,7 +395,8 @@ var/global/list/reagents_to_always_log = list(AMUTATIONTOXIN, CYANIDE, CHEFSPECI
 		return SUICIDE_ACT_BRUTELOSS
 
 /obj/ignite()
-	if(..())
+	. = ..()
+	if(.)
 		remove_particles(PS_SMOKE)
 
 /obj/singularity_act()

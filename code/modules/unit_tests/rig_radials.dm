@@ -82,7 +82,7 @@
 	var/list/choices = suit.get_module_radial_choices()
 	TEST_ASSERT_EQUAL(choices.len, 1, "A suit with one passive and one switchable module did not offer exactly one radial choice.")
 	TEST_ASSERT_EQUAL(choices[1][1], switchable, "The radial choice is not the switchable module.")
-	for(var/list/choice in choices) //Each choice is list(module, icon, label), never a bare module.
+	for(var/list/choice in choices)
 		TEST_ASSERT(choice[1] != passive, "The passive module is among the radial choices.")
 
 /datum/unit_test/rig_radials/nothing_switchable_gives_no_radial_choices/start()
@@ -92,10 +92,10 @@
 	suit.wearer = wearer
 	wearer.wear_suit = suit
 	suit.activated = TRUE
-	TEST_ASSERT_EQUAL(suit.get_module_radial_choices().len, 0, "A suit with no modules offered radial choices.") //No modules at all
+	TEST_ASSERT_EQUAL(suit.get_module_radial_choices().len, 0, "A suit with no modules offered radial choices.")
 
 	add_module(suit, /obj/item/rig_module/health_readout)
-	TEST_ASSERT_EQUAL(suit.get_module_radial_choices().len, 0, "A suit with only a passive module offered radial choices.") //Only passive modules
+	TEST_ASSERT_EQUAL(suit.get_module_radial_choices().len, 0, "A suit with only a passive module offered radial choices.")
 
 	suit.toggle_module_menu(wearer) //Must warn and return instead of opening an empty menu (would hang the test otherwise)
 
@@ -115,7 +115,7 @@
 	unknown.activated = TRUE
 	choices = suit.get_module_radial_choices()
 	TEST_ASSERT_EQUAL(choices[1][2].icon_state, "speed_on", "An active speed module does not show its own on sprite.")
-	TEST_ASSERT_EQUAL(choices[2][2].icon_state, "module", "A module whose on sprite is missing does not fall back to the generic module sprite.") //Same generic state while on, no tint
+	TEST_ASSERT_EQUAL(choices[2][2].icon_state, "module", "A module whose on sprite is missing does not fall back to the generic module sprite.")
 	TEST_ASSERT_EQUAL(choices[2][2].color, null, "The generic module sprite is tinted while its module is on.")
 
 	var/obj/item/rig_module/no_prefix = add_module(suit)

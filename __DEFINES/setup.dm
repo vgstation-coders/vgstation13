@@ -1015,7 +1015,7 @@ var/list/RESTRICTED_CAMERA_NETWORKS = list( //Those networks can only be accesse
 #define NO_BALD 			(1<<13) //cannot lose hair through being shaved/radiation/etc
 #define RGBSKINTONE 		(1<<14)
 #define HAS_ICON_SKIN_TONE 	(1<<15)
-#define CAN_BE_FBP 			(1<<16) //Can use the full body prosthesis conversion.
+#define CAN_BE_FBP 			(1<<16)
 
 var/default_colour_matrix = list(1,0,0,0,\
 								 0,1,0,0,\
@@ -1186,6 +1186,7 @@ var/default_colour_matrix = list(1,0,0,0,\
 #define AUTOIGNITION_BIOLOGICAL 633.15 //animal fat
 #define AUTOIGNITION_WELDERFUEL 561.15 //butane
 #define AUTOIGNITION_TRIGGER 500.00 //temperature at which an area begins checking for autoignition
+#define SMOULDER_TEMPERATURE_RATIO 0.75 //an item starts to smoke at this part of its autoignition temperature
 
 // flame sizes (% of cell volume occupied by a flame)
 #define SMALL_FLAME 25 //a match, a candle, or a lighter (1% chance to ignite)

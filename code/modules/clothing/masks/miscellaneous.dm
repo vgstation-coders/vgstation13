@@ -211,6 +211,12 @@
 	icon_state = "bandred"
 	species_fit = list(VOX_SHAPED, INSECT_SHAPED, GREY_SHAPED)
 
+/obj/item/clothing/mask/bandana/skull
+	name = "skull bandana"
+	desc = "A dark bandana with a skull printed on it."
+	icon_state = "bandskull"
+	species_fit = list(VOX_SHAPED, GREY_SHAPED, INSECT_SHAPED)
+
 /obj/item/clothing/mask/joy
 	name = "joy mask"
 	desc = "Express your happiness or hide your sorrows with this laughing face with crying tears of joy cutout."

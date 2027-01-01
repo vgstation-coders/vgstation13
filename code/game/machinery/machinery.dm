@@ -158,7 +158,8 @@ Class Procs:
 	var/inMachineList = 1 // For debugging.
 	var/obj/item/weapon/card/id/scan = null	//ID inserted for identification, if applicable
 	var/id_tag = null // Identify the machine
-	var/ui_act_checks = TRUE // If FALSE, ui_act skips the can_act() gate (power, restrained/lying/dead user); only for windows that were already TGUI before the NanoUI conversion
+	/// FALSE skips the can_act() gate (power and user state), only for windows that were already TGUI before the NanoUI conversion.
+	var/ui_act_checks = TRUE
 	var/ui_while_inoperable = FALSE // If TRUE, its tgui window stays open and usable while it's unpowered or broken, for machines whose screen shows those states
 
 /obj/machinery/cultify()
@@ -571,7 +572,7 @@ a {
 	..()
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		return 1
-	if(href_list["close"])
+	if(is_close_link(href_list))
 		return
 	var/ghost_flags=0
 	if(ghost_write)
@@ -609,11 +610,7 @@ a {
 		return FALSE
 	return TRUE
 
-// The old /obj/machinery/Topic refused acts on a broken or unpowered machine and
-// for a restrained, lying or dead user. ui_state covers distance, dexterity and
-// the stat/restraint parts only indirectly, so the shared gate repeats them once
-// for every window converted from NanoUI instead of per window. Windows that were
-// already TGUI on Bleeding-Edge set ui_act_checks = FALSE to keep their old behavior.
+/// Shared gate repeating the old Topic's power and user-state checks; windows that were already TGUI set ui_act_checks = FALSE.
 /obj/machinery/ui_act(action, list/params, datum/tgui/ui, datum/ui_state/state)
 	. = ..()
 	if(.)
@@ -645,6 +642,8 @@ a {
 	if(ghost_read)
 		ghost_flags |= PERMIT_ALL
 	if(canGhostRead(usr,src,ghost_flags))
+		if(!ghost_read && !custom_aghost_alerts) //Only admin ghosts get here, and a touch is all that buttons and the like need
+			log_adminghost("[key_name(user)] touched [src] ([formatJumpTo(src)])!")
 		return src.attack_ai(user)
 
 /obj/machinery/attack_paw(mob/user as mob)

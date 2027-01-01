@@ -186,12 +186,25 @@
 					/obj/item/device/flashlight/lamp,
 					/obj/item/device/flashlight/lamp,
 					/obj/item/weapon/stamp,
-					/obj/item/weapon/stamp/denied,)
+					/obj/item/weapon/stamp/denied,
+					/obj/item/weapon/storage/fancy/sticker_dispenser/postit_pad,)
 	cost = 15
 	containertype = /obj/structure/closet/crate/basic
 	containername = "office supply crate"
 	group = "Supplies"
-	containsdesc = "Paperwork supplies. Includes a paper pack, folders, pens, and some desk lamps."
+	containsdesc = "Paperwork supplies. Includes a paper pack, folders, pens, a sticky note pad, and some desk lamps."
+
+/datum/supply_packs/sticker_crate
+	name = "Party stickers"
+	contains = list(/obj/item/weapon/storage/fancy/sticker_dispenser/sticker_pack,
+					/obj/item/weapon/storage/fancy/sticker_dispenser/sticker_pack,
+					/obj/item/weapon/storage/fancy/sticker_dispenser/postit_pad,
+					/obj/item/weapon/storage/fancy/sticker_dispenser/ribbon_box,)
+	cost = 10
+	containertype = /obj/structure/closet/crate/basic
+	containername = "sticker crate"
+	group = "Supplies"
+	containsdesc = "Two sticker packs, a sticky note pad, and a box of award ribbons. Perfect for a party, or just decorating the station."
 
 /datum/supply_packs/space_heaters
 	name = "Space Heaters"

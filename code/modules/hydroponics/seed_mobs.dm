@@ -3,6 +3,7 @@
 	var/product_kill_inactive = TRUE // If yes, the product will autodie after a certain amount of time
 	var/list/currently_querying // Used to avoid asking the same ghost repeatedly.
 	var/searching = 0			// Are we currently looking for a ghost?
+	var/datum/ghost_recruitment/seed/recruitment // Lists the plant in the Ghost Roles window while applications are open
 
 // The following procs are used to grab players for mobs produced by a seed (mostly for dionaea).
 /datum/seed/proc/handle_living_product(var/mob/living/host)
@@ -51,7 +52,12 @@
 
 		to_chat(O, "<span class='recruit'>Someone is harvesting [display_name]. ([formatGhostJump(host)] | <a href='?src=\ref[src];signup=\ref[O]'>Sign up</a>)</span>")
 
+	QDEL_NULL(recruitment)
+	recruitment = new(600, src)
+	var/datum/ghost_recruitment/seed/this_recruitment = recruitment
 	spawn(600)
+		if(recruitment == this_recruitment) // Otherwise another harvest replaced this one
+			QDEL_NULL(recruitment)
 		if(!currently_querying || !currently_querying.len)
 			return
 

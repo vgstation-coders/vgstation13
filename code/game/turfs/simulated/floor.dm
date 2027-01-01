@@ -138,15 +138,13 @@ var/global/list/turf/phazontiles = list()
 	if(!thermal_type || fireproof)
 		flammable = FALSE
 		thermal_material = null
-		on_fire = FALSE // The fire effect goes out without clearing this once the floor stops burning, and hotspots skip a floor that is on fire
+		on_fire = FALSE
 		return
-	if(!istype(thermal_material, thermal_type))
-		thermal_material = new thermal_type
+	thermal_material = get_thermal_material(thermal_type)
 	flammable = TRUE
 	autoignition_temperature = thermal_material.autoignition_temperature
 	thermal_mass = mass //A new surface is fresh fuel
 	initial_thermal_mass = mass
-	zone?.burnable_atoms |= src
 
 /turf/simulated/floor/Destroy()
 	//No longer phazon, not a teleport destination

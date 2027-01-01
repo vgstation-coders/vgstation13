@@ -20096,7 +20096,7 @@
 	name = "Starboard Backrooms"
 	})
 "eMP" = (
-/obj/machinery/computer/mech_bay_power_console,
+/obj/machinery/computer/mech_bay_power_console/autolink_west,
 /obj/item/device/radio/intercom{
 	name = "Station Intercom (General)";
 	pixel_y = 20
@@ -22801,7 +22801,7 @@
 /turf/simulated/floor/plating,
 /area/maintenance/disposal)
 "fot" = (
-/obj/machinery/computer/mech_bay_power_console,
+/obj/machinery/computer/mech_bay_power_console/autolink_west,
 /turf/simulated/floor/bluegrid,
 /area/science/chargebay)
 "foF" = (
@@ -24091,7 +24091,7 @@
 /turf/simulated/floor/wood,
 /area/library)
 "fHc" = (
-/obj/machinery/computer/mech_bay_power_console,
+/obj/machinery/computer/mech_bay_power_console/autolink_west,
 /obj/structure/window/reinforced{
 	dir = 4
 	},
@@ -39246,7 +39246,7 @@
 	name = "Containment Release Switch";
 	pixel_x = 26;
 	pixel_y = 8;
-	req_access = "55"
+	req_access_txt = "55"
 	},
 /turf/simulated/floor{
 	icon_state = "white"
@@ -72113,7 +72113,7 @@
 	},
 /area/medical/medbay)
 "sGV" = (
-/obj/machinery/computer/mech_bay_power_console,
+/obj/machinery/computer/mech_bay_power_console/autolink_west,
 /turf/simulated/floor/plating,
 /area/research_outpost/hallway{
 	icon_state = "hallA";

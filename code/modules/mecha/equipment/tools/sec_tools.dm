@@ -1,6 +1,7 @@
 /obj/item/mecha_parts/mecha_equipment/tool/jail
+	required_hardpoints = list(MECH_HARDPOINT_WEAPON)
 	name = "\improper Mounted Jail Cell"
-	desc = "A Mounted Jail Cell, capable of holding up to two prisoners. (Can be attached to Combat Mechs)"
+	desc = "A Mounted Jail Cell, capable of holding up to two prisoners."
 	icon_state = "mecha_jail"
 	origin_tech = Tc_BIOTECH + "=2;" + Tc_COMBAT + "=4"
 	energy_drain = 20
@@ -11,12 +12,6 @@
 	var/list/cells = list("cell1" = null, "cell2" = null)
 	var/datum/global_iterator/pr_mech_jail
 	salvageable = 0
-
-/obj/item/mecha_parts/mecha_equipment/tool/jail/can_attach(obj/mecha/combat/G)
-	if(..())
-		if(istype(G))
-			return 1
-	return 0
 
 /obj/item/mecha_parts/mecha_equipment/tool/jail/New()
 	. = ..()
@@ -83,7 +78,6 @@
 	addtimer(new /callback(src, nameof(src::jail_load_finished()), target, C, T), equip_cooldown)
 	return
 
-/// Loads the prisoner into a cell after the cooldown, if the mech held still.
 /obj/item/mecha_parts/mecha_equipment/tool/jail/proc/jail_load_finished(mob/living/carbon/target, turf/chassis_loc, turf/target_loc)
 	set_ready_state(1)
 	if(!chassis || QDELETED(target) || chassis.loc != chassis_loc || target.loc != target_loc)

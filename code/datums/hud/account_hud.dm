@@ -23,6 +23,15 @@
 /datum/visioneffect/accountdb/wage
 	name = "wage hud"
 
+/datum/visioneffect/accountdb/wage/proc/get_account(mob/living/carbon/human/perp, mob/M)
+	if(!linked_db || HUD_ACCOUNT_DB_OFFLINE || !check_HUD_visibility(perp, M))
+		return null
+	if(perp.head && istype(perp.head,/obj/item/clothing/head/tinfoil))
+		return null
+	var/obj/item/weapon/card/id/card = perp.get_visible_id()
+	if(card)
+		return get_money_account(card.associated_account_number)
+
 /datum/visioneffect/accountdb/wage/process_hud(var/mob/M)
 	..()
 	if(!M.client)

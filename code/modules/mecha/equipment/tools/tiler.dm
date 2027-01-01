@@ -1,8 +1,6 @@
-// Mecha equipment: floor tiler (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/tiler
 	name = "\improper Automatic Floor Tiler"
-	desc = "An exosuit-mounted Automatic Floor Tiler. (Can be attached to: Any exosuit)"
+	desc = "An exosuit-mounted Automatic Floor Tiler."
 	icon_state = "mecha_tiler"
 	origin_tech = Tc_MATERIALS + "=3;" + Tc_ENGINEERING + "=3;" + Tc_MAGNETS + "=2;" + Tc_POWERSTORAGE + "=2"
 	equip_cooldown = 10

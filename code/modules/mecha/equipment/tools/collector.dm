@@ -1,8 +1,6 @@
-// Mecha equipment: radiation collector array (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/tool/collector
 	name = "\improper Exosuit-Mounted Radiation Collector Array"
-	desc = "An exosuit-mounted Radiation Collector Array. (Can be attached to: Any exosuit)"
+	desc = "An exosuit-mounted Radiation Collector Array."
 	icon_state = "mecha_collector"
 	origin_tech = Tc_PLASMATECH + "=3;" + Tc_MAGNETS + "=2;" + Tc_POWERSTORAGE + "=4"
 	equip_cooldown = 10

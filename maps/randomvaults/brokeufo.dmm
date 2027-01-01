@@ -290,7 +290,7 @@
 /obj/machinery/microwave/upgraded{
 	pixel_y = 5
 	},
-/obj/item/weapon/kitchen/utensil/fork/teflon{
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon{
 	pixel_x = 6
 	},
 /turf/simulated/floor/carpet,
@@ -303,8 +303,8 @@
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_sulphuricsplash,
 /obj/item/weapon/reagent_containers/food/drinks/soda_cans/zam_sulphuricsplash,
 /obj/effect/decal/cleanable/dirt,
-/obj/item/weapon/kitchen/utensil/fork/teflon,
-/obj/item/weapon/kitchen/utensil/fork/teflon,
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon,
+/obj/item/weapon/kitchen/utensil/fork/plastic/teflon,
 /turf/simulated/floor/carpet,
 /area/shuttle/brokeufo/start)
 "by" = (

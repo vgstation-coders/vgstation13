@@ -82,14 +82,14 @@ def draw_box(canvas, camera, box, faces, sprite, frame):
     (x0, x1), (y0, y1), (z0, z1) = box.x, box.y, box.z
     own = box is faces
     images = {face: state.south()[frame % state.frames] for face, state in faces.faces.items()}
-    width, height = next(iter(images.values())).size
+    width = next(iter(images.values())).width
     front = images.get("front", sprite)
     fill = front if own else None  # An overlay without one of the faces leaves the box's own showing
 
     def upright(image, start, end, u0, u1):
         if image:
             draw_quad(canvas, camera, [(*start, z0), (*end, z0), (*end, z1), (*start, z1)], image,
-                      [(u0, height - z0), (u1, height - z0), (u1, height - z1), (u0, height - z1)])
+                      [(u0, image.height - z0), (u1, image.height - z0), (u1, image.height - z1), (u0, image.height - z1)])
 
     camera_x, camera_y, camera_z = camera.position
     side = images.get("side")
@@ -117,9 +117,10 @@ def draw_box(canvas, camera, box, faces, sprite, frame):
     if camera_z > z1:
         corners = [(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)]
         if top := images.get("top"):
-            draw_quad(canvas, camera, corners, top, [(x0, height - y0), (x1, height - y0), (x1, height - y1), (x0, height - y1)])
+            draw_quad(canvas, camera, corners, top,
+                      [(x0, top.height - y0), (x1, top.height - y0), (x1, top.height - y1), (x0, top.height - y1)])
         elif fill:
-            row = height - z1 + 0.5
+            row = fill.height - z1 + 0.5
             draw_quad(canvas, camera, corners, fill, [(x0, row), (x1, row), (x1, row + 0.0001), (x0, row + 0.0001)])
 
 
@@ -183,7 +184,7 @@ def draw_room(canvas, camera, wall):
 
 def draw_row(icon, name, boxes, overlays=(), frame=0, wall=False, scale=5):
     """A picture of an icon state: its 2D sprite, then its model from four sides. overlays are (2D frames, boxes) pairs."""
-    cell = (icon.width + 20) * scale, (icon.height + 24) * scale
+    cell = (icon.width + 20) * scale, (icon.tall + 24) * scale
     row = Image.new("RGBA", (cell[0] * 5, cell[1] + LABEL), (40, 40, 48))
     draw = ImageDraw.Draw(row)
     for index, title in enumerate(TITLES):
@@ -222,7 +223,7 @@ def stacked(rows):
 
 def preview(icon, names, overlays=(), **options):
     """Draws icon states from an icon's .3d.dmi: all it has if none are named. overlays are written as "[file.dmi>]state"."""
-    models = boxes_of(icon.textures().states, icon.width, icon.height)
+    models = boxes_of(icon.textures().states, icon.width, icon.tall)
     names = names or [name for name in models if name in icon.states]
     for name in names:
         icon[name]
@@ -235,7 +236,7 @@ def preview(icon, names, overlays=(), **options):
     for overlay in overlays:
         path, _, state = overlay.rpartition(">")
         other = Icon(path) if path else icon
-        of_other = boxes_of(other.textures().states, other.width, other.height) if path else models
+        of_other = boxes_of(other.textures().states, other.width, other.tall) if path else models
         drawn.append((other.frames(state), of_other.get(state)))
     return stacked([draw_row(icon, name, models[name], drawn, **options) for name in names])
 
@@ -249,7 +250,7 @@ def show(*models):
 
     rows = []
     for model in models:
-        boxes = boxes_of(model.states, model.icon.width, model.icon.height)[model.state]
+        boxes = boxes_of(model.states, model.icon.width, model.icon.tall)[model.state]
         rows.append(draw_row(model.icon, model.state, boxes))
     present(stacked(rows), args.out)
     if args.save:

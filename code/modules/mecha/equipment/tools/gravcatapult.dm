@@ -1,5 +1,3 @@
-// Mecha equipment: gravitational catapult (split out of tools.dm).
-
 /obj/item/mecha_parts/mecha_equipment/gravcatapult
 	name = "\improper Gravitational Catapult"
 	desc = "An exosuit mounted Gravitational Catapult."

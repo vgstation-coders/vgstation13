@@ -15,6 +15,7 @@
 	walltype = "rwall"
 	mineral = "plasteel"
 	hardness = 90
+	mech_drill_delay = MECHDRILL_RWALL_DELAY
 
 	explosion_block = 2
 	girder_type = /obj/structure/girder/reinforced

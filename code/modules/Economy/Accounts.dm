@@ -139,6 +139,8 @@ var/init_station_funds = 0
 	var/virtual = 0
 	var/virtual_wallet_wage_ratio = 50
 	var/wage_gain = 0 // How much an account gains per 'wage' tick.
+	var/payroll_adjustment = 0 // One-shot bonus (+) or dock (-) applied to the next payroll only.
+	var/payroll_adjustment_reason = ""
 	var/disabled = 0
 	var/hidden = FALSE
 	// 0 Unlocked
@@ -283,6 +285,7 @@ var/init_station_funds = 0
 						<b>Account holder:</b> [detailed_account_view.owner_name]<br>
 						<b>Account balance:</b> $[detailed_account_view.money]<br>
 						<b>Assigned wage payout:</b> $[detailed_account_view.wage_gain] <a href='?src=\ref[src];choice=edit_wage_payout;account_num=[detailed_account_view.account_number]'>Edit</a><br>
+						[detailed_account_view.get_payroll_adjustment() ? "<b>Next payroll:</b> [detailed_account_view.get_payroll_adjustment_text()]<br>" : ""]
 						<b>Account status:</b> "}
 					switch(detailed_account_view.disabled)
 						if(0)
@@ -379,6 +382,8 @@ var/init_station_funds = 0
 /obj/machinery/account_database/Topic(var/href, var/href_list)
 	if(..())
 		return 1
+	if(!access_level && !isAdminGhost(usr) && !is_malf_owner(usr) && (href_list["toggle_activated"] || href_list["choice"] != "insert_card"))
+		return 1
 	if(href_list["toggle_activated"])
 		activated = !activated
 
@@ -387,7 +392,7 @@ var/init_station_funds = 0
 			if("create_account")
 				creating_new_account = 1
 			if("finalise_create_account")
-				var/account_name = href_list["holder_name"]
+				var/account_name = strip_html_simple(href_list["holder_name"], MAX_NAME_LEN)
 				var/starting_funds = max(text2num(href_list["starting_funds"]), 0)
 				if ((station_account.money - starting_funds) > 0)
 					station_account.money -= starting_funds

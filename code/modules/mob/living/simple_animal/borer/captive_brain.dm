@@ -11,6 +11,11 @@
 		if (src.client.handle_spam_prevention(message,MUTE_IC))
 			return
 
+	// This skips the normal say code, so the text is checked and escaped here.
+	message = html_encode(sanitize_speech(message))
+	if(!message)
+		return
+
 	if(istype(src.loc,/mob/living/simple_animal/borer))
 		var/mob/living/simple_animal/borer/B = src.loc
 		to_chat(src, "You whisper silently, \"[message]\"")

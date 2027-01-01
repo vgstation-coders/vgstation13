@@ -339,6 +339,8 @@
 
 
 /datum/power_holder/Topic(href, href_list)
+	if(role.antag?.current != usr)
+		return
 	if(href_list["P"])
 		purchasePower(href_list["P"])
 		PowerMenu()

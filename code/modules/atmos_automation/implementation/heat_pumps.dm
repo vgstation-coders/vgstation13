@@ -23,6 +23,10 @@
 	return "Set thermoelectric cooler <a href=\"?src=\ref[src];set_subject=1\">[fmtString(cooler)]</a> to <a href=\"?src=\ref[src];set_state=1\">[state?"on":"off"]</a>."
 
 /datum/automation/set_cooler_state/Topic(href, href_list)
+	. = ..()
+	if(.)
+		return
+
 	if(href_list["set_state"])
 		state = !state
 		parent.updateUsrDialog()

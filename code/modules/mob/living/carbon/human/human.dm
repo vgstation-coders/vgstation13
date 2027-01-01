@@ -220,6 +220,8 @@
 
 /mob/living/carbon/human/proc/update_name()
 	name = get_visible_name()
+	if(labeled)
+		name += labeled
 
 /mob/living/carbon/human/player_panel_controls()
 	var/html=""
@@ -669,6 +671,43 @@
 		if (!t1 || (usr.incapacitated() && !isAdminGhost(usr)) || !usr.hasHUD(HUD_MEDICAL))
 			return
 		med_record.add_comment(t1)
+	else if (href_list["payroll"])
+		if(!(href_list["payroll"] in list("dock", "bonus", "clear")))
+			return
+		var/datum/money_account/account = get_wage_hud_account(usr)
+		if(!can_adjust_payroll_of(usr, account))
+			to_chat(usr, "<span class='warning'>You can't adjust this person's payroll right now.</span>")
+			return
+		if(href_list["payroll"] == "clear")
+			if(!account.get_payroll_adjustment())
+				return
+			account.clear_payroll_adjustment()
+			to_chat(usr, "<span class='notice'>You clear the pending payroll adjustment of [account.owner_name].</span>")
+			var/clear_log = "[key_name(usr)] cleared the pending payroll adjustment of [account.owner_name]."
+			log_game(clear_log)
+			log_admin(clear_log)
+			return
+		var/dock = href_list["payroll"] == "dock"
+		var/mode = input(usr, "How should the [dock ? "dock" : "bonus"] be given?", "Wage HUD") as null|anything in list("Flat credits", "Percent of base wage")
+		if(!mode || !can_adjust_payroll_of(usr, account))
+			return
+		var/is_percent = mode == "Percent of base wage"
+		var/amount = input(usr, "Enter the [is_percent ? "percentage of the base wage ($[account.wage_gain])" : "amount in credits"].", "Wage HUD") as null|num
+		if(!isnum(amount) || amount != amount || !can_adjust_payroll_of(usr, account))
+			return
+		if(is_percent)
+			amount = account.wage_gain * amount / 100
+		if(round(amount) <= 0)
+			to_chat(usr, "<span class='warning'>That amount is too small to change the payroll.</span>")
+			return
+		var/reason = sanitize(copytext(input(usr, "Enter a short reason.", "Wage HUD") as null|text, 1, 41))
+		if(!reason || !can_adjust_payroll_of(usr, account))
+			return
+		var/result = account.set_payroll_adjustment(dock ? -amount : amount, reason)
+		to_chat(usr, "<span class='notice'>Next payroll for [account.owner_name]: [account.get_payroll_adjustment_text()].</span>")
+		var/set_log = "[key_name(usr)] set the next payroll of [account.owner_name] to [result >= 0 ? "+" : ""][result] ([reason])."
+		log_game(set_log)
+		log_admin(set_log)
 	else if (href_list["purchaselog"])
 		if(mind)
 			mind.role_purchase_log()
@@ -956,16 +995,7 @@
 	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
 	return L && L.is_ruptured()
 
-/mob/living/carbon/proc/rupture_lung()
-	return
-
-/mob/living/carbon/human/rupture_lung()
-	var/datum/organ/internal/lungs/L = internal_organs_by_name["lungs"]
-	if(L)
-		L.rupture()
-
-/*
-/mob/living/carbon/human/verb/simulate()
+/*/mob/living/carbon/human/verb/simulate()
 	set name = "sim"
 	//set background = 1
 	var/damage = input("Wound damage","Wound damage") as num
@@ -1350,6 +1380,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 	else
 		new_species_name = "Human"
 
+	var/was_bloodless = species && (species.anatomy_flags & NO_BLOOD)
 	if(src.species)
 		//if(src.species.language)	src.remove_language(species.language)
 		if(src.species.abilities)
@@ -1360,6 +1391,9 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 					remove_spell(spell)
 		for(var/L in species.known_languages)
 			remove_language(L)
+		//Only the ones the old species gave. Mutations from genetics, viruses and so on stay.
+		mutations -= species_mutations
+		species_mutations.len = 0
 		species.clear_organs(src)
 
 	var/datum/species/S = all_species[new_species_name]
@@ -1424,6 +1458,13 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 
 	if(dna)
 		dna.species = new_species_name
+
+	if(vessel) //New() fills it after the first set_species()
+		if(was_bloodless || (species.anatomy_flags & NO_BLOOD))
+			reset_blood()
+		else
+			copy_dna_data_to_blood_reagent() //Same amount of blood, but in the new species' colour
+
 	//Now re-apply all the damages from before the transformation
 	if(transfer_damage)
 		apply_stored_damages(recorded_external_damage, recorded_internal_damage)
@@ -1684,10 +1725,7 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 		if(dark_plane_alpha_override)
 			dark_plane.alphas["override"] = dark_plane_alpha_override
 
-	for(var/datum/visioneffect/V in huds)
-		V.process_update_perception(src)
-		if (dark_plane && V.my_dark_plane_alpha_override && V.my_dark_plane_alpha_override_value)
-			dark_plane.alphas["[V.my_dark_plane_alpha_override]"] = V.my_dark_plane_alpha_override_value
+	handle_hud_perception_updates()
 
 	if (istype(glasses))
 		glasses.update_perception(src)
@@ -1935,6 +1973,9 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 
 /mob/living/carbon/human/hasmouth()
 	if(species.flags & SPECIES_NO_MOUTH)
+		return 0
+	var/datum/organ/external/head/head_organ = get_organ(LIMB_HEAD)
+	if(!head_organ || (head_organ.status & ORGAN_DESTROYED))
 		return 0
 	return hasmouth
 
@@ -2360,6 +2401,15 @@ var/datum/record_organ //This is just a dummy proc, not storing any variables he
 				return TRUE
 			return FALSE
 	return FALSE
+
+/mob/living/carbon/human/proc/get_wage_hud_account(mob/user)
+	for(var/datum/visioneffect/accountdb/wage/H in user.huds)
+		return H.get_account(src, user)
+
+/mob/living/carbon/human/proc/can_adjust_payroll_of(mob/user, datum/money_account/account)
+	if(user == src || user.incapacitated() || isjustobserver(user) || !(user in viewers(src)) || !account?.is_payroll_adjustable())
+		return FALSE
+	return can_access(user.GetAccess(), req_access = list(), req_one_access = list(access_hop, access_captain)) && get_wage_hud_account(user) == account
 
 /mob/living/carbon/human/on_syringe_injection(var/mob/user, var/obj/item/weapon/reagent_containers/syringe/tool)
 	ASSERT(species)

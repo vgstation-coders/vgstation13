@@ -298,11 +298,26 @@
 		if ("wet paint" in C.blood_DNA)
 			qdel(C)
 
+	if(T.stuck_stickers)
+		for(var/obj/item/weapon/S in T.stuck_stickers.Copy())
+			S.dissolve_while_stuck()
+
 	T.remove_paint_overlay(TRUE)
 
 /datum/reagent/acetone/reaction_obj(var/obj/O, var/volume)
 	if(..())
 		return TRUE
+
+	if(O.stuck_stickers)
+		for(var/obj/item/weapon/S in O.stuck_stickers.Copy())
+			S.dissolve_while_stuck()
+
+	// Clickable stuck items (notes, glued paper) catch splashes aimed at their host.
+	if(istype(O, /obj/item/weapon))
+		var/obj/item/weapon/W = O
+		if(W.stuck_to)
+			W.dissolve_while_stuck()
+			return
 
 	if ("wet paint" in O.blood_DNA)
 		O.clean_blood()
@@ -316,6 +331,8 @@
 /datum/reagent/acetone/reaction_mob(var/mob/living/M, var/method = TOUCH, var/volume, var/list/zone_sels = ALL_LIMBS)
 	if(..())
 		return TRUE
+
+	M.dissolve_stuck_stickers()
 
 	if(iscarbon(M))
 		var/mob/living/carbon/carbon = M

@@ -386,6 +386,10 @@
 	return mobs
 
 /proc/RenderBeltChat(var/obj/item/weapon/storage/belt/silicon/B,var/mob/living/C,var/message)
+	// This is used in place of the normal say code, so the text is checked and escaped here.
+	message = html_encode(sanitize_speech(message))
+	if(!message)
+		return
 	var/list/listeners = observers.Copy()
 	if(istype(B.loc,/mob))
 		var/mob/M = B.loc

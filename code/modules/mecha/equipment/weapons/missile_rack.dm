@@ -1,5 +1,3 @@
-// Mecha equipment: missile rack and munitions (split out of weapons.dm).
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack
 	name = "\improper SRM-8 Missile Rack"
 	icon_state = "mecha_missilerack"
@@ -92,21 +90,19 @@
 	return//Extra bit of security
 
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/metalfoam
+	required_hardpoints = list(MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Metal Foam Grenade Launcher"
-	desc = "An exosuit-mounted Metal Foam Grenade Launcher. (Can be attached to: Engineering exosuits)"
+	desc = "An exosuit-mounted Metal Foam Grenade Launcher."
 	projectile = /obj/item/weapon/grenade/chem_grenade/metalfoam
 	origin_tech = Tc_MATERIALS + "=3;" + Tc_MAGNETS + "=2;" + Tc_ENGINEERING + "=3"
 	can_pre_detonate = TRUE
 	equip_cooldown = 30
 	range = RANGED | MELEE
 
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/metalfoam/can_attach(var/obj/mecha/working/clarke/M)
-	if(istype(M))
-		return ..(M,TRUE)
-
 /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/inflatable
+	required_hardpoints = list(MECH_HARDPOINT_ENGINEERING)
 	name = "\improper Inflatable Barrier Launcher"
-	desc = "An exosuit-mounted Inflatable Barrier Launcher. (Can be attached to: Engineering exosuits)"
+	desc = "An exosuit-mounted Inflatable Barrier Launcher."
 	projectile = /obj/item/weapon/grenade/inflatable
 	origin_tech = Tc_MATERIALS + "=2;" + Tc_MAGNETS + "=1;" + Tc_PROGRAMMING + "=3;" + Tc_ENGINEERING + "=2"
 	can_pre_detonate = TRUE
@@ -167,6 +163,3 @@
 		return
 	..()
 
-/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/missile_rack/flashbang/inflatable/can_attach(var/obj/mecha/working/clarke/M)
-	if(istype(M))
-		return ..(M,TRUE)

@@ -1,14 +1,9 @@
-// Mecha equipment: abductor and carbon prober (split out of tools.dm).
-
-/obj/item/mecha_parts/mecha_equipment/tool/ayy/can_attach(obj/mecha/combat/roswell/R)
-	if(..())
-		if(istype(R))
-			return 1
-	return 0
+/obj/item/mecha_parts/mecha_equipment/tool/ayy
+	required_hardpoints = list(MECH_HARDPOINT_ALIEN)
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor
 	name = "\improper Carbon Abductor"
-	desc = "Carbon Abductor. (Can be attached to: UFOs)"
+	desc = "Carbon Abductor."
 	icon_state = "mecha_abductor"
 	origin_tech = Tc_PROGRAMMING + "=2;" + Tc_ALIEN + "=3"
 	energy_drain = 20
@@ -18,7 +13,7 @@
 	equip_cooldown = 50
 	var/datum/global_iterator/pr_mech_abductor
 	var/mob/living/occupant = null
-	var/mob/living/abducting //the mob held in the beam while the abduction cooldown runs
+	var/mob/living/abducting
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/New()
 	..()
@@ -88,7 +83,6 @@
 	log_message("[target] loaded.")
 	abductor_reset_anim(target)
 
-/// Puts the abductor and its target back on the floor visually.
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/proc/abductor_reset_anim(atom/target)
 	if(chassis)
 		chassis.underlays.Cut()
@@ -172,8 +166,9 @@
 	return
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober
+	multi_equipment = FALSE
 	name = "\improper Carbon Prober"
-	desc = "Carbon Prober. (Can be attached to: UFOs)"
+	desc = "Carbon Prober."
 	icon_state = "mecha_prober"
 	origin_tech = Tc_PROGRAMMING + "=2;" + Tc_ALIEN + "=3"
 	energy_drain = 20
@@ -184,11 +179,15 @@
 	var/obj/item/probe_item = null
 	var/probing = 0
 
-/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/can_attach(obj/mecha/M as obj)
-	if(..())
-		if(!M.get_equipment(src.type) && !M.get_equipment(/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster))
-			return 1
-	return 0
+/obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/can_attach(obj/mecha/M, mob/user)
+	if(!..())
+		return FALSE
+	var/obj/item/mecha_parts/mecha_equipment/E = M.get_equipment(/obj/item/mecha_parts/mecha_equipment/anticcw_armor_booster)
+	if(E)
+		if(user)
+			to_chat(user, "<span class='warning'>\The [src] can't work alongside \the [E].</span>")
+		return FALSE
+	return TRUE
 
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/detach()
 	if(probe_item)
@@ -256,7 +255,6 @@
 		start_cooldown()
 		addtimer(new /callback(src, nameof(src::probe_cattle_finished()), abd.occupant, abd), equip_cooldown)
 
-/// Finishes probing a human after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/proc/probe_human_finished(mob/living/carbon/human/H, datum/organ/external/chest/affected, obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/abd)
 	set_ready_state(1)
 	if(!chassis)
@@ -285,7 +283,6 @@
 	abd.go_out()
 	probing = 0
 
-/// Finishes probing cattle after the cooldown.
 /obj/item/mecha_parts/mecha_equipment/tool/ayy/prober/proc/probe_cattle_finished(mob/living/target, obj/item/mecha_parts/mecha_equipment/tool/ayy/abductor/abd)
 	set_ready_state(1)
 	if(!chassis)

@@ -179,13 +179,10 @@ var/global/list/emag_cloneable_species = list()
 		myhuman = null
 	..()
 
-/// Returns an independent copy of this species datum with its runtime icon state
-/// and mutable stats. Detached organs use this so they don't keep a reference to
-/// a mob's species datum, which is deleted together with the mob.
+/// Returns an independent copy of this species datum, so detached organs keep no reference to a mob's species.
 /datum/species/proc/Copy()
 	var/datum/species/new_species = new type
 
-	// Icon state, changed by updatespeciescolor().
 	new_species.icobase = icobase
 	new_species.deform = deform
 	new_species.override_icon = override_icon
@@ -1290,6 +1287,11 @@ var/list/has_died_as_golem = list()
 		return
 	if (M.stat == UNCONSCIOUS)
 		to_chat(M, "<span class='warning'>You must be conscious to do this!</span>")
+		return
+
+	// This skips the normal say code, so the text is checked and escaped here.
+	message = html_encode(sanitize_speech(message))
+	if(!message)
 		return
 
 	if(telepathy_type & (LOCAL_TELEPATHY | GLOBAL_TELEPATHY))
