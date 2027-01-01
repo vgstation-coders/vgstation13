@@ -376,16 +376,14 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 					ideal_light 		= gene.values[3]
 					light_tolerance 	= gene.values[4]
 					lowkpa_tolerance	= gene.values[5]
-					if(gene_values_len >= 6)
-						highkpa_tolerance	= gene.values[6]
+					highkpa_tolerance	= gene.values[6]
 				if(GENEGUN_MODE_SPLICE)
 					ideal_heat 			= Ceiling(mix(gene.values[1], ideal_heat, 		rand(40, 60)/100))
 					heat_tolerance 		= Ceiling(mix(gene.values[2], heat_tolerance, 	rand(40, 60)/100))
 					ideal_light 		= Ceiling(mix(gene.values[3], ideal_light,		rand(40, 60)/100))
 					light_tolerance 	= Ceiling(mix(gene.values[4], light_tolerance, 	rand(40, 60)/100))
 					lowkpa_tolerance	= Ceiling(mix(gene.values[5], lowkpa_tolerance, rand(40, 60)/100))
-					if(gene_values_len >= 6)
-						highkpa_tolerance	= Ceiling(mix(gene.values[6], highkpa_tolerance,rand(40, 60)/100))
+					highkpa_tolerance	= Ceiling(mix(gene.values[6], highkpa_tolerance,rand(40, 60)/100))
 
 		if(GENE_ECOPHYSIOLOGY)
 			switch(mode)

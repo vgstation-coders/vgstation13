@@ -374,6 +374,9 @@ var/list/apiaries_list = list()
 		var/resident_queen_count = queen_bees_inside
 		for(var/i = 1 to resident_queen_count)
 			new resident_species.queen_corpse(get_turf(src))
+		for(var/datum/bee/queen_bee/Q in rival_queens)
+			qdel(Q)
+		rival_queens.Cut()
 		var/killed_resident_name = resident_species.common_name
 		if(user)
 			to_chat(user, "<span class='warning'>The resident [killed_resident_name] queen dies inside \the [src]; the [queen_species.common_name]s take over the hive.</span>")

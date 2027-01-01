@@ -439,7 +439,6 @@ var/global/list/juice_items = list (
 		holdingitems -= O
 	holdingitems = list()
 
-
 /obj/machinery/reagentgrinder/proc/is_allowed(var/obj/item/weapon/reagent_containers/O)
 	for (var/i in blend_items)
 		if(istype(O, i))

@@ -405,6 +405,36 @@
 	TEST_ASSERT_EQUAL(hive.foreign_workers.len, 2, "A stronger invading queen did not track the resident workers as foreign_workers.")
 	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/bee/queen_bee) in T, "A stronger invading queen left no corpse.")
 
+/datum/unit_test/beekeeping_queens/requeen_stronger_cross_species_kills_pending_rival/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	var/datum/seed/resident = beekeeping_test_genome()
+	resident.name = "resident bee line"
+	resident.lifespan = 0
+	hive.set_genome(resident)
+	hive.queen_bees_inside = 1
+	hive.worker_bees_inside = 2
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/datum/seed/rival_line = beekeeping_test_genome()
+	rival_line.name = "rival bee line"
+	rival_line.lifespan = 0
+	var/obj/item/queen_bee/rival_packet = allocate(/obj/item/queen_bee, get_test_turf(1, 0))
+	rival_packet.seed = rival_line
+	hive.attackby(rival_packet, user)
+	TEST_ASSERT_EQUAL(hive.rival_queens.len, 1, "A same-species queen of another line was not scheduled as a leaving rival.")
+	var/datum/seed/invader = beekeeping_test_genome()
+	invader.name = "invading hornet line"
+	invader.lifespan = 0
+	var/obj/item/queen_bee/hornet/hornet_packet = allocate(/obj/item/queen_bee/hornet, get_test_turf(1, 0))
+	hornet_packet.seed = invader
+	hive.attackby(hornet_packet, user)
+	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 1, "A stronger invading queen did not leave exactly one queen when a rival was pending.")
+	TEST_ASSERT_EQUAL(hive.rival_queens.len, 0, "A pending rival survived a stronger cross-species takeover.")
+	hive.lastcycle = world.time - hive.cycledelay - 1
+	hive.process()
+	TEST_ASSERT_EQUAL(hive.queen_bees_inside, 1, "A killed rival still left the hive after a takeover and took the new queen's place.")
+
 /datum/unit_test/beekeeping_queens/grab_two_sorters_one_queen/start()
 	var/turf/T = get_test_turf(0, 0)
 	var/turf/U = get_test_turf(1, 0)
