@@ -1102,19 +1102,22 @@
 		var/image/override_image = image(icon = icon, icon_state = icon_state) //only because byond will not create an image if you do not give it some values
 		override_image.appearance = appearance
 		override_image.override = 1
+		// It's drawn on src, which already gives it all of these, so src's own would count twice
+		override_image.plane = FLOAT_PLANE
+		override_image.appearance_flags |= RESET_COLOR | RESET_ALPHA | RESET_TRANSFORM
+		override_image.pixel_x = 0
+		override_image.pixel_y = 0
 		override_image.loc = src
-		override_image.pixel_x = pixel_x
-		override_image.pixel_y = pixel_y
 		override_image.dir = dir
 
-		var/adjusted_x = pixel_x + horizontal * 3 * PIXEL_MULTIPLIER
-		var/adjusted_y = pixel_y + vertical * 3 * PIXEL_MULTIPLIER
+		var/adjusted_x = horizontal * 3 * PIXEL_MULTIPLIER
+		var/adjusted_y = vertical * 3 * PIXEL_MULTIPLIER
 		var/viewers = person_animation_viewers.Copy()
 		for(var/client/C in viewers)
 			C.images += override_image
 
 		animate(override_image, pixel_x = adjusted_x, pixel_y = adjusted_y, time = 1)
-		animate(pixel_x = pixel_x, pixel_y = pixel_y, time = 1)
+		animate(pixel_x = 0, pixel_y = 0, time = 1)
 		sleep(2)
 		for(var/client/C in viewers)
 			C.images -= override_image
