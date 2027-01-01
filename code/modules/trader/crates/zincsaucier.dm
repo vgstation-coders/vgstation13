@@ -497,7 +497,7 @@ var/global/global_cricket_population = 0
 /obj/item/apiary/langstroth
 	name = "\improper Langstroth hive kit"
 	desc = "A vertically-modular tray-based apiary. You can simply reach in with your hand and smokers will protect you while you harvest honeycombs."
-	icon_state = "langstroth_item"
+	icon_state = "langstroth_hive_item"
 	buildtype = /obj/machinery/apiary/langstroth
 
 
@@ -628,8 +628,8 @@ var/global/global_cricket_population = 0
 
 /obj/machinery/apiary/langstroth
 	name = "\improper Langstroth hive"
-	icon_state = "langstroth"
-	apiary_icon = "langstroth"
+	icon_state = "langstroth_hive"
+	apiary_icon = "langstroth_hive"
 	kit_type = /obj/item/apiary/langstroth
 
 /obj/machinery/apiary/langstroth/attack_hand(mob/user)

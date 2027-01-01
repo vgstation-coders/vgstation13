@@ -99,9 +99,10 @@
 /obj/item/weapon/bee_smoker
 	name = "bee smoker"
 	desc = "A metal canister with a spout and bellows, used to puff cool smoke over a hive."
-	icon = 'icons/obj/items.dmi'
-	icon_state = "fire_extinguisher0"
-	item_state = "fire_extinguisher"
+	icon = 'icons/obj/apiary_bees_etc.dmi'
+	icon_state = "bee_smoker"
+	item_state = "bee_smoker"
+	inhand_states = list("left_hand" = 'icons/mob/in-hand/left/beekeeping.dmi', "right_hand" = 'icons/mob/in-hand/right/beekeeping.dmi')
 	w_class = W_CLASS_SMALL
 	starting_materials = list(MAT_IRON = CC_PER_SHEET_METAL * BEE_SMOKER_METAL_COST)
 	w_type = RECYK_METAL
@@ -402,8 +403,7 @@
 	singular_name = "bee egg"
 	desc = "A clutch of bee eggs, each carrying the genome of the hive they came from."
 	icon = 'icons/obj/apiary_bees_etc.dmi'
-	icon_state = "queen_larvae"
-	color = "#F2E2A4"
+	icon_state = "bee_eggs"
 	item_state = "egg"
 	w_class = W_CLASS_TINY
 	max_amount = BEE_EGGS_MAX_AMOUNT
@@ -453,8 +453,7 @@
 	name = "wasp larva"
 	desc = "A plump, wriggling wasp larva. It is rich in nutrients."
 	icon = 'icons/obj/apiary_bees_etc.dmi'
-	icon_state = "hornet_queen_larvae"
-	color = "#D8A878"
+	icon_state = "wasp_larva"
 	w_class = W_CLASS_TINY
 
 /obj/item/weapon/reagent_containers/food/snacks/wasp_larva/New()
