@@ -1,0 +1,6 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: Raising a fission reactor's control rods no longer makes every machine on
+    the station lag behind on OpenDream.
+- bugfix: The fission reactor's hum no longer plays over itself several times at once.
