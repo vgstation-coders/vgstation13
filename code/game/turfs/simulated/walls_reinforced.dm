@@ -440,6 +440,11 @@
 		src.d_state = WALLCOVERREMOVED
 		update_icon()
 
+/turf/simulated/wall/r_wall/mech_stake_act(damage, mob/living/pilot)
+	if(d_state < WALLCOVERREMOVED)
+		return remove_cover()
+	return ..()
+
 /turf/simulated/wall/r_wall/dissolvable()
 	return 0
 

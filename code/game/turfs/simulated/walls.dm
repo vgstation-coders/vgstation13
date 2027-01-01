@@ -114,7 +114,7 @@
 /turf/simulated/wall/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
 	if(!can_dismantle())
 		return FALSE
-	return drill.drill_level >= MECHDRILL_LEVEL_DIAMOND ? mech_drill_delay : MECHDRILL_DELAY_NORMAL
+	return drill && drill.drill_level >= MECHDRILL_LEVEL_DIAMOND ? mech_drill_delay : MECHDRILL_DELAY_NORMAL
 
 /turf/simulated/wall/mech_drill_refused(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
 	drill.report_too_durable(src)
@@ -529,6 +529,12 @@
 
 /turf/simulated/wall/proc/can_dismantle()
 	return !(flags & INVULNERABLE)
+
+/turf/simulated/wall/can_mech_stake()
+	return can_mech_drill()
+
+/turf/simulated/wall/mech_stake_act(damage, mob/living/pilot)
+	return dismantle_wall()
 
 /turf/simulated/wall/dissolvable()
 	if(flags & INVULNERABLE)

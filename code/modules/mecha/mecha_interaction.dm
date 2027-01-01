@@ -64,6 +64,12 @@
 				removable_components += "exosuit tracking beacon"
 			if(electropack)
 				removable_components += "electropack"
+			var/list/pryable_parts = list()
+			for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
+				var/list/parts = E.get_pryable_parts()
+				for(var/part_name in parts)
+					removable_components += part_name
+					pryable_parts[part_name] = parts[part_name]
 			var/obj/remove = input(user, "Which component do you want to pry out?", "Remove Component") as null|anything in removable_components
 			if(!remove)
 				return
@@ -86,6 +92,13 @@
 					electropack.forceMove(loc)
 					mech_parts.Remove(electropack)
 					electropack = null
+				else
+					var/obj/part = pryable_parts[remove]
+					var/obj/item/mecha_parts/mecha_equipment/E = part?.loc
+					if(!(E in equipment))
+						return
+					part.forceMove(loc)
+					E.on_part_pried(part)
 			playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
 			to_chat(user, "<span class='notice'>You pry out \the [remove] from \the [src].</span>")
 			src.log_message("Internal component removed - [remove]")
@@ -155,6 +168,10 @@
 		return
 
 	else
+		if(state == STATE_BOLTSOPENED)
+			for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
+				if(E.on_mech_maintenance_attackby(W, user))
+					return
 		var/handled = FALSE
 		for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
 			if(E.on_mech_attackby(W, user))

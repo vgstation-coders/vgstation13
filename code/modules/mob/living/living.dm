@@ -166,6 +166,9 @@
 /mob/living/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)
 	return MECHDRILL_DELAY_NORMAL
 
+/mob/living/can_mech_stake()
+	return TRUE
+
 /mob/living/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
 	if(user)
 		attack_log += "\[[time_stamp()]\]<font color='orange'> Mech Drilled by [user.name] ([user.ckey]) with [drill.name]</font>"

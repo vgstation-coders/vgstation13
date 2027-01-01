@@ -1,0 +1,7 @@
+/datum/unit_test/to_cardinal_dir/start()
+	for(var/direction in cardinal)
+		if(to_cardinal_dir(direction, WEST) != direction)
+			TEST_FAIL("A cardinal direction ([direction]) was changed.")
+	for(var/direction in list(NORTHEAST, NORTHWEST, SOUTHEAST, SOUTHWEST))
+		if(to_cardinal_dir(direction, WEST) != WEST)
+			TEST_FAIL("The diagonal direction [direction] did not become the fallback.")

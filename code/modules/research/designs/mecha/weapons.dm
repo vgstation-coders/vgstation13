@@ -134,6 +134,18 @@
 	req_lock_access = list(access_armory)
 	materials = list(MAT_IRON=10000,MAT_URANIUM=10000,MAT_GOLD=6000,MAT_PLASMA=2000,MAT_SILVER=500)
 
+/datum/design/mech_pile_bunker
+	name = "Weapon Design (PB-4 \"Hammerfall\" Pile Bunker)"
+	desc = "Allows for the construction of the PB-4 Pile Bunker."
+	id = "mech_pile_bunker"
+	build_type = MECHFAB
+	req_tech = list(Tc_MATERIALS = 4, Tc_COMBAT = 4)
+	build_path = /obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker
+	category = "Exosuit_Weapons"
+	locked = 1
+	req_lock_access = list(access_armory)
+	materials = list(MAT_IRON=20000, MAT_SILVER=2000, MAT_PLASMA=2000)
+
 /datum/design/mech_grenade_launcher
 	name = "Weapon Design (SGL-6 Grenade Launcher)"
 	desc = "Allows for the construction of SGL-6 Grenade Launcher."

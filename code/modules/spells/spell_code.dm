@@ -779,6 +779,10 @@ var/list/spells = typesof(/spell) //needed for the badmin verb for now
 /spell/proc/show_cooldown_in_tooltip()
 	return TRUE
 
+/// A gauge on the button: list(fill from 0 to 1, color), or null for none.
+/spell/proc/get_button_gauge()
+	return null
+
 /// Atomizes what data the spell shows, that way different spells such as pulse demon and vampire spells can have their own descriptions.
 /spell/proc/generate_tooltip(var/previous_data = "")
 	var/dat = previous_data //In case you want to put some text at the top instead of bottom

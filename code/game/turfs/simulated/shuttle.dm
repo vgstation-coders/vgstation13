@@ -250,7 +250,8 @@
 	return MECHDRILL_DELAY_NORMAL
 
 /obj/structure/shuttle/diag_wall/diy/mech_drill_act(severity, child, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
-	drill.report_drilled(src)
+	if(drill)
+		drill.report_drilled(src)
 	new panel_type(get_turf(src), 2)
 	qdel(src)
 	return TRUE

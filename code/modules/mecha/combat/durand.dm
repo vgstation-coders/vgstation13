@@ -32,11 +32,11 @@
 */
 	return
 
-/obj/mecha/combat/durand/relaymove(mob/user,direction)
+/obj/mecha/combat/durand/movement_locked()
 	if(defence)
 		occupant_message("<span class='red'>Unable to move while in defence mode</span>", TRUE)
-		return 0
-	. = ..()
+		return TRUE
+	return ..()
 
 /spell/mech/durand/defence_mode
 	name = "Defence Mode"

@@ -21,6 +21,7 @@
 	var/is_activateable = TRUE
 	var/toggleable = FALSE
 	var/spell/mech/linked_spell //Default action is to make the make it the active equipment
+	var/list/extra_spells
 	var/list/required_hardpoints = list() //MECH_HARDPOINT_* of which the chassis needs at least one, empty means any
 	var/multi_equipment = TRUE //FALSE allows one per exosuit
 
@@ -79,11 +80,14 @@
 	return
 
 /obj/item/mecha_parts/mecha_equipment/proc/purge_linked_spell()
-	if(!linked_spell)
-		return
 	if(chassis && chassis.occupant)
-		chassis.occupant.remove_spell(linked_spell)
-	QDEL_NULL(linked_spell)
+		if(linked_spell)
+			chassis.occupant.remove_spell(linked_spell)
+		for(var/spell/S in extra_spells)
+			chassis.occupant.remove_spell(S)
+	if(linked_spell)
+		QDEL_NULL(linked_spell)
+	QDEL_LIST_NULL(extra_spells)
 
 /obj/item/mecha_parts/mecha_equipment/Destroy()//missiles detonating, teleporter creating singularity?
 	if(chassis)
@@ -258,6 +262,10 @@
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_attackby(obj/item/W, mob/user)
 	return FALSE
 
+/// Before on_mech_attackby while the bolts are open, whatever the fitting order.
+/obj/item/mecha_parts/mecha_equipment/proc/on_mech_maintenance_attackby(obj/item/W, mob/user)
+	return FALSE
+
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_melee_hit(obj/item/W, mob/user)
 	return FALSE
 
@@ -270,9 +278,25 @@
 /obj/item/mecha_parts/mecha_equipment/proc/on_mech_domove(direction)
 	return FALSE
 
+/// Before any on_mech_domove, whatever the fitting order.
+/obj/item/mecha_parts/mecha_equipment/proc/intercept_domove(direction)
+	return FALSE
+
+/obj/item/mecha_parts/mecha_equipment/proc/on_pilot_vacate(mob/living/pilot)
+	return
+
+/obj/item/mecha_parts/mecha_equipment/proc/on_boost_impact(atom/target, thrust, assault)
+	return
+
 // Return a charge to override the chassis cell reading, or null to use the cell.
 /obj/item/mecha_parts/mecha_equipment/proc/get_mecha_charge()
 	return null
+
+/obj/item/mecha_parts/mecha_equipment/proc/get_pryable_parts()
+	return null
+
+/obj/item/mecha_parts/mecha_equipment/proc/on_part_pried(obj/part)
+	return
 
 /obj/item/mecha_parts/mecha_equipment/proc/activate()
 	chassis.equip_module(src)

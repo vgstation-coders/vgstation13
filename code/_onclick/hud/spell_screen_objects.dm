@@ -413,6 +413,10 @@
 	var/obj/abstract/screen/movable/spell_master/spellmaster
 
 	var/icon/last_charged_icon
+	var/icon/gauge_icon
+	var/gauge_state
+	/// The icon last drawn on the button, so a spell that changes its hud_state does not keep the old one.
+	var/last_spell_icon
 	var/channeling_image
 
 /obj/abstract/screen/spell/MouseEntered(location,control,params)
@@ -451,7 +455,10 @@
 		spell_icon = image(icon = spell.override_icon, icon_state = spell.hud_state, dir = spell.icon_direction)
 	else
 		spell_icon = spell.hud_state
+	if(last_spell_icon)
+		overlays -= last_spell_icon
 	overlays -= spell_icon
+	last_spell_icon = spell_icon
 
 	if((spell.charge_type & SP_RECHARGE) || (spell.charge_type & SP_CHARGES) || (spell.charge_type & SP_GRADUAL))
 		if(spell.charge_counter < spell.charge_cooldown_max)
@@ -473,6 +480,18 @@
 	else
 		icon_state = "[spell_base]_spell_ready"
 	overlays += spell_icon
+	var/list/gauge = spell.get_button_gauge()
+	var/rows = gauge ? readout_fill_rows(100 * gauge[1]) : null
+	var/gauge_new_state = gauge ? "[rows]|[gauge[2]]" : null
+	if(!gauge_icon || gauge_new_state != gauge_state)
+		if(gauge_icon)
+			overlays -= gauge_icon
+			gauge_icon = null
+		gauge_state = gauge_new_state
+		if(gauge)
+			gauge_icon = icon(MECH_READOUT_CANVAS_ICON, MECH_READOUT_CANVAS_STATE)
+			draw_readout_gauge(gauge_icon, MECH_READOUT_CELL_PLATE_X, rows, gauge[2])
+			overlays += gauge_icon
 
 	last_charge = spell.charge_counter
 	last_charge_max = spell.charge_cooldown_max
