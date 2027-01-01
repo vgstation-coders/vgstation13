@@ -1,5 +1,17 @@
 /datum/unit_test/stickers
 	abstract_type = /datum/unit_test/stickers
+	var/atom/clicked
+
+/datum/unit_test/stickers/proc/record_click(mob/user, list/modifiers, atom/target)
+	clicked = target
+
+/datum/unit_test/stickers/proc/click_as(mob/user, atom/target, params)
+	clicked = null
+	user.register_event(/event/clickon, src, nameof(src::record_click()))
+	usr = user
+	target.Click(null, null, params)
+	usr = null
+	return clicked
 
 /datum/unit_test/stickers/sticks_to_obj/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
@@ -11,7 +23,6 @@
 	TEST_ASSERT_NULL(sticker.loc, "A stuck decorative sticker was not moved into nullspace.")
 	TEST_ASSERT(target.stuck_stickers && (sticker in target.stuck_stickers), "Sticking a decorative sticker onto an obj did not register it with the target.")
 	TEST_ASSERT(sticker in target.vis_contents, "Sticking a decorative sticker onto an obj did not add it to the obj's vis_contents.")
-	TEST_ASSERT_EQUAL(sticker.mouse_opacity, 0, "A stuck decorative sticker could still be clicked directly instead of passing clicks through to its host.")
 
 // KEEP_TOGETHER on the host would pull its other-plane overlays (glowing eyes, lights) onto its plane.
 /datum/unit_test/stickers/sticker_leaves_host_appearance_alone/start()
@@ -506,12 +517,16 @@
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 	var/ashtype = paper.ashtype()
 
+	var/obj/item/weapon/lighter/lighter = allocate(/obj/item/weapon/lighter)
+	lighter.lit = TRUE
+	user.put_in_hands(lighter)
+
 	paper.stick_to(target, null)
 	var/ash_before = 0
 	for(var/atom/A in get_turf(target))
 		if(istype(A, ashtype))
 			ash_before++
-	paper.ashify_item(user)
+	click_as(user, paper)
 
 	var/ash_after = 0
 	for(var/atom/A in get_turf(target))
@@ -544,25 +559,12 @@
 	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
 
 	envelope.stick_to(target, null)
-	envelope.attackby(letter, user)
+	user.put_in_hands(letter)
+	click_as(user, envelope)
 
 	TEST_ASSERT_NULL(envelope.contained_item, "Clicking a stuck envelope with an item put the item inside it.")
 
 // A stuck note is in nullspace, so a shot or throw aimed at it has to go to its host instead.
-/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host
-	var/atom/clicked
-
-/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/proc/record_click(mob/user, list/modifiers, atom/target)
-	clicked = target
-
-/datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/proc/click_note(obj/item/weapon/sticker/note/note, mob/user, params)
-	clicked = null
-	user.register_event(/event/clickon, src, nameof(src::record_click()))
-	usr = user
-	note.Click(null, null, params)
-	usr = null
-	return clicked
-
 /datum/unit_test/stickers/far_click_on_stuck_note_goes_to_host/start()
 	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
 	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
@@ -573,10 +575,70 @@
 	thrower.in_throw_mode = TRUE
 	note.stick_to(target, null)
 
-	TEST_ASSERT_EQUAL(click_note(note, far_user), target, "A click on a stuck note from out of reach did not go to the note's host.")
-	TEST_ASSERT_EQUAL(click_note(note, thrower), target, "A throw aimed at a stuck note did not go to the note's host.")
-	TEST_ASSERT_EQUAL(click_note(note, near_user), note, "A click on a stuck note from next to it did not reach the note.")
-	TEST_ASSERT_EQUAL(click_note(note, far_reader, "shift=1"), note, "A shift-click on a stuck note from out of reach did not examine the note.")
+	TEST_ASSERT_EQUAL(click_as(far_user, note), target, "A click on a stuck note from out of reach did not go to the note's host.")
+	TEST_ASSERT_EQUAL(click_as(thrower, note), target, "A throw aimed at a stuck note did not go to the note's host.")
+	TEST_ASSERT_EQUAL(click_as(near_user, note), note, "A click on a stuck note from next to it did not reach the note.")
+	TEST_ASSERT_EQUAL(click_as(far_reader, note, "shift=1"), note, "A shift-click on a stuck note from out of reach did not examine the note.")
+
+/datum/unit_test/stickers/punch_through_stuck_paper_hits_wearer/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/attacker = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
+	paper.current_glue_state = GLUE_STATE_PERMA
+	paper.stick_to(wearer, null)
+	attacker.zone_sel = allocate(/obj/abstract/screen/zone_sel)
+	attacker.a_intent = I_HURT
+	attacker.mutations += M_HULK // A hulk's punch never rolls zero damage, so it cannot miss
+
+	TEST_ASSERT_EQUAL(click_as(attacker, paper), wearer, "A punch aimed at paper glued to someone did not go to the wearer.")
+	TEST_ASSERT(wearer.getBruteLoss() > 0, "A punch through paper glued to someone did not hurt the wearer.")
+	TEST_ASSERT(length(wearer.attack_log), "A punch through paper glued to someone was not logged on the wearer.")
+	TEST_ASSERT(attacker.attack_delayer.blocked(), "A punch through paper glued to someone skipped the attack cooldown.")
+
+/datum/unit_test/stickers/harm_lit_item_through_stuck_paper_hits_wearer/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/burner = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/paper/paper = allocate(/obj/item/weapon/paper)
+	var/obj/item/weapon/lighter/lighter = allocate(/obj/item/weapon/lighter)
+	paper.current_glue_state = GLUE_STATE_PERMA
+	paper.stick_to(wearer, null)
+	lighter.lit = TRUE
+	burner.put_in_hands(lighter)
+	burner.zone_sel = allocate(/obj/abstract/screen/zone_sel)
+	burner.a_intent = I_HURT
+	TEST_ASSERT_EQUAL(click_as(burner, paper), wearer, "A harm-intent lit lighter aimed at paper glued to someone did not go to the wearer.")
+
+/datum/unit_test/stickers/weapon_through_stuck_note_hits_wearer/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/attacker = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	var/obj/item/weapon/storage/toolbox/toolbox = allocate(/obj/item/weapon/storage/toolbox)
+	note.stick_to(wearer, null)
+	attacker.put_in_hands(toolbox)
+	attacker.zone_sel = allocate(/obj/abstract/screen/zone_sel)
+	attacker.a_intent = I_HURT
+
+	TEST_ASSERT_EQUAL(click_as(attacker, note), wearer, "A toolbox swung at a note on someone did not go to the wearer.")
+	TEST_ASSERT_EQUAL(wearer.lastattacker, attacker, "A toolbox swung through a note on someone did not attack the wearer.")
+	TEST_ASSERT(length(wearer.attack_log), "A toolbox swung through a note on someone was not logged on the wearer.")
+	TEST_ASSERT_EQUAL(note.stuck_to, wearer, "A toolbox swung at a note on someone knocked the note off.")
+
+/datum/unit_test/stickers/stuck_note_keeps_its_own_uses/start()
+	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human, get_test_turf(1, 0))
+	var/mob/living/carbon/human/writer = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/mob/living/carbon/human/peeler = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	var/obj/item/weapon/pen/pen = allocate(/obj/item/weapon/pen)
+	note.stick_to(wearer, null)
+	writer.put_in_hands(pen)
+	writer.a_intent = I_HURT
+
+	TEST_ASSERT_EQUAL(click_as(writer, note), note, "A pen used on a note stuck to someone did not reach the note.")
+	TEST_ASSERT_EQUAL(wearer.lastattacker, null, "A pen used on a note stuck to someone stabbed the wearer.")
+
+	click_as(peeler, note)
+	TEST_ASSERT_NULL(note.stuck_to, "A help-intent empty hand did not peel a note off someone.")
+	TEST_ASSERT_EQUAL(peeler.get_active_hand(), note, "A note peeled off someone did not end up in the peeler's hand.")
 
 /datum/unit_test/stickers/ribbon_keeps_wearer_identity/start()
 	var/mob/living/carbon/human/wearer = allocate(/mob/living/carbon/human)
@@ -643,3 +705,65 @@
 	TEST_ASSERT_EQUAL(examined.get_examine_spot(), target, "The Examine verb would measure its distance to a stuck paper in nullspace, not to its host.")
 	TEST_ASSERT(examined.detonating, "Examining stuck explosive paper from next to it did not set it off.")
 	TEST_ASSERT(clicked.detonating, "Reading stuck explosive paper by clicking it did not set it off.")
+
+/datum/unit_test/stickers/lit_welder_burns_one_sticker_off/start()
+	var/obj/structure/closet/crate/target = allocate(/obj/structure/closet/crate)
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/mob/living/carbon/human/unlit_user = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/decorative/heart/burned = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/weapon/sticker/decorative/heart/kept = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/tool/weldingtool/welder = allocate(/obj/item/tool/weldingtool)
+	var/obj/item/tool/weldingtool/unlit_welder = allocate(/obj/item/tool/weldingtool)
+	burned.stick_to(target, null)
+	kept.stick_to(target, null)
+	unlit_user.put_in_hands(unlit_welder)
+	welder.setWelding(TRUE)
+	user.put_in_hands(welder)
+
+	TEST_ASSERT_EQUAL(click_as(unlit_user, burned), target, "An unlit welder used on a sticker did not act on the sticker's host.")
+	TEST_ASSERT_EQUAL(length(target.stuck_stickers), 2, "An unlit welder burned a sticker off.")
+
+	click_as(user, burned)
+	TEST_ASSERT(QDELETED(burned), "A lit welder did not burn off the sticker it was used on.")
+	TEST_ASSERT_EQUAL(kept.stuck_to, target, "A lit welder burned off more than the sticker it was used on.")
+
+/datum/unit_test/stickers/lighter_burns_sticker_off_own_body/start()
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/weapon/lighter/lighter = allocate(/obj/item/weapon/lighter)
+	sticker.stick_to(user, null)
+	lighter.lit = TRUE
+	user.put_in_hands(lighter)
+
+	click_as(user, sticker)
+	TEST_ASSERT(QDELETED(sticker), "A lit lighter did not burn a sticker off its holder's own body.")
+
+/datum/unit_test/stickers/lit_welder_on_cyborg_sticker_burns_it/start()
+	var/mob/living/silicon/robot/cyborg = allocate(/mob/living/silicon/robot, get_test_turf(1, 0))
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/tool/weldingtool/welder = allocate(/obj/item/tool/weldingtool)
+	sticker.stick_to(cyborg, null)
+	cyborg.adjustBruteLoss(30)
+	var/dents = cyborg.getBruteLoss()
+	welder.setWelding(TRUE)
+	user.put_in_hands(welder)
+
+	click_as(user, sticker)
+	TEST_ASSERT(QDELETED(sticker), "A lit welder used on a sticker on a cyborg did not burn the sticker off.")
+	TEST_ASSERT_EQUAL(cyborg.getBruteLoss(), dents, "A lit welder used on a sticker on a cyborg repaired the cyborg too.")
+
+/datum/unit_test/stickers/welding_stickered_cyborg_still_repairs_it/start()
+	var/mob/living/silicon/robot/cyborg = allocate(/mob/living/silicon/robot, get_test_turf(1, 0))
+	var/mob/living/carbon/human/user = allocate(/mob/living/carbon/human, get_test_turf(0, 0))
+	var/obj/item/weapon/sticker/decorative/heart/sticker = allocate(/obj/item/weapon/sticker/decorative/heart)
+	var/obj/item/tool/weldingtool/welder = allocate(/obj/item/tool/weldingtool)
+	sticker.stick_to(cyborg, null)
+	cyborg.adjustBruteLoss(30)
+	var/dents = cyborg.getBruteLoss()
+	welder.setWelding(TRUE)
+	user.put_in_hands(welder)
+
+	click_as(user, cyborg)
+	TEST_ASSERT(cyborg.getBruteLoss() < dents, "A lit welder used on a stickered cyborg did not repair it.")
+	TEST_ASSERT_EQUAL(sticker.stuck_to, cyborg, "Repairing a stickered cyborg with a welder burned its sticker off.")

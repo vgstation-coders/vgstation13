@@ -58,8 +58,6 @@
 		txt = copytext(txt, 1, 128)
 		if(Adjacent(user) && !user.stat)
 			scribble = txt
-	else if(stuck_to)
-		return stuck_to.attackby(P, user)
 	..()
 
 

@@ -421,9 +421,6 @@
 	else if(P.is_hot())
 		src.ashify_item(user)
 		return 1 //no fingerprints, paper is gone
-	else if(stuck_to)
-		stuck_to.attackby(P, user)
-		return TRUE
 	add_fingerprint(user)
 	return ..()
 
