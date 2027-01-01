@@ -1,5 +1,0 @@
-author: west3436
-delete-after: true
-changes:
-- rscadd: Settings has a Macros entry, where you can make your own macros. On OpenDream,
-    you can also import your BYOND ones there.

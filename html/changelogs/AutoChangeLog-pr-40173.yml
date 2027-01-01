@@ -1,7 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- rscadd: Added the Exosuit Booster Module (Quick and Assault Boosts fuelled by a
-    gas tank, with a fuel bar) and the PB-4 Hammerfall Pile Bunker, an armor-piercing
-    exosuit stake. An Assault Boost that ends against something it cannot shove aside
-    fires an armed bunker.
