@@ -1,0 +1,5 @@
+author: west3436
+delete-after: true
+changes:
+- bugfix: On OpenDream, the daylight of a deleted planet no longer lights whatever
+    is put in its place.
