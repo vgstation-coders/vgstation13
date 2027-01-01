@@ -177,10 +177,10 @@
 		var/datum/bee/queen_bee/queen = locate(/datum/bee/queen_bee) in N.caught_bees
 		if(!queen)
 			to_chat(user, "<span class='warning'>There's no queen in \the [N].</span>")
-			return
+			return TRUE
 		if(N.caught_bees.len > 1)
 			to_chat(user, "<span class='warning'>There's more than just the queen in \the [N]. Sort them out first.</span>")
-			return
+			return TRUE
 		var/obj/item/queen_bee/packet = new queen.species.queen_packet_type(get_turf(src))
 		packet.species = queen.species
 		packet.seed = queen.genome
@@ -190,7 +190,7 @@
 		queen.mob = null
 		qdel(queen)
 		to_chat(user, "<span class='notice'>You coax the queen into a fresh packet.</span>")
-		return
+		return TRUE
 
 	if(seedify(O, src, user))
 		to_chat(user, "<span class='notice'>You extract some seeds from [O].</span>")
