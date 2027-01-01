@@ -200,7 +200,8 @@ var/list/bee_carnivore_prey = list(
 /mob/living/simple_animal/bee/proc/get_swarm_genome()
 	if(!bees || !bees.len)
 		return null
-	return bees[1].genome
+	var/datum/bee/B = bees[1]
+	return B.genome
 
 /mob/living/simple_animal/bee/proc/is_carnivorous()
 	var/datum/seed/genome = get_swarm_genome()

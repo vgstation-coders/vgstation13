@@ -1,5 +1,5 @@
 /datum/unit_test/proc/beekeeping_xeno_set_air(var/turf/T, var/list/gases, var/temp = T20C)
-	var/datum/gas_mixture/air = T.return_air()
+	var/datum/gas_mixture/air = beekeeping_test_air(T)
 	var/scale = air.volume / CELL_VOLUME
 	air.gas = list()
 	for(var/gas in gases)

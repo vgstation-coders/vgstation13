@@ -10,9 +10,15 @@
 	swarm.wander = FALSE
 	return swarm
 
+// A zone an earlier test invalidated makes return_air() overwrite the turf's air on every call, so edits to it are lost.
+/datum/unit_test/proc/beekeeping_test_air(var/turf/T)
+	for(var/turf/simulated/floor/F in block(run_loc_bottom_left, run_loc_top_right))
+		F.update_air_properties()
+	return T.return_air()
+
 /datum/unit_test/beekeeping_ecology_temperature/start()
 	var/turf/T = get_test_turf(0, 0)
-	var/datum/gas_mixture/air = T.return_air()
+	var/datum/gas_mixture/air = beekeeping_test_air(T)
 	var/original_temperature = air.temperature
 	var/datum/seed/genome = beekeeping_test_genome()
 
