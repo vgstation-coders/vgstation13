@@ -689,11 +689,17 @@
 			return
 		var/dock = href_list["payroll"] == "dock"
 		var/mode = input(usr, "How should the [dock ? "dock" : "bonus"] be given?", "Wage HUD") as null|anything in list("Flat credits", "Percent of base wage")
-		if(!mode || !can_adjust_payroll_of(usr, account))
+		if(!mode)
+			return
+		if(!can_adjust_payroll_of(usr, account))
+			to_chat(usr, "<span class='warning'>You can't adjust this person's payroll right now.</span>")
 			return
 		var/is_percent = mode == "Percent of base wage"
 		var/amount = input(usr, "Enter the [is_percent ? "percentage of the base wage ($[account.wage_gain])" : "amount in credits"].", "Wage HUD") as null|num
-		if(!isnum(amount) || amount != amount || !can_adjust_payroll_of(usr, account))
+		if(!isnum(amount) || amount != amount)
+			return
+		if(!can_adjust_payroll_of(usr, account))
+			to_chat(usr, "<span class='warning'>You can't adjust this person's payroll right now.</span>")
 			return
 		if(is_percent)
 			amount = account.wage_gain * amount / 100
@@ -701,7 +707,10 @@
 			to_chat(usr, "<span class='warning'>That amount is too small to change the payroll.</span>")
 			return
 		var/reason = sanitize(copytext(input(usr, "Enter a short reason.", "Wage HUD") as null|text, 1, 41))
-		if(!reason || !can_adjust_payroll_of(usr, account))
+		if(!reason)
+			return
+		if(!can_adjust_payroll_of(usr, account))
+			to_chat(usr, "<span class='warning'>You can't adjust this person's payroll right now.</span>")
 			return
 		var/result = account.set_payroll_adjustment(dock ? -amount : amount, reason)
 		to_chat(usr, "<span class='notice'>Next payroll for [account.owner_name]: [account.get_payroll_adjustment_text()].</span>")
