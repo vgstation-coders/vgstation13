@@ -6,18 +6,8 @@
 		keypresses = 0
 		CAN_MOVE_DIAGONALLY = 0
 
-	//rebind your interface so that your north/south/east/west keypresses are bound to:
-	//keydown: MoveKey [Direction] 1
-	//keyup: MoveKey [Direction] 0
-	//Directions:
-	//NORTH = 1
-	//SOUTH = 2
-	//EAST = 4
-	//WEST = 8
-
-/client/verb/MoveKey(Dir as num,State as num)
-	set hidden = 1
-	set instant = 1
+// Called by /client/verb/keyDown and keyUp when a movement key is pressed (State = 1) or released (State = 0).
+/client/proc/move_key(Dir, State)
 	//if we are currently not moving at the start of this function call, set a flag for later
 	if(!move_dir)
 		. = 1

@@ -54,6 +54,7 @@
 #include "icons.dm"
 #include "jukebox_playlist.dm"
 #include "jukebox_sources.dm"
+#include "keybindings.dm"
 #include "languages.dm"
 #include "level_manager.dm"
 #include "link_checks.dm"
