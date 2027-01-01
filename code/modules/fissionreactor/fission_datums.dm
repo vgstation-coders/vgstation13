@@ -653,7 +653,7 @@ datums for the fission reactor, which includes the fuel and reactor
 		return
 	if (world.time + 2 SECONDS >=time_last_sound_emission)
 		time_last_sound_emission=world.time
-		for(var/mob/living/M in world)
+		for(var/mob/living/M in player_list)
 			if(!M.client)
 				continue
 			if(M.loc.z!=zlevel)	
