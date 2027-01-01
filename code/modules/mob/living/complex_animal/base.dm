@@ -59,9 +59,9 @@
 	var/lasthealth=0.0
 	var/ticks_dead=0
 	
-	//cache vars. we use this for extra SPEEEEEED. so you can ignore it for vving stuff.
-	var/list/cache_objects_in_view=list()
-	var/list/cache_objects_in_extended_area=list()
+	//cache var. we use this for extra SPEEEEEED. so you can ignore it for vving stuff. read it with get_objects_in_view().
+	//only set while Life() runs: dead and paused animals don't get a new one, and everything in an old one would hard delete.
+	var/list/cache_objects_in_view
 
 
 /mob/living/simple_animal/complex/New(var/loc)
@@ -75,16 +75,18 @@
 /mob/living/simple_animal/complex/Destroy()
 	territory=null
 	cache_objects_in_view=null
-	cache_objects_in_extended_area=null
 	target=null
 	..()
 
 
 /mob/living/simple_animal/complex/proc/allow_msg()
-	for(var/mob/m in cache_objects_in_extended_area) //only do emotes/say things if a player is nearby. this is to reduce log spam and make obsgang not want to die, even though they should just play the game.
+	for(var/mob/m in range(src,16)) //only do emotes/say things if a player is nearby. this is to reduce log spam and make obsgang not want to die, even though they should just play the game.
 		if(m.client)
 			return TRUE
 	return FALSE
+
+/mob/living/simple_animal/complex/proc/get_objects_in_view()
+	return cache_objects_in_view || view(src,7)
 
 /mob/living/simple_animal/complex/emote(act, m_type = null, message = null, ignore_status = FALSE, var/arguments)
 	if(allow_msg())
@@ -123,8 +125,7 @@
 			if(prob(10))
 				visible_message("<b>\The [src]</b>'s corpse rots away into nothing...")
 				qdel(src)
-	walk(src,0)
-	behavior_state=ANIMAL_STATE_IDLE
+	abort_target()
 
 /mob/living/simple_animal/complex/Life()
 	update_icon()
@@ -135,9 +136,12 @@
 		return 0
 	ticks_dead=0
 
-	cache_objects_in_extended_area = range(src,16)
 	cache_objects_in_view = view(src,7) //refresh it every life tick.
+	. = living_tick()
+	cache_objects_in_view = null
 
+//the part of Life() that only living animals get to.
+/mob/living/simple_animal/complex/proc/living_tick()
 	if(last_state!=behavior_state)
 		ticks_this_state=0
 		last_state=behavior_state
@@ -200,7 +204,7 @@
 /mob/living/simple_animal/complex/proc/interrupt_fear()
 	if(behavior_state==ANIMAL_STATE_HUNTING || behavior_state==ANIMAL_STATE_ATTACKING || behavior_state==ANIMAL_STATE_DEFENDING)
 		return FALSE
-	for(var/mob/living/M in cache_objects_in_view) //check for danger and flee
+	for(var/mob/living/M in get_objects_in_view()) //check for danger and flee
 		if(determine_isthreat(M))
 			get_flee_msg(M)
 			abort_target()
@@ -214,7 +218,7 @@
 		return FALSE
 	if(!(behavior_flags & ANIMAL_BEHAVIOR_TERRITORIAL))
 		return FALSE
-	for(var/mob/living/M in cache_objects_in_view) //if not, check for trespassers
+	for(var/mob/living/M in get_objects_in_view()) //if not, check for trespassers
 		if(get_dist(M,territory)<5 && determine_tresspass(M) )
 			get_tesspass_msg(M)
 			abort_target()
@@ -238,7 +242,7 @@
 	if(territory) //randomly move the territory
 		if(behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS) //move our territory closer to pack members
 			var/list/mob/living/simple_animal/complex/members=list()
-			for(var/mob/living/simple_animal/complex/M in cache_objects_in_view)
+			for(var/mob/living/simple_animal/complex/M in get_objects_in_view())
 				if(is_kin(M))
 					members+=M
 			if(members.len)
@@ -328,7 +332,7 @@
 
 /mob/living/simple_animal/complex/proc/tick_state_mating()
 	if(!verify_target(target,16)) //ignores line of sight and has increased range to help sparse populations not die out.
-		for(var/mob/living/simple_animal/complex/CA in cache_objects_in_extended_area )
+		for(var/mob/living/simple_animal/complex/CA in range(src,16))
 			if(CA.behavior_state==ANIMAL_STATE_MATING && !CA.target && can_offspring(CA) && CA.can_offspring(src)) //you better believe we're going to enforce the communicative property.
 				visible_message("<b>\the [src]</b> looks lovingly at \the [CA].")
 				target=CA
@@ -399,25 +403,25 @@
 /mob/living/simple_animal/complex/proc/get_food()
 	var/list/foodsources=list()
 	if(food_flags & ANIMAL_HERBIVORE)
-		for(var/obj/structure/flora/A in cache_objects_in_view)
+		for(var/obj/structure/flora/A in get_objects_in_view())
 			if(!istype(A,/obj/structure/flora/tree) && !istype(A,/obj/structure/flora/rock))
 				foodsources+=A
 	
 	else if(food_flags & ANIMAL_FRUGIVORE)
-		for(var/obj/structure/flora/jungle_berries/A in cache_objects_in_view)
+		for(var/obj/structure/flora/jungle_berries/A in get_objects_in_view())
 			if(A.hasberries)
 				foodsources+=A
 	
 	if(food_flags & ANIMAL_CARNIVORE)
-		for(var/obj/item/organ/A in cache_objects_in_view)
+		for(var/obj/item/organ/A in get_objects_in_view())
 			if(!istype(A,/obj/item/organ/external/head) && !istype(A,/obj/item/organ/internal/brain)) //we don't want to round remove people
 				foodsources+=A 
 		if((behavior_flags & ANIMAL_BEHAVIOR_PREDATORY) && !is_pacified())
-			for(var/mob/living/A in cache_objects_in_view)
+			for(var/mob/living/A in get_objects_in_view())
 				if(A.stat!=DEAD && A!=src)
 					foodsources+=A 
 	
-	for(var/obj/item/weapon/reagent_containers/food/snacks/A in cache_objects_in_view) //no easy way to check if it's meat. oh well.
+	for(var/obj/item/weapon/reagent_containers/food/snacks/A in get_objects_in_view()) //no easy way to check if it's meat. oh well.
 		foodsources+=A
 	
 	return foodsources
@@ -472,7 +476,7 @@
 	if(istype(target,/mob/living))
 		var/mob/living/T=target
 		if(T.stat!=DEAD)
-			for(var/mob/living/simple_animal/complex/M in cache_objects_in_view)
+			for(var/mob/living/simple_animal/complex/M in get_objects_in_view())
 				if( (behavior_flags & ANIMAL_BEHAVIOR_PACK_DYNAMICS))
 					if(is_kin(M) && !M.is_kin(target)) //rally the pack to us, if the target is not kin
 						if(M.behavior_state!=state) //if the pack member is not engaged in similar activity
