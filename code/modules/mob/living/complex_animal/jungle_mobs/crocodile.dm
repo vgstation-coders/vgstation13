@@ -22,7 +22,7 @@
 	if(prob(50))
 		return
 	var/list/watertiles=list()
-	for(var/turf/unsimulated/floor/planetary/water/jungle/W in cache_objects_in_view)
+	for(var/turf/unsimulated/floor/planetary/water/jungle/W in get_objects_in_view())
 		watertiles+=W
 	if(!watertiles.len)
 		return

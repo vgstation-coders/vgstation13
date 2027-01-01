@@ -19,6 +19,8 @@
 	var/list/mob/affinity_list=list() // stores people we like.
 
 /mob/living/simple_animal/complex/panther/Destroy()
+	for(var/mob/M in affinity_list)
+		M.unregister_event(/event/destroyed, src, nameof(src::forget_mob()))
 	affinity_list=null
 	..()
 
@@ -74,14 +76,19 @@
 
 //you can tame the kitty :)
 /mob/living/simple_animal/complex/panther/proc/modify_affinity(var/mob/M,var/affinity_change)
-	if(!M)
+	if(QDELETED(M))
 		return
-	if(!affinity_list[M])
+	if(!(M in affinity_list))
 		affinity_list[M]=0
+		M.register_event(/event/destroyed, src, nameof(src::forget_mob()))
 	affinity_list[M]+=affinity_change
 	var/aff=affinity_list[M]
 	if(aff>10 )
 		to_chat(M,"<span class='notice'>\the [src] looks like it warmed up to you!</span>")
+
+//deleted mobs would hard delete if we kept them.
+/mob/living/simple_animal/complex/panther/proc/forget_mob(datum/thing)
+	affinity_list-=thing
 
 /mob/living/simple_animal/complex/panther/get_butchering_products()
 	return list(/datum/butchering_product/skin/cat/lots,/datum/butchering_product/teeth/lots)

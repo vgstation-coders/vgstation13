@@ -30,6 +30,9 @@
 	..()
 	to_chat(user, "<span class='info'>The service panel is [src.open ? "open" : "closed"].</span>")
 
+/obj/item/weapon/storage/secure/can_use()
+	return !code_locked
+
 /obj/item/weapon/storage/secure/AltClick()
 	if(!code_locked)
 		..()

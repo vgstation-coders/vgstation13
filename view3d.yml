@@ -49,6 +49,35 @@ clear_floors:
 - { plane: -1, state: pcat }            # Plated catwalks
 - { name: glass floor }
 
+# ---- Water ----
+
+# Turfs with water. It's drawn with waves, reflections and depth, and what stands on them stands in it.
+water:
+- { name: water }
+- { name: shallows }                    # At the beach
+- { name: coastline }
+
+# The ones where it's deeper
+deep_water:
+- { name: deep water }
+
+# What the surface is drawn with in 2D, over what's in the water. It's left out, but the water has its color.
+water_surfaces:
+- { plane: 7, state: water5 }           # /obj/effect/overlay/water_turf (ABOVE_OBJ_PLANE)
+- { plane: 9, state: water2 }           # The same on deep water (MOB_PLANE)
+- { plane: 7, name: edge overlay }      # Its edges over the land beside it
+- { plane: 9, name: edge overlay }
+- { plane: 7, state: water2 }           # /obj/effect/beach_water in the vis_contents of beach turfs: their plane (-1) plus its own
+- { plane: 8, state: water5 }
+- { state: shallow-water }              # On people and objects in the shallows
+
+# How far down people and objects go into it, in tiles
+water_depth: 0.2
+deep_water_depth: 0.45
+
+# What's above this plane isn't in the water: ghosts, effects and blobs (ABOVE_HUMAN_PLANE)
+wade_plane: 10
+
 # ---- Walls, windows and doors ----
 
 # In tiles
