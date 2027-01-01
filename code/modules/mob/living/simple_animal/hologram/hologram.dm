@@ -24,6 +24,7 @@
 /mob/living/simple_animal/hologram/New()
 	..()
 	mimic()
+	use_idle_tree()
 
 /mob/living/simple_animal/hologram/proc/mimic(var/atom/mimic = atom_to_mimic)
 	if(!mimic)

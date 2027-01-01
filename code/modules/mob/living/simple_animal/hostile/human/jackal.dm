@@ -114,3 +114,8 @@
 	..()
 
 	target = old_target
+
+// The pyromaniac reads the mob's target field when shooting.
+/mob/living/simple_animal/hostile/humanoid/jackal/New()
+	..()
+	use_humanoid_tree()

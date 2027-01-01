@@ -421,6 +421,9 @@ CYCLE 24: I am writing this from inside a specimen cage, which I have locked fro
 /mob/living/simple_animal/hostile/hivebot/hivebot_assembly_beacon/Goto(var/target, var/delay, var/minimum_distance)
 	return
 
+/mob/living/simple_animal/hostile/hivebot/hivebot_assembly_beacon/ai_may_move(atom/target)
+	return FALSE
+
 /mob/living/simple_animal/hostile/hivebot/hivebot_assembly_beacon/Life()
 	..()
 	if(!delivered && stat == CONSCIOUS)

@@ -68,6 +68,8 @@
 	maxHealth = rand(1,6)
 	health = maxHealth
 
+	use_idle_tree()
+
 /mob/living/simple_animal/cockroach/death(var/gore = 1)
 	if(gore)
 

@@ -142,7 +142,7 @@
 /obj/item/device/pacification_beacon/proc/clear_aura(var/mob/living/target)
 	if(!target)
 		return
-	target.pacify_aura = initial(target.pacify_aura)
+	target.set_pacify_aura(initial(target.pacify_aura))
 	target.hallucination = initial(target.hallucination)
 
 /obj/item/device/pacification_beacon/proc/deactivate()
@@ -189,7 +189,7 @@
 		clear_aura(holder)
 		holder = null
 		return
-	holder.pacify_aura = TRUE
+	holder.set_pacify_aura(TRUE)
 	holder.hallucination = max(holder.hallucination, 50)
 	used_time += 2 SECONDS
 	if(used_time >= max_time)

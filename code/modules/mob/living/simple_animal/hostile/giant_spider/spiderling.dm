@@ -67,7 +67,7 @@
 /mob/living/simple_animal/hostile/giant_spider/spiderling/Aggro()
 	..()
 
-	stance = HOSTILE_STANCE_ATTACK
+
 	retreat_distance = 10
 	minimum_distance = 10
 	search_objects = 1
@@ -78,7 +78,7 @@
 	retreat_distance = 0
 	minimum_distance = 0
 	search_objects = 0
-	stance = HOSTILE_STANCE_IDLE
+
 
 /mob/living/simple_animal/hostile/giant_spider/spiderling/Life()
 	if(timestopped)
@@ -101,11 +101,40 @@
 		else
 			hud_used.spiderling_growth_display.maptext = "<div align='center' valign='middle' style='position:relative; top:0px; left:6px'>Growth:<br><font color='#FFFF00'>[min(amount_grown,100)]%</font></div>"
 
-/mob/living/simple_animal/hostile/giant_spider/spiderling/GiveTarget(var/new_target)
-	if(isliving(target) && (ishuman(target)||isrobot(target)) && !isMoMMI(target))
-		target = new_target
-		Aggro()
-		visible_message("<span class='danger'>The [src.name] tries to flee from [target.name]!</span>")
+/// Spiderlings only run from humans and robots, never from MoMMIs.
+/mob/living/simple_animal/hostile/giant_spider/spiderling/proc/is_flee_trigger(atom/the_target)
+	return (ishuman(the_target) || isrobot(the_target)) && !isMoMMI(the_target)
+
+/mob/living/simple_animal/hostile/giant_spider/spiderling/isValidTarget(atom/A)
+	return is_flee_trigger(A) && ..()
+
+/mob/living/simple_animal/hostile/giant_spider/spiderling/ai_target_acquired(atom/the_target)
+	if(is_flee_trigger(the_target))
+		visible_message("<span class='danger'>The [src.name] tries to flee from [the_target.name]!</span>")
+
+/mob/living/simple_animal/hostile/giant_spider/spiderling/use_hostile_tree()
+	return ..(bt_spiderling_tree())
+
+/proc/bt_spiderling_tree()
+	return bt_with_target_finder(
+		list(
+			bt_target_gate(list(
+				BT_DESC_TYPE = /datum/bt_node/ai_behavior/flee_target/retreat,
+				use_pawn_retreat_distance = TRUE,
+			)),
+			bt_idle_tree(),
+		),
+		bt_target_finder(),
+	)
+
+/mob/living/simple_animal/hostile/giant_spider/spiderling/ai_target_lost(atom/target)
+	..()
+	// Reset the retreat settings without enabling automatic movement.
+	retreat_distance = 0
+	minimum_distance = 0
+	search_objects = 0
+
+	vision_range = idle_vision_range
 
 /mob/living/simple_animal/hostile/giant_spider/spiderling/proc/growth()
 	if(isturf(loc) && (client || amount_grown > 0))//player-controlled spiderlings will always eventually mature, others have a 75% chance.

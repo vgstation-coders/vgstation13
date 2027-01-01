@@ -16,16 +16,22 @@
 /datum/unit_test/goliath/proc/tentacles_at(atom/prey)
 	return locate(/obj/effect/goliath_tentacle) in get_turf(prey)
 
+/// The tree finds targets and fires on controller passes, not in Life().
+/datum/unit_test/goliath/proc/life_tick(mob/living/simple_animal/hostile/asteroid/goliath/G)
+	G.Life()
+	for(var/pass in 1 to AI_ACTION_INTERVAL / SS_WAIT_AI_CONTROLLERS)
+		unit_test_bt_pass(G.ai_controller)
+
 /datum/unit_test/goliath/warns_new_prey/start()
 	for(var/goliath_type in list(/mob/living/simple_animal/hostile/asteroid/goliath, /mob/living/simple_animal/hostile/asteroid/goliath/david/dave))
 		var/mob/living/prey = make_prey()
 		var/mob/living/simple_animal/hostile/asteroid/goliath/G = make_goliath(goliath_type)
 
-		G.Life()
+		life_tick(G)
 		TEST_ASSERT_EQUAL(G.target, prey, "[goliath_type] didn't notice prey in its sight.")
 		TEST_ASSERT(!tentacles_at(prey), "[goliath_type] attacked prey with its tentacles as soon as it noticed it.")
 
-		G.Life()
+		life_tick(G)
 		TEST_ASSERT(tentacles_at(prey), "[goliath_type] didn't attack prey with its tentacles the tick after it noticed it.")
 		TEST_ASSERT_EQUAL(G.ranged_cooldown, G.ranged_cooldown_cap, "[goliath_type] isn't on its usual cooldown after its first attack.")
 
@@ -38,6 +44,6 @@
 	make_prey()
 	var/mob/living/simple_animal/hostile/asteroid/goliath/G = make_goliath()
 	G.ranged_cooldown = 5
-	G.Life()
+	life_tick(G)
 	TEST_ASSERT_NOTNULL(G.target, "The goliath didn't notice prey in its sight.")
 	TEST_ASSERT_EQUAL(G.ranged_cooldown, 4, "Noticing prey changed the cooldown of a goliath that had attacked recently.")

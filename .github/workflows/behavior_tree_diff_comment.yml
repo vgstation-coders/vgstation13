@@ -1,0 +1,28 @@
+name: Behavior tree diff comment
+
+# workflow_run runs the default branch's copy of this file with a token that
+# may write, even for a pull request from a fork. So nothing from the pull
+# request is executed or trusted here: no code is checked out, no artifact is
+# downloaded, and the action draws the diff again from the file contents it
+# reads through the API.
+on:
+  workflow_run:
+    workflows: ["Behavior tree diff"]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  comment:
+    name: Post behavior tree diff comment
+    # Not gated on the run's conclusion: a tree that fails the compile check
+    # is the one a reviewer most wants to see.
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Comment
+        uses: jknpj/bt-vg@d168d94f4f3d96139d7364e8de58007da51e024a # v0.2.0
+        with:
+          mode: publish

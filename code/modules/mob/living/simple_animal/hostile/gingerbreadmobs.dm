@@ -40,6 +40,11 @@
 
 	blooded = FALSE
 
+/mob/living/simple_animal/hostile/ginger/New()
+	..()
+	// The default tree: the broodmother is ranged and spawns from range.
+	use_hostile_tree()
+
 /mob/living/simple_animal/hostile/ginger/gingerchefman
 	name = "gingerchef man"
 	desc = "Prepare to meet your baker."

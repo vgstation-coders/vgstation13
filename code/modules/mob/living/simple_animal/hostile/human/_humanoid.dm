@@ -50,6 +50,11 @@
 		var/image/new_img = image(I, icon_state = visible_items[I], layer = MOB_LAYER)
 		overlays.Add(new_img)
 
+/mob/living/simple_animal/hostile/humanoid/proc/use_humanoid_tree()
+	if(ranged_mode())
+		return set_ai_tree(bt_ranged_hostile_tree(retreat_distance = retreat_distance ? retreat_distance : 0))
+	return set_ai_tree(bt_basic_hostile_tree())
+
 /mob/living/simple_animal/hostile/humanoid/getarmor(var/def_zone, var/type)
 	return armor[type]
 

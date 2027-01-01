@@ -35,3 +35,8 @@
 	projectiletype = /obj/item/projectile/bullet/midbullet2
 	projectilesound = 'sound/weapons/nagant.ogg'
 	casingtype = /obj/item/ammo_casing/c762x38r
+
+// The melee Russian keeps its Aggro() taunt because acquire_target calls Aggro() on a new target.
+/mob/living/simple_animal/hostile/humanoid/russian/New()
+	..()
+	use_humanoid_tree()

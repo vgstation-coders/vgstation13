@@ -34,6 +34,10 @@
 
 // Points the step loop at a target and keeps it alive; the loop below does the walking.
 /mob/living/simple_animal/hostile/proc/Goto(var/target, var/delay, var/minimum_distance)
+	// Gameplay callers (wave rallies, lure walks) take over locomotion: drop the
+	// behavior tree's queued path so the two movement systems do not fight.
+	if(ai_controller && ai_controller.ai_movement)
+		ai_controller.ai_movement.stop_moving_towards(ai_controller)
 	if(!use_jps_chase)
 		start_walk_to(target, minimum_distance, delay)
 		return
