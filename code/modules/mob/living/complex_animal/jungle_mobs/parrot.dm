@@ -31,6 +31,12 @@
 
 /mob/living/simple_animal/complex/parrot/Destroy()
 	heard_phrases=null
+	cur_perch=null
+	..()
+
+//dropping what it was doing includes its perch, which would hard delete if a dead parrot kept it.
+/mob/living/simple_animal/complex/parrot/abort_target(var/reset_state=TRUE)
+	cur_perch=null
 	..()
 
 /mob/living/simple_animal/complex/parrot/Hear(var/datum/speech/speech, var/rendered_speech="")
