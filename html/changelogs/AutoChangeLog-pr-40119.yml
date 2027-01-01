@@ -1,8 +1,0 @@
-author: jknpj
-delete-after: true
-changes:
-- rscadd: The exosuit Scattershot, Ultra AC 2 and SRM-8 Missile Rack have a special
-    feed hopper. Use shotgun shells, .380 rounds or rockets on the exosuit to load
-    it.
-- rscadd: A loaded special feed fires before the weapon's normal rounds. Hold or unload
-    it from the exosuit's equipment list.
