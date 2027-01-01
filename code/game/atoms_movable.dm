@@ -1102,6 +1102,7 @@
 		var/image/override_image = image(icon = icon, icon_state = icon_state) //only because byond will not create an image if you do not give it some values
 		override_image.appearance = appearance
 		override_image.override = 1
+		override_image.plane = FLOAT_PLANE // It's drawn on src's plane already, and the two would add up
 		override_image.loc = src
 		override_image.pixel_x = pixel_x
 		override_image.pixel_y = pixel_y
