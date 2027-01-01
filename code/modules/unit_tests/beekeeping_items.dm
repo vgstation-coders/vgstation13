@@ -322,6 +322,7 @@
 	TEST_ASSERT_EQUAL(design.build_path, /obj/item/weapon/bee_net/bluespace, "The bluespace bug net design builds the wrong path.")
 	TEST_ASSERT(design.build_type & PROTOLATHE, "The bluespace bug net design is not a protolathe design.")
 	TEST_ASSERT(design.materials[MAT_PLASMA] && design.materials[MAT_DIAMOND], "The bluespace bug net design does not use bluespace materials.")
+
 /datum/unit_test/beekeeping_items/bee_egg_and_larva_tints/start()
 	var/obj/item/stack/bee_eggs/eggs = allocate(/obj/item/stack/bee_eggs)
 	var/obj/item/weapon/reagent_containers/food/snacks/wasp_larva/larva = allocate(/obj/item/weapon/reagent_containers/food/snacks/wasp_larva)

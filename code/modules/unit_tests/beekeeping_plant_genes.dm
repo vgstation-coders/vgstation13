@@ -253,7 +253,6 @@
 	control_tray.seed = SSplant.seeds["tomato"].diverge(1)
 	control_tray.plant_health = 50
 
-
 	var/obj/effect/decal/chemical_puff/waxy_poison_puff = allocate(/obj/effect/decal/chemical_puff, T, null, 10)
 	waxy_poison_puff.reagents.add_reagent(PLANTBGONE, 10)
 	waxy_poison_puff.react(0)

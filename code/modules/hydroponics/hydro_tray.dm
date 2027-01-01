@@ -226,7 +226,6 @@ var/list/weed_invasion_seeds = list("reishi","nettles","amanita","mushrooms","pl
 	seed = new_seed
 	dead = 0
 	age = 1
-	plant_health = 0
 	eusocial_spread_timer = 0
 	eusocial_queen = seed.eusocial ? (queen ? queen : src) : null
 	if(seed.hematophage && !seed.tranquil)

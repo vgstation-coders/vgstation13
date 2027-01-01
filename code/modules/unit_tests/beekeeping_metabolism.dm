@@ -1,4 +1,3 @@
-
 /datum/unit_test/beekeeping_voracious_pollination/start()
 	var/datum/seed/genome = beekeeping_test_genome()
 	TEST_ASSERT_EQUAL(genome.voracious, VORACIOUS_NONE, "The test bee genome did not start with no voracious gene.")

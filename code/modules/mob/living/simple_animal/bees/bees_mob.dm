@@ -311,6 +311,7 @@ var/list/bee_carnivore_prey = list(
 	return 1
 
 /mob/living/simple_animal/bee/Crossed(atom/movable/AM)
+	. = ..()
 	if(ishuman(AM))
 		var/mob/living/carbon/human/H = AM
 		if(H.on_foot())
@@ -333,7 +334,6 @@ var/list/bee_carnivore_prey = list(
 		if(is_wet())
 			H.visible_message("<span class='danger'>\The [H] tramples the sodden bees underfoot!</span>", "<span class='warning'>You trample the wet bees underfoot!</span>")
 			crush_bees(BEE_WET_CRUSH_COUNT)
-	return ..()
 
 /mob/living/simple_animal/bee/examine(mob/user)
 	..()
