@@ -1147,6 +1147,11 @@ steam.start() -- spawns the effect
 		UpdatePrecipitation(WEATHER_CALM)
 
 /obj/effect/weather_holder/proc/UpdatePrecipitation(var/weather_state)
+#ifdef OPENDREAM_WEATHER_EXISTS
+	if(parent_climate?.opendream_draws_weather())
+		overlays.Cut()
+		return
+#endif
 	var/cache_key = "[type]_[weather_state]"
 	if(!precip_state_to_texture[cache_key])
 		cache_weather_tile(weather_state)
