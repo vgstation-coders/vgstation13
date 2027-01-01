@@ -70,6 +70,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	weather_turfs[T] = TRUE
 	if(weather_image)
 		T.vis_contents |= weather_image
+#ifdef OPENDREAM_WEATHER_EXISTS
+	T.opendream_exposed = TRUE // Drawn rain and snow fall where the sprites are
+#endif
 
 // Unregister an outdoor turf from this climate
 /datum/climate/proc/unregister_weather_turf(var/turf/T)
@@ -78,6 +81,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	weather_turfs -= T
 	if(weather_image && (weather_image in T.vis_contents))
 		T.vis_contents -= weather_image
+#ifdef OPENDREAM_WEATHER_EXISTS
+	T.opendream_exposed = FALSE
+#endif
 
 // Makes this climate also cover another virtual z-level, sharing its weather with the main one.
 // Call it once the level's areas are final (e.g. after vault generation), as it registers the level's outdoor turfs.
