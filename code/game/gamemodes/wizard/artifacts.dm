@@ -319,15 +319,14 @@
 	H.add_spell(new/spell/aoe_turf/conjure/snowmobile, iswizard = TRUE)
 	H.add_spell(new/spell/targeted/wrapping_paper, iswizard = TRUE)
 	H.add_spell(new/spell/aoe_turf/conjure/gingerbreadman, iswizard = TRUE)
+	if(!(locate(/spell/aoe_turf/winter) in H.spell_list)) //It's free, so they may already have it
+		H.add_spell(new/spell/aoe_turf/winter, iswizard = TRUE)
 //	H.add_spell(new/spell/targeted/flesh_to_coal)
 
 	to_chat(world,'sound/misc/santa.ogg')
 
 /datum/spellbook_artifact/santa_bundle/can_buy(var/mob/user)
-	var/month = text2num(time2text(world.timeofday, "MM"))
-	if(month == 12) //December!!
-		return !bought
-	return FALSE
+	return is_smissmas_season() && !bought
 
 /datum/spellbook_artifact/phylactery
 	name = "phylactery"

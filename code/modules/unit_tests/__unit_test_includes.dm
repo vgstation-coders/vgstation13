@@ -145,6 +145,7 @@
 #include "vlevel_placement.dm"
 #include "weather_damage.dm"
 #include "wiki_manuals.dm"
+#include "winter_spell.dm"
 #include "xgm.dm"
 #include "zlevel_map.dm"
 // END_INCLUDE
