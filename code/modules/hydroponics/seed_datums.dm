@@ -485,6 +485,9 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 
 	mutation_log += text
 
+/datum/seed/proc/has_gene(var/genetype)
+	return TRUE
+
 //Returns a list of the desired trait values.
 /datum/seed/proc/get_gene(var/genetype)
 	if(!genetype)

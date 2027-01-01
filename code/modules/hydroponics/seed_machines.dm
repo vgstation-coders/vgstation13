@@ -165,6 +165,16 @@
 	icon_state = "traitcopier"
 
 	var/datum/seed/genetics // Currently scanned seed genetic structure.
+	var/static/list/gene_tag_list = list(
+		list("tag" = GENE_PHYTOCHEMISTRY),
+		list("tag" = GENE_MORPHOLOGY),
+		list("tag" = GENE_BIOLUMINESCENCE),
+		list("tag" = GENE_ECOLOGY),
+		list("tag" = GENE_ECOPHYSIOLOGY),
+		list("tag" = GENE_METABOLISM),
+		list("tag" = GENE_DEVELOPMENT),
+		list("tag" = GENE_XENOPHYSIOLOGY)
+	)
 
 /obj/machinery/botany/extractor/New()
 	..()
@@ -235,17 +245,14 @@
 /obj/machinery/botany/extractor/ui_data(mob/user)
 	var/list/data = list()
 	data["kind"] = "extractor"
-	var/static/list/gene_tag_list = list(
-		list("tag" = GENE_PHYTOCHEMISTRY),
-		list("tag" = GENE_MORPHOLOGY),
-		list("tag" = GENE_BIOLUMINESCENCE),
-		list("tag" = GENE_ECOLOGY),
-		list("tag" = GENE_ECOPHYSIOLOGY),
-		list("tag" = GENE_METABOLISM),
-		list("tag" = GENE_DEVELOPMENT),
-		list("tag" = GENE_XENOPHYSIOLOGY)
-	)
-	data["geneTags"] = gene_tag_list
+	if(genetics)
+		var/list/available_tags = list()
+		for(var/list/gene_tag in gene_tag_list)
+			if(genetics.has_gene(gene_tag["tag"]))
+				available_tags += list(gene_tag)
+		data["geneTags"] = available_tags
+	else
+		data["geneTags"] = gene_tag_list
 
 	data["activity"] = active
 
@@ -286,8 +293,8 @@
 			return TRUE
 		var/has_genes = FALSE
 		if(loaded_seed.seed)
-			for(var/genetype in list(GENE_PHYTOCHEMISTRY, GENE_MORPHOLOGY, GENE_BIOLUMINESCENCE, GENE_ECOLOGY, GENE_ECOPHYSIOLOGY, GENE_METABOLISM, GENE_DEVELOPMENT, GENE_XENOPHYSIOLOGY))
-				if(loaded_seed.seed.get_gene(genetype))
+			for(var/list/gene_tag in gene_tag_list)
+				if(loaded_seed.seed.has_gene(gene_tag["tag"]))
 					has_genes = TRUE
 					break
 		if(!has_genes)

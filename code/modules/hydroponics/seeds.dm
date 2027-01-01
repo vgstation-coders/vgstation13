@@ -2208,6 +2208,9 @@
 	highkpa_tolerance = INSECT_GENOME_HIGHKPA_TOLERANCE
 	toxin_affinity = BEE_TOX_AFFINITY_MIN
 
+/datum/seed/insect/has_gene(var/genetype)
+	return genetype == GENE_MORPHOLOGY || genetype == GENE_XENOPHYSIOLOGY
+
 /datum/seed/insect/get_gene(var/genetype)
 	switch(genetype)
 		if(GENE_MORPHOLOGY)

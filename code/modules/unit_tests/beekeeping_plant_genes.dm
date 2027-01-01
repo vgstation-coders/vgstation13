@@ -32,6 +32,26 @@
 	TEST_ASSERT(parity_act(machine, "get_gene", list("get_gene" = GENE_PHYTOCHEMISTRY), ui), "botany isolator get_gene was refused")
 	TEST_ASSERT_EQUAL(refused_disk.genes.len, 0, "botany isolator wrote an unsupported insect gene to the disk")
 
+/datum/unit_test/beekeeping_isolator_gene_tags/start()
+	var/mob/living/carbon/human/user = parity_user(run_loc_bottom_left)
+	var/obj/machinery/botany/extractor/machine = allocate(/obj/machinery/botany/extractor, run_loc_bottom_left)
+	var/datum/tgui/ui = parity_ui(user, machine, "Botany")
+	machine.loaded_seed = allocate(/obj/item/queen_bee, machine)
+	TEST_ASSERT(parity_act(machine, "scan_genome", list(), ui), "botany isolator scan_genome action was refused")
+	var/list/insect_data = machine.ui_data(user)
+	var/list/insect_tags = list()
+	for(var/list/gene_tag in insect_data["geneTags"])
+		insect_tags += gene_tag["tag"]
+	TEST_ASSERT_EQUAL(insect_tags.len, 2, "botany isolator listed the wrong number of insect gene types")
+	TEST_ASSERT(GENE_MORPHOLOGY in insect_tags, "botany isolator did not list insect morphology")
+	TEST_ASSERT(GENE_XENOPHYSIOLOGY in insect_tags, "botany isolator did not list insect xenophysiology")
+
+	machine.genetics = null
+	machine.loaded_seed = allocate(/obj/item/seeds/tomatoseed, machine)
+	TEST_ASSERT(parity_act(machine, "scan_genome", list(), ui), "botany isolator scan_genome refused the plant packet")
+	var/list/plant_data = machine.ui_data(user)
+	TEST_ASSERT_EQUAL(length(plant_data["geneTags"]), length(machine.gene_tag_list), "botany isolator hid plant gene types")
+
 /datum/unit_test/beekeeping_plant_gene_scope/start()
 	var/datum/seed/bee = SSplant.seeds["honeybee"]
 	var/datum/seed/hornet = SSplant.seeds["hornet"]
