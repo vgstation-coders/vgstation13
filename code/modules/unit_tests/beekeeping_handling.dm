@@ -244,6 +244,9 @@
 /datum/unit_test/beekeeping_campfire_process/start()
 	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, get_test_turf(0, 0))
 	hive.species = bees_species[BEESPECIES_NORMAL]
+	var/datum/seed/genome = beekeeping_test_genome()
+	genome.lifespan = 0
+	hive.set_genome(genome)
 	hive.wild = APIARY_WILDERNESS_DANGER
 	hive.queen_bees_inside = 1
 	hive.worker_bees_inside = 10
