@@ -106,3 +106,13 @@
 	materials = list(MAT_IRON = 30, MAT_GLASS = 10)
 	category = "Data"
 	build_path = /obj/item/weapon/disk/data
+
+/datum/design/sammi_program_disk
+	name = "SAMMI Program Disk"
+	desc = "Produce removable disks for storing and transferring SAMMI automation routines."
+	id = "sammi_program_disk"
+	req_tech = list(Tc_PROGRAMMING = 1)
+	build_type = PROTOLATHE | AUTOLATHE
+	materials = list(MAT_IRON = 30, MAT_GLASS = 10)
+	category = "Data"
+	build_path = /obj/item/weapon/disk/sammi_program

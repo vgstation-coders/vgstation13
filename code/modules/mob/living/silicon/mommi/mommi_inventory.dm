@@ -40,7 +40,8 @@
 
 	// Make crap we pick up active so there's less clicking and carpal. - N3X
 	module_active = tool_state
-	inv_tool.icon_state = "inv1 +a"
+	if(inv_tool)
+		inv_tool.icon_state = "inv1 +a"
 	//inv_sight.icon_state = "sight"
 
 	update_items()
@@ -147,7 +148,8 @@
 		contents -= tool_state
 		module_active = null
 		tool_state = null
-		inv_tool.icon_state = "inv1"
+		if(inv_tool)
+			inv_tool.icon_state = "inv1"
 	if(is_in_modules(TS))
 		TS.forceMove(src.module)
 	hud_used?.update_robot_modules_display()

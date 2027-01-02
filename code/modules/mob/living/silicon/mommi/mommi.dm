@@ -314,7 +314,8 @@ They can only use one tool at a time, they can't choose modules, and they have 1
 		tool_state = O
 		O.hud_layerise()
 		contents += O
-		inv_tool.icon_state = "inv1 +a"
+		if(inv_tool)
+			inv_tool.icon_state = "inv1 +a"
 		module_active=tool_state
 		if(TS && istype(TS))
 			if(is_in_modules(TS))

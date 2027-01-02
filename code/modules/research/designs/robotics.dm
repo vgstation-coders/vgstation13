@@ -21,6 +21,16 @@
 	build_path = /obj/item/device/mmi
 	category = "Robotics"
 
+/datum/design/automaton_circuit
+	name = "Automaton Control Circuit"
+	desc = "Allows for the construction of autonomous logic boards for assembling Stationary Automated Modular Machine Interfaces (SAMMIs)."
+	id = "automaton_circuit"
+	req_tech = list(Tc_PROGRAMMING = NPC_AUTOMATON_TECH_PROG, Tc_MATERIALS = NPC_AUTOMATON_TECH_MAT, Tc_ENGINEERING = NPC_AUTOMATON_TECH_ENG)
+	build_type = PROTOLATHE | MECHFAB
+	materials = list(MAT_IRON = NPC_AUTOMATON_MAT_IRON, MAT_GLASS = NPC_AUTOMATON_MAT_GLASS, MAT_GOLD = NPC_AUTOMATON_MAT_GOLD)
+	build_path = /obj/item/device/automaton_circuit
+	category = "Robotics"
+
 /datum/design/adv_lungs
 	name = "Advanced Lungs"
 	desc = "These lungs can operate at higher pressures, and provide built-in filtering capabilities."
