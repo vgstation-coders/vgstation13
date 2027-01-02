@@ -329,6 +329,20 @@
 			error_lines++
 	TEST_ASSERT_EQUAL(error_lines, 1, "a looping program logs a repeated error once")
 
+/datum/unit_test/sammi_program/log_forging/start()
+	var/forged = "Evil\n\[00:00:00\] GAME: forged\r\tend"
+	var/datum/npc_program/P = new /datum/npc_program()
+	var/list/res = P.apply_validated(forged, FALSE, list(
+		list("op" = "say", "params" = list("text" = forged)),
+		list("op" = "set_var", "params" = list("var" = forged, "value" = forged)),
+	))
+	TEST_ASSERT(res["ok"], "program with newline strings validates")
+	TEST_ASSERT(!findtext(P.name, "\n") && !findtext(P.name, "\r") && !findtext(P.name, "\t"), "blueprint name has no line breaks")
+	TEST_ASSERT(P.name != "Untitled Program" && findtext(P.name, "forged"), "sanitized name is kept")
+	var/list/say_params = P.blocks[1]["params"]
+	var/list/var_params = P.blocks[2]["params"]
+	TEST_ASSERT(!findtext(say_params["text"], "\n") && !findtext(var_params["var"], "\n") && !findtext(var_params["value"], "\n"), "block strings have no line breaks")
+
 /datum/unit_test/sammi_program/attack_log_author/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)

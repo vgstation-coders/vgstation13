@@ -62,7 +62,8 @@ var/global/list/npc_program_valid_zones_cache = null
 /proc/npc_program_clean_str(var/raw, var/max_len = NPC_PROGRAM_MAX_STR)
 	if(!istext(raw))
 		return ""
-	return copytext(strip_html_simple(trim(raw)), 1, max_len + 1)
+	// Newlines would let an imported string forge extra lines in the game log.
+	return copytext(strip_html_simple(sanitize_simple(trim(raw), list("\n" = " ", "\r" = " ", "\t" = " "))), 1, max_len + 1)
 
 /proc/npc_program_clean_freq(var/raw)
 	var/f = isnum(raw) ? raw : text2num("[raw]")
