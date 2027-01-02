@@ -307,13 +307,14 @@
 	state_changed()
 
 /datum/npc_controller/sammi/proc/note_unsafe_action(var/atom/target, var/op)
+	var/author = program && program.author ? program.author : "unknown"
 	if(world.time >= last_unsafe_warn_time + NPC_PROGRAM_WARN_COOLDOWN)
 		last_unsafe_warn_time = world.time
-		message_admins("[NPC_TRACE_PREFIX] unlocked SAMMI [body.name] executed '[op]' on [target] at ([body.x],[body.y],[body.z]).")
+		message_admins("[NPC_TRACE_PREFIX] unlocked SAMMI [body.name] (routine '[program ? program.name : "?"]' by [author]) executed '[op]' on [target] at ([body.x],[body.y],[body.z]).")
 	if(ismob(target))
 		var/mob/M = target
-		M.attack_log += text("\[[time_stamp()]\] <font color='orange'>[body.name] (script '[program ? program.name : "?"]') ran [op]</font>")
-		log_attack("[body.name] (script '[program ? program.name : "?"]') ran [op] on [key_name(M)]")
+		M.attack_log += text("\[[time_stamp()]\] <font color='orange'>[body.name] (routine '[program ? program.name : "?"]' by [author]) ran [op]</font>")
+		log_attack("[body.name] (routine '[program ? program.name : "?"]' by [author]) ran [op] on [key_name(M)]")
 
 /datum/npc_controller/sammi/proc/run_tick(var/max_steps, var/forced = FALSE)
 	if(!program || !body || body.gcDestroyed)

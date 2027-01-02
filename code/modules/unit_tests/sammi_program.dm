@@ -312,6 +312,15 @@
 	C.tick()
 	TEST_ASSERT(worker.started, "safe SAMMI still uses its tool once the turf is empty")
 
+/datum/unit_test/sammi_program/attack_log_author/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
+	var/datum/npc_controller/sammi/C = make_controller(S)
+	S.sammi_program.author = "testauthor"
+	C.note_unsafe_action(H, "use_on_mob")
+	TEST_ASSERT(findtext(H.attack_log[length(H.attack_log)], "by testauthor"), "attack log names the routine author")
+
 /datum/unit_test/sammi_program/safety_access/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
