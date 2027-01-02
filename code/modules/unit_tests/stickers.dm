@@ -791,7 +791,7 @@
 
 // West shows the east view mirrored, so the mirrored columns are the ones to compare against.
 /datum/unit_test/stickers/proc/sticker_over_body(obj/item/weapon/stuck_item, atom/host, row)
-	var/list/extent = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, host.dir == WEST ? EAST : host.dir), row)
+	var/list/extent = opaque_columns(get_icon_frame(host.icon, host.icon_state, host.dir == WEST ? EAST : host.dir), row)
 	var/first = extent[1] - 1
 	var/last = extent[2]
 	if(host.dir == WEST)
@@ -809,11 +809,11 @@
 	host.update_body()
 	host.update_icons()
 	var/head_row = WORLD_ICON_SIZE - east_stuck.stick_art_halfsize
-	var/list/east = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, EAST), head_row)
+	var/list/east = opaque_columns(get_icon_frame(host.icon, host.icon_state, EAST), head_row)
 	TEST_ASSERT(east[1], "Test setup: the human's east view has no pixels on row [head_row].")
 	var/chest_row = WORLD_ICON_SIZE/2 + 4
-	var/list/chest_south = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, SOUTH), chest_row)
-	var/list/chest_east = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, EAST), chest_row)
+	var/list/chest_south = opaque_columns(get_icon_frame(host.icon, host.icon_state, SOUTH), chest_row)
+	var/list/chest_east = opaque_columns(get_icon_frame(host.icon, host.icon_state, EAST), chest_row)
 	TEST_ASSERT(chest_east[2] - chest_east[1] < chest_south[2] - chest_south[1], "Test setup: the human's east view is as wide as its south view on the chest, so the side was not measured.")
 
 	host.dir = EAST
@@ -874,6 +874,7 @@
 		untouched.change_dir(turned)
 		TEST_ASSERT_EQUAL(note.pixel_x, untouched_note.pixel_x, "A sticker moved on a revived corgi facing [dir2text(turned)] compared with one on a corgi that never died.")
 		TEST_ASSERT_EQUAL(note.invisibility, untouched_note.invisibility, "A sticker's visibility changed on a revived corgi facing [dir2text(turned)] compared with one on a corgi that never died.")
+
 /datum/unit_test/stickers/stuck_sticker_on_wide_mob/start()
 	var/mob/living/simple_animal/hostile/warriorbug/host = allocate(/mob/living/simple_animal/hostile/warriorbug)
 	var/obj/item/weapon/sticker/decorative/heart/heart = allocate(/obj/item/weapon/sticker/decorative/heart)
@@ -897,15 +898,18 @@
 	host.update_body()
 	host.update_icons()
 	var/row = WORLD_ICON_SIZE/2 + 4
-	var/list/extent = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, EAST), row)
-	var/margin = (extent[2] - extent[1]) / 5 // clicks near the edge are clamped, so they can't round-trip
 	for(var/facing in list(SOUTH, EAST, NORTH, WEST))
 		host.dir = facing
-		for(var/click in round(extent[1] + margin) to round(extent[2] - margin))
+		var/list/extent = opaque_columns(get_icon_frame(host.icon, host.icon_state, facing == EAST || facing == WEST ? EAST : SOUTH), row)
+		var/first = extent[1]
+		var/last = extent[2]
+		if(facing == WEST)
+			first = extent[3] + 1 - extent[2]
+			last = extent[3] + 1 - extent[1]
+		for(var/click in first to last)
 			heart.stick_to(host, null, "icon-x=[click];icon-y=[row]")
 			TEST_ASSERT_EQUAL(heart.pixel_x, heart.stuck_px, "A sticker stuck facing [dir2text(facing)] at icon-x [click] did not sit where it was clicked.")
 			heart.detach_from_host()
-
 /datum/unit_test/stickers/stuck_sticker_on_host_without_sprite/start()
 	var/obj/structure/closet/crate/crate = allocate(/obj/structure/closet/crate)
 	var/obj/item/weapon/sticker/decorative/heart/heart = allocate(/obj/item/weapon/sticker/decorative/heart)

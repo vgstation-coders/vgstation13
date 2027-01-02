@@ -64,16 +64,27 @@
 				opaque_pixels++
 	TEST_ASSERT(opaque_pixels, "Flattening a wide mob produced a blank picture.")
 
+// The opaque columns of one row (1 is the bottom) of a frame: list(first, last, width), both 0 when the row is empty.
+/datum/unit_test/proc/opaque_columns(icon/frame, row)
+	var/first = 0
+	var/last = 0
+	for(var/x in 1 to frame.Width())
+		if(frame.GetPixel(x, row))
+			if(!first)
+				first = x
+			last = x
+	return list(first, last, frame.Width())
+
 /datum/unit_test/icons/row_extent/start()
 	var/mob/living/simple_animal/corgi/corgi = allocate(/mob/living/simple_animal/corgi)
-	var/list/south = get_icon_row_extent(get_icon_frame(corgi.icon, corgi.icon_state, SOUTH), 10)
+	var/list/south = opaque_columns(get_icon_frame(corgi.icon, corgi.icon_state, SOUTH), 10)
 	TEST_ASSERT_EQUAL(south[1], 11, "The first opaque column of the corgi's south view on row 10 is not 11.")
 	TEST_ASSERT_EQUAL(south[2], 23, "The last opaque column of the corgi's south view on row 10 is not 23.")
 	TEST_ASSERT_EQUAL(south[3], WORLD_ICON_SIZE, "The width of the corgi's south frame is not a tile.")
-	var/list/east = get_icon_row_extent(get_icon_frame(corgi.icon, corgi.icon_state, EAST), 10)
+	var/list/east = opaque_columns(get_icon_frame(corgi.icon, corgi.icon_state, EAST), 10)
 	TEST_ASSERT_EQUAL(east[1], 5, "The first opaque column of the corgi's east view on row 10 is not 5.")
 	TEST_ASSERT_EQUAL(east[2], 26, "The last opaque column of the corgi's east view on row 10 is not 26.")
-	TEST_ASSERT_EQUAL(get_icon_row_extent(get_icon_frame(corgi.icon, corgi.icon_state, SOUTH), WORLD_ICON_SIZE)[1], 0, "An empty row did not report no opaque column.")
+	TEST_ASSERT_EQUAL(opaque_columns(get_icon_frame(corgi.icon, corgi.icon_state, SOUTH), WORLD_ICON_SIZE)[1], 0, "An empty row did not report no opaque column.")
 	var/icon/missing = get_icon_frame(corgi.icon, "no_such_state", SOUTH)
 	TEST_ASSERT_EQUAL(missing.Width(), WORLD_ICON_SIZE, "A missing state did not fall back to a tile-sized frame.")
 	TEST_ASSERT_EQUAL(missing.Height(), WORLD_ICON_SIZE, "A missing state did not fall back to a tile-sized frame.")

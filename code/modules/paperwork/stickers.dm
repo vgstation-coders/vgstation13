@@ -279,15 +279,22 @@ var/global/stuck_sticker_count = 0
 	var/list/extents = list()
 	for(var/view_dir in list(SOUTH, EAST))
 		var/icon/frame = get_icon_frame(host.icon, host.icon_state, view_dir)
-		var/list/extent
+		var/first = 0
+		var/last = 0
 		// A row the sprite doesn't reach in this view is swapped for the nearest one the sticker's art covers.
-		for(var/distance in 0 to stick_art_halfsize)
-			extent = get_icon_row_extent(frame, row + distance)
-			if(!extent[1] && distance)
-				extent = get_icon_row_extent(frame, row - distance)
-			if(extent[1])
+		for(var/probe in 0 to stick_art_halfsize * 2)
+			var/distance = round((probe + 1) / 2)
+			var/probe_row = row + (probe % 2 ? distance : -distance)
+			if(probe_row < 1 || probe_row > frame.Height())
+				continue
+			for(var/x in 1 to frame.Width())
+				if(frame.GetPixel(x, probe_row))
+					if(!first)
+						first = x
+					last = x
+			if(first)
 				break
-		extents += list(extent)
+		extents += list(list(first, last, frame.Width()))
 	var/list/front = extents[1]
 	var/list/side = extents[2]
 	stuck_icon_center = (front[3] - WORLD_ICON_SIZE) / 2
@@ -333,12 +340,11 @@ var/global/stuck_sticker_count = 0
 	invisibility = visible ? initial(invisibility) : INVISIBILITY_MAXIMUM
 	mouse_opacity = visible && stuck_is_clickable() ? initial(mouse_opacity) : 0
 
-// For hosts whose sprite or facing changes without a move: dying, coming back to life, falling over.
+// For sprite or facing changes that don't raise after_move.
 /atom/proc/update_stuck_items()
-	if(!length(stuck_stickers))
-		return
 	for(var/obj/item/weapon/S in stuck_stickers)
 		S.update_stuck_facing()
+
 /obj/item/weapon/proc/announce_stick(atom/target, mob/user)
 	if(!user)
 		return

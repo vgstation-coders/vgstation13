@@ -202,39 +202,35 @@
 	if(icon_path && !icon_exists(icon_path, icon_state))
 		icon_dir_count_cache[cache_key] = 0
 		return 0
-	var/list/state_candidates = icon_path ? list(icon_state) : list(icon_state, null)
-	for(var/state in state_candidates)
-		var/list/frames = list(
-			"south" = icon(icon, state, SOUTH, 1),
-			"north" = icon(icon, state, NORTH, 1),
-			"east" = icon(icon, state, EAST, 1),
-			"west" = icon(icon, state, WEST, 1),
-			"northeast" = icon(icon, state, NORTHEAST, 1),
-			"blank" = icon(icon, state, SOUTH, ICON_DIR_PROBE_FRAME)
-		)
-		var/list/texts = list()
-		for(var/frame_name in frames)
-			iconCache["misc"] = frames[frame_name]
-			texts[frame_name] = "[iconCache.ExportText("misc")]"
-		if(texts["south"] == texts["blank"])
-			continue
-		var/count
+	var/state = icon_state
+	if(!(icon_state in icon_states(icon)))
+		state = null // a generated icon can keep its only state unnamed
+	var/list/frames = list(
+		"south" = icon(icon, state, SOUTH, 1),
+		"north" = icon(icon, state, NORTH, 1),
+		"east" = icon(icon, state, EAST, 1),
+		"west" = icon(icon, state, WEST, 1),
+		"northeast" = icon(icon, state, NORTHEAST, 1),
+		"blank" = icon(icon, state, SOUTH, ICON_DIR_PROBE_FRAME)
+	)
+	var/list/texts = list()
+	for(var/frame_name in frames)
+		iconCache["misc"] = frames[frame_name]
+		texts[frame_name] = "[iconCache.ExportText("misc")]"
+	var/count = 0
+	if(texts["south"] != texts["blank"])
 		if(texts["north"] == texts["blank"] && texts["east"] == texts["blank"] && texts["west"] == texts["blank"])
 			count = 1
 		else if(texts["northeast"] == texts["blank"])
 			count = 4
 		else
 			count = 8
-		if(cache_key)
-			icon_dir_count_cache[cache_key] = count
-		return count
 	if(cache_key)
-		icon_dir_count_cache[cache_key] = 0
-	return 0
+		icon_dir_count_cache[cache_key] = count
+	return count
 #undef ICON_DIR_PROBE_FRAME
 
-// First frame of a state facing dir, a blank tile when the state has no pixels. Compile-time icons are cached.
-// A generated icon (a human's) keeps its facings in the unnamed state; its named one always faces south.
+// First frame of a state facing dir, a blank tile when it has no pixels. Compile-time icons are cached: callers must not modify the result.
 /proc/get_icon_frame(icon, icon_state, dir)
 	var/static/list/frame_cache = list()
 	var/icon_path = isfile(icon) ? "[icon]" : null // a generated icon is a file with no path
@@ -243,32 +239,16 @@
 	if(frame)
 		return frame
 	if(icon)
-		for(var/state in cache_key ? list(icon_state) : list(null, icon_state))
-			frame = icon(icon, state, dir, 1)
-			if(frame.Width() && frame.Height())
-				break
+		var/state = icon_state
+		if(!(icon_state in icon_states(icon)))
+			state = null // a generated icon can keep its only state unnamed, which is what faces every direction
+		frame = icon(icon, state, dir, 1)
 	if(!frame || !frame.Width() || !frame.Height())
 		frame = icon()
 	if(cache_key)
 		frame_cache[cache_key] = frame
 	return frame
 
-// Returns list(first, last, width) for a frame's row (1 is the bottom): the outermost opaque columns, both 0 when the row is empty.
-/proc/get_icon_row_extent(icon/frame, row)
-	var/width = frame.Width()
-	var/first = 0
-	var/last = 0
-	if(row >= 1 && row <= frame.Height())
-		for(var/x in 1 to width)
-			if(frame.GetPixel(x, row))
-				first = x
-				break
-		if(first)
-			for(var/x in width to first step -1)
-				if(frame.GetPixel(x, row))
-					last = x
-					break
-	return list(first, last, width)
 //clamps the HSV brightness of an RGB color to [lower, upper]
 /proc/ColorVClamp(var/rgb, var/lower = 0, var/upper = 255)
 	var/list/hsv_list = ReadHSV(RGBtoHSV(rgb))
