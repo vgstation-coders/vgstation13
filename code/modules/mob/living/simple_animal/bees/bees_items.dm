@@ -28,7 +28,8 @@
 
 /obj/item/queen_bee/New()
 	..()
-	initialize()
+	if(SSobj && SSobj.initialized)
+		initialize()
 
 /obj/item/queen_bee/initialize()
 	if(!species)
