@@ -8,6 +8,8 @@
 #define STICKER_BODY_DEPTH_RATIO 0.5
 // A sticker is never exactly on the flank, so turning the host around always hides it.
 #define STICKER_MAX_WRAP_ANGLE 80
+// A click lands on the middle of a pixel, half a pixel short of the edge where the art is drawn.
+#define STICKER_CLICK_BIAS 0.5
 
 /atom/var/list/stuck_stickers
 
@@ -25,6 +27,16 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/var/stuck_body_angle
 /obj/item/weapon/var/stuck_face_dir
 /obj/item/weapon/var/stuck_follows_facing = FALSE
+// The host's opaque body on the sticker's row, in pixels: where the host's icon is centred from the sticker's own centre,
+// and where the front and side views are centred from the icon's centre, and how far each reaches out from there.
+/obj/item/weapon/var/stuck_icon_center = 0
+/obj/item/weapon/var/stuck_front_center = 0
+/obj/item/weapon/var/stuck_half_width = 0
+/obj/item/weapon/var/stuck_side_center = 0
+/obj/item/weapon/var/stuck_half_depth = 0
+// What the body was measured from, so a new sprite is noticed.
+/obj/item/weapon/var/stuck_sprite_icon
+/obj/item/weapon/var/stuck_sprite_state
 
 /obj/item/weapon/Destroy()
 	detach_from_host()
@@ -85,6 +97,13 @@ var/global/stuck_sticker_count = 0
 	stuck_body_angle = initial(stuck_body_angle)
 	stuck_face_dir = initial(stuck_face_dir)
 	stuck_follows_facing = initial(stuck_follows_facing)
+	stuck_icon_center = initial(stuck_icon_center)
+	stuck_front_center = initial(stuck_front_center)
+	stuck_half_width = initial(stuck_half_width)
+	stuck_side_center = initial(stuck_side_center)
+	stuck_half_depth = initial(stuck_half_depth)
+	stuck_sprite_icon = null
+	stuck_sprite_state = null
 	on_unstuck(host)
 
 /obj/item/weapon/proc/on_host_destroyed(atom/thing)
@@ -130,8 +149,9 @@ var/global/stuck_sticker_count = 0
 /mob/stuck_items_follow_facing()
 	return get_icon_dir_count(icon, icon_state) > 1
 
-/obj/item/weapon/proc/stuck_offset_limit()
-	return WORLD_ICON_SIZE/2 - stick_art_halfsize
+// Offsets are from the sticker's own centre, and the clamp keeps all of its art inside the host's icon, which can be bigger than a tile.
+/obj/item/weapon/proc/clamp_stuck_offset(click, icon_size)
+	return clamp(click - WORLD_ICON_SIZE/2, stick_art_halfsize - WORLD_ICON_SIZE/2, icon_size - stick_art_halfsize - WORLD_ICON_SIZE/2)
 
 /atom/proc/sticker_vis_add(obj/item/S)
 	if(ismovable(src))
@@ -209,9 +229,9 @@ var/global/stuck_sticker_count = 0
 	if(click_parameters)
 		var/list/pl = params2list(click_parameters)
 		if(pl["icon-x"] && pl["icon-y"])
-			var/max_offset = stuck_offset_limit()
-			px = clamp(text2num(pl["icon-x"]) - WORLD_ICON_SIZE/2, -max_offset, max_offset)
-			py = clamp(text2num(pl["icon-y"]) - WORLD_ICON_SIZE/2, -max_offset, max_offset)
+			var/list/host_size = get_icon_row_extent(target.icon, target.icon_state, SOUTH, 0)
+			px = clamp_stuck_offset(text2num(pl["icon-x"]), host_size[3])
+			py = clamp_stuck_offset(text2num(pl["icon-y"]), host_size[4])
 	if(user && loc == user)
 		var/prior_cant_drop = cant_drop
 		cant_drop = FALSE // glued paperwork can't otherwise leave the hand
@@ -236,16 +256,8 @@ var/global/stuck_sticker_count = 0
 	stuck_face_dir = null
 	LAZYADD(target.stuck_stickers, src)
 	target.register_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
-	stuck_follows_facing = target.stuck_items_follow_facing()
-	if(stuck_follows_facing)
-		target.register_event(/event/after_move, src, nameof(src::update_stuck_facing()))
-		var/radius = stuck_offset_limit()
-		var/depth = radius * STICKER_BODY_DEPTH_RATIO
-		var/t0 = dir2angle(SOUTH) - dir2angle(target.dir)
-		var/axial = radius * cos(t0)
-		var/lateral = depth * sin(t0)
-		var/projection = sqrt(axial * axial + lateral * lateral)
-		stuck_body_angle = clamp(arcsin(clamp(px / projection, -1, 1)), -STICKER_MAX_WRAP_ANGLE, STICKER_MAX_WRAP_ANGLE) - Atan2(axial, lateral)
+	target.register_event(/event/after_move, src, nameof(src::update_stuck_facing()))
+	measure_stuck_body()
 	stuck_sticker_count++
 	if(stuck_scale != 1)
 		transform = matrix(stuck_scale, 0, 0, 0, stuck_scale, 0)
@@ -254,19 +266,64 @@ var/global/stuck_sticker_count = 0
 	update_stuck_facing()
 	stuck_to.sticker_vis_add(src)
 
-/obj/item/weapon/proc/update_stuck_facing()
-	if(!stuck_to || (stuck_face_dir && stuck_to.dir == stuck_face_dir))
+// Sizes the body the sticker rides on from the host's sprite, and works out where on it the sticker sits.
+// The row the sticker is on sets the width, so a head sticker wraps around the head rather than the shoulders.
+/obj/item/weapon/proc/measure_stuck_body()
+	var/atom/host = stuck_to
+	stuck_sprite_icon = host.icon
+	stuck_sprite_state = host.icon_state
+	stuck_follows_facing = host.stuck_items_follow_facing()
+	if(!stuck_follows_facing)
 		return
-	stuck_face_dir = stuck_to.dir
+	var/row = stuck_py + WORLD_ICON_SIZE/2
+	var/list/extents = list()
+	for(var/view_dir in list(SOUTH, EAST))
+		var/list/extent
+		// A row the sprite doesn't reach in this view is swapped for the nearest one the sticker's art covers.
+		for(var/distance in 0 to stick_art_halfsize)
+			extent = get_icon_row_extent(host.icon, host.icon_state, view_dir, row + distance)
+			if(!extent[1] && distance)
+				extent = get_icon_row_extent(host.icon, host.icon_state, view_dir, row - distance)
+			if(extent[1])
+				break
+		extents += list(extent)
+	var/list/front = extents[1]
+	var/list/side = extents[2]
+	stuck_icon_center = (front[3] - WORLD_ICON_SIZE) / 2
+	if(front[1] && side[1])
+		stuck_front_center = (front[1] - 1 + front[2] - front[3]) / 2
+		stuck_half_width = (front[2] - front[1] + 1) / 2
+		stuck_side_center = (side[1] - 1 + side[2] - side[3]) / 2
+		stuck_half_depth = (side[2] - side[1] + 1) / 2
+	else
+		// Off the silhouette in some view: wrap around a body as wide as the sticker can sit, in the middle of the icon.
+		stuck_front_center = 0
+		stuck_side_center = 0
+		stuck_half_width = WORLD_ICON_SIZE/2 - stick_art_halfsize
+		stuck_half_depth = stuck_half_width * STICKER_BODY_DEPTH_RATIO
+	var/turn = dir2angle(SOUTH) - dir2angle(host.dir)
+	var/center = stuck_icon_center + stuck_front_center * cos(turn) + stuck_side_center * sin(turn)
+	var/axial = stuck_half_width * cos(turn)
+	var/lateral = stuck_half_depth * sin(turn)
+	var/projection = sqrt(axial * axial + lateral * lateral)
+	stuck_body_angle = clamp(arcsin(clamp((stuck_px - STICKER_CLICK_BIAS - center) / projection, -1, 1)), -STICKER_MAX_WRAP_ANGLE, STICKER_MAX_WRAP_ANGLE) - Atan2(axial, lateral)
+
+/obj/item/weapon/proc/update_stuck_facing()
+	if(!stuck_to)
+		return
+	var/atom/host = stuck_to
+	var/sprite_changed = host.icon != stuck_sprite_icon || host.icon_state != stuck_sprite_state
+	if(!sprite_changed && stuck_face_dir && host.dir == stuck_face_dir)
+		return
+	if(sprite_changed)
+		measure_stuck_body()
+	stuck_face_dir = host.dir
 	var/visible = TRUE
 	if(stuck_follows_facing)
-		var/radius = stuck_offset_limit()
-		var/depth = radius * STICKER_BODY_DEPTH_RATIO
-		var/turn = dir2angle(SOUTH) - dir2angle(stuck_to.dir)
-		var/offset = radius * sin(stuck_body_angle) * cos(turn) + depth * cos(stuck_body_angle) * sin(turn)
-		// round(x, 1) still breaks ties toward +infinity, so round the magnitude to keep both sides symmetric.
-		pixel_x = offset >= 0 ? round(offset, 1) : -round(-offset, 1)
-		var/normal = cos(stuck_body_angle) * cos(turn) / depth - sin(stuck_body_angle) * sin(turn) / radius
+		var/turn = dir2angle(SOUTH) - dir2angle(host.dir)
+		var/offset = stuck_icon_center + stuck_front_center * cos(turn) + stuck_side_center * sin(turn) + stuck_half_width * sin(stuck_body_angle) * cos(turn) + stuck_half_depth * cos(stuck_body_angle) * sin(turn)
+		pixel_x = round(offset, 1)
+		var/normal = cos(stuck_body_angle) * cos(turn) / stuck_half_depth - sin(stuck_body_angle) * sin(turn) / stuck_half_width
 		visible = normal >= -STICKER_SIDE_DEPTH_EPSILON
 	else
 		pixel_x = stuck_px
@@ -595,3 +652,4 @@ var/global/stuck_sticker_count = 0
 #undef STICKER_SIDE_DEPTH_EPSILON
 #undef STICKER_BODY_DEPTH_RATIO
 #undef STICKER_MAX_WRAP_ANGLE
+#undef STICKER_CLICK_BIAS

@@ -227,6 +227,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	if(stat == DEAD)
 		if(health > 0)
 			icon_state = icon_living
+			INVOKE_EVENT(src, /event/after_move) // the living sprite can face directions the corpse doesn't
 			src.resurrect()
 			stat = CONSCIOUS
 			animal_count[src.type]++//re-added to the count
@@ -669,6 +670,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	if(icon_dying && !gibbed)
 		do_flick(src, icon_dying, icon_dying_time)
 	icon_state = icon_dead
+	INVOKE_EVENT(src, /event/after_move) // most corpses have a single direction
 	setDensity(FALSE)
 
 	animal_count[src.type]--
