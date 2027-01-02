@@ -291,6 +291,27 @@
 	C.tick()
 	TEST_ASSERT(!C.last_error || !findtext(C.last_error, "Safety"), "unsafe SAMMI allows interact_mob")
 
+/datum/unit_test/sammi_program/safety_bystander/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/turf/north_t = get_step(T, NORTH)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
+	var/obj/machinery/sammi_test_worker/worker = allocate(/obj/machinery/sammi_test_worker, north_t)
+	var/mob/living/carbon/human/H = allocate(/mob/living/carbon/human, north_t)
+	S.put_in_active_hand(locate(/obj/item/tool/wrench) in S.module.modules)
+	var/datum/npc_controller/sammi/C = make_controller(S)
+	S.unsafe = FALSE
+	for(var/op_name in list("use_on_turf", "use_on_obj"))
+		S.sammi_program.apply_validated("Bystander", FALSE, list(list("op" = op_name, "params" = list("dir" = "north", "match" = ""))))
+		C.program = S.sammi_program
+		start_controller(C)
+		C.tick()
+		TEST_ASSERT(C.last_error && findtext(C.last_error, "Safety") && !C.busy && !worker.started, "safe SAMMI refuses [op_name] while a mob stands on the target turf")
+	H.forceMove(get_step(north_t, NORTH))
+	S.attack_delayer.next_allowed = 0
+	start_controller(C)
+	C.tick()
+	TEST_ASSERT(worker.started, "safe SAMMI still uses its tool once the turf is empty")
+
 /datum/unit_test/sammi_program/safety_access/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))

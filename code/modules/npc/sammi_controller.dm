@@ -584,9 +584,15 @@
 					else
 						fail("No matching [op == "use_on_mob" ? "subject" : "object"] to the [p["dir"]].")
 					return
-				if(ismob(use_target) && !unsafe_ok)
-					fail("Safety protocols prohibit targeting living subjects.")
-					return
+				if(!unsafe_ok)
+					if(ismob(use_target))
+						fail("Safety protocols prohibit targeting living subjects.")
+						return
+					// The tool's effect can land on everything standing on the target's turf.
+					for(var/mob/living/bystander in get_turf(use_target))
+						if(bystander != body)
+							fail("Safety protocols prohibit targeting living subjects.")
+							return
 				var/obj/item/tool = body.get_active_hand()
 				if(!tool)
 					fail("No active tool or item in hand.")
