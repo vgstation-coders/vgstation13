@@ -2,6 +2,17 @@
 
 #define STICKER_MAX_PER_HOST 8
 
+// Keeps a sticker sitting on the silhouette visible.
+#define STICKER_SIDE_DEPTH_EPSILON 0.000001
+// A body seen side-on is about half as wide as seen from the front.
+#define STICKER_BODY_DEPTH_RATIO 0.5
+// A sticker is never exactly on the flank, so turning the host around always hides it.
+#define STICKER_MAX_WRAP_ANGLE 80
+// A click lands on the middle of a pixel, half a pixel short of the edge where the art is drawn.
+#define STICKER_CLICK_BIAS 0.5
+// The bias leaves the attach offset on a .5 tie, which float noise would round either way.
+#define STICKER_TIE_NUDGE 0.001
+
 /atom/var/list/stuck_stickers
 
 // Lets heat sources skip walking turf contents when nothing anywhere is stuck.
@@ -13,6 +24,20 @@ var/global/stuck_sticker_count = 0
 /obj/item/weapon/var/unstick_destroys = TRUE
 /obj/item/weapon/var/stick_art_halfsize = STICKER_ART_HALFSIZE
 /obj/item/weapon/var/stuck_scale = 1
+/obj/item/weapon/var/stuck_px = 0
+/obj/item/weapon/var/stuck_py = 0
+/obj/item/weapon/var/stuck_body_angle
+/obj/item/weapon/var/stuck_face_dir
+/obj/item/weapon/var/stuck_dir
+/obj/item/weapon/var/stuck_follows_facing = FALSE
+// Host body on the sticker's row, measured from its sprite.
+/obj/item/weapon/var/stuck_icon_center = 0
+/obj/item/weapon/var/stuck_front_center = 0
+/obj/item/weapon/var/stuck_half_width = 0
+/obj/item/weapon/var/stuck_side_center = 0
+/obj/item/weapon/var/stuck_half_depth = 0
+/obj/item/weapon/var/stuck_sprite_icon
+/obj/item/weapon/var/stuck_sprite_state
 
 /obj/item/weapon/Destroy()
 	detach_from_host()
@@ -59,6 +84,7 @@ var/global/stuck_sticker_count = 0
 	host.sticker_vis_remove(src)
 	LAZYREMOVE(host.stuck_stickers, src)
 	host.unregister_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
+	host.unregister_event(/event/after_move, src, nameof(src::update_stuck_facing()))
 	stuck_sticker_count--
 	pixel_x = initial(pixel_x)
 	pixel_y = initial(pixel_y)
@@ -67,6 +93,19 @@ var/global/stuck_sticker_count = 0
 	mouse_opacity = initial(mouse_opacity)
 	invisibility = initial(invisibility)
 	transform = null
+	stuck_px = initial(stuck_px)
+	stuck_py = initial(stuck_py)
+	stuck_body_angle = initial(stuck_body_angle)
+	stuck_face_dir = initial(stuck_face_dir)
+	stuck_dir = initial(stuck_dir)
+	stuck_follows_facing = initial(stuck_follows_facing)
+	stuck_icon_center = initial(stuck_icon_center)
+	stuck_front_center = initial(stuck_front_center)
+	stuck_half_width = initial(stuck_half_width)
+	stuck_side_center = initial(stuck_side_center)
+	stuck_half_depth = initial(stuck_half_depth)
+	stuck_sprite_icon = null
+	stuck_sprite_state = null
 	on_unstuck(host)
 
 /obj/item/weapon/proc/on_host_destroyed(atom/thing)
@@ -104,6 +143,13 @@ var/global/stuck_sticker_count = 0
 		return TRUE
 	stick_to(target, user, click_parameters)
 	return TRUE
+
+// Pulled crates and one-direction sprites change dir without turning their art.
+/atom/proc/stuck_items_follow_facing()
+	return FALSE
+
+/mob/stuck_items_follow_facing()
+	return get_icon_dir_count(icon, icon_state) > 1
 
 /atom/proc/sticker_vis_add(obj/item/S)
 	if(ismovable(src))
@@ -181,9 +227,11 @@ var/global/stuck_sticker_count = 0
 	if(click_parameters)
 		var/list/pl = params2list(click_parameters)
 		if(pl["icon-x"] && pl["icon-y"])
-			var/max_offset = WORLD_ICON_SIZE/2 - stick_art_halfsize
-			px = clamp(text2num(pl["icon-x"]) - WORLD_ICON_SIZE/2, -max_offset, max_offset)
-			py = clamp(text2num(pl["icon-y"]) - WORLD_ICON_SIZE/2, -max_offset, max_offset)
+			// Offsets are from the sticker's own centre, and the clamp keeps its art inside the host's icon, which can be bigger than a tile.
+			var/icon/host_frame = get_icon_frame(target.icon, target.icon_state, SOUTH)
+			var/half = WORLD_ICON_SIZE/2
+			px = clamp(text2num(pl["icon-x"]) - half, stick_art_halfsize - half, host_frame.Width() - stick_art_halfsize - half)
+			py = clamp(text2num(pl["icon-y"]) - half, stick_art_halfsize - half, host_frame.Height() - stick_art_halfsize - half)
 	if(user && loc == user)
 		var/prior_cant_drop = cant_drop
 		cant_drop = FALSE // glued paperwork can't otherwise leave the hand
@@ -203,17 +251,99 @@ var/global/stuck_sticker_count = 0
 // FLOAT_LAYER keeps it above the host even when the host's layer changes.
 /obj/item/weapon/proc/attach_to_host(atom/target, px, py)
 	stuck_to = target
+	stuck_px = px
+	stuck_py = py
+	stuck_face_dir = null
+	stuck_dir = target.dir
 	LAZYADD(target.stuck_stickers, src)
 	target.register_event(/event/destroyed, src, nameof(src::on_host_destroyed()))
+	target.register_event(/event/after_move, src, nameof(src::update_stuck_facing()))
+	measure_stuck_body()
 	stuck_sticker_count++
-	pixel_x = px
-	pixel_y = py
-	mouse_opacity = stuck_is_clickable() ? initial(mouse_opacity) : 0
 	if(stuck_scale != 1)
 		transform = matrix(stuck_scale, 0, 0, 0, stuck_scale, 0)
 	vis_flags |= VIS_INHERIT_PLANE
 	layer = FLOAT_LAYER
+	update_stuck_facing()
 	stuck_to.sticker_vis_add(src)
+
+// The row the sticker is on sets the width, so a head sticker wraps around the head rather than the shoulders.
+/obj/item/weapon/proc/measure_stuck_body()
+	var/atom/host = stuck_to
+	stuck_sprite_icon = host.icon
+	stuck_sprite_state = host.icon_state
+	stuck_follows_facing = host.stuck_items_follow_facing()
+	if(!stuck_follows_facing)
+		return
+	var/row = stuck_py + WORLD_ICON_SIZE/2
+	var/list/extents = list()
+	for(var/view_dir in list(SOUTH, EAST))
+		var/icon/frame = get_icon_frame(host.icon, host.icon_state, view_dir)
+		var/first = 0
+		var/last = 0
+		// A row the sprite doesn't reach in this view is swapped for the nearest one the sticker's art covers.
+		for(var/probe in 0 to stick_art_halfsize * 2)
+			var/distance = round((probe + 1) / 2)
+			var/probe_row = row + (probe % 2 ? distance : -distance)
+			if(probe_row < 1 || probe_row > frame.Height())
+				continue
+			for(var/x in 1 to frame.Width())
+				if(frame.GetPixel(x, probe_row))
+					if(!first)
+						first = x
+					last = x
+			if(first)
+				break
+		extents += list(list(first, last, frame.Width()))
+	var/list/front = extents[1]
+	var/list/side = extents[2]
+	stuck_icon_center = (front[3] - WORLD_ICON_SIZE) / 2
+	if(front[1] && side[1])
+		stuck_front_center = (front[1] - 1 + front[2] - front[3]) / 2
+		stuck_half_width = (front[2] - front[1] + 1) / 2
+		stuck_side_center = (side[1] - 1 + side[2] - side[3]) / 2
+		stuck_half_depth = (side[2] - side[1] + 1) / 2
+	else
+		// Off the silhouette in some view: wrap around a body as wide as the sticker can sit, in the middle of the icon.
+		stuck_front_center = 0
+		stuck_side_center = 0
+		stuck_half_width = WORLD_ICON_SIZE/2 - stick_art_halfsize
+		stuck_half_depth = stuck_half_width * STICKER_BODY_DEPTH_RATIO
+	// The click was made on the facing the sticker was stuck in, so a later re-measure keeps the same spot on the body.
+	var/turn = dir2angle(SOUTH) - dir2angle(stuck_dir)
+	var/center = stuck_icon_center + stuck_front_center * cos(turn) + stuck_side_center * sin(turn)
+	var/axial = stuck_half_width * cos(turn)
+	var/lateral = stuck_half_depth * sin(turn)
+	var/projection = sqrt(axial * axial + lateral * lateral)
+	stuck_body_angle = clamp(arcsin(clamp((stuck_px - STICKER_CLICK_BIAS - center) / projection, -1, 1)), -STICKER_MAX_WRAP_ANGLE, STICKER_MAX_WRAP_ANGLE) - Atan2(axial, lateral)
+
+/obj/item/weapon/proc/update_stuck_facing()
+	if(!stuck_to)
+		return
+	var/atom/host = stuck_to
+	var/sprite_changed = host.icon != stuck_sprite_icon || host.icon_state != stuck_sprite_state
+	if(!sprite_changed && stuck_face_dir && host.dir == stuck_face_dir)
+		return
+	if(sprite_changed)
+		measure_stuck_body()
+	stuck_face_dir = host.dir
+	var/visible = TRUE
+	if(stuck_follows_facing)
+		var/turn = dir2angle(SOUTH) - dir2angle(host.dir)
+		var/offset = stuck_icon_center + stuck_front_center * cos(turn) + stuck_side_center * sin(turn) + stuck_half_width * sin(stuck_body_angle) * cos(turn) + stuck_half_depth * cos(stuck_body_angle) * sin(turn)
+		pixel_x = round(offset + STICKER_TIE_NUDGE, 1)
+		var/normal = cos(stuck_body_angle) * cos(turn) / stuck_half_depth - sin(stuck_body_angle) * sin(turn) / stuck_half_width
+		visible = normal >= -STICKER_SIDE_DEPTH_EPSILON
+	else
+		pixel_x = stuck_px
+	pixel_y = stuck_py
+	invisibility = visible ? initial(invisibility) : INVISIBILITY_MAXIMUM
+	mouse_opacity = visible && stuck_is_clickable() ? initial(mouse_opacity) : 0
+
+// For sprite or facing changes that don't raise after_move.
+/atom/proc/update_stuck_items()
+	for(var/obj/item/weapon/S in stuck_stickers)
+		S.update_stuck_facing()
 
 /obj/item/weapon/proc/announce_stick(atom/target, mob/user)
 	if(!user)
@@ -533,3 +663,7 @@ var/global/stuck_sticker_count = 0
 
 #undef STICKER_ART_HALFSIZE
 #undef STICKER_MAX_PER_HOST
+#undef STICKER_SIDE_DEPTH_EPSILON
+#undef STICKER_BODY_DEPTH_RATIO
+#undef STICKER_MAX_WRAP_ANGLE
+#undef STICKER_CLICK_BIAS

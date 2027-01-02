@@ -188,19 +188,66 @@
 			stack_trace("Icon Lookup for state: [state] in file [file] failed.")
 		return FALSE
 
-//returns the number of direction a given icon_state has, or 0 if it's not 1, 4 or 8 (such as in the case of an animated state)
-//should be accurate most of the time, but no guarrantees
+// BYOND wraps frame numbers above 127, so 127 is the last frame that can read as past the end.
+#define ICON_DIR_PROBE_FRAME 127
+// Returns 1, 4 or 8 for a state's direction count, or 0 when it cannot tell (missing or empty state).
+// Pulls one frame per direction so frame count cannot be mistaken for direction count.
+// A direction whose frame 1 is fully transparent reads as missing.
 /proc/get_icon_dir_count(icon, icon_state)
-	var/iconKey = "misc"
-	iconCache[iconKey] << icon(icon,icon_state)
-	var/haystack = "[iconCache.ExportText(iconKey)]"
-	if (findtextEx(haystack, "iVBORw0KGgoAAAANSUhEUgAAACAAAAAg"))//yeah I found those patterns by reading strings of icons converted to base64
-		return 1
-	if (findtextEx(haystack, "iVBORw0KGgoAAAANSUhEUgAAACAAAABA"))
-		return 4
-	if (findtextEx(haystack, "iVBORw0KGgoAAAANSUhEUgAAACAAAABg"))
-		return 8
-	return 0 //unknown pattern, most likely something animated, oh well. be sure to account for that in your proc call.
+	var/static/list/icon_dir_count_cache = list()
+	var/icon_path = get_icon_dmi_path(icon)
+	var/cache_key = icon_path ? "[icon_path]|[icon_state]" : null
+	if(cache_key && !isnull(icon_dir_count_cache[cache_key]))
+		return icon_dir_count_cache[cache_key]
+	if(icon_path && !icon_exists(icon_path, icon_state))
+		icon_dir_count_cache[cache_key] = 0
+		return 0
+	var/state = icon_state
+	if(!(icon_state in icon_states(icon)))
+		state = null // a generated icon can keep its only state unnamed
+	var/list/frames = list(
+		"south" = icon(icon, state, SOUTH, 1),
+		"north" = icon(icon, state, NORTH, 1),
+		"east" = icon(icon, state, EAST, 1),
+		"west" = icon(icon, state, WEST, 1),
+		"northeast" = icon(icon, state, NORTHEAST, 1),
+		"blank" = icon(icon, state, SOUTH, ICON_DIR_PROBE_FRAME)
+	)
+	var/list/texts = list()
+	for(var/frame_name in frames)
+		iconCache["misc"] = frames[frame_name]
+		texts[frame_name] = "[iconCache.ExportText("misc")]"
+	var/count = 0
+	if(texts["south"] != texts["blank"])
+		if(texts["north"] == texts["blank"] && texts["east"] == texts["blank"] && texts["west"] == texts["blank"])
+			count = 1
+		else if(texts["northeast"] == texts["blank"])
+			count = 4
+		else
+			count = 8
+	if(cache_key)
+		icon_dir_count_cache[cache_key] = count
+	return count
+#undef ICON_DIR_PROBE_FRAME
+
+// First frame of a state facing dir, a blank tile when it has no pixels. Compile-time icons are cached: callers must not modify the result.
+/proc/get_icon_frame(icon, icon_state, dir)
+	var/static/list/frame_cache = list()
+	var/icon_path = isfile(icon) ? "[icon]" : null // a generated icon is a file with no path
+	var/cache_key = icon_path ? "[icon_path]|[icon_state]|[dir]" : null
+	var/icon/frame = cache_key ? frame_cache[cache_key] : null
+	if(frame)
+		return frame
+	if(icon)
+		var/state = icon_state
+		if(!(icon_state in icon_states(icon)))
+			state = null // a generated icon can keep its only state unnamed, which is what faces every direction
+		frame = icon(icon, state, dir, 1)
+	if(!frame || !frame.Width() || !frame.Height())
+		frame = icon()
+	if(cache_key)
+		frame_cache[cache_key] = frame
+	return frame
 
 //clamps the HSV brightness of an RGB color to [lower, upper]
 /proc/ColorVClamp(var/rgb, var/lower = 0, var/upper = 255)
