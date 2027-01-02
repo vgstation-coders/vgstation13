@@ -61,4 +61,8 @@ var/datum/subsystem/npc_units/SSnpc_units
 	refresh_scheduling()
 
 /datum/subsystem/npc_units/proc/refresh_scheduling()
+	var/was_idle = !can_fire
 	can_fire = length(units) ? TRUE : FALSE
+	// SS_KEEP_TIMING would otherwise fire back-to-back to catch up on the time spent idle.
+	if(can_fire && was_idle)
+		next_fire = world.time + wait

@@ -344,6 +344,18 @@
 	var/list/var_params = P.blocks[2]["params"]
 	TEST_ASSERT(!findtext(say_params["text"], "\n") && !findtext(var_params["var"], "\n") && !findtext(var_params["value"], "\n"), "block strings have no line breaks")
 
+/datum/unit_test/sammi_program/idle_scheduling_reset/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
+	var/datum/npc_controller/sammi/C = make_controller(S)
+	start_controller(C)
+	C.set_paused(TRUE)
+	TEST_ASSERT(!SSnpc_units.can_fire, "subsystem goes idle without units")
+	SSnpc_units.next_fire = 0
+	C.set_paused(FALSE)
+	TEST_ASSERT(SSnpc_units.can_fire, "subsystem wakes up with a unit")
+	TEST_ASSERT_EQUAL(SSnpc_units.next_fire, world.time + SSnpc_units.wait, "waking up does not catch up on the idle time")
+
 /datum/unit_test/sammi_program/attack_log_author/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
