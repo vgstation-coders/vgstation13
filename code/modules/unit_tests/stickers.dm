@@ -692,10 +692,12 @@
 	host.change_dir(EAST)
 	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A centered sticker was hidden when its host faced east.")
 	TEST_ASSERT(heart.pixel_x > 0, "A centered sticker did not move to the screen-right side when its host faced east.")
+	TEST_ASSERT(sticker_over_body(heart, host, WORLD_ICON_SIZE/2 + heart.stuck_py), "A centered sticker is not over the body when its host faced east ([body_problem])")
 	var/east_x = heart.pixel_x
 	host.change_dir(WEST)
 	TEST_ASSERT_EQUAL(heart.invisibility, initial(heart.invisibility), "A centered sticker was hidden when its host faced west.")
 	TEST_ASSERT(heart.pixel_x < 0, "A centered sticker did not move to the screen-left side when its host faced west.")
+	TEST_ASSERT(sticker_over_body(heart, host, WORLD_ICON_SIZE/2 + heart.stuck_py), "A centered sticker is not over the body when its host faced west ([body_problem])")
 	TEST_ASSERT_EQUAL(heart.pixel_x, -east_x, "A centered sticker did not sit the same distance from the body on both sides.")
 	host.change_dir(NORTH)
 	TEST_ASSERT_EQUAL(heart.invisibility, INVISIBILITY_MAXIMUM, "A centered sticker stayed visible when its host turned away.")
@@ -738,7 +740,7 @@
 	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
 	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
 	host.dir = EAST
-	note.stick_to(host, null, "icon-x=21;icon-y=16")
+	note.stick_to(host, null, "icon-x=19;icon-y=16")
 	TEST_ASSERT_EQUAL(note.pixel_x, note.stuck_px, "A sticker stuck on the body of an east-facing host did not stay where it was clicked.")
 
 	host.change_dir(SOUTH)
@@ -759,9 +761,11 @@
 	host.change_dir(EAST)
 	TEST_ASSERT_EQUAL(paper.invisibility, initial(paper.invisibility), "A glued paper was hidden when its host faced east.")
 	TEST_ASSERT(paper.pixel_x > 0, "A glued paper did not move to the screen-right side when its host faced east.")
+	TEST_ASSERT(sticker_over_body(paper, host, WORLD_ICON_SIZE/2 + paper.stuck_py), "A glued paper is not over the body when its host faced east ([body_problem])")
 	host.change_dir(WEST)
 	TEST_ASSERT_EQUAL(paper.invisibility, initial(paper.invisibility), "A glued paper was hidden when its host faced west.")
 	TEST_ASSERT(paper.pixel_x < 0, "A glued paper did not move to the screen-left side when its host faced west.")
+	TEST_ASSERT(sticker_over_body(paper, host, WORLD_ICON_SIZE/2 + paper.stuck_py), "A glued paper is not over the body when its host faced west ([body_problem])")
 	host.change_dir(NORTH)
 	TEST_ASSERT_EQUAL(paper.invisibility, INVISIBILITY_MAXIMUM, "A glued paper stayed visible on its host's back.")
 	host.change_dir(SOUTH)
@@ -786,14 +790,14 @@
 
 
 // West shows the east view mirrored, so the mirrored columns are the ones to compare against.
-/datum/unit_test/stickers/proc/sticker_over_body(obj/item/weapon/sticker/sticker, atom/host, row)
-	var/list/extent = get_icon_row_extent(host.icon, host.icon_state, host.dir == WEST ? EAST : host.dir, row)
+/datum/unit_test/stickers/proc/sticker_over_body(obj/item/weapon/stuck_item, atom/host, row)
+	var/list/extent = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, host.dir == WEST ? EAST : host.dir), row)
 	var/first = extent[1] - 1
 	var/last = extent[2]
 	if(host.dir == WEST)
 		first = extent[3] - extent[2]
 		last = extent[3] - extent[1] + 1
-	var/center = WORLD_ICON_SIZE/2 + sticker.pixel_x
+	var/center = WORLD_ICON_SIZE/2 + stuck_item.pixel_x
 	var/rounding_slack = 1 // pixel_x is rounded to whole pixels
 	body_problem = "column [center] is outside the body columns [first]-[last] of row [row] facing [dir2text(host.dir)]"
 	return extent[1] && center >= first - rounding_slack && center <= last + rounding_slack
@@ -804,9 +808,13 @@
 	var/obj/item/weapon/sticker/decorative/heart/south_stuck = allocate(/obj/item/weapon/sticker/decorative/heart)
 	host.update_body()
 	host.update_icons()
-	var/head_row = WORLD_ICON_SIZE/2 + 9 // the highest a sticker can sit without its art leaving the tile
-	var/list/east = get_icon_row_extent(host.icon, host.icon_state, EAST, head_row)
+	var/head_row = WORLD_ICON_SIZE - east_stuck.stick_art_halfsize
+	var/list/east = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, EAST), head_row)
 	TEST_ASSERT(east[1], "Test setup: the human's east view has no pixels on row [head_row].")
+	var/chest_row = WORLD_ICON_SIZE/2 + 4
+	var/list/chest_south = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, SOUTH), chest_row)
+	var/list/chest_east = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, EAST), chest_row)
+	TEST_ASSERT(chest_east[2] - chest_east[1] < chest_south[2] - chest_south[1], "Test setup: the human's east view is as wide as its south view on the chest, so the side was not measured.")
 
 	host.dir = EAST
 	east_stuck.stick_to(host, null, "icon-x=[east[2]];icon-y=[head_row]")
@@ -838,9 +846,13 @@
 
 /datum/unit_test/stickers/stuck_sticker_stops_turning_on_corpse/start()
 	var/mob/living/simple_animal/corgi/host = allocate(/mob/living/simple_animal/corgi)
+	var/mob/living/simple_animal/corgi/untouched = allocate(/mob/living/simple_animal/corgi)
 	var/obj/item/weapon/sticker/note/note = allocate(/obj/item/weapon/sticker/note)
+	var/obj/item/weapon/sticker/note/untouched_note = allocate(/obj/item/weapon/sticker/note)
 	host.dir = SOUTH
+	untouched.dir = SOUTH
 	note.stick_to(host, null, "icon-x=18;icon-y=16")
+	untouched_note.stick_to(untouched, null, "icon-x=18;icon-y=16")
 	TEST_ASSERT(note.stuck_follows_facing, "Test setup: a sticker on a living corgi did not follow its facing.")
 	host.change_dir(NORTH)
 	TEST_ASSERT_EQUAL(note.invisibility, INVISIBILITY_MAXIMUM, "Test setup: a sticker on a corgi's back was not hidden.")
@@ -857,7 +869,11 @@
 	host.Life()
 
 	TEST_ASSERT(note.stuck_follows_facing, "A sticker did not start turning again when its corgi came back to life.")
-
+	for(var/turned in list(SOUTH, EAST, NORTH, WEST))
+		host.change_dir(turned)
+		untouched.change_dir(turned)
+		TEST_ASSERT_EQUAL(note.pixel_x, untouched_note.pixel_x, "A sticker moved on a revived corgi facing [dir2text(turned)] compared with one on a corgi that never died.")
+		TEST_ASSERT_EQUAL(note.invisibility, untouched_note.invisibility, "A sticker's visibility changed on a revived corgi facing [dir2text(turned)] compared with one on a corgi that never died.")
 /datum/unit_test/stickers/stuck_sticker_on_wide_mob/start()
 	var/mob/living/simple_animal/hostile/warriorbug/host = allocate(/mob/living/simple_animal/hostile/warriorbug)
 	var/obj/item/weapon/sticker/decorative/heart/heart = allocate(/obj/item/weapon/sticker/decorative/heart)
@@ -874,3 +890,27 @@
 	TEST_ASSERT(sticker_over_body(heart, host, body_row), "A sticker on a wide mob left its body when the mob faced west ([body_problem])")
 	host.change_dir(NORTH)
 	TEST_ASSERT_EQUAL(heart.invisibility, INVISIBILITY_MAXIMUM, "A sticker on the front of a wide mob stayed visible when the mob faced north.")
+
+/datum/unit_test/stickers/stuck_sticker_offset_matches_click_in_every_facing/start()
+	var/mob/living/carbon/human/host = allocate(/mob/living/carbon/human)
+	var/obj/item/weapon/sticker/decorative/heart/heart = allocate(/obj/item/weapon/sticker/decorative/heart)
+	host.update_body()
+	host.update_icons()
+	var/row = WORLD_ICON_SIZE/2 + 4
+	var/list/extent = get_icon_row_extent(get_icon_frame(host.icon, host.icon_state, EAST), row)
+	var/margin = (extent[2] - extent[1]) / 5 // clicks near the edge are clamped, so they can't round-trip
+	for(var/facing in list(SOUTH, EAST, NORTH, WEST))
+		host.dir = facing
+		for(var/click in round(extent[1] + margin) to round(extent[2] - margin))
+			heart.stick_to(host, null, "icon-x=[click];icon-y=[row]")
+			TEST_ASSERT_EQUAL(heart.pixel_x, heart.stuck_px, "A sticker stuck facing [dir2text(facing)] at icon-x [click] did not sit where it was clicked.")
+			heart.detach_from_host()
+
+/datum/unit_test/stickers/stuck_sticker_on_host_without_sprite/start()
+	var/obj/structure/closet/crate/crate = allocate(/obj/structure/closet/crate)
+	var/obj/item/weapon/sticker/decorative/heart/heart = allocate(/obj/item/weapon/sticker/decorative/heart)
+	crate.icon_state = "no_such_state"
+	heart.stick_to(crate, null, "icon-x=32;icon-y=32")
+	var/limit = WORLD_ICON_SIZE/2 - heart.stick_art_halfsize
+	TEST_ASSERT_EQUAL(heart.stuck_px, limit, "A sticker on a host with no sprite was not clamped to the tile.")
+	TEST_ASSERT_EQUAL(heart.stuck_py, limit, "A sticker on a host with no sprite was not clamped to the tile.")

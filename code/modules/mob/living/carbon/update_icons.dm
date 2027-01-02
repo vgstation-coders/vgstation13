@@ -53,7 +53,7 @@
 		var/turned = final_dir != dir
 		animate(src, transform = final_transform, pixel_y = final_pixel_y, dir = final_dir, time = 2, easing = EASE_IN | EASE_OUT)
 		if(turned)
-			INVOKE_EVENT(src, /event/after_move) // falling over turns a sideways mob to face north or south
+			update_stuck_items() // falling over turns a sideways mob to face north or south
 
 /mob/living/carbon/proc/remove_overlay(cache_index)
 	var/I = overlays_standing[cache_index]

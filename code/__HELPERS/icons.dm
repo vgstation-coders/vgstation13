@@ -188,8 +188,7 @@
 			stack_trace("Icon Lookup for state: [state] in file [file] failed.")
 		return FALSE
 
-// BYOND keeps only a signed byte of the frame number: 128-255 wrap negative and return frame 1, and 9999 becomes frame 15.
-// 127 is the largest frame that can still read as past the end; the 183 frame ai-database state is beyond it and reads as 8.
+// BYOND wraps frame numbers above 127, so 127 is the last frame that can read as past the end.
 #define ICON_DIR_PROBE_FRAME 127
 // Returns 1, 4 or 8 for a state's direction count, or 0 when it cannot tell (missing or empty state).
 // Pulls one frame per direction so frame count cannot be mistaken for direction count.
@@ -234,18 +233,28 @@
 	return 0
 #undef ICON_DIR_PROBE_FRAME
 
-// Returns list(first, last, width, height): the leftmost and rightmost opaque columns of one row (1 is the bottom) of a
-// state's first frame, both 0 when the row is empty, and the frame's size. Row 0 gives the size alone.
-// Only compile-time icons are cached; a generated one is measured again each call.
-/proc/get_icon_row_extent(icon, icon_state, dir, row)
-	if(!icon)
-		return list(0, 0, WORLD_ICON_SIZE, WORLD_ICON_SIZE)
-	var/static/list/row_extent_cache = list()
-	var/cache_key = isfile(icon) ? "[icon]|[icon_state]|[dir]|[row]" : null
-	var/list/extent = cache_key ? row_extent_cache[cache_key] : null
-	if(extent)
-		return extent
-	var/icon/frame = icon(icon, icon_state, dir, 1)
+// First frame of a state facing dir, a blank tile when the state has no pixels. Compile-time icons are cached.
+// A generated icon (a human's) keeps its facings in the unnamed state; its named one always faces south.
+/proc/get_icon_frame(icon, icon_state, dir)
+	var/static/list/frame_cache = list()
+	var/icon_path = isfile(icon) ? "[icon]" : null // a generated icon is a file with no path
+	var/cache_key = icon_path ? "[icon_path]|[icon_state]|[dir]" : null
+	var/icon/frame = cache_key ? frame_cache[cache_key] : null
+	if(frame)
+		return frame
+	if(icon)
+		for(var/state in cache_key ? list(icon_state) : list(null, icon_state))
+			frame = icon(icon, state, dir, 1)
+			if(frame.Width() && frame.Height())
+				break
+	if(!frame || !frame.Width() || !frame.Height())
+		frame = icon()
+	if(cache_key)
+		frame_cache[cache_key] = frame
+	return frame
+
+// Returns list(first, last, width) for a frame's row (1 is the bottom): the outermost opaque columns, both 0 when the row is empty.
+/proc/get_icon_row_extent(icon/frame, row)
 	var/width = frame.Width()
 	var/first = 0
 	var/last = 0
@@ -259,11 +268,7 @@
 				if(frame.GetPixel(x, row))
 					last = x
 					break
-	extent = list(first, last, width, frame.Height())
-	if(cache_key)
-		row_extent_cache[cache_key] = extent
-	return extent
-
+	return list(first, last, width)
 //clamps the HSV brightness of an RGB color to [lower, upper]
 /proc/ColorVClamp(var/rgb, var/lower = 0, var/upper = 255)
 	var/list/hsv_list = ReadHSV(RGBtoHSV(rgb))
