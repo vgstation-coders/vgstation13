@@ -172,7 +172,12 @@ var/const/AIRLOCK_WIRE_ONOPEN = 4096
 		if(AIRLOCK_WIRE_ELECTRIFY)
 			//one wire for electrifying the door. Sending a pulse through this electrifies the door for 30 seconds.
 			if(A.secondsElectrified==0)
-				A.shockedby += text("\[[time_stamp()]\][user](ckey:[user.ckey])")
+				//An assembly's pulse can have no user, so blame whoever last touched the assembly.
+				var/culprit = user ? "[user](ckey:[user.ckey])" : null
+				if(!culprit)
+					var/obj/item/device/assembly/S = GetAttached(GetColour(index))
+					culprit = "[S] (last touched by [S.fingerprintslast || "nobody"])"
+				A.shockedby += "\[[time_stamp()]\][culprit]"
 				A.secondsElectrified = 30
 				spawn(10)
 					if(A)

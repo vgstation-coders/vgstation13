@@ -2,6 +2,7 @@
 // BEGIN_INCLUDE
 #include "_unit_test.dm"
 #include "airlock_controllers.dm"
+#include "airlock_wires.dm"
 #include "amount_limits.dm"
 #include "animal_caps.dm"
 #include "animal_references.dm"
