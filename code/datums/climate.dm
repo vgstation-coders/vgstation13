@@ -52,6 +52,10 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 		weather_image.UpdatePrecipitation(current_weather.precip_intensity)
 	else
 		weather_image.UpdatePrecipitation(WEATHER_CALM)
+#ifdef OPENDREAM_WEATHER_EXISTS
+	opendream_wind_angle = rand(0, 359)
+	update_opendream_weather(0)
+#endif
 
 // Register any outdoor turf with this climate (generalized for all weather types)
 /datum/climate/proc/register_weather_turf(var/turf/T,var/force = FALSE)
@@ -66,6 +70,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	weather_turfs[T] = TRUE
 	if(weather_image)
 		T.vis_contents |= weather_image
+#ifdef OPENDREAM_WEATHER_EXISTS
+	T.opendream_exposed = TRUE // Drawn rain and snow fall where the sprites are
+#endif
 
 // Unregister an outdoor turf from this climate
 /datum/climate/proc/unregister_weather_turf(var/turf/T)
@@ -74,6 +81,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	weather_turfs -= T
 	if(weather_image && (weather_image in T.vis_contents))
 		T.vis_contents -= weather_image
+#ifdef OPENDREAM_WEATHER_EXISTS
+	T.opendream_exposed = FALSE
+#endif
 
 // Makes this climate also cover another virtual z-level, sharing its weather with the main one.
 // Call it once the level's areas are final (e.g. after vault generation), as it registers the level's outdoor turfs.
@@ -82,6 +92,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 		return FALSE
 	additional_v += vz
 	vz.register_weather_turfs(src)
+#ifdef OPENDREAM_WEATHER_EXISTS
+	opendream_skies_changed()
+#endif
 	return TRUE
 
 // Names every virtual z-level this climate covers, e.g. "vZ-1" or "vZ-1+(vZ-4)". For admin-facing text.
@@ -526,6 +539,114 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	)
 
 
+#ifdef OPENDREAM_WEATHER_EXISTS
+///////////////////////////////////  OPENDREAM //////////////////////////////
+// On OpenDream clients draw rain, snow, the shadows of clouds and lightning themselves, under the sky of a vLevel (see
+// daynightcycle.dm). Weather it can't draw keeps its sprites, and so does a vLevel without a sky.
+
+/datum/climate
+	var/opendream_wind_angle = 0 // Which way the wind blows here
+
+/datum/weather
+	var/opendream_kind // "rain", "snow", or null for nothing that OpenDream can draw
+	var/opendream_strength = 0 // How hard it comes down, from 0 to 1
+	var/opendream_clouds = 0 // How cloudy it is, from 0 to 1. Clouds are larger from 0.65, and at 1 they cover the sky evenly.
+	var/opendream_wind = 0.8 // In tiles a second. The shadows of clouds go 0.4 times as fast.
+
+// Whether each vLevel we cover has a sky to draw weather under
+/datum/climate/proc/has_opendream_sky()
+	for(var/datum/virtual_z/vz in list(v) + additional_v)
+		if(!vz.opendream_sky)
+			return FALSE
+	return TRUE
+
+// Whether clients draw what's falling now, so that it needs no sprites
+/datum/climate/proc/opendream_draws_weather()
+	return current_weather?.opendream_kind && has_opendream_sky()
+
+/datum/climate/proc/update_opendream_weather(var/fade)
+	var/datum/weather/W = current_weather
+	if(!W)
+		return
+	var/kind = opendream_draws_weather() ? W.opendream_kind : null // A vLevel with a sky shows the sprites too, if another one needs them
+	for(var/datum/virtual_z/vz in list(v) + additional_v)
+		if(vz.opendream_sky)
+			opendream_weather(vz.opendream_sky, kind, W.opendream_strength, W.opendream_clouds, W.opendream_wind * cos(opendream_wind_angle), W.opendream_wind * sin(opendream_wind_angle), fade)
+
+// Call when a vLevel we cover gets a sky, or when we cover another vLevel: draws the weather there, and puts the sprites on or takes them off
+/datum/climate/proc/opendream_skies_changed()
+	update_opendream_weather(0)
+	weather_image?.UpdatePrecipitation(current_weather ? current_weather.precip_intensity : WEATHER_CALM)
+
+/datum/weather/snow/calm
+	opendream_kind = "snow"
+	opendream_strength = 0.2
+	opendream_clouds = 0.5
+
+/datum/weather/snow/light
+	opendream_kind = "snow"
+	opendream_strength = 0.45
+	opendream_clouds = 0.65
+	opendream_wind = 1
+
+/datum/weather/snow/heavy
+	opendream_kind = "snow"
+	opendream_strength = 0.75
+	opendream_clouds = 0.8
+	opendream_wind = 2.5
+
+/datum/weather/snow/blizzard
+	opendream_kind = "snow"
+	opendream_strength = 1
+	opendream_clouds = 1
+	opendream_wind = 7
+
+/datum/weather/standard
+	opendream_clouds = 0.25
+
+/datum/weather/cloudy
+	opendream_clouds = 0.5
+	opendream_wind = 0.9
+
+/datum/weather/cloudy/rain
+	opendream_kind = "rain"
+	opendream_strength = 0.4
+	opendream_clouds = 0.65
+	opendream_wind = 1.1
+
+/datum/weather/cloudy/rain/heavy
+	opendream_strength = 0.7
+	opendream_clouds = 0.8
+	opendream_wind = 2
+
+/datum/weather/cloudy/rain/monsoon
+	opendream_strength = 1
+	opendream_clouds = 1
+	opendream_wind = 6
+
+/datum/weather/cloudy/storm
+	opendream_kind = "rain"
+	opendream_strength = 1
+	opendream_clouds = 1
+	opendream_wind = 4
+
+// These have sprites of their own
+/datum/weather/cloudy/storm/dry
+	opendream_kind = null
+
+/datum/weather/cloudy/rain/toxic
+	opendream_kind = null
+
+/datum/weather/cloudy/rain/heavy/toxic
+	opendream_kind = null
+
+/datum/weather/cloudy/rain/acid
+	opendream_kind = null
+
+/datum/weather/cloudy/rain/heavy/acid
+	opendream_kind = null
+#endif
+
 ///////////////////////////////////  WEATHER DATUMS //////////////////////////////
 /datum/weather
 	var/name = "weather"
@@ -552,6 +673,9 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 	//round to 2 seconds, since that's how often we check in
 
 /datum/weather/proc/execute()
+#ifdef OPENDREAM_WEATHER_EXISTS
+	parent.update_opendream_weather(SKY_WEATHER_FADE_TIME)
+#endif
 	if(parent.weather_image)
 		parent.weather_image.UpdatePrecipitation(precip_intensity)
 
@@ -783,6 +907,12 @@ var/list/weathertracker = list() //associative list, gathers time spent one each
 			M << S
 
 /datum/weather/cloudy/storm/proc/lightning()
+#ifdef OPENDREAM_WEATHER_EXISTS
+	if(parent.has_opendream_sky()) // It lights up the sky, instead of flashing everyone's screen
+		for(var/datum/virtual_z/vz in list(parent.v) + parent.additional_v)
+			opendream_lightning(vz.opendream_sky, rand(60, 100) / 100)
+		return
+#endif
 	var/playerlist = get_weather_affected_players()
 	for(var/mob/living/ML in playerlist)
 		if(!istype(ML))

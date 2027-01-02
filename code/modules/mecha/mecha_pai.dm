@@ -8,7 +8,8 @@
 	return TRUE
 
 /obj/mecha/proc/on_pilot_vacate(mob/living/pilot)
-	return
+	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
+		E.on_pilot_vacate(pilot)
 
 /obj/mecha/get_pai_insert_delay()
 	return MECHA_PAI_MMI_INSERT_DELAY

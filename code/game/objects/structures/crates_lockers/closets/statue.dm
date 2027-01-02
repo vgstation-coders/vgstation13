@@ -198,6 +198,14 @@
 /obj/structure/closet/statue/update_icon()
 	return
 
+/obj/structure/closet/statue/mech_stake_act(damage, mob/living/pilot)
+	health -= damage
+	if(health <= 0)
+		for(var/mob/M in src)
+			add_attacklogs(pilot, M, "gibbed", src, "by staking the statue it was in")
+			M.gib()
+		shatter()
+
 /obj/structure/closet/statue/proc/shatter(mob/user as mob)
 	if (user)
 		user.gib()

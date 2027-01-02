@@ -601,6 +601,10 @@
 
 /datum/virtual_z/Destroy()
 	unlink_level()
+#ifdef OPENDREAM_SKY_EXISTS
+	if(opendream_sky)
+		opendream_sky = opendream_sky(opendream_sky) // Without turfs, this removes it
+#endif
 	for(var/mob/living/M in mob_list)
 		if(M.locked_to_v == src)
 			M.locked_to_v = null

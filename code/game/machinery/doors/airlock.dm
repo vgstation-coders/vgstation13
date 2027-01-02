@@ -1403,6 +1403,12 @@ About the new airlock wires panel:
 			open(1)
 		operating = -1
 
+/obj/machinery/door/airlock/can_mech_stake()
+	return TRUE
+
+/obj/machinery/door/airlock/mech_stake_act(damage, mob/living/pilot)
+	bashed_in(pilot)
+
 /obj/machinery/door/airlock/bashed_in(var/mob/user, var/throw_circuit = TRUE)
 	playsound(src, 'sound/items/Deconstruct.ogg', 50, 1)
 	operating = -1

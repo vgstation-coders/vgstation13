@@ -314,9 +314,7 @@ var/global/list/bombermangear = list()
 	kicked = 1
 	H.visible_message("<span class='warning'>[H] kicks \the [src] and sends it rolling!</span>", "<span class='warning'>You kick \the [src] and send it rolling!</span>")
 	playsound(src, 'sound/weapons/kick.ogg', 50, 1)
-	var/kick_dir = get_dir(H, src)
-	if(kick_dir & (kick_dir - 1))	//the blast only knows four directions, and so does the fruit
-		kick_dir = H.dir
+	var/kick_dir = to_cardinal_dir(get_dir(H, src), H.dir) //the blast only knows four directions, and so does the fruit
 	spawn()
 		kicked(kick_dir)
 	return SPECIAL_ATTACK_SUCCESS

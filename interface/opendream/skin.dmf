@@ -679,6 +679,11 @@ menu "menu"
 		command = "theme"
 		category = "Settings"
 		saved-params = "is-checked"
+	elem
+		name = "Macros"
+		command = ".macros"
+		category = "Settings"
+		saved-params = "is-checked"
 	elem "server_menu"
 		name = "Server"
 		command = ""
@@ -1101,6 +1106,7 @@ window "mapwindow"
 		can-minimize = false
 		can-resize = false
 		is-pane = true
+		on-status = ".winset \"hoverpane.hover_name.text=[[*]]; hoverpane.hover_name.text=\"\" ? mapwindow.hover.is-visible=false : mapwindow.hover.is-visible=true\""
 	elem "map"
 		type = MAP
 		pos = 0,0
@@ -1113,6 +1119,17 @@ window "mapwindow"
 		is-default = true
 		saved-params = "icon-size"
 		style=".center { text-align: center; } .runechatdiv {background-color: #20202070} .black_outline { -dm-text-outline: 1px black } .boldtext { font-weight: bold; } .maptext { font-family: 'Small Fonts'; font-size: 7px; color: white; line-height: 1.1; } .command_headset { font-weight: bold;	font-size: 8px; } .small { font-size: 6px; } .very_small { font-size: 5px;} .big { font-size: 8px; } .reallybig { font-size: 8px; } .extremelybig { font-size: 8px; } .greentext { color: #00FF00; font-size: 7px; } .redtext { color: #FF0000; font-size: 7px; } .clown { color: #FF69Bf; font-size: 7px;  font-weight: bold; } .his_grace { color: #15D512; } .hypnophrase { color: #0d0d0d; font-weight: bold; } .yell { font-weight: bold; } .italics { font-size: 7px; font-style: italic; }"
+	elem "hover"
+		type = CHILD
+		pos = 0,469
+		size = 240x11
+		anchor1 = 0,100
+		anchor2 = none
+		is-visible = false
+		is-disabled = true
+		saved-params = ""
+		left = "hoverpane"
+		show-splitter = false
 	elem "credits"
 		type = BROWSER
 		pos = 0,0
@@ -1124,6 +1141,40 @@ window "mapwindow"
 		is-visible = false
 		saved-params = ""
 		auto-format = false
+
+window "hoverpane"
+	elem "hoverpane"
+		type = MAIN
+		pos = 0,0
+		size = 240x11
+		anchor1 = none
+		anchor2 = none
+		saved-params = ""
+		titlebar = false
+		statusbar = false
+		can-close = false
+		can-minimize = false
+		can-resize = false
+		is-pane = true
+	elem "hover_box"
+		type = LABEL
+		pos = 0,0
+		size = 241x12
+		anchor1 = none
+		anchor2 = none
+		saved-params = ""
+		text = ""
+		style-class = "Panel OpenBoth"
+	elem "hover_name"
+		type = LABEL
+		pos = 4,1
+		size = 232x11
+		anchor1 = none
+		anchor2 = none
+		saved-params = ""
+		text = ""
+		align = bottom-left
+		style-class = "Subtext"
 
 window "navpane"
 	elem "navpane"

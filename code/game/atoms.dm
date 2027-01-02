@@ -533,8 +533,16 @@ its easier to just keep the beam vertical.
 	return
 
 /atom/proc/mech_drill_act(var/severity, var/child=null, obj/item/mecha_parts/mecha_equipment/tool/drill/drill, mob/user)
-	drill.report_drilled(src)
+	if(drill)
+		drill.report_drilled(src)
 	return ex_act(severity, child)
+
+/// Whether a pile bunker stake can hit this. Checks only, changes nothing.
+/atom/proc/can_mech_stake()
+	return FALSE
+
+/atom/proc/mech_stake_act(damage, mob/living/pilot)
+	return
 
 /// How long drilling this takes, as a multiple of the drill's cooldown, or FALSE if the drill can't touch it. Checks only, changes nothing.
 /atom/proc/can_mech_drill(obj/item/mecha_parts/mecha_equipment/tool/drill/drill)

@@ -105,6 +105,8 @@
 		if(W.linked_spell)
 			MS = W.linked_spell
 			occupant.add_spell(MS, "mech_spell_ready", /obj/abstract/screen/movable/spell_master/mech)
+		for(var/spell/mech/ES in W.extra_spells)
+			occupant.add_spell(ES, "mech_spell_ready", /obj/abstract/screen/movable/spell_master/mech)
 
 /obj/mecha/proc/remove_mech_spells()
 	for(var/spell/mech/MS in occupant.spell_list)

@@ -287,9 +287,11 @@
 	name = "Become Santa Claus"
 	desc = "Guess which station is on the naughty list?"
 	price = 3 * SP_BASE_PRICE
+	var/static/bought = FALSE //Shared by every spellbook: there's only one Santa per round
 
 /datum/spellbook_artifact/santa_bundle/purchased(mob/living/carbon/human/H)
 	..()
+	bought = TRUE
 
 	var/obj/item/clothing/santahat = new /obj/item/clothing/head/helmet/space/santahat
 	santahat.canremove = 0
@@ -317,16 +319,14 @@
 	H.add_spell(new/spell/aoe_turf/conjure/snowmobile, iswizard = TRUE)
 	H.add_spell(new/spell/targeted/wrapping_paper, iswizard = TRUE)
 	H.add_spell(new/spell/aoe_turf/conjure/gingerbreadman, iswizard = TRUE)
+	if(!(locate(/spell/aoe_turf/winter) in H.spell_list)) //It's free, so they may already have it
+		H.add_spell(new/spell/aoe_turf/winter, iswizard = TRUE)
 //	H.add_spell(new/spell/targeted/flesh_to_coal)
 
 	to_chat(world,'sound/misc/santa.ogg')
-	SetUniversalState(/datum/universal_state/christmas)
 
 /datum/spellbook_artifact/santa_bundle/can_buy(var/mob/user)
-	var/month = text2num(time2text(world.timeofday, "MM"))
-	if(month == 12) //December!!
-		return !istype(universe, /datum/universal_state/christmas) //There already is Christmas!
-	return FALSE
+	return is_smissmas_season() && !bought
 
 /datum/spellbook_artifact/phylactery
 	name = "phylactery"

@@ -1,6 +1,6 @@
 
 /obj/mecha/working/hoverpod
-	hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_ARMOR)
+	hardpoints = list(MECH_HARDPOINT_INDUSTRIAL, MECH_HARDPOINT_ARMOR, MECH_HARDPOINT_THRUSTER)
 	name = "hover pod"
 	icon_state = "engineering_pod"
 	initial_icon = "engineering_pod"

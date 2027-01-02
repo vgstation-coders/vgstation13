@@ -19,7 +19,7 @@ datums for the fission reactor, which includes the fuel and reactor
 	var/fuel_rods_affected_by_rods=0
 	var/time_last_ticked=null
 	
-	var/time_last_sound_emission=0 //used to play sounds every 2 seconds.
+	var/time_last_sound_emission=0 //used to space out the hum.
 	
 	var/coolantport_counter=0 // this varible exists to ensure that all coolant ports get treated equally, because if we didn't it would have a flow prefrence towards the ports with lower indexes.
 	var/control_rod_insertion=1  //phase 1 vars. modified during runtime
@@ -651,12 +651,13 @@ datums for the fission reactor, which includes the fuel and reactor
 /datum/fission_reactor_holder/proc/emitsound()
 	if(!considered_on())
 		return
-	if (world.time + 2 SECONDS >=time_last_sound_emission)
+	//the hum is 2 seconds long and steps can be 0.7 seconds apart, so waiting any longer than this leaves silence between two of them.
+	if (world.time >= time_last_sound_emission + 1.2 SECONDS)
 		time_last_sound_emission=world.time
-		for(var/mob/living/M in world)
+		for(var/mob/living/M in player_list)
 			if(!M.client)
 				continue
-			if(M.loc.z!=zlevel)	
+			if(M.loc?.z!=zlevel) //no loc while a late joiner answers a prompt.
 				continue	
 			var/dx1=abs(M.loc.x-origin_x)
 			var/dx2=abs(M.loc.x-corner_x)

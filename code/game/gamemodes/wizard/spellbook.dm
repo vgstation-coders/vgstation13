@@ -69,7 +69,7 @@
 		if(S.spell_flags & NO_SPELLBOOK)
 			continue
 		all_spells += wizard_spell
-		if(!S.holiday_required.len || (Holiday in S.holiday_required))
+		if(S.in_season())
 			switch(S.specialization)
 				if(SSOFFENSIVE)
 					offensive_spells += wizard_spell

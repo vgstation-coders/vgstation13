@@ -8,23 +8,33 @@
 		user.forceMove(get_turf(src))
 		to_chat(user, "You climb out from [src]")
 		return 0
+	if(movement_locked())
+		return 0
+	return domove(direction)
+
+/obj/mecha/proc/movement_locked()
 	if(connected_port)
 		occupant_message("Unable to move while connected to the air system port.", TRUE)
-		return 0
+		return TRUE
 	if(lock_controls) //No moving while using the Gravpult!
-		return 0
+		return TRUE
 	if(throwing)
-		return 0
+		return TRUE
 	if(state)
 		occupant_message("<span class='red'>Maintenance protocols in effect.</span>", TRUE)
-		return
-	return domove(direction)
+		return TRUE
+	return FALSE
 
 /obj/mecha/proc/set_control_lock(var/lock=0,var/delay=0)
 	spawn(delay)
 		lock_controls = lock
 
 /obj/mecha/proc/domove(direction)
+	if(active_boost)
+		return FALSE
+	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
+		if(E.intercept_domove(direction))
+			return TRUE
 	for(var/obj/item/mecha_parts/mecha_equipment/E in equipment)
 		if(E.on_mech_domove(direction))
 			return TRUE
@@ -97,10 +107,29 @@
 
 /obj/mecha/to_bump(atom/obstacle)
 	.=..()
+	var/atom/obstacle_loc = obstacle.loc
 	if(ismovable(obstacle))
 		var/atom/movable/A = obstacle
 		if(!A.anchored)
 			step(obstacle, src.dir)
+	if(active_boost && obstacle.density && obstacle.loc == obstacle_loc)
+		active_boost.blocker = obstacle
+
+/obj/mecha/proc/ram_mob(mob/living/L, damage = 5)
+	if(L.flags & INVULNERABLE)
+		return FALSE
+	if(occupant)
+		add_attacklogs(occupant, L, "rammed", src)
+	L.take_overall_damage(damage,0)
+	if(L.locked_to)
+		L.locked_to.unlock_atom(L)
+	if(!(L.status_flags & CANKNOCKDOWN) || (M_HULK in L.mutations) || istype(L,/mob/living/silicon))
+		return FALSE
+	L.Stun(5)
+	L.Knockdown(5)
+	L.apply_effect(5, STUTTER)
+	playsound(src, pick('sound/weapons/genhit1.ogg','sound/weapons/genhit2.ogg','sound/weapons/genhit3.ogg'), 50, 0, 0)
+	return TRUE
 
 /obj/mecha/throw_impact(atom/obstacle)
 	var/breakthrough = 0
@@ -130,29 +159,12 @@
 		R.explode(src.occupant)
 
 	else if(istype(obstacle, /mob/living))
-		var/mob/living/L = obstacle
-		if (L.flags & INVULNERABLE)
-			stopMechWalking()
-			src.throwing = 0
-			src.crashing = null
-		else if (!(L.status_flags & CANKNOCKDOWN) || (M_HULK in L.mutations) || istype(L,/mob/living/silicon))
-			//can't be knocked down? you'll still take the damage.
-			stopMechWalking()
-			src.throwing = 0
-			src.crashing = null
-			L.take_overall_damage(5,0)
-			if(L.locked_to)
-				L.locked_to.unlock_atom(L)
-		else
-			var/hit_sound = list('sound/weapons/genhit1.ogg','sound/weapons/genhit2.ogg','sound/weapons/genhit3.ogg')
-			L.take_overall_damage(5,0)
-			if(L.locked_to)
-				L.locked_to.unlock_atom(L)
-			L.Stun(5)
-			L.Knockdown(5)
-			L.apply_effect(5, STUTTER)
-			playsound(src, pick(hit_sound), 50, 0, 0)
+		if(ram_mob(obstacle))
 			breakthrough = 1
+		else
+			stopMechWalking()
+			src.throwing = 0
+			src.crashing = null
 	else
 		stopMechWalking()
 		src.throwing = 0//so mechas don't get stuck when landing after being sent by a Mass Driver

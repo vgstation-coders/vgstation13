@@ -77,6 +77,13 @@ var/list/precip_state_to_texture = list()
 // Ends a climate, and takes its weather off every turf
 /datum/subsystem/weather/proc/remove_climate(var/datum/climate/C)
 	climates -= C
+#ifdef OPENDREAM_WEATHER_EXISTS
+	for(var/datum/virtual_z/vz in list(C.v) + C.additional_v)
+		if(vz.opendream_sky)
+			opendream_weather(vz.opendream_sky, null)
+	for(var/turf/T in C.weather_turfs)
+		T.opendream_exposed = FALSE
+#endif
 
 	C.clear_forecast()
 	if(C.current_weather)

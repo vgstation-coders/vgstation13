@@ -80,6 +80,12 @@
 			reagents.reaction(hit_atom, TOUCH)
 		reagents.reaction(get_turf(src), TOUCH) //Then spill it onto the floor.
 
+/obj/can_mech_stake()
+	return breakable_flags & BREAKABLE_WEAPON
+
+/obj/mech_stake_act(damage, mob/living/pilot)
+	return take_damage(damage)
+
 /obj/proc/take_damage(incoming_damage, damage_type = "melee", skip_break = FALSE, mute = TRUE)
 	var/thisdmg = modify_incoming_damage(incoming_damage, damage_type)
 	health -= thisdmg

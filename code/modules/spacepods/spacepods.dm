@@ -729,6 +729,12 @@
 	new /obj/spacepod/random(get_turf(src))
 	qdel(src)
 
+/obj/spacepod/can_mech_stake()
+	return TRUE
+
+/obj/spacepod/mech_stake_act(damage, mob/living/pilot)
+	adjust_health(damage)
+
 /obj/spacepod/dissolvable()
 	return 0
 

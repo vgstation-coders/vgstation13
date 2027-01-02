@@ -199,6 +199,16 @@
 	category = "Exosuit_Modules"
 	materials = list("$iron"=25000,"$plasma"=25000,"$uranium"=7500)
 
+/datum/design/mech_booster
+	name = "Module Design (Exosuit Booster)"
+	desc = "Plasma-fed exosuit thrusters for Quick and Assault Boosts."
+	id = "mech_booster"
+	build_type = MECHFAB
+	req_tech = list(Tc_MATERIALS = 4, Tc_ENGINEERING = 4, Tc_PLASMATECH = 3)
+	build_path = /obj/item/mecha_parts/mecha_equipment/booster
+	category = "Exosuit_Modules"
+	materials = list(MAT_IRON = 20000, MAT_PLASMA = 10000, MAT_SILVER = 5000)
+
 /datum/design/mech_jail_cell
 	name = "Exosuit Module Design (Mounted Jail Cell)"
 	desc = "An exosuit-controlled secure holding cell."

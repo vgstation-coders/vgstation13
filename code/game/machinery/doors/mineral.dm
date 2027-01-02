@@ -279,6 +279,13 @@
 		CheckHardness()
 	return ..()
 
+/obj/machinery/door/mineral/resin/can_mech_stake()
+	return TRUE
+
+/obj/machinery/door/mineral/resin/mech_stake_act(damage, mob/living/pilot)
+	hardness -= damage / 100
+	CheckHardness()
+
 /obj/machinery/door/mineral/resin/open()
 	..()
 	spawn(close_delay)

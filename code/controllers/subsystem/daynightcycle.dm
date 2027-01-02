@@ -80,7 +80,15 @@ On the map dm file, redefine the following:
 	var/z = parent_z.z
 	var/turf/low = locate(max(x_min, 1), max(y_min, 1), z)
 	var/turf/high = locate(min(x_max, world.maxx), min(y_max, world.maxy), z)
+#ifdef OPENDREAM_WEATHER_EXISTS
+	var/is_new = !opendream_sky
+#endif
 	opendream_sky = opendream_sky(opendream_sky, low, high, color, SKY_POWER(light_power), fade)
+#ifdef OPENDREAM_WEATHER_EXISTS
+	if(is_new)
+		var/datum/climate/C = SSweather?.get_climate(src)
+		C?.opendream_skies_changed()
+#endif
 #endif
 
 /datum/subsystem/daynightcycle/New()

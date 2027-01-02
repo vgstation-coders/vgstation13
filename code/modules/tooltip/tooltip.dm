@@ -182,6 +182,7 @@
 		"size" = "1x1",
 		"anchor1" = "0,0",
 		"left" = "[window]_pane",
+		"is-disabled" = isDisabled,
 	)))
 	winset(holder.owner, "[window]_pane", "is-visible=true")
 #else

@@ -66,6 +66,10 @@
 		new /obj/item/weapon/table_parts(src.loc)
 		qdel(src)
 
+/obj/structure/table/glass/mech_stake_act(damage, mob/living/pilot)
+	health -= damage
+	checkhealth()
+
 /obj/structure/table/bullet_act(var/obj/item/projectile/Proj)
 	if(Proj.destroy)
 		src.ex_act(1)
@@ -76,6 +80,12 @@
 		new parts(loc)
 	setDensity(FALSE)
 	qdel(src)
+
+/obj/structure/table/can_mech_stake()
+	return TRUE
+
+/obj/structure/table/mech_stake_act(damage, mob/living/pilot)
+	destroy()
 
 /obj/structure/table/proc/can_disassemble()
 	return 1

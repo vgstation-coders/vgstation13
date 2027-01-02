@@ -1,0 +1,265 @@
+// Mecha equipment: pile bunker, a melee weapon that drives a stake into whatever stands in front of the exosuit.
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker
+	required_hardpoints = list(MECH_HARDPOINT_HEAVY_WEAPON)
+	name = "\improper PB-4 \"Hammerfall\" Pile Bunker"
+	desc = "A hydraulic breech that drives an armor-piercing stake into whatever the exosuit is facing, walls and bulkheads included. Once the pilot arms it, the next blow lands instantly, and it must be armed again after every strike. An Assault Boost that has only just ended lends the stake its momentum. It holds a magazine of stakes, refilled from the exosuit's cell."
+	icon_state = "mecha_pile_bunker"
+	range = MELEE
+	equip_cooldown = MECHA_PILE_BUNKER_COOLDOWN
+	origin_tech = Tc_MATERIALS + "=4;" + Tc_COMBAT + "=4"
+	max_projectiles = MECHA_PILE_BUNKER_MAGAZINE
+	projectile_energy_cost = MECHA_PILE_BUNKER_STAKE_COST
+	var/arming = FALSE
+	/// Tells each wind-up's timer apart, so one from a cancelled wind-up cannot finish a later one.
+	var/arming_id = 0
+	var/arming_frame = 1
+	var/armed = FALSE
+	var/mob/living/armed_by
+	var/datum/global_iterator/pr_pile_bunker
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/New()
+	..()
+	pr_pile_bunker = new /datum/global_iterator/mecha_pile_bunker(list(src), FALSE)
+	update_arm_button()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/Destroy()
+	disarm(TRUE)
+	QDEL_NULL(pr_pile_bunker)
+	..()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/attach(obj/mecha/M)
+	extra_spells = list(new /spell/mech/pile_bunker/arm(M, src))
+	..()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/detach(atom/moveto = null)
+	disarm(TRUE)
+	..()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/on_pilot_vacate(mob/living/pilot)
+	disarm(TRUE)
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/start_cooldown(delay_mult = 1)
+	..()
+	for(var/spell/mech/S in extra_spells)
+		S.refresh_equipment_cooldown()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/refresh_ready_state()
+	..()
+	for(var/spell/mech/S in extra_spells)
+		S.refresh_equipment_cooldown()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/set_ready_state(state)
+	..()
+	for(var/spell/mech/S in extra_spells)
+		S.refresh_equipment_cooldown()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/update_stake_icon()
+	icon_state = projectiles ? initial(icon_state) : "[initial(icon_state)]_empty"
+	update_arm_button()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/update_arm_button()
+	for(var/spell/mech/pile_bunker/arm/S in extra_spells)
+		S.update_state()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/get_equip_info()
+	if(!chassis)
+		return
+	return "[..()] - <a href='?src=\ref[src];arm=1'>[(armed || arming) ? "Disarm" : "Arm"]</a>"
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/Topic(href, href_list)
+	if(..())
+		return TRUE
+	if(href_list["arm"])
+		toggle_arm()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/alt_action()
+	toggle_arm()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/rearm()
+	var/stakes_before = projectiles
+	..()
+	if(projectiles > stakes_before)
+		playsound(chassis, 'sound/mecha/pilebunker_rearm.ogg', 50, 1)
+	update_stake_icon()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/empty_click()
+	if(world.time - chassis.last_message <= OCCUPANT_MESSAGE_INTERVAL)
+		return
+	playsound(chassis, 'sound/mecha/pilebunker_empty.ogg', 50, 1)
+	occupant_message("<span class='warning'>The magazine is empty.</span>")
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/toggle_arm()
+	if(armed || arming)
+		disarm()
+		return
+	if(!chassis || !chassis.occupant || chassis.state || crit_fail)
+		return
+	if(projectiles <= 0)
+		empty_click()
+		return
+	if(!is_ready())
+		occupant_message("<span class='warning'>The hydraulics are still recharging.</span>", TRUE)
+		return
+	if(!chassis.has_charge(MECHA_PILE_BUNKER_ARMED_DRAIN))
+		occupant_message("<span class='warning'>The hydraulics have too little power to cycle.</span>", TRUE)
+		return
+	arming = TRUE
+	arming_id++
+	arming_frame = 1
+	update_arm_button()
+	if(chassis.selected != src)
+		chassis.equip_module(src)
+	playsound(chassis, 'sound/mecha/pilebunker_arm.ogg', 50, 1)
+	occupant_message("The hydraulics whine as the breech cycles shut.")
+	var/list/frame_starts = MECHA_PILE_BUNKER_ARM_FRAME_STARTS
+	for(var/frame in 2 to frame_starts.len)
+		addtimer(new /callback(src, nameof(src::step_arming()), arming_id, frame), frame_starts[frame])
+	addtimer(new /callback(src, nameof(src::finish_arming()), chassis.occupant, arming_id), MECHA_PILE_BUNKER_ARM_TIME)
+	update_equip_info()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/step_arming(id, frame)
+	if(!arming || id != arming_id)
+		return
+	arming_frame = frame
+	update_arm_button()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/finish_arming(mob/living/pilot, id)
+	if(!arming || id != arming_id)
+		return
+	arming = FALSE
+	if(!chassis || chassis.occupant != pilot || pilot.stat != CONSCIOUS || projectiles <= 0 || !chassis.has_charge(MECHA_PILE_BUNKER_ARMED_DRAIN))
+		update_arm_button()
+		update_equip_info()
+		return
+	armed = TRUE
+	armed_by = pilot
+	update_arm_button()
+	pr_pile_bunker.start()
+	chassis.visible_message("<span class='warning'>\The [chassis]'s pile bunker locks with a heavy clunk.</span>")
+	occupant_message("The bunker locks shut with a stake chambered.")
+	update_equip_info()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/disarm(silent = FALSE)
+	var/was_armed = armed || arming
+	armed = FALSE
+	arming = FALSE
+	armed_by = null
+	update_arm_button()
+	if(pr_pile_bunker)
+		pr_pile_bunker.stop()
+	if(was_armed && !silent)
+		occupant_message("The bunker's hydraulics ease off and the stake settles.")
+	update_equip_info()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/proc/can_strike(atom/target)
+	if(target.flags & INVULNERABLE)
+		return FALSE
+	if(isobj(target) && !isturf(target.loc))
+		return FALSE
+	return target.can_mech_stake()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/action(atom/target)
+	if(!target || !chassis)
+		return
+	if(projectiles <= 0)
+		empty_click()
+		return
+	if(!armed)
+		occupant_message("<span class='warning'>[arming ? "The breech is still cycling." : "The bunker's breech is cold. Arm it first."]</span>", TRUE)
+		return
+	//Sheets or rods dropped by an earlier stake lie on the wall's tile; the stake goes through to the wall.
+	if(isitem(target) && iswall(target.loc) && can_strike(target.loc))
+		target = target.loc
+	if(!action_checks(target) || get_dist(chassis, target) != 1 || !chassis.Adjacent(target))
+		return
+	if(!can_strike(target))
+		occupant_message("<span class='warning'>The stake finds nothing it can bite into.</span>", TRUE)
+		return
+	var/mob/living/pilot = chassis.occupant
+	var/combo = 0
+	var/obj/item/mecha_parts/mecha_equipment/booster/B = chassis.get_equipment(/obj/item/mecha_parts/mecha_equipment/booster)
+	if(B && !isnull(B.booster.last_assault_end) && world.time - B.booster.last_assault_end <= MECHA_PILE_BUNKER_COMBO_WINDOW)
+		combo = B.booster.last_assault_thrust
+	var/turf/T = get_turf(target)
+	var/strike_dir = to_cardinal_dir(get_dir(chassis, target), chassis.dir)
+	projectiles--
+	update_stake_icon()
+	disarm(TRUE)
+	start_cooldown()
+	playsound(T, 'sound/mecha/pilebunker_strike.ogg', 100, 1)
+	spark(T)
+	anim(location = T, a_icon = 'icons/mecha/mecha_equipment.dmi', a_icon_state = "mecha_pile_strike", sleeptime = MECHA_PILE_BUNKER_STRIKE_TIME, direction = strike_dir)
+	shake_camera(pilot, 3, 1)
+	chassis.visible_message("<span class='danger'>\The [chassis] drives a stake into \the [target]!</span>", "You hear a heavy thud.")
+	occupant_message("<span class='danger'>The stake slams home in \the [target]!</span>")
+	if(!istype(target, /obj/mecha))
+		add_attacklogs(pilot, target, "staked", src, "from [chassis]", isliving(target))
+	if(combo)
+		occupant_message("<span class='danger'>The boost's momentum drives the stake in harder.</span>")
+	log_message("Pile bunker struck [target][combo ? " with a boost combo of [round(combo * 100, 1)]% thrust" : ""].")
+	var/multiplier = 1 + MECHA_PILE_BUNKER_COMBO_BONUS * combo
+	if(isliving(target))
+		var/mob/living/L = target
+		L.apply_damage(MECHA_PILE_BUNKER_MOB_DAMAGE * multiplier, BRUTE, LIMB_CHEST, 0, sharp = TRUE, used_weapon = src)
+		shake_camera(L, 5, 1)
+		L.unlock_from()
+		if(!L.anchored)
+			var/distance = rand(MECHA_PILE_BUNKER_THROW_MIN, MECHA_PILE_BUNKER_THROW_MAX)
+			L.throw_at(get_ranged_target_turf(L, strike_dir, distance), distance, 1)
+	else if(istype(target, /obj/mecha))
+		var/obj/mecha/M = target
+		if(M.occupant)
+			shake_camera(M.occupant, 5, 1)
+		M.log_message("Staked by [src]. Attacker - [pilot]")
+		M.log_attacked_by(pilot, "staked", src)
+		M.take_flat_damage(MECHA_PILE_BUNKER_MECH_DAMAGE * multiplier)
+		M.check_for_internal_damage(list(MECHA_INT_TEMP_CONTROL, MECHA_INT_TANK_BREACH, MECHA_INT_CONTROL_LOST))
+	else
+		target.mech_stake_act(MECHA_PILE_BUNKER_OBJ_DAMAGE * multiplier, pilot)
+	update_equip_info()
+
+/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/on_boost_impact(atom/target, thrust, assault)
+	if(assault && armed && chassis.occupant)
+		action(target)
+
+/datum/global_iterator/mecha_pile_bunker
+
+/datum/global_iterator/mecha_pile_bunker/process(obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P)
+	if(!P.armed)
+		return stop()
+	if(!P.chassis || !P.chassis.occupant || P.chassis.occupant != P.armed_by || P.armed_by.stat != CONSCIOUS)
+		P.disarm(TRUE)
+		return
+	if(!P.chassis.has_charge(MECHA_PILE_BUNKER_ARMED_DRAIN))
+		P.disarm()
+		P.occupant_message("<span class='warning'>The bunker's hydraulics sag as the power gives out.</span>")
+		return
+	P.chassis.use_power(MECHA_PILE_BUNKER_ARMED_DRAIN)
+
+/spell/mech/pile_bunker/arm
+
+/spell/mech/pile_bunker/arm/New(obj/mecha/M, obj/item/mecha_parts/mecha_equipment/ME)
+	..()
+	update_state()
+	name = "Arm Pile Bunker"
+	desc = "Cycles the pile bunker's breech so that the next melee blow lands instantly. Press again to stand it down. Draws [MECHA_PILE_BUNKER_ARMED_DRAIN] charge per second while armed. Each stake does [MECHA_PILE_BUNKER_MOB_DAMAGE] brute damage to a living target or [MECHA_PILE_BUNKER_MECH_DAMAGE] damage to an exosuit, and the next needs [MECHA_PILE_BUNKER_COOLDOWN / (1 SECONDS)]s to cycle."
+
+/spell/mech/pile_bunker/arm/cast(list/targets, mob/user)
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = linked_equipment
+	P?.toggle_arm()
+	return TRUE
+
+/spell/mech/pile_bunker/arm/proc/update_state()
+	var/obj/item/mecha_parts/mecha_equipment/weapon/ballistic/pile_bunker/P = linked_equipment
+	if(!P)
+		return
+	if(P.projectiles <= 0)
+		hud_state = "mecha_pile_bunker_empty"
+	else if(P.arming)
+		hud_state = "mecha_pile_bunker_arming[P.arming_frame]"
+	else if(P.armed)
+		hud_state = "mecha_pile_bunker_armed"
+	else
+		hud_state = "mecha_pile_bunker_unarmed"
+	connected_button?.update_charge(TRUE)
