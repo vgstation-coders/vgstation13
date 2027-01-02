@@ -323,7 +323,7 @@
 	TEST_ASSERT_EQUAL(error_lines, 1, "a looping program logs a repeated error once")
 
 /datum/unit_test/sammi_program/log_forging/start()
-	var/cr = ascii2text(13)
+	var/cr = ascii2text(NPC_ASCII_CARRIAGE_RETURN)
 	var/forged = "Evil\n\[00:00:00\] GAME: forged[cr]\tend"
 	var/datum/npc_program/P = new /datum/npc_program()
 	var/list/res = P.apply_validated(forged, FALSE, list(
