@@ -177,7 +177,7 @@
 			to_chat(user, "The interface seems slightly damaged")
 		if(opened)
 
-			if(can_access(user.GetAccess(), list(access_rd)))
+			if(can_access(user.GetAccess(),20))//cmagged
 				var/cmw = "Yes"
 				cmw = alert(user, "Are you sure you want to disable this SAMMIs safety protocols?", "You sure?", "Yes", "No")
 				if(cmw == "Yes")

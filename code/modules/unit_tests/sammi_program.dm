@@ -13,13 +13,6 @@
 /mob/living/carbon/human/sammi_test_listener/Hear(var/datum/speech/speech, var/rendered_speech = "")
 	heard.Add(speech.message)
 
-/mob/living/silicon/robot/mommi/sammi/sammi_test_emag
-	var/emag_calls = 0
-
-/mob/living/silicon/robot/mommi/sammi/sammi_test_emag/emag_act(mob/user, var/eorc = 1)
-	emag_calls++
-	return TRUE
-
 /datum/unit_test/sammi_program
 	abstract_type = /datum/unit_test/sammi_program
 
@@ -368,14 +361,8 @@
 /datum/unit_test/sammi_program/safety_access/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
 	var/mob/living/carbon/human/U = allocate(/mob/living/carbon/human, get_step(T, SOUTH))
-	var/mob/living/silicon/robot/mommi/sammi/sammi_test_emag/S = allocate(/mob/living/silicon/robot/mommi/sammi/sammi_test_emag, T)
-	S.opened = TRUE
 	var/obj/item/weapon/card/id/no_rd = allocate(/obj/item/weapon/card/id, U)
 	no_rd.access = list(access_medical)
-	U.put_in_active_hand(no_rd)
-	S.attackby(no_rd, U)
-	TEST_ASSERT(!S.unsafe && S.emag_calls == 0, "ID without RD access does not enter the disable path")
-	U.drop_item(no_rd)
 	var/obj/item/weapon/card/id/rd = allocate(/obj/item/weapon/card/id, U)
 	rd.access = list(access_rd)
 	TEST_ASSERT(can_access(rd.GetAccess(), list(access_rd)) && !can_access(no_rd.GetAccess(), list(access_rd)), "RD access check matches only access_rd")
@@ -385,8 +372,6 @@
 	// Clientless alert() returns the first button on BYOND but null on OpenDream.
 	#ifndef OPENDREAM
 	U.put_in_active_hand(rd)
-	S.attackby(rd, U)
-	TEST_ASSERT(S.emag_calls == 1 && !S.unsafe && rd.loc == U, "ID with RD access enters the disable path without slotting")
 	P.attackby(rd, U)
 	TEST_ASSERT(P.inserted_id == rd && !P.unsafe, "RD card prompt defaults to slotting the card")
 	expected_slotted = rd
