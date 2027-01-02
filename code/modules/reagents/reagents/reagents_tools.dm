@@ -437,6 +437,15 @@
 
 	M.clean_act(clean_level)
 
+/datum/reagent/space_cleaner/chitosan
+	name = "Chitosan"
+	id = CHITOSAN
+	description = "An antibacterial biopolymer derived from insect chitin. Cleans surfaces like an organic space cleaner."
+	reagent_state = REAGENT_STATE_LIQUID
+	color = "#D9E6D4"
+	density = 0.82
+	specheatcap = 2.1
+
 /datum/reagent/space_cleaner/bleach
 	name = "Bleach"
 	id = BLEACH

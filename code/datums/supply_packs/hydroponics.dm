@@ -268,6 +268,7 @@
 		/obj/item/weapon/reagent_containers/food/snacks/beezeez,
 		/obj/item/weapon/bee_net,
 		/obj/item/weapon/extinguisher/mini,
+		/obj/item/weapon/bee_smoker,
 		/obj/item/apiary,
 		/obj/item/queen_bee,
 		/obj/item/queen_bee,

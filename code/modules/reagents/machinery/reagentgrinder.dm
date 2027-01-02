@@ -25,6 +25,12 @@ var/global/list/juice_items = list (
 	/obj/item/dictionary = list(PULP = 5),
 	)
 
+/proc/is_chitinous_produce(var/obj/item/O)
+	if(!istype(O, /obj/item/weapon/reagent_containers/food/snacks/grown))
+		return FALSE
+	var/obj/item/weapon/reagent_containers/food/snacks/grown/G = O
+	return G.seed && G.seed.chitinous
+
 /obj/machinery/reagentgrinder
 	name = "All-In-One Grinder"
 	icon = 'icons/obj/kitchen.dmi'
@@ -73,11 +79,14 @@ var/global/list/juice_items = list (
 		/obj/item/weapon/reagent_containers/food/snacks/grown/cherries = list(CHERRYJELLY = 0),
 		/obj/item/weapon/reagent_containers/food/snacks/grown/plastellium = list(PLASTICIDE = 5),
 
+		/obj/item/queen_bee = list(ROYALJELLY = QUEEN_PACKET_ROYALJELLY),
 		/obj/item/seeds = list(BLACKPEPPER = 5),
 
 		//Other
 		/obj/item/weapon/ectoplasm = list(ECTOPLASM = 5),
 		/obj/item/trash/egg = list(CALCIUMCARBONATE = 1),
+		/obj/item/stack/bee_eggs = list(NUTRIMENT = BEE_EGG_NUTRIMENT),
+		/obj/item/weapon/reagent_containers/food/snacks/wasp_larva = list(NUTRIMENT = WASP_LARVA_NUTRIENT),
 
 		//archaeology!
 		/obj/item/weapon/rocksliver = list(GROUND_ROCK = 30),
@@ -219,7 +228,7 @@ var/global/list/juice_items = list (
 		src.updateUsrDialog()
 		return 0
 
-	if (!is_type_in_list(O, blend_items) && !is_type_in_list(O, juice_items))
+	if (!is_type_in_list(O, blend_items) && !is_type_in_list(O, juice_items) && !is_chitinous_produce(O))
 		to_chat(user, "Cannot refine into a reagent.")
 		return 1
 
@@ -275,7 +284,7 @@ var/global/list/juice_items = list (
 			return FALSE
 		return TRUE
 
-	if (!is_type_in_list(AM, blend_items) && !is_type_in_list(AM, juice_items))
+	if (!is_type_in_list(AM, blend_items) && !is_type_in_list(AM, juice_items) && !is_chitinous_produce(AM))
 		return FALSE
 
 	if(istype(AM,/obj/item))
@@ -482,6 +491,10 @@ var/global/list/juice_items = list (
 	for (var/obj/item/O in holdingitems)
 		if (beaker.reagents.total_volume >= beaker.reagents.maximum_volume)
 			break
+		if(is_chitinous_produce(O))
+			beaker.reagents.add_reagent(CHITOSAN, min(CHITOSAN_PER_ITEM, beaker.reagents.maximum_volume - beaker.reagents.total_volume))
+			remove_object(O)
+			continue
 
 		var/allowed = get_allowed_juice_by_id(O)
 		if(!islist(allowed))
@@ -516,6 +529,10 @@ var/global/list/juice_items = list (
 	for (var/obj/item/weapon/reagent_containers/food/snacks/O in holdingitems)
 		if (beaker.reagents.total_volume >= beaker.reagents.maximum_volume)
 			break
+		if(is_chitinous_produce(O))
+			beaker.reagents.add_reagent(CHITOSAN, min(CHITOSAN_PER_ITEM, beaker.reagents.maximum_volume - beaker.reagents.total_volume))
+			remove_object(O)
+			continue
 
 		var/allowed = get_allowed_by_id(O)
 		if(isnull(allowed))
@@ -555,6 +572,16 @@ var/global/list/juice_items = list (
 					break
 				beaker.reagents.add_reagent(r_id, allowed[r_id], additional_data = list("color" = O.color))
 		if(O.gcDestroyed)
+			holdingitems -= O
+
+	for(var/obj/item/stack/bee_eggs/O in holdingitems)
+		var/allowed = get_allowed_by_id(O)
+		while(beaker.reagents.total_volume < beaker.reagents.maximum_volume && O.use(1))
+			for(var/r_id in allowed)
+				if(beaker.reagents.total_volume >= beaker.reagents.maximum_volume)
+					break
+				beaker.reagents.add_reagent(r_id, allowed[r_id])
+		if(!O.amount || O.gcDestroyed)
 			holdingitems -= O
 
 	//xenoarch

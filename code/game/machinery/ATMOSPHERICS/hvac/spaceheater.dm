@@ -10,7 +10,7 @@
 	var/set_temperature = 50		// in celcius, add T0C for kelvin
 	var/heating_power = 40000
 	var/base_state = "sheater"
-	var/nocell = 0
+	var/nocell = SPACE_HEATER_NOCELL_NONE
 	var/intake_rate = 0.25
 	var/min_temperature = 20		// limits of set_temperature, in celcius
 	var/max_temperature = 90
@@ -62,7 +62,7 @@
 	light_range_on = 2
 	light_color = LIGHT_COLOR_FIRE
 	set_temperature = 35
-	nocell = 1
+	nocell = SPACE_HEATER_NOCELL_CAMPFIRE
 	anchored = 1
 	density = 0
 	flags = null
@@ -71,13 +71,22 @@
 	w_type = RECYK_WOOD
 	var/lastcharge = null
 
+/obj/machinery/space_heater/campfire/proc/is_lit()
+	if(!on)
+		return FALSE
+	if(nocell == SPACE_HEATER_NOCELL_STOVE)
+		return TRUE
+	if(cell && cell.charge > 0)
+		return TRUE
+	return FALSE
+
 /obj/machinery/space_heater/campfire/stove
 	name = "stove"
 	desc = "It's a stove, like the ones used over 6 centuries ago. Why is it in the future?"
 	icon_state = "stove"
 	base_state = "stove"
 	density = 1
-	nocell = 2
+	nocell = SPACE_HEATER_NOCELL_STOVE
 	machine_flags = WRENCHMOVE
 	is_cooktop = FALSE
 	w_type = NOT_RECYCLABLE
@@ -149,7 +158,7 @@
 
 /obj/machinery/space_heater/examine(mob/user)
 	..()
-	if(!nocell)
+	if(nocell == SPACE_HEATER_NOCELL_NONE)
 		to_chat(user, "<span class='info'>[bicon(src)]\The [src.name] is [on ? "on" : "off"] and the hatch is [panel_open ? "open" : "closed"].</span>")
 		if(panel_open)
 			to_chat(user, "<span class='info'>The power cell is [cell ? "installed" : "missing"].</span>")
@@ -160,13 +169,13 @@
 	if(stat & (BROKEN|NOPOWER|FORCEDISABLE))
 		..(severity)
 		return
-	if((cell) && (!nocell))
+	if((cell) && (nocell == SPACE_HEATER_NOCELL_NONE))
 		cell.emp_act(severity)
 		..(severity)
 
 /obj/machinery/space_heater/attackby(obj/item/I, mob/user)
 	..()
-	if(istype(I, /obj/item/weapon/cell) && !nocell)
+	if(istype(I, /obj/item/weapon/cell) && nocell == SPACE_HEATER_NOCELL_NONE)
 		if(panel_open)
 			if(cell)
 				to_chat(user, "There is already a power cell inside.")
@@ -201,14 +210,14 @@
 		return woodnumber
 
 /obj/machinery/space_heater/campfire/proc/recoverWood(mob/living/user)
-	if(on || nocell != 1 || !cell)
+	if(on || nocell != SPACE_HEATER_NOCELL_CAMPFIRE || !cell)
 		return
 	var/maxwood = Floor(cell.charge/250)
 	if(!maxwood)
 		to_chat(user, "<span class='notice'>There isn't enough usable wood left in \the [src] to recover a whole plank.</span>")
 		return
 	var/woodnumber = input(user, "You may recover a maximum of [maxwood] plank[maxwood == 1 ? "" : "s"].", "How much wood would you like to recover from \the [src]?", 0) as null|num
-	if(isnull(woodnumber) || QDELETED(src) || on || nocell != 1 || !cell || !Adjacent(user) || user.incapacitated())
+	if(isnull(woodnumber) || QDELETED(src) || on || nocell != SPACE_HEATER_NOCELL_CAMPFIRE || !cell || !Adjacent(user) || user.incapacitated())
 		return
 	maxwood = Floor(cell.charge/250)
 	woodnumber = clamp(round(woodnumber), 0, maxwood)
@@ -229,7 +238,7 @@
 
 /obj/machinery/space_heater/campfire/examine(mob/user)
 	..()
-	if(!on && nocell == 1)
+	if(!on && nocell == SPACE_HEATER_NOCELL_CAMPFIRE)
 		to_chat(user, "<span class='info'>It looks cool enough to recover usable wood or scatter it by hand.</span>")
 
 /obj/machinery/space_heater/campfire/attackby(obj/item/I, mob/living/user)
@@ -347,7 +356,7 @@
 			M.bodytemperature += 2
 		return
 
-	if(nocell != 1 || !isliving(user) || !Adjacent(user))
+	if(nocell != SPACE_HEATER_NOCELL_CAMPFIRE || !isliving(user) || !Adjacent(user))
 		return
 
 	var/recoverable_wood = Floor(cell.charge/250)
@@ -364,7 +373,7 @@
 		woodtext = "No usable wood remains."
 
 	var/choice = alert(user, "[woodtext]\nWhat would you like to do?", "Extinguished Campfire", "Recover wood", "Scatter campfire", "Cancel")
-	if(choice == "Cancel" || QDELETED(src) || on || nocell != 1 || !Adjacent(user) || user.incapacitated())
+	if(choice == "Cancel" || QDELETED(src) || on || nocell != SPACE_HEATER_NOCELL_CAMPFIRE || !Adjacent(user) || user.incapacitated())
 		return
 
 	switch(choice)
@@ -374,7 +383,7 @@
 		if("Scatter campfire")
 			user.visible_message("<span class='notice'>[user] begins scattering \the [src].</span>", "<span class='notice'>You begin scattering \the [src].</span>")
 			user.delayNextAttack(30)
-			if(do_after(user,src,30) && !QDELETED(src) && !on && nocell == 1)
+			if(do_after(user,src,30) && !QDELETED(src) && !on && nocell == SPACE_HEATER_NOCELL_CAMPFIRE)
 				recoverable_wood = Floor(cell.charge/250)
 				if(recoverable_wood)
 					new /obj/item/stack/sheet/wood(get_turf(src), recoverable_wood)
@@ -478,7 +487,7 @@
 	var/datum/gas_mixture/env = T?.return_air()
 	if(Floor(cell.charge/10) != lastcharge)
 		update_icon()
-	if((!(cell && cell.charge > 0) && (nocell != 2)) || !T || (env.molar_density(GAS_OXYGEN) < 5 / CELL_VOLUME))
+	if((!(cell && cell.charge > 0) && (nocell != SPACE_HEATER_NOCELL_STOVE)) || !T || (env.molar_density(GAS_OXYGEN) < 5 / CELL_VOLUME))
 		putOutFire()
 		return
 	lastcharge = Floor(cell.charge/10)
@@ -535,7 +544,7 @@
 	desc = "The wood cracks and pops as the fire dances across its grainy surface. The sweet and smokey smell reminds you of smores and hot chocolate."
 	light_power_on = 0.8
 	light_range_on = 0
-	nocell = 2
+	nocell = SPACE_HEATER_NOCELL_STOVE
 	density = 0
 	pixel_x = -WORLD_ICON_SIZE/2
 	pixel_y = WORLD_ICON_SIZE/2

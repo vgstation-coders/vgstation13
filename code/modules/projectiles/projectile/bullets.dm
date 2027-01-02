@@ -571,12 +571,13 @@
 		if(isbee(BEE))
 			BEE.target_turf = M.loc
 		BEE.AttackTarget(TRUE)//let's sting them once
-		if (isbee(BEE) && BEE.bee_species.angery)
-			BEE.MoveToTarget()//then let's immediately start running after them
-		else
-			BEE.target = null
-			if(isbee(BEE))
-				BEE.target_turf = null
+		if(!QDELETED(BEE))
+			if (isbee(BEE) && BEE.bee_species.angery)
+				BEE.MoveToTarget()//then let's immediately start running after them
+			else
+				BEE.target = null
+				if(isbee(BEE))
+					BEE.target_turf = null
 
 	bullet_die()
 

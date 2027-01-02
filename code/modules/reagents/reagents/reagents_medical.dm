@@ -308,8 +308,8 @@
 		return 1
 
 	M.drowsyness = max(M.drowsyness - 2 * REM, 0)
-	if(holder.has_any_reagents(list(TOXIN, PLANTBGONE, INSECTICIDE, SOLANINE)))
-		holder.remove_reagents(list(TOXIN, PLANTBGONE, INSECTICIDE, SOLANINE), 2 * REM)
+	if(holder.has_any_reagents(list(TOXIN, PLANTBGONE, INSECTICIDE, SOLANINE, APITOXIN)))
+		holder.remove_reagents(list(TOXIN, PLANTBGONE, INSECTICIDE, SOLANINE, APITOXIN), 2 * REM)
 	if(holder.has_any_reagents(STOXINS))
 		holder.remove_reagents(STOXINS, 2 * REM)
 	if(holder.has_reagent(PLASMA))

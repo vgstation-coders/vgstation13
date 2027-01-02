@@ -200,6 +200,7 @@
 		stop_pulling()
 
 	update_inv_hand(index)
+	INVOKE_EVENT(src, /event/item_picked_up, "item" = W)
 	W.pickup(src)
 	return 1
 

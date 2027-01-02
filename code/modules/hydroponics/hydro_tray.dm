@@ -1,4 +1,5 @@
 var/list/hydro_trays = list()
+var/list/weed_invasion_seeds = list("reishi","nettles","amanita","mushrooms","plumphelmet","towercap","harebells","dandelions","glowshroom","grass")
 
 /obj/machinery/portable_atmospherics/hydroponics
 	name = "hydroponics tray"
@@ -75,6 +76,8 @@ var/list/hydro_trays = list()
 
 	// Seed details/line data.
 	var/datum/seed/seed = null // The currently planted seed
+	var/obj/machinery/portable_atmospherics/hydroponics/eusocial_queen = null
+	var/eusocial_spread_timer = 0
 
 /obj/machinery/portable_atmospherics/hydroponics/loose
 	anchored = FALSE
@@ -157,6 +160,8 @@ var/list/hydro_trays = list()
 	improper_light = 0
 	improper_kpa = 0
 	improper_heat = 0
+	eusocial_queen = null
+	eusocial_spread_timer = 0
 	check_light()
 	update_icon()
 
@@ -215,12 +220,35 @@ var/list/hydro_trays = list()
 	update_icon()
 	return
 
+/obj/machinery/portable_atmospherics/hydroponics/proc/plant_seed(var/datum/seed/new_seed, var/obj/machinery/portable_atmospherics/hydroponics/queen = null)
+	if(!new_seed)
+		return
+	seed = new_seed
+	dead = 0
+	age = 1
+	eusocial_spread_timer = 0
+	eusocial_queen = seed.eusocial ? (queen ? queen : src) : null
+	if(seed.hematophage && !seed.tranquil)
+		add_nutrientlevel(-50)
+	add_planthealth(seed.endurance)
+	lastcycle = world.time
+	update_icon()
+
+/obj/machinery/portable_atmospherics/hydroponics/proc/get_eusocial_range()
+	if(!seed || !seed.eusocial || seed.potency < EUSOCIAL_POTENCY_MIN)
+		return 0
+	return mix(EUSOCIAL_RANGE_MIN, EUSOCIAL_RANGE_MAX, clamp((seed.potency - EUSOCIAL_POTENCY_MIN) / (EUSOCIAL_POTENCY_MAX - EUSOCIAL_POTENCY_MIN), 0, 1))
+
+/obj/machinery/portable_atmospherics/hydroponics/proc/is_eusocial_queen()
+	return seed && seed.eusocial && !dead && eusocial_queen == src
+
+
  // If a weed growth is sufficient, this proc is called.
 /obj/machinery/portable_atmospherics/hydroponics/proc/weed_invasion()
 	//Remove the seed if something is already planted.
 	if(seed)
 		remove_plant()
-	seed = SSplant.seeds[pick(list("reishi","nettles","amanita","mushrooms","plumphelmet","towercap","harebells","dandelions","glowshroom","grass"))]
+	seed = SSplant.seeds[pick(weed_invasion_seeds)]
 	if(!seed)
 		return //Weed does not exist, someone fucked up.
 
@@ -242,7 +270,7 @@ var/list/hydro_trays = list()
 		return FALSE
 	if(age < seed.maturation)
 		return FALSE
-	if(seed.hematophage || seed.voracious)
+	if(!seed.tranquil && (seed.hematophage || seed.voracious))
 		return TRUE
 	//Doesn't spread if well-fed
 	if(get_nutrientlevel() < NUTRIENTLEVEL_MAX * 0.8)
@@ -268,6 +296,9 @@ var/list/hydro_trays = list()
 		if(!seed)
 
 			var/obj/item/seeds/S = O
+			if(!S.can_be_planted())
+				to_chat(user, "<span class='warning'>You can't plant \the [S].</span>")
+				return
 			user.drop_item(S)
 
 			if(!S.seed)
@@ -284,22 +315,15 @@ var/list/hydro_trays = list()
 				if(2)
 					var/turf/T = get_turf(src)
 					msg_admin_attack("[key_name(user)] has planted a spreading vine packet. <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[T.x];Y=[T.y];Z=[T.z]'>(JMP)</a> ([bad_stuff()])")
+			if(S.seed.eusocial)
+				var/turf/T = get_turf(src)
+				msg_admin_attack("[key_name(user)] has planted a eusocial packet. <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[T.x];Y=[T.y];Z=[T.z]'>(JMP)</a> ([bad_stuff()])")
 			if(S.seed.exude_gasses && S.seed.exude_gasses.len)
 				add_gamelogs(user, "planted a packet exuding [english_list(S.seed.exude_gasses)]", tp_link = TRUE)
 
-			seed = S.seed //Grab the seed datum.
-			dead = 0
-			age = 1
-			if(seed.hematophage)
-				add_nutrientlevel(-50)
-
-			//Snowflakey, maybe move this to the seed datum
-			add_planthealth(seed.endurance)
-
-			lastcycle = world.time
+			plant_seed(S.seed)
 
 			qdel(O)
-			update_icon()
 			if(S.arcanetampered)
 				arcanetampered = S.arcanetampered
 		else
@@ -469,7 +493,7 @@ var/list/hydro_trays = list()
 		return ..()
 
 /obj/machinery/portable_atmospherics/hydroponics/proc/get_biolum()
-	return (1 + Ceiling(seed.potency/10))
+	return seed ? seed.get_biolum() : 0
 
 /obj/machinery/portable_atmospherics/hydroponics/wrenchAnchor(var/mob/user, var/obj/item/I, var/time_to_wrench = 3 SECONDS)
 	. = ..()
@@ -526,6 +550,13 @@ var/list/hydro_trays = list()
 	else
 		examine(user) //using examine() to display the reagents inside the tray as well
 
+/obj/machinery/portable_atmospherics/hydroponics/reagent_splash(var/datum/reagent/R, var/volume, var/datum/reagents/source)
+	if(!seed || !seed.waxy)
+		return FALSE
+	if(R.id == PACID || R.id == PHENOL)
+		return FALSE
+	return TRUE
+
 /obj/machinery/portable_atmospherics/hydroponics/reagent_transfer_message(var/transfer_amt)
 	if (closed_system)
 		return "<span class='notice'>You open \the [src.name]'s injection port and transfer [transfer_amt] units of the solution in it.</span>"
@@ -549,14 +580,15 @@ var/list/hydro_trays = list()
 		to_chat(user, "Water: [get_waterlevel()]/100")
 		if(seed && seed.toxin_affinity >= 5)
 			to_chat(user, "Toxin: [get_toxinlevel()]/100")
-		if(seed && seed.hematophage)
+		if(seed && seed.hematophage && !seed.tranquil)
 			to_chat(user, "<span class='danger'>Blood:</span> [get_nutrientlevel()]/100")
 		else
 			to_chat(user, "Nutrient: [src.get_nutrientlevel()]/100")
-		if(get_weedlevel() >= WEEDLEVEL_MAX/2)
-			to_chat(user, "[src] is <span class='alert'>filled with weeds!</span>")
-		if(get_pestlevel() >= WEEDLEVEL_MAX/2)
-			to_chat(user, "[src] is <span class='alert'>filled with tiny worms!</span>")
+		if(!(seed && seed.tranquil))
+			if(get_weedlevel() >= WEEDLEVEL_MAX/2)
+				to_chat(user, "[src] is <span class='alert'>filled with weeds!</span>")
+			if(get_pestlevel() >= WEEDLEVEL_MAX/2)
+				to_chat(user, "[src] is <span class='alert'>filled with tiny worms!</span>")
 		if(seed && draw_warnings)
 			if(seed.toxin_affinity < 5 && get_toxinlevel() >= TOXINLEVEL_MAX/2)
 				to_chat(user, "The tray's <span class='alert'>toxicity level alert</span> is flashing red.")
@@ -691,7 +723,7 @@ var/list/hydro_trays = list()
 	update_icon()
 
 /obj/machinery/portable_atmospherics/hydroponics/HasProximity(mob/living/simple_animal/M)
-	if(seed && !dead && seed.voracious == 2 && age > seed.maturation)
+	if(seed && !dead && !seed.tranquil && seed.voracious == 2 && age > seed.maturation)
 		if(istype(M, /mob/living/simple_animal/mouse) || istype(M, /mob/living/simple_animal/hostile/lizard) && !M.locked_to && !M.anchored)
 			spawn(10)
 				if(!M || !Adjacent(M) || M.locked_to || M.anchored)
@@ -764,6 +796,8 @@ var/list/hydro_trays = list()
 	spawn(1)
 		//since reagents might change multiple times during a tick as they get processed, let's wait for the tick after they've all been processed.
 		//thanks to last_update_icon, this call should regardless only happen once per tick.
+		if(QDELETED(src))
+			return
 		update_icon()
 
 /datum/locking_category/hydro_tray

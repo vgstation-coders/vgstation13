@@ -31,14 +31,17 @@ var/list/special_fruits = list()
 		if(initial(G.hydroflags) & filter)
 			. += T
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/New(atom/loc, custom_plantname, mob/harvester)
+/obj/item/weapon/reagent_containers/food/snacks/grown/New(atom/loc, custom_plantname, mob/harvester, potency_override = null)
 	..()
 	if(custom_plantname)
 		plantname = custom_plantname
 	if(ticker)
-		initialize(harvester)
+		if(isnull(potency_override))
+			initialize(harvester)
+		else
+			initialize(harvester, potency_override)
 
-/obj/item/weapon/reagent_containers/food/snacks/grown/initialize(mob/harvester)
+/obj/item/weapon/reagent_containers/food/snacks/grown/initialize(mob/harvester, var/potency_override = null)
 
 	//Handle some post-spawn var stuff.
 	//Fill the object up with the appropriate reagents.
@@ -52,15 +55,16 @@ var/list/special_fruits = list()
 		if(spliced_look)
 			icon = spliced_look[1]
 			icon_state = spliced_look[2]
-		potency = round(seed.potency)
-		force = seed.thorny ? 5+seed.voracious*3 : 0
-		throwforce = seed.thorny ? 5+seed.voracious*3 : 0
+		potency = isnull(potency_override) ? round(seed.potency) : round(potency_override)
+		var/thorn_damage = seed.thorny && !seed.tranquil ? 5+seed.voracious*3 : 0
+		force = thorn_damage
+		throwforce = thorn_damage
 		if(seed.noreact)
 			flags |= NOREACT
 
 		if(seed.teleporting)
 			name = "blue-space [name]"
-		if(seed.stinging)
+		if(seed.stinging && !seed.tranquil)
 			name = "stinging [name]"
 		if(seed.juicy == 2)
 			name = "slippery [name]"
@@ -71,23 +75,9 @@ var/list/special_fruits = list()
 		if(!seed.chems)
 			return
 
-		var/totalreagents = 0
-		for(var/rid in seed.chems)
-			var/list/reagent_data = seed.chems[rid]
-			var/rtotal = reagent_data[1]
-			if(reagent_data.len > 1 && potency > 0)
-				rtotal += round(potency/reagent_data[2])
-			totalreagents += rtotal
-
-		if(totalreagents)
-			var/coeff = min(reagents.maximum_volume / totalreagents, 1)
-
-			for(var/rid in seed.chems)
-				var/list/reagent_data = seed.chems[rid]
-				var/rtotal = reagent_data[1]
-				if(reagent_data.len > 1 && potency > 0)
-					rtotal += round(potency/reagent_data[2])
-				reagents.add_reagent(rid, max(0.1, round(rtotal*coeff, 0.1)))
+		var/list/chem_amounts = seed.get_grown_chem_amounts(potency, reagents.maximum_volume)
+		for(var/rid in chem_amounts)
+			reagents.add_reagent(rid, chem_amounts[rid])
 
 	if(reagents.total_volume > 0)
 		bitesize = 1 + round(reagents.total_volume/2, 1)
@@ -99,10 +89,16 @@ var/list/special_fruits = list()
 	//if(seed.stinging)   			//we do NOT want to transfer reagents on throw, as it would mean plantbags full of throwable chloral injectors
 	//	stinging_apply_reagents(M)  //plus all sorts of nasty stuff like throw_impact not targeting a specific bodypart to check for protection.
 
+	if(is_hyperaggressive() && seed.ligneous && (isturf(hit_atom) || ismob(hit_atom)))
+		burst_ligneous(get_turf(hit_atom))
+		return
 	// We ONLY want to apply special effects if we're hitting a turf! That's because throw_impact will always be
 	// called on a turf AFTER it's called on the things ON the turf, and will runtime if the item doesn't exist anymore.
 	if(isturf(hit_atom))
 		return do_splat_effects(hit_atom,user)
+	if(ismob(hit_atom) && is_hyperaggressive() && seed.juicy && isliving(hit_atom))
+		var/mob/living/L = hit_atom
+		apply_hyper_juice_burn(L, ishuman(L) ? L.get_organ(LIMB_HEAD) : null)
 
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/proc/do_splat_effects(atom/hit_atom, mob/user)
@@ -126,10 +122,81 @@ var/list/special_fruits = list()
 
 	return 0
 
+/obj/item/weapon/reagent_containers/food/snacks/grown/proc/is_hyperaggressive()
+	return seed && seed.hyperaggressive && !seed.tranquil
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/proc/apply_hyper_juice_burn(mob/living/M, datum/organ/external/affecting)
+	if(!is_hyperaggressive() || !seed.juicy || !istype(M))
+		return
+	var/burn = HYPER_JUICY_BURN
+	if(ishuman(M) && affecting && affecting.is_organic())
+		affecting.take_damage(0, burn)
+		var/mob/living/carbon/human/H = M
+		H.UpdateDamageIcon()
+		H.updatehealth()
+	else
+		M.adjustFireLoss(burn)
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/proc/spawn_ligneous_splinters(var/turf/center)
+	if(!center)
+		return
+	for(var/dx = -1 to 1)
+		for(var/dy = -1 to 1)
+			var/turf/T = locate(center.x + dx, center.y + dy, center.z)
+			if(!T || T.density)
+				continue
+			if(T != center && !test_reach(center, T, PASSTABLE|PASSGRILLE|PASSMOB|PASSMACHINE|PASSGIRDER|PASSRAILING))
+				continue
+			drop_stack(/obj/item/stack/wood_splinters, T, 1, null)
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/proc/burst_ligneous(var/turf/T, var/mob/living/M = null, var/zone = null)
+	spawn_ligneous_splinters(T ? T : get_turf(src))
+	if(M)
+		var/limb_damaged = FALSE
+		if(ishuman(M))
+			var/mob/living/carbon/human/H = M
+			var/datum/organ/external/affecting = zone ? H.get_organ(zone) : null
+			if(!affecting && H.organs_by_name && H.organs_by_name.len)
+				affecting = H.get_organ(pick(H.organs_by_name))
+			if(affecting && affecting.is_organic())
+				affecting.take_damage(HYPER_LIGNEOUS_BURST_DAMAGE, 0, 0, "plant splinters")
+				H.UpdateDamageIcon()
+				H.updatehealth()
+				limb_damaged = TRUE
+		if(!limb_damaged)
+			M.adjustBruteLoss(HYPER_LIGNEOUS_BURST_DAMAGE)
+	qdel(src)
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/attack_self(mob/user)
+	if(is_hyperaggressive() && seed.ligneous && isliving(user))
+		burst_ligneous(get_turf(user), user, pick(LIMB_LEFT_HAND, LIMB_RIGHT_HAND))
+		return
+	return ..()
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/consume(mob/living/eater, messages = 0, sounds = TRUE, bitesizemod = 1)
+	if(is_hyperaggressive() && seed.ligneous && isliving(eater))
+		burst_ligneous(get_turf(eater), eater, LIMB_HEAD)
+		return 1
+	if(is_hyperaggressive() && seed.juicy && isliving(eater))
+		apply_hyper_juice_burn(eater, ishuman(eater) ? eater.get_organ(LIMB_HEAD) : null)
+	return ..()
+
+/obj/item/weapon/reagent_containers/food/snacks/grown/slice_act(mob/user, obj/item/W)
+	if(is_hyperaggressive() && seed.ligneous)
+		spawn_ligneous_splinters(get_turf(src))
+		qdel(src)
+		return 1
+	return ..()
+
 /obj/item/weapon/reagent_containers/food/snacks/grown/attack(mob/living/M, mob/user, def_zone)
 	if(user.a_intent == I_HURT)
 		. = handle_attack(src,M,user,def_zone)
-		if(seed.stinging)
+		if(is_hyperaggressive() && seed.ligneous)
+			burst_ligneous(get_turf(M), M, def_zone)
+			return 1
+		if(is_hyperaggressive() && seed.juicy)
+			apply_hyper_juice_burn(M, ishuman(M) ? M.get_organ(def_zone) : null)
+		if(seed.stinging && !seed.tranquil)
 			if(M.getarmor(def_zone, "melee") < 5)
 				var/reagentlist = stinging_apply_reagents(M)
 				if(reagentlist)
@@ -143,7 +210,7 @@ var/list/special_fruits = list()
 /obj/item/weapon/reagent_containers/food/snacks/grown/Crossed(var/mob/living/carbon/M)
 	if(!seed || ..() || !istype(M) || !M.on_foot())
 		return
-	if(seed.thorny || seed.stinging || arcanetampered)
+	if(((seed.thorny || seed.stinging) && !seed.tranquil) || arcanetampered)
 		if(istype(M, /mob/living/carbon/human))
 			var/mob/living/carbon/human/H = M
 			if(!H.check_body_part_coverage(FEET))
@@ -165,8 +232,20 @@ var/list/special_fruits = list()
 	..()
 	if(!seed)
 		return
-	if(seed.thorny || seed.stinging || arcanetampered)
-		var/mob/living/carbon/human/H = user
+	var/mob/living/carbon/human/H = user
+	if(istype(H) && is_hyperaggressive())
+		if(!H.check_body_part_coverage(HANDS) && seed.juicy)
+			apply_hyper_juice_burn(H, H.get_organ(pick(LIMB_RIGHT_HAND,LIMB_LEFT_HAND)))
+		if(seed.voracious)
+			var/datum/organ/external/bite_hand = H.get_organ(pick(LIMB_RIGHT_HAND,LIMB_LEFT_HAND))
+			if(bite_hand && bite_hand.is_organic())
+				bite_hand.take_damage(HYPER_VORACIOUS_BITE, 0, 0, "plant bite")
+				H.UpdateDamageIcon()
+				H.updatehealth()
+			else
+				H.adjustBruteLoss(HYPER_VORACIOUS_BITE)
+			to_chat(H, "<span class='danger'>\The [src] bites your hand!</span>")
+	if(((seed.thorny || seed.stinging) && !seed.tranquil) || arcanetampered)
 		if(!istype(H))
 			return
 		if(H.check_body_part_coverage(HANDS) && !arcanetampered)
@@ -182,9 +261,11 @@ var/list/special_fruits = list()
 			spawn(3)
 				if(H.feels_pain())
 					H.drop_item(src)
+		if(is_hyperaggressive())
+			H.load_component(/datum/component/hyper_thorns)
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/after_consume(var/mob/living/carbon/human/H)
-	if((seed?.thorny || arcanetampered) && istype(H))
+	if(((seed?.thorny && !seed.tranquil) || arcanetampered) && istype(H))
 		var/datum/organ/external/affecting = H.get_organ(LIMB_HEAD)
 		if(affecting)
 			if(thorns_apply_damage(H, affecting))
@@ -197,9 +278,9 @@ var/list/special_fruits = list()
 	if(!seed)
 		return
 	var/traits = ""
-	if(seed.stinging)
+	if(seed.stinging && !seed.tranquil)
 		traits += "<span class='alert'>It's covered in tiny stingers.</span> "
-	if(seed.thorny)
+	if(seed.thorny && !seed.tranquil)
 		traits += "<span class='alert'>It's covered in sharp thorns.</span> "
 	if(seed.juicy == 2)
 		traits += "It looks ripe and excessively juicy. "
@@ -222,14 +303,14 @@ var/list/special_fruits = list()
 	return 1
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/proc/thorns_apply_damage(mob/living/carbon/human/H, datum/organ/external/affecting)
-	if((!seed.thorny || !affecting) && (!arcanetampered|| !affecting))
+	if((!seed.thorny || seed.tranquil || !affecting) && (!arcanetampered|| !affecting))
 		return 0
 	affecting.take_damage(5+seed.voracious*3, 0, 0, "plant thorns")
 	H.UpdateDamageIcon()
 	return 1
 
 /obj/item/weapon/reagent_containers/food/snacks/grown/proc/stinging_apply_reagents(mob/living/carbon/human/H)
-	if(!seed.stinging && !arcanetampered)
+	if((!seed.stinging || seed.tranquil) && !arcanetampered)
 		return 0
 	if(!reagents || reagents.total_volume <= 0)
 		return 0

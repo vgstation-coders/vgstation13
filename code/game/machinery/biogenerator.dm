@@ -7,6 +7,7 @@
 	var/list/other_amounts=list()
 	var/reagent=null
 	var/result=null
+	var/uses_cbiomass=FALSE
 
 /datum/biogen_recipe/proc/Render(var/context)
 	var/html = "<li><a href='?src=\ref[context];action=create;item=[id];num=1'>[name][(amount_per_unit > 1) ? " [amount_per_unit] units" : ""]</a> <FONT COLOR=blue>([cost])</FONT>"
@@ -365,6 +366,41 @@
 	other_amounts=list(5,10,20)
 	result=/obj/item/stack/tile/arcade
 
+/datum/biogen_recipe/chitinous
+	category="Chitinous"
+
+/datum/biogen_recipe/chitinous/apitoxin
+	id="apitoxin"
+	name="Apitoxin"
+	cost=BIOGEN_APITOXIN_CBIOMASS_COST
+	reagent=APITOXIN
+	amount_per_unit=BIOGEN_APITOXIN_AMOUNT
+	other_amounts=list(5)
+	uses_cbiomass=TRUE
+
+/datum/biogen_recipe/chitinous/chitosan
+	id="chitosan"
+	name="Chitosan"
+	cost=BIOGEN_CHITOSAN_CBIOMASS_COST
+	reagent=CHITOSAN
+	amount_per_unit=BIOGEN_CHITOSAN_AMOUNT
+	other_amounts=list(5)
+	uses_cbiomass=TRUE
+
+/datum/biogen_recipe/chitinous/bee_net
+	id="bee_net_cbiomass"
+	name="Bee Net"
+	cost=BIOGEN_BEE_NET_CBIOMASS_COST
+	result=/obj/item/weapon/bee_net
+	uses_cbiomass=TRUE
+
+/datum/biogen_recipe/chitinous/bee_smoker
+	id="bee_smoker"
+	name="Bee Smoker"
+	cost=BIOGEN_BEE_SMOKER_CBIOMASS_COST
+	result=/obj/item/weapon/bee_smoker
+	uses_cbiomass=TRUE
+
 /obj/machinery/biogenerator
 	name = "Biogenerator"
 	desc = ""
@@ -379,6 +415,7 @@
 	var/tmp/processing = 0
 	var/obj/item/weapon/reagent_containers/glass/beaker = null
 	var/points = 0
+	var/cpoints = 0
 	var/menustat = "menu"
 	var/tmp/list/recipes[0]
 	var/tmp/list/recipe_categories[0]
@@ -540,6 +577,21 @@
 			if(i<20)
 				to_chat(user, "<span class='notice'>You empty the plant bag into the biogenerator.</span>")
 
+	else if(istype(O, /obj/item/weapon/bee_net))
+		var/obj/item/weapon/bee_net/N = O
+		if(!N.caught_bees.len)
+			to_chat(user, "<span class='warning'>There are no bees in \the [O] to render down.</span>")
+		else
+			var/gained = 0
+			for(var/datum/bee/B in N.caught_bees)
+				gained += B.cbiomass
+				qdel(B)
+			N.caught_bees.Cut()
+			N.current_species = null
+			cpoints += gained
+			to_chat(user, "<span class='notice'>You empty \the [O] into \the [src]; the bees are rendered down into chitinous biomass.</span>")
+		return TRUE
+
 	else if(!istype(O, /obj/item/weapon/reagent_containers/food/snacks/grown))
 		to_chat(user, "<span class='warning'>You cannot put this in [src.name]</span>")
 	else
@@ -581,13 +633,16 @@
 	if (processing)
 		dat += "<FONT COLOR=red>Biogenerator is processing! Please wait...</FONT>"
 	else
-		dat += "Biomass: [points] points.<HR>"
+		dat += "Biomass: [points] points.<BR>"
+		dat += "Chitinous biomass: [cpoints] points.<HR>"
 		switch(menustat)
 			if("menu")
 				if (beaker)
 
 					dat += {"<A href='?src=\ref[src];action=activate'>Activate Biogenerator!</A><BR>
 						<A href='?src=\ref[src];action=detach'>Detach Container</A><BR>"}
+					dat += "<A href='?src=\ref[src];action=to_cbiomass'>Convert [CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO] biomass into [CBIOMASS_EXCHANGE_CHUNK] chitinous biomass</A><BR>"
+					dat += "<A href='?src=\ref[src];action=to_biomass'>Convert [CBIOMASS_EXCHANGE_CHUNK] chitinous biomass into [CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO] biomass</A><BR>"
 
 					if(has_produce_loaded())
 						dat += "<A href='?src=\ref[src];action=eject'>Eject Produce</A><BR>"
@@ -605,6 +660,10 @@
 			if("nopoints")
 
 				dat += {"You do not have biomass to create products.<BR>Please, put growns into reactor and activate it.<BR>
+					<A href='?src=\ref[src];action=menu'>Return to menu</A>"}
+			if("nocpoints")
+
+				dat += {"You do not have chitinous biomass to create products.<BR>Please, render down bees or chitinous produce in the reactor and activate it.<BR>
 					<A href='?src=\ref[src];action=menu'>Return to menu</A>"}
 			if("complete")
 
@@ -632,10 +691,15 @@
 	var/S = 0
 	for(var/obj/item/weapon/reagent_containers/food/snacks/grown/I in contents)
 		S += 5
+		var/amount
 		if(I.reagents.get_reagent_amount(NUTRIMENT) < 0.1)
-			points += 1
+			amount = 1
 		else
-			points += I.reagents.get_reagent_amount(NUTRIMENT)*biomass_coefficient
+			amount = I.reagents.get_reagent_amount(NUTRIMENT)*biomass_coefficient
+		if(I.seed && I.seed.chitinous)
+			cpoints += amount
+		else
+			points += amount
 		qdel(I)
 	if(S)
 		processing = 1
@@ -649,12 +713,15 @@
 	else
 		menustat = "void"
 
-/obj/machinery/biogenerator/proc/check_cost(var/cost)
-	if (cost > points)
-		menustat = "nopoints"
+/obj/machinery/biogenerator/proc/check_cost(var/cost, var/uses_cbiomass = FALSE)
+	if (cost > (uses_cbiomass ? cpoints : points))
+		menustat = uses_cbiomass ? "nocpoints" : "nopoints"
 		return 1
 	else
-		points -= cost
+		if(uses_cbiomass)
+			cpoints -= cost
+		else
+			points -= cost
 		processing = 1
 		update_icon()
 		updateUsrDialog()
@@ -668,7 +735,7 @@
 	if(!(num in (recipe.other_amounts + 1)))
 		return 0
 
-	if(check_cost(recipe.cost*num))
+	if(check_cost(recipe.cost*num, recipe.uses_cbiomass))
 		return 0
 
 	if(recipe.reagent)
@@ -683,6 +750,24 @@
 	menustat = "complete"
 	update_icon()
 	return 1
+
+/obj/machinery/biogenerator/proc/exchange_biomass(var/to_chitinous)
+	if(processing)
+		return FALSE
+	if(to_chitinous)
+		if(points < CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO)
+			menustat = "nopoints"
+			return FALSE
+		points -= CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO
+		cpoints += CBIOMASS_EXCHANGE_CHUNK
+	else
+		if(cpoints < CBIOMASS_EXCHANGE_CHUNK)
+			menustat = "nocpoints"
+			return FALSE
+		cpoints -= CBIOMASS_EXCHANGE_CHUNK
+		points += CBIOMASS_EXCHANGE_CHUNK * CBIOMASS_EXCHANGE_RATIO
+	menustat = "menu"
+	return TRUE
 
 /obj/machinery/biogenerator/proc/has_produce_loaded()
 	return locate(/obj/item/weapon/reagent_containers/food/snacks/grown/) in contents
@@ -710,6 +795,10 @@
 				update_icon()
 		if("eject")
 			eject_produce()
+		if("to_cbiomass")
+			exchange_biomass(TRUE)
+		if("to_biomass")
+			exchange_biomass(FALSE)
 		if("create")
 			create_product(href_list["item"],text2num(href_list["num"]))
 		if("menu")

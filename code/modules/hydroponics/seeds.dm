@@ -28,6 +28,9 @@
 		seed = SSplant.seeds[seed_type]
 	update_appearance()
 
+/obj/item/seeds/proc/can_be_planted()
+	return TRUE
+
 //Updates strings and icon appropriately based on seed datum.
 /obj/item/seeds/proc/update_appearance()
 	if(!seed)
@@ -39,6 +42,9 @@
 
 /obj/item/seeds/examine(mob/user)
 	..()
+	examine_genome(user)
+
+/obj/item/seeds/proc/examine_genome(mob/user)
 	if(seed && !seed.roundstart)
 		to_chat(user, "It's tagged as variety <span class='info'>#[seed.uid].</span>")
 	else
@@ -2184,3 +2190,115 @@
 	nutrient_consumption = 0.05
 	growth_stages = 2
 	voracious = 1
+
+/datum/seed/insect
+	plant_dmi = null
+	products = list()
+	potency = INSECT_GENOME_POTENCY
+	yield = INSECT_GENOME_YIELD
+	maturation = INSECT_GENOME_MATURATION
+	production = INSECT_GENOME_PRODUCTION
+	endurance = INSECT_GENOME_ENDURANCE
+	lifespan = INSECT_GENOME_LIFESPAN
+	nutrient_consumption = INSECT_GENOME_NUTRIENT_CONSUMPTION
+	fluid_consumption = INSECT_GENOME_FLUID_CONSUMPTION
+	ideal_light = INSECT_GENOME_IDEAL_LIGHT
+	light_tolerance = INSECT_GENOME_LIGHT_TOLERANCE
+	lowkpa_tolerance = INSECT_GENOME_LOWKPA_TOLERANCE
+	highkpa_tolerance = INSECT_GENOME_HIGHKPA_TOLERANCE
+	toxin_affinity = BEE_TOX_AFFINITY_MIN
+
+/datum/seed/insect/has_gene(var/genetype)
+	return genetype == GENE_MORPHOLOGY || genetype == GENE_XENOPHYSIOLOGY
+
+/datum/seed/insect/get_gene(var/genetype)
+	switch(genetype)
+		if(GENE_MORPHOLOGY)
+			var/datum/plantgene/morphology = new()
+			morphology.genetype = genetype
+			morphology.values = list(
+				null,
+				null,
+				(stinging ? stinging : 0),
+				null,
+				null,
+				(chitinous ? chitinous : 0),
+				(larval_dependent ? larval_dependent : 0),
+				(waxy ? waxy : 0)
+			)
+			return morphology
+		if(GENE_XENOPHYSIOLOGY)
+			var/datum/plantgene/xenophysiology = new()
+			xenophysiology.genetype = genetype
+			xenophysiology.values = list(
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				(eusocial ? eusocial : 0),
+				(tranquil ? tranquil : 0),
+				(hyperaggressive ? hyperaggressive : 0)
+			)
+			return xenophysiology
+	return null
+
+/datum/seed/insect/make_diverged_copy()
+	return new type()
+
+/datum/seed/insect/apply_gene(var/datum/plantgene/gene, var/mode, var/mob/user)
+	if(gene && gene.genetype == GENE_MORPHOLOGY)
+		var/list/old_products = products ? products.Copy() : list()
+		var/list/old_looks = spliced_product_looks ? spliced_product_looks.Copy() : list()
+		..()
+		products = old_products
+		spliced_product_looks = old_looks
+		return
+	..()
+
+/datum/seed/insect/bee
+	name = "honeybee"
+	seed_name = "honeybee"
+	display_name = "honeybees"
+	plural = 1
+	eusocial = TRUE
+	chitinous = TRUE
+	stinging = TRUE
+	ideal_heat = INSECT_BEE_IDEAL_HEAT
+	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
+	chems = list(APITOXIN = list(BEE_APITOXIN_BASE, BEE_APITOXIN_POTENCY_DIVISOR))
+	consume_gasses = list(GAS_OXYGEN = BEE_GAS_CONSUME_AMOUNT)
+	exude_gasses = list(GAS_CARBON = BEE_GAS_EXUDE_AMOUNT)
+
+/datum/seed/insect/hornet
+	name = "hornet"
+	seed_name = "hornet"
+	display_name = "hornets"
+	plural = 1
+	eusocial = TRUE
+	hyperaggressive = TRUE
+	chitinous = TRUE
+	stinging = TRUE
+	larval_dependent = TRUE
+	ideal_heat = INSECT_BEE_IDEAL_HEAT
+	heat_tolerance = INSECT_BEE_HEAT_TOLERANCE
+	ligneous = TRUE
+	voracious = VORACIOUS_CARNIVOROUS
+	chems = list(APITOXIN = list(BEE_APITOXIN_BASE * HORNET_APITOXIN_RATIO, BEE_APITOXIN_POTENCY_DIVISOR / HORNET_APITOXIN_RATIO))
+	consume_gasses = list(GAS_OXYGEN = BEE_GAS_CONSUME_AMOUNT)
+	exude_gasses = list(GAS_CARBON = BEE_GAS_EXUDE_AMOUNT)
+
+/datum/seed/insect/chill
+	name = "chill bug"
+	seed_name = "chill bug"
+	display_name = "chill bugs"
+	plural = 1
+	tranquil = TRUE
+	chitinous = TRUE
+	waxy = TRUE
+	ideal_heat = INSECT_CHILL_IDEAL_HEAT
+	heat_tolerance = INSECT_CHILL_HEAT_TOLERANCE
+	chems = list()
+	consume_gasses = list(GAS_NITROGEN = BEE_GAS_CONSUME_AMOUNT)
+	exude_gasses = list(GAS_OXYGEN = BEE_GAS_EXUDE_AMOUNT)

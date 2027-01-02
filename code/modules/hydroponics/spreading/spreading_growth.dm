@@ -17,7 +17,7 @@
 		if(locate(/obj/effect/plantsegment) in T.contents)
 			continue
 		if(T.density)
-			if(seed.chems && !isnull(seed.chems[PHENOL]))
+			if(seed.chems && !isnull(seed.chems[PHENOL]) && !seed.tranquil)
 				spawn(rand(5,25))
 					T.ex_act(prob(80) ? 3 : 2)
 			continue
@@ -76,7 +76,7 @@
 					do_chem_inject(V)
 					do_carnivorous_bite(V, seed.potency)
 		else
-			if(seed.voracious == 2)
+			if(seed.voracious == 2 && !seed.tranquil)
 				var/mob/living/victim = locate() in range(src,1)
 				if(victim)
 					grab_mob(victim)

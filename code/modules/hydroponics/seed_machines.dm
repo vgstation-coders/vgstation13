@@ -165,6 +165,16 @@
 	icon_state = "traitcopier"
 
 	var/datum/seed/genetics // Currently scanned seed genetic structure.
+	var/static/list/gene_tag_list = list(
+		list("tag" = GENE_PHYTOCHEMISTRY),
+		list("tag" = GENE_MORPHOLOGY),
+		list("tag" = GENE_BIOLUMINESCENCE),
+		list("tag" = GENE_ECOLOGY),
+		list("tag" = GENE_ECOPHYSIOLOGY),
+		list("tag" = GENE_METABOLISM),
+		list("tag" = GENE_DEVELOPMENT),
+		list("tag" = GENE_XENOPHYSIOLOGY)
+	)
 
 /obj/machinery/botany/extractor/New()
 	..()
@@ -235,17 +245,14 @@
 /obj/machinery/botany/extractor/ui_data(mob/user)
 	var/list/data = list()
 	data["kind"] = "extractor"
-	var/static/list/gene_tag_list = list(
-		list("tag" = GENE_PHYTOCHEMISTRY),
-		list("tag" = GENE_MORPHOLOGY),
-		list("tag" = GENE_BIOLUMINESCENCE),
-		list("tag" = GENE_ECOLOGY),
-		list("tag" = GENE_ECOPHYSIOLOGY),
-		list("tag" = GENE_METABOLISM),
-		list("tag" = GENE_DEVELOPMENT),
-		list("tag" = GENE_XENOPHYSIOLOGY)
-	)
-	data["geneTags"] = gene_tag_list
+	if(genetics)
+		var/list/available_tags = list()
+		for(var/list/gene_tag in gene_tag_list)
+			if(genetics.has_gene(gene_tag["tag"]))
+				available_tags += list(gene_tag)
+		data["geneTags"] = available_tags
+	else
+		data["geneTags"] = gene_tag_list
 
 	data["activity"] = active
 
@@ -284,21 +291,30 @@
 	if(action == "scan_genome")
 		if(!loaded_seed)
 			return TRUE
+		var/has_genes = FALSE
+		if(loaded_seed.seed)
+			for(var/list/gene_tag in gene_tag_list)
+				if(loaded_seed.seed.has_gene(gene_tag["tag"]))
+					has_genes = TRUE
+					break
+		if(!has_genes)
+			to_chat(usr, "<span class='warning'>\The [src] can't isolate anything from \the [loaded_seed].</span>")
+			return TRUE
 		last_action = world.time
 		active = 1
-		if(loaded_seed && loaded_seed.seed)
-			genetics = loaded_seed.seed
+		genetics = loaded_seed.seed
 		QDEL_NULL(loaded_seed)
 		return TRUE
 
 	if(action == "get_gene")
 		if(!genetics || !loaded_disk)
 			return TRUE
-		last_action = world.time
-		active = 1
 		var/datum/plantgene/P = genetics.get_gene(params["get_gene"])
 		if(!P)
+			to_chat(usr, "<span class='warning'>\The [src] finds nothing it can isolate.</span>")
 			return TRUE
+		last_action = world.time
+		active = 1
 		loaded_disk.genes += P
 		loaded_disk.genesource = "[genetics.display_name]"
 		if(!genetics.roundstart)

@@ -453,6 +453,13 @@
 	else if(istype(O,/obj/item/weapon/reagent_containers/food/snacks/grown) || istype(O,/obj/item/weapon/grown))
 		to_chat(user, "<span class='warning'>There is already a plant in \the [src]</span>")
 
+	else if(istype(O, /obj/item/seeds))
+		var/obj/item/seeds/S = O
+		if(!S.can_be_planted())
+			to_chat(user, "<span class='warning'>You can't plant \the [S] in \the [src].</span>")
+		else
+			..()
+
 	else if(istype(O, /obj/item/painting_brush))
 		var/obj/item/painting_brush/P = O
 		if (P.paint_color)

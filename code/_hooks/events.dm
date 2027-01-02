@@ -239,6 +239,14 @@
 // mob/living/user
 /event/item_attack_self
 
+// Called by put_in_hand after an item enters a hand.
+// Arguments:
+// obj/item/item: the item picked up
+/event/item_picked_up
+
+// Called by carbon clean_blood after washing.
+/event/cleaned_blood
+
 // Called when a PDA's ringtone is about to be changed.
 // Arguments:
 // mob/user: who's changing the ringtone

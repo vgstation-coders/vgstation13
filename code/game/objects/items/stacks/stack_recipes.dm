@@ -323,6 +323,7 @@ var/datum/stack_recipe_list/blacksmithing_recipes = new("blacksmithing recipes",
 var/list/datum/stack_recipe/metal_recipes = list (
 	new/datum/stack_recipe("floor tile", /obj/item/stack/tile/metal, 1, 4, 60),
 	new/datum/stack_recipe("metal rod",  /obj/item/stack/rods,          1, 2, 60),
+	new/datum/stack_recipe("bee smoker", /obj/item/weapon/bee_smoker,   BEE_SMOKER_METAL_COST, time = 25, one_per_turf = 0, on_floor = 0),
 	new/datum/stack_recipe("conveyor belt", /obj/item/stack/conveyor_assembly, 2, 1, 20, cargonia_boost = 1),
 	new/datum/stack_recipe_list("plated catwalk frames", list(
 		new/datum/stack_recipe("plated catwalk frame",       /obj/item/stack/tile/plated_catwalk,      1, 4, 60),
@@ -552,6 +553,7 @@ var/list/datum/stack_recipe/wood_recipes = list (
 	new/datum/stack_recipe("spit",				/obj/machinery/cooking/grill/spit,		1,		time = 10,	one_per_turf = 1,	on_floor = 1),
 	null,
 	new/datum/stack_recipe("apiary",			/obj/item/apiary,						10,		time = 25,	one_per_turf = 0,	on_floor = 0),
+	new/datum/stack_recipe("Langstroth hive",	/obj/item/apiary/langstroth,			LANGSTROTH_WOOD_COST,	time = 25,	one_per_turf = 0,	on_floor = 0, other_reqs = list(/obj/item/stack/sheet/plasteel = LANGSTROTH_PLASTEEL_COST)),
 	new/datum/stack_recipe("trophy mount",		/obj/item/mounted/frame/trophy_mount,	2,		time = 15									),
 	new/datum/stack_recipe("notice board",		/obj/structure/noticeboard,				2,		time = 15,	one_per_turf = 1,	on_floor = 1, cargonia_boost = 1),
 	null,
@@ -584,6 +586,10 @@ var/list/datum/stack_recipe/wood_recipes = list (
 	new/datum/stack_recipe("baseball bat",		/obj/item/weapon/bat,					10,		time = 8 SECONDS							),
 	new/datum/stack_recipe("wooden club",		/obj/item/weapon/melee/wooden_club,					8,		time = 8 SECONDS					),
 	new/datum/stack_recipe("gold pan", /obj/item/weapon/reagent_containers/glass/goldpan/wood, 5, time = 3 SECONDS, one_per_turf = 0, on_floor = 0),
+	)
+
+var/list/datum/stack_recipe/wood_splinter_recipes = list(
+	new/datum/stack_recipe("wooden plank", /obj/item/stack/sheet/wood, SPLINTERS_PER_PLANK)
 	)
 
 /* =========================================================================

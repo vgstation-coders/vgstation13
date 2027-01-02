@@ -37,7 +37,7 @@
 	// There's a chance for a weed explosion to happen if the weeds take over.
 	// Plants that are themselves weeds (weed_tolerance > 80) are unaffected.
 	if (get_weedlevel() >= WEEDLEVEL_MAX && prob(10))
-		if(!seed || get_weedlevel() >= seed.weed_tolerance + 20 || dead)
+		if(!seed || (!seed.tranquil && get_weedlevel() >= seed.weed_tolerance + 20) || dead)
 			weed_invasion()
 
 	// If we're connected to a pipe lets make sure that gas is flowing through
@@ -97,8 +97,23 @@
 		if(prob(5))
 			mutate()
 
+	var/larval_suppressed = FALSE
+	var/larval_starving = FALSE
+	if(seed.larval_dependent && age >= seed.maturation)
+		var/larval_range = mix(BEE_LARVAL_RANGE_MIN, BEE_LARVAL_RANGE_MAX, clamp(seed.potency / BEE_LARVAL_POTENCY_MAX, 0, 1))
+		for(var/obj/machinery/portable_atmospherics/hydroponics/tray in hydro_trays)
+			if(tray == src || tray.z != z)
+				continue
+			if(get_dist(tray, src) > larval_range)
+				continue
+			if(tray.dead || !tray.seed || !tray.seed.larval_dependent || tray.age >= tray.seed.maturation)
+				continue
+			larval_suppressed = TRUE
+			break
+		larval_starving = !larval_suppressed
+
 	//Consume, 25% of the time
-	if(prob(25))
+	if(prob(25) && !larval_suppressed)
 		if(seed.nutrient_consumption > 0)
 			add_nutrientlevel(-seed.nutrient_consumption * HYDRO_SPEED_MULTIPLIER)
 		if(seed.fluid_consumption > 0)
@@ -139,6 +154,57 @@
 				lastproduce = age
 
 	process_health()
+	if(larval_starving)
+		add_planthealth(-LARVAL_STARVE_DAMAGE)
+	if(seed.eusocial)
+		if(dead)
+			eusocial_spread_timer = 0
+		else
+			if(eusocial_queen != src && !(eusocial_queen && !QDELETED(eusocial_queen) && eusocial_queen.seed == seed && eusocial_queen.is_eusocial_queen()))
+				var/eusocial_range = get_eusocial_range()
+				var/obj/machinery/portable_atmospherics/hydroponics/found_queen = null
+				if(eusocial_range > 0)
+					for(var/obj/machinery/portable_atmospherics/hydroponics/tray in hydro_trays)
+						if(QDELETED(tray) || tray == src || tray.z != z)
+							continue
+						if(get_dist(src, tray) > eusocial_range)
+							continue
+						if(!tray.is_eusocial_queen() || tray.seed != seed)
+							continue
+						found_queen = tray
+						break
+				if(found_queen)
+					eusocial_queen = found_queen
+				else
+					add_planthealth(-EUSOCIAL_ORPHAN_DAMAGE)
+					if(prob(EUSOCIAL_REQUEEN_CHANCE))
+						eusocial_queen = src
+			if(!dead)
+				eusocial_spread_timer++
+				if(eusocial_spread_timer >= max(1, round(seed.maturation)))
+					eusocial_spread_timer = 0
+					var/eusocial_range = get_eusocial_range()
+					if(eusocial_range > 0)
+						var/list/targets = list()
+						for(var/obj/machinery/portable_atmospherics/hydroponics/tray in hydro_trays)
+							if(QDELETED(tray) || tray == src || tray.z != z || !isturf(tray.loc) || tray.dead || tray.closed_system)
+								continue
+							if(get_dist(src, tray) > eusocial_range)
+								continue
+							if(tray.seed && !tray.seed.is_baseline_weed())
+								continue
+							targets += tray
+						if(targets.len)
+							var/obj/machinery/portable_atmospherics/hydroponics/target = pick(targets)
+							var/claimed_weed = target.seed && target.seed.is_baseline_weed()
+							if(claimed_weed)
+								target.remove_plant()
+							target.plant_seed(seed, eusocial_queen)
+							if(claimed_weed)
+								target.weedlevel = WEEDLEVEL_MAX
+								target.pestlevel = PESTLEVEL_MAX
+								target.update_icon()
+							msg_admin_attack("eusocial ([seed.display_name]) has spread out of a tray. <A HREF='?_src_=holder;adminplayerobservecoodjump=1;X=[target.x];Y=[target.y];Z=[target.z]'>(JMP)</a>, last touched by [key_name_last_user]. Seed id: [seed.uid]. ([bad_stuff()])")
 	check_light(T)
 	check_gasses(environment)
 	check_kpa(environment)
@@ -345,7 +411,7 @@
 	if(get_full_nutrientlevel() <= NUTRIENTLEVEL_MAX / 5)
 		overlays += image(icon = icon, icon_state = "over_lownutri3")
 		update_moody_light_index("nutri", icon, "over_lownutri3-moody")
-	if(get_full_weedlevel() >= WEEDLEVEL_MAX/2 || get_full_pestlevel() >= PESTLEVEL_MAX/2 || improper_heat || improper_light || improper_kpa || missing_gas)
+	if(((!seed || !seed.tranquil) && (get_full_weedlevel() >= WEEDLEVEL_MAX/2 || get_full_pestlevel() >= PESTLEVEL_MAX/2)) || improper_heat || improper_light || improper_kpa || missing_gas)
 		overlays += image(icon = icon, icon_state = "over_alert3")
 		update_moody_light_index("alert", icon, "over_alert3-moody")
 	if(get_full_waterlevel() <= WATERLEVEL_MAX/5 && get_full_toxinlevel() <= TOXINLEVEL_MAX/5)
@@ -418,18 +484,17 @@
 			environment.adjust_gas(gas, max(1,round((seed.exude_gasses[gas]*round(seed.potency))/seed.exude_gasses.len)))
 
 /obj/machinery/portable_atmospherics/hydroponics/proc/check_kpa(var/datum/gas_mixture/environment)
-	var/pressure = environment.return_pressure()
-	if(pressure < seed.lowkpa_tolerance || pressure > seed.highkpa_tolerance)
+	if(!seed.pressure_tolerated(environment))
 		improper_kpa = 1
 	else
 		improper_kpa = 0
 
 /obj/machinery/portable_atmospherics/hydroponics/proc/check_temperature(var/datum/gas_mixture/environment)
-	if(abs(environment.temperature - seed.ideal_heat) > seed.heat_tolerance)
+	if(!seed.temperature_tolerated(environment))
 		improper_heat = 1
 		if(seed.alter_temp)
 			//This is totally arbitrary. It just serves to approximate the behavior from when this modified temperature rather than thermal energy.
-			var/energy_cap = seed.potency * 60 * MOLES_CELLSTANDARD
+			var/energy_cap = seed.potency * HYDRO_TRAY_TEMP_ENERGY_FACTOR
 			var/energy_change = clamp(environment.get_thermal_energy_change(seed.ideal_heat), -energy_cap, energy_cap)
 			environment.add_thermal_energy(energy_change)
 	else
@@ -479,7 +544,7 @@
 
 	// Check for pests and weeds.
 	// Some carnivorous plants happily eat pests.
-	if(get_pestlevel() > 0)
+	if(get_pestlevel() > 0 && !seed.tranquil)
 		if(seed.voracious)
 			sum_health += HYDRO_SPEED_MULTIPLIER
 			add_pestlevel(-HYDRO_SPEED_MULTIPLIER * weed_coefficient)
@@ -488,7 +553,7 @@
 			update_icon_after_process = 1
 
 	// Some plants thrive and live off of weeds.
-	if(get_weedlevel() > 0)
+	if(get_weedlevel() > 0 && !seed.tranquil)
 		if(seed.voracious)
 			sum_health += HYDRO_SPEED_MULTIPLIER
 			add_weedlevel(-HYDRO_SPEED_MULTIPLIER * weed_coefficient)

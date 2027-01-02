@@ -20,6 +20,8 @@
 	var/name = "apis mellifera"
 	var/common_name = BEESPECIES_NORMAL
 	var/prefix = ""
+	var/datum/seed/genome_type = /datum/seed/insect/bee
+	var/datum/seed/baseline_genome = null
 	var/worker_product = HONEY
 	var/queen_product = ROYALJELLY
 	var/list/toxic_reagents = list(
@@ -52,16 +54,12 @@
 	var/bee_type = /datum/bee
 	var/queen_type = /datum/bee/queen_bee
 
-	var/min_oxy = 5
 	var/max_oxy = 0
 	var/min_tox = 0
 	var/max_tox = 1
 	var/min_co2 = 0
 	var/max_co2 = 5
-	var/min_n2 = 0
 	var/max_n2 = 0
-	var/minbodytemp = 0
-	var/maxbodytemp = 360
 	var/corpse = /obj/effect/decal/cleanable/bee
 
 	var/slow = 1
@@ -70,11 +68,19 @@
 
 	var/pierce_chance = 0//100 = always pierce through protection
 	var/pierce_damage = 0//100 = deals 100 of the damage if pierce procs
+	var/feeds_larva_meat = FALSE
+	var/queen_rank = BEE_QUEEN_RANK_BEE
+	var/stings_while_sorting = FALSE
+	var/queen_packet_type = /obj/item/queen_bee
+	var/queen_corpse = /obj/effect/decal/cleanable/bee/queen_bee
 
 	var/wild = 0	//wild bees will be angry all the time and never get exhausted
 
-/datum/bee_species/proc/after_sting(var/mob/living/L, var/sting_quality)
-	return
+/datum/bee_species/proc/can_sting()
+	return TRUE
+
+/datum/bee_species/proc/cuddle(var/mob/living/L)
+	return FALSE
 
 //////////////////////////////////////==================================================================================================================================
 //             VOX BEES             ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -84,6 +90,7 @@
 	name = "apis chiliverax"
 	common_name = BEESPECIES_VOX
 	prefix = "chill_"
+	genome_type = /datum/seed/insect/chill
 	worker_product = CHILLWAX
 	queen_product = CHILLWAX
 	toxic_reagents = list(
@@ -98,11 +105,11 @@
 	queen_wanders = 0
 	bee_type = /datum/bee/chill
 	queen_type = /datum/bee/queen_bee/chill
+	queen_rank = BEE_QUEEN_RANK_CHILL
+	queen_packet_type = /obj/item/queen_bee/chill
+	queen_corpse = /obj/effect/decal/cleanable/bee/queen_bee/chill
 
-	min_oxy = 0
 	max_oxy = 1
-	min_n2 = 5
-	maxbodytemp = 400
 	corpse = /obj/effect/decal/cleanable/bee/chill
 
 	damage_coef = 0
@@ -110,22 +117,20 @@
 
 /datum/bee/chill
 	corpse = /obj/effect/decal/cleanable/bee/chill
-
-/datum/bee/chill/New()
-	..()
-	species = bees_species[BEESPECIES_VOX]
+	species_key = BEESPECIES_VOX
 
 /datum/bee/queen_bee/chill
 	corpse = /obj/effect/decal/cleanable/bee/queen_bee/chill
+	species_key = BEESPECIES_VOX
 
-/datum/bee/queen_bee/chill/New()
-	..()
-	species = bees_species[BEESPECIES_VOX]
+/datum/bee_species/chill/can_sting()
+	return FALSE
 
-//can only occur when fired from a chillgun
-/datum/bee_species/chill/after_sting(var/mob/living/L, var/sting_quality)
+/datum/bee_species/chill/cuddle(var/mob/living/L)
 	if (L.reagents)
-		L.reagents.add_reagent(CHILLWAX,1)
+		L.reagents.add_reagent(CHILLWAX, CHILL_CUDDLE_WAX)
+	L.visible_message("<span class='notice'>The [common_name]s cuddle up to \the [L]!</span>", "<span class='notice'>The [common_name]s cuddle you!</span>")
+	return TRUE
 
 
 //////////////////////////////////////==================================================================================================================================
@@ -136,6 +141,7 @@
 	name = "vespa crabro"
 	common_name = BEESPECIES_HORNET
 	prefix = "hornet_"
+	genome_type = /datum/seed/insect/hornet
 	worker_product = null
 	queen_product = ROYALJELLY
 	toxic_reagents = list()
@@ -146,6 +152,9 @@
 	queen_wanders = 0
 	bee_type = /datum/bee/hornet
 	queen_type = /datum/bee/queen_bee/hornet
+	queen_rank = BEE_QUEEN_RANK_HORNET
+	queen_packet_type = /obj/item/queen_bee/hornet
+	queen_corpse = /obj/effect/decal/cleanable/bee/queen_bee/hornet
 
 	corpse = /obj/effect/decal/cleanable/bee/hornet
 
@@ -155,20 +164,16 @@
 
 	pierce_chance = 20
 	pierce_damage = 40
+	feeds_larva_meat = TRUE
+	stings_while_sorting = TRUE
 
 	wild = 1
 
 /datum/bee/hornet
 	corpse = /obj/effect/decal/cleanable/bee/hornet
-
-/datum/bee/hornet/New()
-	..()
-	species = bees_species[BEESPECIES_HORNET]
+	species_key = BEESPECIES_HORNET
 
 /datum/bee/queen_bee/hornet
 	corpse = /obj/effect/decal/cleanable/bee/queen_bee/hornet
-
-/datum/bee/queen_bee/hornet/New()
-	..()
-	species = bees_species[BEESPECIES_HORNET]
+	species_key = BEESPECIES_HORNET
 

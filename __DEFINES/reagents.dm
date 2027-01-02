@@ -198,7 +198,11 @@
 #define CHERRYJELLY 			"cherryjelly"
 #define HONEY			"honey"
 #define ROYALJELLY			"royaljelly"
+#define QUEEN_PACKET_ROYALJELLY 10
 #define CHILLWAX			"chillwax"
+#define APITOXIN			"apitoxin"
+#define CHITOSAN			"chitosan"
+#define CHITOSAN_PER_ITEM 5
 #define DIPPING_SAUCE	"dippingsauce"
 #define DISCOUNT 			"discount"
 #define IRRADIATEDBEANS 			"irradiatedbeans"

@@ -424,6 +424,7 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 		else
 			temperature_alert = TEMP_ALARM_HEAT_STRONG
 			adjustBruteLoss(heat_damage_per_tick)
+	return atmos_suitable
 
 /mob/living/simple_animal/gib(var/animation = 0, var/meat = 1)
 	if(status_flags & BUDDHAMODE)
@@ -719,18 +720,24 @@ var/global/list/animal_count = list() //Stores types, and amount of animals of t
 	if(health <= 0 && stat != DEAD)
 		death()
 
-/mob/living/simple_animal/adjustFireLoss(damage)
+/mob/living/simple_animal/proc/get_fire_loss_after_modifiers(var/damage)
 	damage *= burn_damage_modifier
 	if(status_flags & GODMODE)
-		return 0
+		return null
 	if(mutations.Find(M_RESIST_HEAT))
-		return 0
+		return null
 	if(INVOKE_EVENT(src, /event/damaged, "kind" = BURN, "amount" = damage))
-		return 0
+		return null
 	if(skinned())
 		damage = damage * 2
 	if(purge)
 		damage = damage * 2
+	return damage
+
+/mob/living/simple_animal/adjustFireLoss(damage)
+	damage = get_fire_loss_after_modifiers(damage)
+	if(isnull(damage))
+		return 0
 	health = clamp(health - damage, 0, maxHealth)
 	if(health <= 0 && stat != DEAD)
 		death()

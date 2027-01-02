@@ -44,6 +44,9 @@
 		/obj/item/trash/soda_cans										 = list(ALUMINUM,10),
 		/obj/item/weapon/ectoplasm 										 = list(ECTOPLASM,5),
 		/obj/item/trash/egg												 = list(CALCIUMCARBONATE,1),
+		/obj/item/stack/bee_eggs											 = list(NUTRIMENT, BEE_EGG_NUTRIMENT),
+		/obj/item/weapon/reagent_containers/food/snacks/wasp_larva			 = list(NUTRIMENT, WASP_LARVA_NUTRIENT),
+		/obj/item/queen_bee                   = list(ROYALJELLY, QUEEN_PACKET_ROYALJELLY),
 		/obj/item/seeds	                      = list(BLACKPEPPER,5),
 		/obj/item/device/flashlight/flare     = list(SULFUR,10),
 		/obj/item/stack/cable_coil            = list(COPPER, 10),
@@ -78,7 +81,7 @@
 	if (crushable)
 		to_chat(user, "<span class ='warning'>There's already something inside!</span>")
 		return 1
-	if (!is_type_in_list(O, blend_items) && !is_type_in_list(O, juice_items))
+	if (!is_type_in_list(O, blend_items) && !is_type_in_list(O, juice_items) && !is_chitinous_produce(O))
 		to_chat(user, "<span class ='warning'>You can't grind that!</span>")
 		return ..()
 
@@ -113,6 +116,12 @@
 	if (reagents.total_volume >= volume)
 		to_chat(user, "<span class='warning'>There is no more space inside!</span>")
 		return
+	if(is_chitinous_produce(crushable))
+		flick(crush_flick,src)
+		reagents.add_reagent(CHITOSAN, min(CHITOSAN_PER_ITEM, volume - reagents.total_volume))
+		to_chat(user, "<span class='notice'>You grind the contents into dust!</span>")
+		QDEL_NULL(crushable)
+		return
 	if(is_type_in_list(crushable, juice_items))
 		flick(crush_flick,src)
 		to_chat(user, "<span class='notice'>You smash the contents into juice!</span>")
@@ -132,7 +141,6 @@
 		reagents.add_reagent(id[1], min(round(5*sqrt(add_amount)), volume - reagents.total_volume))
 	else if(is_type_in_list(crushable, blend_items))
 		flick(crush_flick,src)
-		to_chat(user, "<span class='notice'>You grind the contents into dust!</span>")
 		var/id = null
 		var/space = volume - reagents.total_volume
 		for(var/i in blend_items)
@@ -141,7 +149,17 @@
 				break
 		if(!id)
 			return
-		if(istype(crushable, /obj/item/weapon/reagent_containers/food/snacks)) //Most growable food
+		if(istype(crushable, /obj/item/stack/bee_eggs))
+			var/obj/item/stack/bee_eggs/eggs = crushable
+			if(!eggs.use(1))
+				return
+			reagents.add_reagent(id[1], min(id[2], space))
+			to_chat(user, "<span class='notice'>You crush an egg into the mortar.</span>")
+			if(!QDELETED(eggs) && eggs.amount > 0)
+				return
+			QDEL_NULL(crushable)
+			return
+		else if(istype(crushable, /obj/item/weapon/reagent_containers/food/snacks)) //Most growable food
 			if(id[1] == "generic")
 				crushable.reagents.trans_to(src,crushable.reagents.total_volume)
 			else
@@ -156,6 +174,7 @@
 		else
 			to_chat(user, "<span class ='warning'>An error was encountered. Report this message.</span>")
 			return
+		to_chat(user, "<span class='notice'>You grind the contents into dust!</span>")
 	else
 		flick(crush_flick,src)
 		to_chat(user, "<span class='notice'>You smash the contents into nothingness.</span>")

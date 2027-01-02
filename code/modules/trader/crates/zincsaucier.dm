@@ -497,7 +497,7 @@ var/global/global_cricket_population = 0
 /obj/item/apiary/langstroth
 	name = "\improper Langstroth hive kit"
 	desc = "A vertically-modular tray-based apiary. You can simply reach in with your hand and smokers will protect you while you harvest honeycombs."
-	icon_state = "langstroth_item"
+	icon_state = "langstroth_hive_item"
 	buildtype = /obj/machinery/apiary/langstroth
 
 
@@ -628,12 +628,12 @@ var/global/global_cricket_population = 0
 
 /obj/machinery/apiary/langstroth
 	name = "\improper Langstroth hive"
-	icon_state = "langstroth"
-	apiary_icon = "langstroth"
+	icon_state = "langstroth_hive"
+	apiary_icon = "langstroth_hive"
 	kit_type = /obj/item/apiary/langstroth
 
 /obj/machinery/apiary/langstroth/attack_hand(mob/user)
-	if(reagents.total_volume <= 0)
+	if(reagents.total_volume <= 0 && !brood.len)
 		alert(user,"There's no honey to harvest yet!","[name]","Ok")
 		return
 
@@ -646,7 +646,36 @@ var/global/global_cricket_population = 0
 			visible_message("<span class='good'>The hive fans smoke, calming the residents for the harvest.</span>")
 
 		if(do_after(user, loc, 50))
-			if(harvest_honeycombs())
-				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
+			var/had_honey = reagents.total_volume >= 1
+			var/had_larva = species && species.feeds_larva_meat && brood.len
+			var/brood_before = brood.len
+			var/harvested_combs = harvest_honeycombs()
+			var/harvested_eggs = brood.len < brood_before && !(species && species.feeds_larva_meat)
+			if(harvested_combs && harvested_eggs)
+				to_chat(user, "<span class='notice'>You successfully harvest the honeycombs and collect some brood eggs.</span>")
+			else if(harvested_combs)
+				if(had_honey && had_larva)
+					to_chat(user, "<span class='notice'>You harvest the honeycombs and collect some wasp larva.</span>")
+				else if(had_larva)
+					to_chat(user, "<span class='notice'>You raid the brood comb and collect some wasp larva.</span>")
+				else
+					to_chat(user, "<span class='notice'>You successfully harvest the honeycombs.</span>")
+			else if(harvested_eggs)
+				to_chat(user, "<span class='notice'>You collect some brood eggs.</span>")
 			else
 				to_chat(user, "<span class='notice'>You somehow didn't find a single honeycomb in there.</span>")
+
+/obj/machinery/apiary/langstroth/harvest_honeycombs()
+	. = ..()
+	if(species && species.feeds_larva_meat)
+		return .
+	var/egg_count = min(brood.len, LANGSTROTH_EGGS_PER_HARVEST)
+	if(!egg_count)
+		return .
+	if(!genome)
+		if(!species)
+			species = bees_species[BEESPECIES_NORMAL]
+		set_genome(new species.genome_type)
+	new /obj/item/stack/bee_eggs(get_turf(src), egg_count, genome)
+	brood.Cut(1, egg_count + 1)
+	return .

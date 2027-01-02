@@ -60,6 +60,12 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	var/juicy = 0					// 0 = no, 1 = splatters when thrown, 2 = slips
 	var/noreact = 0					// If 1, chems do not react inside the plant.
 	var/gas_absorb = 0              // If 1, absorbs the gasses from consume_gasses and turns them into reagents inside the fruit.
+	var/eusocial = 0
+	var/tranquil = 0
+	var/hyperaggressive = 0
+	var/chitinous = 0
+	var/larval_dependent = 0
+	var/waxy = 0
 
 	// Cosmetics.
 	var/plant_dmi = 'icons/obj/hydroponics/apple.dmi'// DMI  to use for the plant growing in the tray.
@@ -238,10 +244,13 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	return FALSE
 
 /datum/seed/proc/randomize_icon()
-	var/random = rand(1, SSplant.roundstart_seeds)
-	var/random_key = SSplant.seeds[random]
-	var/datum/seed/random_seed = SSplant.seeds[random_key]
-	set_icon(random_seed)
+	while(TRUE)
+		var/random = rand(1, SSplant.roundstart_seeds)
+		var/random_key = SSplant.seeds[random]
+		var/datum/seed/random_seed = SSplant.seeds[random_key]
+		if(random_seed && random_seed.plant_dmi)
+			set_icon(random_seed)
+			return
 
 /datum/seed/proc/set_icon(datum/seed/seed)
 	plant_dmi = seed.plant_dmi
@@ -269,6 +278,8 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		return
 	if(immutable > 0)
 		return
+
+	var/gene_values_len = length(gene.values)
 
 	switch(gene.genetype)
 		if(GENE_PHYTOCHEMISTRY)
@@ -313,15 +324,40 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 				products |= gene.values[1]
 			switch(mode)
 				if(GENEGUN_MODE_PURGE)
-					thorny 				= gene.values[2]
-					stinging 			= gene.values[3]
-					ligneous 			= gene.values[4]
-					juicy 				= gene.values[5]
+					if(!isnull(gene.values[2]))
+						thorny 				= gene.values[2]
+					if(!isnull(gene.values[3]))
+						stinging 			= gene.values[3]
+					if(!isnull(gene.values[4]))
+						ligneous 			= gene.values[4]
+					if(!isnull(gene.values[5]))
+						juicy 				= gene.values[5]
+					if(gene_values_len >= 6 && !isnull(gene.values[6]))
+						chitinous 			= gene.values[6]
+					if(gene_values_len >= 7 && !isnull(gene.values[7]))
+						larval_dependent 	= gene.values[7]
+					if(gene_values_len >= 8 && !isnull(gene.values[8]))
+						waxy 				= gene.values[8]
 				if(GENEGUN_MODE_SPLICE)
-					thorny 				= max(gene.values[2], thorny)
-					stinging 			= max(gene.values[3], stinging)
-					ligneous 			= max(gene.values[4], ligneous)
-					juicy 				= max(gene.values[5], juicy)
+					if(!isnull(gene.values[2]))
+						thorny 				= max(gene.values[2], thorny)
+					if(!isnull(gene.values[3]))
+						stinging 			= max(gene.values[3], stinging)
+					if(!isnull(gene.values[4]))
+						ligneous 			= max(gene.values[4], ligneous)
+					if(!isnull(gene.values[5]))
+						juicy 				= max(gene.values[5], juicy)
+					if(gene_values_len >= 6 && !isnull(gene.values[6]))
+						chitinous 			= max(gene.values[6], chitinous)
+					if(gene_values_len >= 7 && !isnull(gene.values[7]))
+						larval_dependent 	= max(gene.values[7], larval_dependent)
+					if(gene_values_len >= 8 && !isnull(gene.values[8]))
+						waxy 				= max(gene.values[8], waxy)
+			if(chitinous && ligneous)
+				if(gene_values_len >= 6 && gene.values[6])
+					ligneous = 0
+				else
+					chitinous = 0
 
 		if(GENE_BIOLUMINESCENCE)
 			switch(mode)
@@ -394,26 +430,48 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		if(GENE_XENOPHYSIOLOGY)
 			switch(mode)
 				if(GENEGUN_MODE_PURGE)
-					teleporting 		= gene.values[1]
-					alter_temp 			= gene.values[2]
-					noreact 			= gene.values[3]
-					gas_absorb          = gene.values[6]
+					if(!isnull(gene.values[1]))
+						teleporting 		= gene.values[1]
+					if(!isnull(gene.values[2]))
+						alter_temp 			= gene.values[2]
+					if(!isnull(gene.values[3]))
+						noreact 			= gene.values[3]
+					if(gene_values_len >= 6 && !isnull(gene.values[6]))
+						gas_absorb          = gene.values[6]
+					if(gene_values_len >= 7 && !isnull(gene.values[7]))
+						eusocial 			= gene.values[7]
+					if(gene_values_len >= 8 && !isnull(gene.values[8]))
+						tranquil 			= gene.values[8]
+					if(gene_values_len >= 9 && !isnull(gene.values[9]))
+						hyperaggressive 	= gene.values[9]
 				if(GENEGUN_MODE_SPLICE)
-					teleporting 		= max(gene.values[1], teleporting)
-					alter_temp 			= max(gene.values[2], alter_temp)
-					noreact 			= max(gene.values[3], noreact)
-					gas_absorb          = max(gene.values[6], gas_absorb)
-			var/list/new_gasses = gene.values[4]
-			if(islist(new_gasses))
-				if(!exude_gasses || mode == GENEGUN_MODE_PURGE)
-					exude_gasses = list()
-				exude_gasses |= new_gasses
-			new_gasses.len = 0
-			new_gasses = gene.values[5]
-			if(islist(new_gasses))
-				if(!consume_gasses || mode == GENEGUN_MODE_PURGE)
-					consume_gasses = list()
-				consume_gasses |= new_gasses
+					if(!isnull(gene.values[1]))
+						teleporting 		= max(gene.values[1], teleporting)
+					if(!isnull(gene.values[2]))
+						alter_temp 			= max(gene.values[2], alter_temp)
+					if(!isnull(gene.values[3]))
+						noreact 			= max(gene.values[3], noreact)
+					if(gene_values_len >= 6 && !isnull(gene.values[6]))
+						gas_absorb          = max(gene.values[6], gas_absorb)
+					if(gene_values_len >= 7 && !isnull(gene.values[7]))
+						eusocial 			= max(gene.values[7], eusocial)
+					if(gene_values_len >= 8 && !isnull(gene.values[8]))
+						tranquil 			= max(gene.values[8], tranquil)
+					if(gene_values_len >= 9 && !isnull(gene.values[9]))
+						hyperaggressive 	= max(gene.values[9], hyperaggressive)
+			if(gene_values_len >= 4)
+				var/list/new_gasses = gene.values[4]
+				if(islist(new_gasses))
+					if(!exude_gasses || mode == GENEGUN_MODE_PURGE)
+						exude_gasses = list()
+					exude_gasses |= new_gasses
+					new_gasses.len = 0
+			if(gene_values_len >= 5)
+				var/list/new_gasses = gene.values[5]
+				if(islist(new_gasses))
+					if(!consume_gasses || mode == GENEGUN_MODE_PURGE)
+						consume_gasses = list()
+					consume_gasses |= new_gasses
 
 	var/text = "([timestamp()]) Plant engineered by [key_name(usr)], mode: [mode] (cf __DEFINES/hydroponics.dm). |"
 	text += " Plant is now [voracious ? "voracious" : "NO LONGER carnivorous."] |"
@@ -426,6 +484,9 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		text += "[chemical], vol: [chems[chemical][1]], potency: [chems[chemical][2]]."
 
 	mutation_log += text
+
+/datum/seed/proc/has_gene(var/genetype)
+	return TRUE
 
 //Returns a list of the desired trait values.
 /datum/seed/proc/get_gene(var/genetype)
@@ -447,7 +508,10 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 				(thorny           	 	? thorny           		: 0),
 				(stinging            	? stinging            	: 0),
 				(ligneous             	? ligneous            	: 0),
-				(juicy             		? juicy             	: 0)
+				(juicy             		? juicy             	: 0),
+				(chitinous 				? chitinous 			: 0),
+				(larval_dependent 		? larval_dependent 		: 0),
+				(waxy 					? waxy 					: 0)
 			)
 		if(GENE_BIOLUMINESCENCE)
 			P.values = list(
@@ -493,7 +557,10 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 				(noreact				? noreact				: 0),
 				(exude_gasses    		? exude_gasses    		: 0),
 				(consume_gasses    		? consume_gasses    	: 0),
-				(gas_absorb             ? gas_absorb            : 0)
+				(gas_absorb             ? gas_absorb            : 0),
+				(eusocial 				? eusocial 				: 0),
+				(tranquil 				? tranquil 				: 0),
+				(hyperaggressive 		? hyperaggressive 		: 0)
 			)
 	return (P ? P : 0)
 
@@ -503,6 +570,24 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		uid = SSplant.seeds.len + 1
 		name = "[uid]"
 		SSplant.seeds[name] = src
+
+/datum/seed/proc/same_line(var/datum/seed/other)
+	if(!other)
+		return FALSE
+	if(other == src)
+		return TRUE
+	return name == other.name && name != "new line"
+
+/datum/seed/proc/temperature_tolerated(var/datum/gas_mixture/air)
+	return abs(air.temperature - ideal_heat) <= heat_tolerance
+
+/datum/seed/proc/pressure_tolerated(var/datum/gas_mixture/air)
+	var/pressure = air.return_pressure()
+	return pressure >= lowkpa_tolerance && pressure <= highkpa_tolerance
+
+//A spot with no air at all is not held against the seed, the same as the callers that skip null air.
+/datum/seed/proc/air_tolerated(var/datum/gas_mixture/air)
+	return !air || (temperature_tolerated(air) && pressure_tolerated(air))
 
 //Place the plant products at the feet of the user.
 /datum/seed/proc/harvest(var/mob/user, var/atom/movable/holder)
@@ -517,25 +602,184 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 			var/obj/machinery/portable_atmospherics/hydroponics/tray = holder
 			update_product(tray.harvest)//because the same seed datum might be shared by multiple trays, we only call update_product() right before harvest.
 
-		generate_product((holder && holder.Adjacent(user)) || !holder ? get_turf(user) : get_turf(holder), user)
+		var/turf/harvest_turf = (holder && holder.Adjacent(user)) || !holder ? get_turf(user) : get_turf(holder)
+		generate_product(harvest_turf, user)
+		if(tranquil && harvest_turf && prob(TRANQUIL_HARVEST_EXTRA_CHANCE))
+			if(prob(50))
+				var/datum/seed/weed = SSplant.seeds[pick(weed_invasion_seeds)]
+				if(weed && weed.products && weed.products.len)
+					weed.generate_product(harvest_turf, user, round(potency), 1)
+			else
+				var/critter_type = pick(/mob/living/simple_animal/bee, /mob/living/simple_animal/cockroach, /mob/living/simple_animal/cricket)
+				if(critter_type == /mob/living/simple_animal/bee)
+					var/mob/living/simple_animal/bee/harvested_bee = new(harvest_turf)
+					harvested_bee.addBee(new /datum/bee())
+				else
+					new critter_type(harvest_turf)
 
-/datum/seed/proc/generate_product(var/turf/T, mob/harvester)
+/datum/seed/proc/get_analyzer_other_data()
+	var/list/dat = list()
+	if(harvest_repeat)
+		dat += "This plant can be harvested repeatedly.<br>"
+		if(harvest_repeat > 1)
+			dat += "This plant harvests itself when ready.<br>"
+
+	if(immutable == -1)
+		dat += "This plant is highly mutable.<br>"
+	else if(immutable > 0)
+		dat += "This plant does not possess genetics that are alterable.<br>"
+
+	if(mutants && mutants.len)
+		dat += "It exhibits a high degree of potential subspecies mutations.<br>"
+
+	if(products && products.len)
+		dat += "The mature plant will produce [products.len == 1 ? "fruit" : "[products.len] varieties of fruit"].<br>"
+
+	if(nutrient_consumption == 0)
+		dat += "It does not require nutrients to subsist.<br>"
+	else
+		dat += "It consumes [nutrient_consumption] unit[nutrient_consumption == 1 ? "" : "s"] of nutrient per cycle.<br>"
+
+	if(fluid_consumption == 0)
+		dat += "It does not require any fluids to subsist.<br>"
+	else if(toxin_affinity < 5)
+		dat += "It requires [fluid_consumption] unit[fluid_consumption == 1 ? "" : "s"] of water per cycle.<br>"
+	else if(toxin_affinity > 7)
+		dat += "It requires [fluid_consumption] unit[fluid_consumption == 1 ? "" : "s"] of toxins per cycle.<br>"
+	else if(toxin_affinity >= 5 && toxin_affinity <= 7)
+		dat += "It requires [fluid_consumption * 0.5] unit[fluid_consumption == 1 ? "" : "s"] of both water and toxins per cycle.<br>"
+
+	dat += "It thrives in a temperature of [ideal_heat] Kelvin and can tolerate deviations of up to [heat_tolerance] Kelvin.<br>"
+
+	dat += "It can tolerate pressures between [lowkpa_tolerance] and [highkpa_tolerance] kPa.<br>"
+
+	dat += "It thrives in a light level of [ideal_light] lumen[ideal_light == 1 ? "" : "s"], and can tolerate a deviation of up to [light_tolerance] lumen[light_tolerance == 1 ? "" : "s"] from it.<br>"
+
+	dat += "It has a toxin affinity of [toxin_affinity] "
+	if(toxin_affinity < 5)
+		dat += "and will get damaged if exposed to them.<br>"
+	else if(toxin_affinity > 7)
+		dat += "and will require toxins as a fluid, getting damaged if exposed to water.<br>"
+	else if(toxin_affinity >= 5 && toxin_affinity <= 7)
+		dat += "and requires both water and toxins, being able somewhat to tolerate either.<br>"
+
+	dat += "It has a pest tolerance of [pest_tolerance]. "
+	if(pest_tolerance < 30)
+		dat += "It is highly sensitive to them.<br>"
+	else if(pest_tolerance > 70)
+		dat += "It is remarkably resistant to them.<br>"
+	else
+		dat += "It is average.<br>"
+
+	dat += "It has a weed tolerance of [weed_tolerance]. "
+	if(weed_tolerance < 30)
+		dat += "It is highly sensitive to them.<br>"
+	else if(weed_tolerance > 70)
+		dat += "It is remarkably resistant to them.<br>"
+	else
+		dat += "It is average.<br>"
+
+	if(consume_gasses)
+		for(var/gas in consume_gasses)
+			dat += "It will consume [consume_gasses[gas]] moles of [gas] from the environment per cycle.<br>"
+	if(gas_absorb)
+		dat += "It will absorb the consumed gases, slowly gaining potency as it does.<br>Its produce can also absorb the consumed gases and will slowly turn them into reagents.<br>"
+	if(exude_gasses)
+		for(var/gas in exude_gasses)
+			var/amount = max(1,round((exude_gasses[gas]*round(potency))/exude_gasses.len))
+			dat += "It will exude [amount] moles of [gas] into the environment per cycle.<br>"
+
+	switch(spread)
+		if(1)
+			dat += "It is capable of growing beyond the confines of a tray.<br>"
+		if(2)
+			dat += "It is a robust and vigorous vine that will spread rapidly.<br>"
+
+	if(hematophage)
+		dat += "It is a highly specialized hematophage that will only draw nutrients from blood.<br>"
+
+	switch(voracious)
+		if(1)
+			dat += "It is omnivorous and will eat tray pests and weeds for sustenance.<br>"
+		if(2)
+			dat	+= "It is carnivorous and poses a significant threat to living things around it.<br>"
+
+	if(alter_temp)
+		dat += "It will gradually alter the local room temperature to match its ideal habitat.<br>"
+
+	if(ligneous)
+		dat += "It is a ligneous plant with strong and robust stems.<br>"
+
+	if(chitinous)
+		dat += "It is chitinous and possesses a hardened shell that requires an axe to harvest.<br>"
+
+	if(larval_dependent)
+		dat += "It is larval-dependent and its mature form needs an immature plant of the same trait nearby to subsist.<br>"
+
+	if(waxy)
+		dat += "It is waxy and coated in a layer that deflects liquid sprays, though strong acids can pierce it.<br>"
+
+	if(eusocial)
+		dat += "It is eusocial and will slowly spread to nearby trays.<br>"
+
+	if(tranquil)
+		dat += "It is tranquil and lives peacefully with pests and weeds.<br>"
+
+	if(hyperaggressive)
+		dat += "It is hyperaggressive and its traits turn hostile.<br>"
+
+	if(thorny)
+		dat += "It possesses a cover of sharp thorns.<br>"
+
+	if(stinging)
+		dat += "It possesses a cover of fine stingers capable of releasing chemicals on touch.<br>"
+
+	if(teleporting)
+		dat += "It possesses a high degree of temporal/spatial instability and may cause spontaneous bluespace disruptions.<br>"
+
+	switch(juicy)
+		if(1)
+			dat += "Its fruit is soft-skinned and abudantly juicy.<br>"
+		if(2)
+			dat	+= "Its fruit is excessively soft and juicy.<br>"
+
+	if(biolum)
+		if(biolum_colour == "#FFFFFF")
+			dat += "It is bio-luminescent and glows pure white.<br>" //exception for shardlime
+		else
+			dat += "It is [biolum_colour ? "<font color='[biolum_colour]'>bio-luminescent</font>" : "bio-luminescent"].<br>"
+	return dat
+
+/datum/seed/insect/get_analyzer_other_data()
+	return list()
+
+/datum/seed/proc/is_baseline_weed()
+	return (name in weed_invasion_seeds) && roundstart && SSplant && SSplant.seeds[name] == src
+
+/datum/seed/proc/generate_product(var/turf/T, mob/harvester, var/potency_override = null, var/yield_override = null)
 	add_newline_to_controller()
 
-	if(yield < 1)
+	var/product_count = isnull(yield_override) ? yield : yield_override
+	if(product_count < 1)
 		return
 
 	currently_querying = list()
-	for(var/i = 0;i<yield;i++)
+	for(var/i = 0;i<product_count;i++)
 		var/product_type = pick(products)
 		var/obj/item/product
 
 		if(ispath(product_type, /obj/item/stack))
 			product = drop_stack(product_type, T, 1, null)
 		else if(ispath(product_type, /obj/item/weapon/reagent_containers/food/snacks/grown))
-			product = new product_type(T, custom_plantname = name, harvester = harvester)
+			if(isnull(potency_override))
+				product = new product_type(T, custom_plantname = name, harvester = harvester)
+			else
+				product = new product_type(T, custom_plantname = name, harvester = harvester, potency_override = potency_override)
 		else if(ispath(product_type, /obj/item/weapon/grown))
-			product = new product_type(T, custom_plantname = name)
+			if(isnull(potency_override))
+				product = new product_type(T, custom_plantname = name)
+			else
+				product = new product_type(T, custom_plantname = name, potency_override = potency_override)
 		else
 			product = new product_type(T)
 
@@ -574,7 +818,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 /datum/seed/proc/check_harvest(var/mob/user, var/obj/machinery/portable_atmospherics/hydroponics/tray)
 	var/success = 1
 	var/stung = 0
-	if(thorny || stinging)
+	if((thorny || stinging) && !tranquil)
 		var/mob/living/carbon/human/H = user
 		if(istype(H))
 			if(!H.check_body_part_coverage(HANDS))
@@ -603,28 +847,34 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 										var/drawing = min(15, H.vessel.get_reagent_amount(BLOOD))
 										H.vessel.remove_reagent(BLOOD, drawing)
 										tray.reagents.add_reagent(BLOOD, drawing)
-	if(ligneous && success)
+				if(stung && hyperaggressive)
+					H.load_component(/datum/component/hyper_thorns)
+	if(success && (ligneous || chitinous))
 		success = 0
+		var/required_flags = chitinous ? CHOPWOOD : (SHARP_BLADE|SERRATED_BLADE)
+		var/message_noun = chitinous ? "hard chitin" : "stems"
+		var/required_tool = chitinous ? "an axe" : "something sharp"
+		var/robot_tool = chitinous ? "an axe" : "a sharper tool"
+		var/is_are = chitinous ? "is" : "are"
 		if(istype(user, /mob/living/carbon))
 			var/mob/living/carbon/M = user
 			for(var/obj/item/I in M.held_items)
-				if(I.sharpness_flags & (SHARP_BLADE|SERRATED_BLADE))
+				if(I.sharpness_flags & required_flags)
 					success = 1
 					break
 
 			if(!success)
-				to_chat(M, "<span class='warning'>The stems on this plant are too tough to cut by hand, you'll need something sharp in one of your hands to harvest it.</span>")
+				to_chat(M, "<span class='warning'>The [message_noun] on this plant [is_are] too tough to cut by hand, you'll need [required_tool] in one of your hands to harvest it.</span>")
 
 		if(istype(user, /mob/living/silicon/robot))
 			var/mob/living/silicon/robot/M = user
 			if(M.module_active)
 				var/obj/item/I = M.module_active
-				if(I.sharpness_flags & (SHARP_BLADE|SERRATED_BLADE))
+				if(I.sharpness_flags & required_flags)
 					success = 1
 
 			if(!success)
-				to_chat(M, "<span class='warning'>The stems on this plant are too tough to cut with your claws, you'll need a sharper tool to harvest it.</span>")
-
+				to_chat(M, "<span class='warning'>The [message_noun] on this plant [is_are] too tough to cut with your claws, you'll need [robot_tool] to harvest it.</span>")
 
 	return success
 
@@ -636,6 +886,9 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	seeds.update_seed()
 	return seeds
 
+/datum/seed/proc/make_diverged_copy()
+	return new /datum/seed()
+
 // When the seed in this machine mutates/is modified, the tray seed value
 // is set to a new datum copied from the original. This datum won't actually
 // be put into the global datum list until the product is harvested, though.
@@ -644,7 +897,7 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		return
 
 	//Set up some basic information.
-	var/datum/seed/new_seed = new /datum/seed()
+	var/datum/seed/new_seed = make_diverged_copy()
 	new_seed.name = "new line"
 	new_seed.uid = 0
 	new_seed.roundstart = 0
@@ -704,6 +957,12 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	new_seed.ligneous =				ligneous
 	new_seed.teleporting =			teleporting
 	new_seed.juicy =				juicy
+	new_seed.eusocial =				eusocial
+	new_seed.tranquil =				tranquil
+	new_seed.hyperaggressive =		hyperaggressive
+	new_seed.chitinous =			chitinous
+	new_seed.larval_dependent =		larval_dependent
+	new_seed.waxy =					waxy
 	new_seed.plant_icon_state =		plant_icon_state
 	new_seed.splat_type =			splat_type
 	new_seed.packet_icon =			packet_icon
@@ -713,7 +972,8 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 	new_seed.gas_absorb =           gas_absorb
 	new_seed.noreact =              noreact
 	new_seed.plant_dmi =			plant_dmi
-	new_seed.mutation_log =			mutation_log
+	if(mutation_log)
+		new_seed.mutation_log = mutation_log.Copy()
 	new_seed.mutation_log += "([timestamp()]) Diverged from seed with uid: [uid]."
 
 	ASSERT(istype(new_seed)) //something happened... oh no...
@@ -727,6 +987,31 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		R = chemical_reagents_list[rid]
 		reagent_names += R.name
 	return reagent_names
+
+/datum/seed/proc/get_grown_chem_amounts(var/potency, var/max_volume = GROWN_CHEM_VOLUME_CAP)
+	var/list/amounts = list()
+	if(!chems || !chems.len)
+		return amounts
+	var/list/totals = list()
+	var/totalreagents = 0
+	for(var/rid in chems)
+		var/list/reagent_data = chems[rid]
+		if(!islist(reagent_data) || !reagent_data.len)
+			continue
+		var/rtotal = reagent_data[1]
+		if(reagent_data.len > 1 && potency > 0)
+			rtotal += round(potency/reagent_data[2])
+		totals[rid] = rtotal
+		totalreagents += rtotal
+	if(!totalreagents)
+		return amounts
+	var/coeff = min(max_volume / totalreagents, 1)
+	for(var/rid in totals)
+		amounts[rid] = max(0.1, round(totals[rid]*coeff, 0.1))
+	return amounts
+
+/datum/seed/proc/get_biolum()
+	return BIOLUM_LIGHT_BASE + Ceiling(potency / BIOLUM_POTENCY_DIVISOR)
 
 /datum/seed/proc/update_product(var/maturation_level)
 	if (maturation_level > products_per_maturation_level.len)

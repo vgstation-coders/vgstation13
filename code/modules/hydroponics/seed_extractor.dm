@@ -108,7 +108,8 @@
 	if(istype(AM,/obj/item/seeds))
 		if(contents.len >= MAX_N_OF_ITEMS)
 			return FALSE
-		moveToStorage(AM)
+		if(!moveToStorage(AM))
+			return FALSE
 		updateUsrDialog()
 		return TRUE
 
@@ -131,7 +132,13 @@
 			return
 		var/obj/item/weapon/storage/P = O
 		var/loaded = 0
+		var/refused = FALSE
 		for(var/obj/item/seeds/G in P.contents)
+			if(!G.can_be_planted())
+				if(!refused)
+					to_chat(user, "<span class='warning'>\The [src] can't make anything of \the [G].</span>")
+					refused = TRUE
+				continue
 			++loaded
 			moveToStorage(G)
 			if(contents.len >= MAX_N_OF_ITEMS)
@@ -139,13 +146,17 @@
 				return
 		if (loaded)
 			to_chat(user, "<span class='notice'>You put the seeds from \the [O.name] into [src].</span>")
-		else
+		else if (!refused)
 			to_chat(user, "<span class='notice'>There are no seeds in \the [O.name].</span>")
 		return
 
 	// Loading individual seeds into the machine
 	if(istype(O,/obj/item/seeds))
 		if (!hasSpaceCheck(user))
+			return
+		var/obj/item/seeds/S = O
+		if(!S.can_be_planted())
+			to_chat(user, "<span class='warning'>\The [src] can't make anything of \the [S].</span>")
 			return
 		user.drop_item(force_drop = 1)
 		moveToStorage(O)
@@ -160,6 +171,26 @@
 		S.use(1)
 		new /obj/item/seeds/grassseed(loc)
 		return
+
+	if(istype(O, /obj/item/weapon/bee_net))
+		var/obj/item/weapon/bee_net/N = O
+		var/datum/bee/queen_bee/queen = locate(/datum/bee/queen_bee) in N.caught_bees
+		if(!queen)
+			to_chat(user, "<span class='warning'>There's no queen in \the [N].</span>")
+			return TRUE
+		if(N.caught_bees.len > 1)
+			to_chat(user, "<span class='warning'>There's more than just the queen in \the [N]. Sort them out first.</span>")
+			return TRUE
+		var/obj/item/queen_bee/packet = new queen.species.queen_packet_type(get_turf(src))
+		packet.species = queen.species
+		packet.seed = queen.genome
+		packet.update_seed()
+		N.caught_bees.Remove(queen)
+		N.current_species = null
+		queen.mob = null
+		qdel(queen)
+		to_chat(user, "<span class='notice'>You coax the queen into a fresh packet.</span>")
+		return TRUE
 
 	if(seedify(O, src, user))
 		to_chat(user, "<span class='notice'>You extract some seeds from [O].</span>")
@@ -302,6 +333,18 @@
 				dat += "<span title=\"This plant possesses a cover of fine stingers capable of releasing chemicals on touch.\">STING </span>"
 			if(P.seed.ligneous)
 				dat += "<span title=\"This is a ligneous plant with strong and robust stems.\">WOOD </span>"
+			if(P.seed.chitinous)
+				dat += "<span title=\"This chitinous plant possesses a hardened shell that requires an axe to harvest.\">CHIT </span>"
+			if(P.seed.larval_dependent)
+				dat += "<span title=\"This larval-dependent plant's mature form needs an immature plant of the same trait nearby.\">LARVA </span>"
+			if(P.seed.waxy)
+				dat += "<span title=\"This waxy plant is coated in a layer that deflects liquid sprays, though strong acids can pierce it.\">WAX </span>"
+			if(P.seed.eusocial)
+				dat += "<span title=\"This eusocial plant will slowly spread to nearby trays.\">EUSOC </span>"
+			if(P.seed.tranquil)
+				dat += "<span title=\"This tranquil plant lives peacefully with pests and weeds.\">TRANQ </span>"
+			if(P.seed.hyperaggressive)
+				dat += "<span title=\"This hyperaggressive plant's traits turn hostile.\">HYPER </span>"
 			if(P.seed.teleporting)
 				dat += "<span title=\"This plant possesses a high degree of temporal/spatial instability and may cause spontaneous bluespace disruptions.\">TELE </span>"
 			if(P.seed.toxin_affinity > 7)
@@ -371,6 +414,9 @@
 		return
 
 /obj/machinery/seed_extractor/proc/moveToStorage(var/obj/item/seeds/O as obj)
+	if(!O.can_be_planted())
+		return FALSE
+
 	if(istype(O.loc,/obj/item/weapon/storage))
 		var/obj/item/weapon/storage/S = O.loc
 		S.remove_from_storage(O,src)
@@ -380,8 +426,9 @@
 	for(var/datum/seed_pile/P in piles)
 		if(P.seed == O.seed)
 			P.amount++
-			return
+			return TRUE
 	piles += new /datum/seed_pile(O.seed)
+	return TRUE
 
 /obj/machinery/seed_extractor/proc/hasSpaceCheck(mob/user as mob)
 	if(contents.len >= MAX_N_OF_ITEMS)

@@ -544,8 +544,10 @@
 /datum/recipe/poppypretzel/check_items(obj/container)
 	. = ..()
 	if(. == 1)
-		var/obj/item/seeds/seed_item = locate() in container // Parent call returned 1 so this is expected to be non-null
-		return seed_item.seed_type == "poppies"
+		for(var/obj/item/seeds/seed_item in container)
+			if(seed_item.can_be_planted() && seed_item.seed_type == "poppies")
+				return TRUE
+		return FALSE
 
 /datum/recipe/rofflewaffles
 	reagents = list(PSILOCYBIN = 5, FLOUR = 10)

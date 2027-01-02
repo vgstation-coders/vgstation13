@@ -18,6 +18,16 @@
 	materials = list(MAT_IRON = 200, MAT_GLASS = 100)
 	category = "Misc"
 
+/datum/design/bluespace_bee_net
+	name = "Bluespace Bug Net"
+	desc = "A bug net woven with bluespace fibres, capable of holding an unlimited number of insects."
+	id = "bluespace_bee_net"
+	req_tech = list(Tc_BLUESPACE = 3)
+	build_type = PROTOLATHE
+	build_path = /obj/item/weapon/bee_net/bluespace
+	materials = list(MAT_IRON = 2000, MAT_GLASS = 1000, MAT_URANIUM = 250, MAT_PLASMA = 500, MAT_DIAMOND = 250)
+	category = "Misc"
+
 /datum/design/janicart_upgrade
 	name = "Janicart Upgrade Module"
 	desc = "Used to allow the janicart to clean surfaces while moving."
