@@ -49,6 +49,7 @@
 /datum/unit_test/sammi_program/proc/start_controller(var/datum/npc_controller/sammi/C)
 	C.pending_signals.Cut()
 	C.running = TRUE
+	C.last_logged_error = null
 	C.reset_execution()
 	C.set_paused(FALSE)
 	C.log_line("Started routine.")
@@ -311,6 +312,22 @@
 	start_controller(C)
 	C.tick()
 	TEST_ASSERT(worker.started, "safe SAMMI still uses its tool once the turf is empty")
+
+/datum/unit_test/sammi_program/repeated_error_logged_once/start()
+	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)
+	var/mob/living/silicon/robot/mommi/sammi/programmable/S = make_sammi(T)
+	var/datum/npc_controller/sammi/C = make_controller(S)
+	S.sammi_program.apply_validated("Looping", TRUE, list(list("op" = "pickup", "params" = list("dir" = "west", "match" = "nothing"))))
+	C.program = S.sammi_program
+	start_controller(C)
+	for(var/i = 1 to 6)
+		S.attack_delayer.next_allowed = 0
+		C.tick()
+	var/error_lines = 0
+	for(var/line in C.exec_log)
+		if(findtext(line, "Error:"))
+			error_lines++
+	TEST_ASSERT_EQUAL(error_lines, 1, "a looping program logs a repeated error once")
 
 /datum/unit_test/sammi_program/attack_log_author/start()
 	var/turf/T = locate(run_loc_bottom_left.x + 2, run_loc_bottom_left.y + 2, run_loc_bottom_left.z)

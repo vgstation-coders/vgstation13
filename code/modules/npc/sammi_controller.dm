@@ -288,7 +288,6 @@
 	active_block_id = null
 	last_op = null
 	last_error = null
-	last_logged_error = null
 	next_run_time = 0
 	if(program && length(program.blocks))
 		frame_stack.Add(list(list("blocks" = program.blocks, "idx" = 1, "remaining" = 1, "kind" = "seq", "cond" = null)))

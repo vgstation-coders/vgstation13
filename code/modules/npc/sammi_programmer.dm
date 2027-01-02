@@ -584,6 +584,7 @@
 				return TRUE
 			C.pending_signals.Cut()
 			C.running = TRUE
+			C.last_logged_error = null
 			C.reset_execution()
 			C.set_paused(FALSE)
 			C.log_line("Started '[program.name]'")
