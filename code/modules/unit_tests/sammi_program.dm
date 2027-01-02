@@ -330,14 +330,15 @@
 	TEST_ASSERT_EQUAL(error_lines, 1, "a looping program logs a repeated error once")
 
 /datum/unit_test/sammi_program/log_forging/start()
-	var/forged = "Evil\n\[00:00:00\] GAME: forged\r\tend"
+	var/cr = ascii2text(13)
+	var/forged = "Evil\n\[00:00:00\] GAME: forged[cr]\tend"
 	var/datum/npc_program/P = new /datum/npc_program()
 	var/list/res = P.apply_validated(forged, FALSE, list(
 		list("op" = "say", "params" = list("text" = forged)),
 		list("op" = "set_var", "params" = list("var" = forged, "value" = forged)),
 	))
 	TEST_ASSERT(res["ok"], "program with newline strings validates")
-	TEST_ASSERT(!findtext(P.name, "\n") && !findtext(P.name, "\r") && !findtext(P.name, "\t"), "blueprint name has no line breaks")
+	TEST_ASSERT(!findtext(P.name, "\n") && !findtext(P.name, cr) && !findtext(P.name, "\t"), "blueprint name has no line breaks")
 	TEST_ASSERT(P.name != "Untitled Program" && findtext(P.name, "forged"), "sanitized name is kept")
 	var/list/say_params = P.blocks[1]["params"]
 	var/list/var_params = P.blocks[2]["params"]

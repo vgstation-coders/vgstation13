@@ -63,7 +63,7 @@ var/global/list/npc_program_valid_zones_cache = null
 	if(!istext(raw))
 		return ""
 	// Newlines would let an imported string forge extra lines in the game log.
-	return copytext(strip_html_simple(sanitize_simple(trim(raw), list("\n" = " ", "\r" = " ", "\t" = " "))), 1, max_len + 1)
+	return copytext(strip_html_simple(sanitize_simple(trim(raw), list("\n" = " ", "[ascii2text(13)]" = " ", "\t" = " "))), 1, max_len + 1)
 
 /proc/npc_program_clean_freq(var/raw)
 	var/f = isnum(raw) ? raw : text2num("[raw]")
