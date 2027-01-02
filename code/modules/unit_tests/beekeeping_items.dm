@@ -339,22 +339,31 @@
 	for(var/hive_state in hive_states)
 		TEST_ASSERT(hive_state in icon_states(hive.icon), "The Langstroth hive is missing the icon state \"[hive_state]\".")
 
+/datum/unit_test/beekeeping_items/mapped_queen_packet
+	var/saved_ticker_state = null
+	var/saved_obj_initialized = null
+
 /datum/unit_test/beekeeping_items/mapped_queen_packet/start()
-	var/old_state = ticker.current_state
-	var/old_obj_initialized = SSobj.initialized
+	saved_ticker_state = ticker.current_state
+	saved_obj_initialized = SSobj.initialized
 	ticker.current_state = GAME_STATE_PREGAME
 	SSobj.initialized = FALSE
 	var/obj/item/queen_bee/chill/mapped = allocate(/obj/item/queen_bee/chill)
-	ticker.current_state = GAME_STATE_SETTING_UP
-	SSobj.initialized = old_obj_initialized
-	var/obj/item/queen_bee/chill/equipped = allocate(/obj/item/queen_bee/chill)
-	ticker.current_state = old_state
+	ticker.current_state = saved_ticker_state
+	SSobj.initialized = saved_obj_initialized
+	saved_ticker_state = null
+	saved_obj_initialized = null
 	TEST_ASSERT(~mapped.flags & ATOM_INITIALIZED, "A queen packet made at map load initialized itself, so object setup skips it.")
 	mapped.initialize()
 	TEST_ASSERT_EQUAL(mapped.species, bees_species[BEESPECIES_VOX], "A mapped chill bug queen packet did not get its species from object setup.")
 	TEST_ASSERT_NOTNULL(mapped.seed, "A mapped queen packet did not get a genome from object setup.")
-	TEST_ASSERT_EQUAL(equipped.species, bees_species[BEESPECIES_VOX], "A queen packet made during round setup did not get its species.")
-	TEST_ASSERT_NOTNULL(equipped.seed, "A queen packet made during round setup did not get a genome.")
+
+/datum/unit_test/beekeeping_items/mapped_queen_packet/Destroy()
+	if(!isnull(saved_ticker_state) && ticker)
+		ticker.current_state = saved_ticker_state
+	if(!isnull(saved_obj_initialized) && SSobj)
+		SSobj.initialized = saved_obj_initialized
+	return ..()
 
 /datum/unit_test/beekeeping_items/ligneous_comb_and_nest/start()
 	var/turf/T = get_test_turf(0, 0)

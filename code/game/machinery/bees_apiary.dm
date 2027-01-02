@@ -88,6 +88,16 @@ var/list/apiaries_list = list()
 		age_deaths++
 	worker_bees_inside = max(0, worker_bees_inside - age_deaths)
 
+//Workers die off while the air is outside the genome's range, so callers also hold back their swarms.
+/obj/machinery/apiary/proc/check_air()
+	if(!genome || genome.air_tolerated(return_air()))
+		return TRUE
+	var/deaths = ceil(worker_bees_inside * BEE_HIVE_AIR_DEATH_FRACTION)
+	worker_bees_inside -= deaths
+	for(var/i = 1 to deaths)
+		new species.corpse(get_turf(src))
+	return FALSE
+
 /obj/machinery/apiary/Destroy()
 	apiaries_list.Remove(src)
 	brood.Cut()
@@ -662,7 +672,6 @@ var/list/apiaries_list = list()
 			species = bees_species[BEESPECIES_NORMAL]
 		if (!genome)
 			set_genome(new species.genome_type)
-		var/air_tolerated = genome.air_tolerated(return_air())
 
 		//HANDLE BEEZEEZ
 		if(beezeez)
@@ -750,8 +759,7 @@ var/list/apiaries_list = list()
 					B.homeCall()
 
 		age_workers()
-		if(!air_tolerated)
-			worker_bees_inside -= ceil(worker_bees_inside * BEE_HIVE_AIR_DEATH_FRACTION)
+		var/air_tolerated = check_air()
 
 		if(foreign_workers.len && world.time >= next_foreign_worker_leave)
 			var/datum/bee/B = foreign_workers[1]
@@ -1011,13 +1019,14 @@ var/list/apiaries_list = list()
 			worker_bees_inside += queen_bees_inside
 
 		age_workers()
+		var/air_tolerated = check_air()
 
 		//making noise
 		if(prob(10))
 			playsound(src, 'sound/effects/bees.ogg', min(20+(reagents.total_volume),100), 1)
 
 		//sending out bees to KILL
-		if(worker_bees_inside >= 10 && bees_outside_hive.len < 15 && !campfire_calms())
+		if(air_tolerated && worker_bees_inside >= 10 && bees_outside_hive.len < 15 && !campfire_calms())
 			var/turf/T = get_turf(src)
 			var/mob/living/simple_animal/bee/B_mob = new /mob/living/simple_animal/bee(T, src)
 			var/datum/bee/B = new species.bee_type(src)

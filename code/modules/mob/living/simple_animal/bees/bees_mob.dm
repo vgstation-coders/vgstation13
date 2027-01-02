@@ -531,7 +531,7 @@ var/list/bee_carnivore_prey = list(
 						air_changed = TRUE
 			if(air_changed)
 				environment.update_values()
-			if(genome.alter_temp && abs(environment.temperature - genome.ideal_heat) > genome.heat_tolerance)
+			if(genome.alter_temp && !genome.temperature_tolerated(environment))
 				var/energy_cap = genome.potency * bees.len * BEE_TEMP_ENERGY_SCALE
 				var/energy_change = clamp(environment.get_thermal_energy_change(genome.ideal_heat), -energy_cap, energy_cap)
 				if(energy_change)

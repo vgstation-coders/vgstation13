@@ -119,15 +119,36 @@
 	hive.lastcycle = world.time - hive.cycledelay - 1
 	return hive
 
-/datum/unit_test/proc/beekeeping_ecology_recall(var/obj/machinery/apiary/hive)
-	for(var/datum/bee/B in hive.bees_outside_hive)
-		qdel(B.mob)
+/datum/unit_test/beekeeping_ecology_air
+	abstract_type = /datum/unit_test/beekeeping_ecology_air
+	var/datum/gas_mixture/saved_air = null
+	var/list/saved_gas = null
+	var/saved_temperature = null
 
-/datum/unit_test/beekeeping_ecology_spliced_vacuum/start()
+/datum/unit_test/beekeeping_ecology_air/proc/save_air(var/turf/T)
+	saved_air = beekeeping_test_air(T)
+	saved_gas = saved_air.gas.Copy()
+	saved_temperature = saved_air.temperature
+	return saved_air
+
+// The runner calls this even when a test failed or runtimed, and before it deletes the hives that sent the workers out.
+/datum/unit_test/beekeeping_ecology_air/delete_allocated()
+	for(var/obj/machinery/apiary/hive in allocated)
+		for(var/datum/bee/B in hive.bees_outside_hive)
+			if(B.mob)
+				qdel(B.mob)
+		for(var/obj/effect/decal/cleanable/bee/corpse in get_turf(hive))
+			qdel(corpse)
+	if(saved_air)
+		saved_air.gas = saved_gas
+		saved_air.temperature = saved_temperature
+		saved_air.update_values()
+		saved_air = null
+	..()
+
+/datum/unit_test/beekeeping_ecology_air/spliced_vacuum/start()
 	var/turf/T = get_test_turf(0, 0)
-	var/datum/gas_mixture/air = beekeeping_test_air(T)
-	var/list/original_gas = air.gas.Copy()
-	var/original_temperature = air.temperature
+	save_air(T)
 	beekeeping_xeno_set_air(T, list())
 
 	var/datum/seed/baseline_genome = beekeeping_test_genome()
@@ -161,16 +182,10 @@
 	vacuum_hive.process()
 	TEST_ASSERT_EQUAL(vacuum_hive.bees_outside_hive.len, 1, "A hive spliced with a vacuum-tolerant plant's ecology did not send a worker out into a vacuum.")
 	TEST_ASSERT_EQUAL(vacuum_hive.worker_bees_inside, vacuum_workers - 1, "A hive spliced with a vacuum-tolerant plant's ecology lost workers in a vacuum.")
-	beekeeping_ecology_recall(vacuum_hive)
 
-	air.gas = original_gas
-	air.temperature = original_temperature
-	air.update_values()
-
-/datum/unit_test/beekeeping_ecology_burn_chamber/start()
+/datum/unit_test/beekeeping_ecology_air/burn_chamber/start()
 	var/turf/T = get_test_turf(0, 0)
-	var/datum/gas_mixture/air = beekeeping_test_air(T)
-	var/original_temperature = air.temperature
+	var/datum/gas_mixture/air = save_air(T)
 	var/burn_temperature = INSECT_BEE_MAX_TEMPERATURE * 3
 	air.temperature = burn_temperature
 
@@ -181,6 +196,7 @@
 	baseline_hive.process()
 	TEST_ASSERT_EQUAL(baseline_hive.bees_outside_hive.len, 0, "A baseline hive sent a worker out into a burn chamber.")
 	TEST_ASSERT_EQUAL(baseline_hive.worker_bees_inside, baseline_workers - ceil(baseline_workers * BEE_HIVE_AIR_DEATH_FRACTION), "A baseline hive did not lose workers in a burn chamber.")
+	TEST_ASSERT_NOTNULL(locate(/obj/effect/decal/cleanable/bee) in T, "Workers killed by a burn chamber left no corpses.")
 
 	var/datum/seed/hot_genome = beekeeping_ecology_splice_plant(beekeeping_test_genome(), burn_temperature, 100, 0, INSECT_GENOME_HIGHKPA_TOLERANCE)
 	var/obj/machinery/apiary/hot_hive = beekeeping_ecology_hive(hot_genome, get_test_turf(2, 0))
@@ -188,7 +204,6 @@
 	hot_hive.process()
 	TEST_ASSERT_EQUAL(hot_hive.bees_outside_hive.len, 1, "A hive spliced with a heat-loving plant's ecology did not send a worker out into a burn chamber.")
 	TEST_ASSERT_EQUAL(hot_hive.worker_bees_inside, hot_workers - 1, "A hive spliced with a heat-loving plant's ecology lost workers in a burn chamber.")
-	beekeeping_ecology_recall(hot_hive)
 
 	air.temperature = T20C
 	var/obj/machinery/apiary/room_hive = beekeeping_ecology_hive(beekeeping_test_genome(), get_test_turf(4, 0))
@@ -196,14 +211,34 @@
 	room_hive.process()
 	TEST_ASSERT_EQUAL(room_hive.bees_outside_hive.len, 1, "A baseline hive did not send a worker out at room temperature.")
 	TEST_ASSERT_EQUAL(room_hive.worker_bees_inside, room_workers - 1, "A baseline hive lost workers at room temperature.")
-	beekeeping_ecology_recall(room_hive)
 
-	air.temperature = original_temperature
-
-/datum/unit_test/beekeeping_ecology_forage_range/start()
+/datum/unit_test/beekeeping_ecology_air/angry_nest/start()
 	var/turf/T = get_test_turf(0, 0)
-	var/datum/gas_mixture/air = beekeeping_test_air(get_test_turf(1, 0))
-	var/original_temperature = air.temperature
+	var/datum/gas_mixture/air = save_air(T)
+	var/burn_temperature = INSECT_BEE_MAX_TEMPERATURE * 3
+	air.temperature = burn_temperature
+
+	var/obj/machinery/apiary/wild/angry/baseline_nest = allocate(/obj/machinery/apiary/wild/angry, T)
+	baseline_nest.genome.lifespan = 0
+	baseline_nest.worker_bees_inside = 20
+	baseline_nest.lastcycle = world.time - baseline_nest.cycledelay - 1
+	baseline_nest.process()
+	TEST_ASSERT_EQUAL(baseline_nest.bees_outside_hive.len, 0, "A baseline angry nest sent a swarm out into a burn chamber.")
+	TEST_ASSERT_EQUAL(baseline_nest.worker_bees_inside, 20 - ceil(20 * BEE_HIVE_AIR_DEATH_FRACTION), "A baseline angry nest did not lose workers in a burn chamber.")
+
+	var/obj/machinery/apiary/wild/angry/hot_nest = allocate(/obj/machinery/apiary/wild/angry, get_test_turf(2, 0))
+	var/datum/seed/hot_genome = beekeeping_ecology_splice_plant(beekeeping_test_genome(), burn_temperature, 100, 0, INSECT_GENOME_HIGHKPA_TOLERANCE)
+	hot_genome.lifespan = 0
+	hot_nest.set_genome(hot_genome)
+	hot_nest.worker_bees_inside = 20
+	hot_nest.lastcycle = world.time - hot_nest.cycledelay - 1
+	hot_nest.process()
+	TEST_ASSERT_EQUAL(hot_nest.bees_outside_hive.len, 1, "An angry nest spliced with a heat-loving plant's ecology did not send a swarm out into a burn chamber.")
+	TEST_ASSERT_EQUAL(hot_nest.worker_bees_inside, 19, "An angry nest spliced with a heat-loving plant's ecology lost workers in a burn chamber.")
+
+/datum/unit_test/beekeeping_ecology_air/forage_range/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/datum/gas_mixture/air = save_air(get_test_turf(1, 0))
 	var/burn_temperature = INSECT_BEE_MAX_TEMPERATURE * 3
 	air.temperature = burn_temperature
 
@@ -227,8 +262,6 @@
 	room_bee.mood_change(BEE_OUT_FOR_PLANTS)
 	room_bee.Life()
 	TEST_ASSERT_EQUAL(room_bee.target_plant, tray, "A baseline swarm did not go for a plant at room temperature.")
-
-	air.temperature = original_temperature
 
 /datum/unit_test/beekeeping_ecology_light/start()
 	var/datum/seed/baseline_genome = beekeeping_test_genome()
