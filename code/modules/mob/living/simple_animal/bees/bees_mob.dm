@@ -538,7 +538,7 @@ var/list/bee_carnivore_prey = list(
 					environment.add_thermal_energy(energy_change)
 					environment.update_values()
 		var/temperature_distance = abs(environment.temperature - genome.ideal_heat)
-		if(temperature_distance > genome.heat_tolerance)
+		if(!genome.temperature_tolerated(environment))
 			damage_conditions++
 		var/comfort_limit = genome.heat_tolerance * BEE_HEAT_COMFORT_FRACTION
 		if(temperature_distance > comfort_limit)
@@ -546,8 +546,7 @@ var/list/bee_carnivore_prey = list(
 			heat_slowdown_fraction = edge_span > 0 ? clamp((temperature_distance - comfort_limit) / edge_span, 0, 1) : 1
 		else
 			heat_slowdown_fraction = 0
-		var/pressure = environment.return_pressure()
-		if(pressure < genome.lowkpa_tolerance || pressure > genome.highkpa_tolerance)
+		if(!genome.pressure_tolerated(environment))
 			damage_conditions++
 	else
 		heat_slowdown_fraction = 0
@@ -813,8 +812,9 @@ var/list/bee_carnivore_prey = list(
 				wander = 0
 			else
 				var/list/nearbyPlants = list()
+				var/datum/seed/forage_genome = get_swarm_genome()
 				for(var/obj/machinery/portable_atmospherics/hydroponics/H in view(src,2))//small search radius to more easily control which plants may the bees harvest pollen from
-					if (!H.dead && H.seed && !H.closed_system)
+					if (!H.dead && H.seed && !H.closed_system && (!forage_genome || forage_genome.air_tolerated(H.loc.return_air())))
 						nearbyPlants += H
 				nearbyPlants -= visited_plants
 				if (nearbyPlants.len > 0)

@@ -16,6 +16,7 @@
 	var/station_health = station_bee.health
 	station_bee.Life()
 	TEST_ASSERT_EQUAL(station_bee.health, station_health, "A baseline bee took breathing damage in station air ([station_health] -> [station_bee.health]).")
+	qdel(station_bee)
 
 	beekeeping_xeno_set_air(T, list(GAS_NITROGEN = MOLES_CELLSTANDARD))
 	var/mob/living/simple_animal/bee/adminSpawned/nitrogen_bee = allocate(/mob/living/simple_animal/bee/adminSpawned, T)
@@ -23,6 +24,7 @@
 	var/nitrogen_health = nitrogen_bee.health
 	nitrogen_bee.Life()
 	TEST_ASSERT(abs((nitrogen_health - nitrogen_bee.health) - nitrogen_bee.unsuitable_atmos_damage * nitrogen_bee.oxy_damage_modifier) < 0.001, "A baseline bee did not take unsuitable-atmos damage in nitrogen-only air ([nitrogen_health] -> [nitrogen_bee.health]).")
+	qdel(nitrogen_bee)
 
 	beekeeping_xeno_set_air(T, list(GAS_OXYGEN = MOLES_CELLSTANDARD))
 	var/mob/living/simple_animal/bee/adminSpawned_chill/chill_bee = allocate(/mob/living/simple_animal/bee/adminSpawned_chill, T)
@@ -40,6 +42,7 @@
 	var/nitrogen_health = nitrogen_bee.health
 	nitrogen_bee.Life()
 	TEST_ASSERT_EQUAL(nitrogen_bee.health, nitrogen_health, "A spliced nitrogen-breathing bee took damage in nitrogen-only air.")
+	qdel(nitrogen_bee)
 
 	beekeeping_xeno_set_air(T, list(GAS_OXYGEN = MOLES_CELLSTANDARD))
 	var/mob/living/simple_animal/bee/adminSpawned/oxygen_bee = beekeeping_ecology_bee(spliced_genome, T)

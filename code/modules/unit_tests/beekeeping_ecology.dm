@@ -97,6 +97,139 @@
 	baseline_bee.Life()
 	TEST_ASSERT_EQUAL(baseline_datum.health, baseline_datum.maxHealth, "Baseline bees took pressure damage at station pressure.")
 
+/datum/unit_test/proc/beekeeping_ecology_splice_plant(var/datum/seed/genome, var/ideal_heat, var/heat_tolerance, var/lowkpa, var/highkpa)
+	var/datum/seed/plant = SSplant.seeds["tomato"].diverge(1)
+	plant.ideal_heat = ideal_heat
+	plant.heat_tolerance = heat_tolerance
+	plant.ideal_light = INSECT_GENOME_IDEAL_LIGHT
+	plant.light_tolerance = INSECT_GENOME_LIGHT_TOLERANCE
+	plant.lowkpa_tolerance = lowkpa
+	plant.highkpa_tolerance = highkpa
+	genome.apply_gene(plant.get_gene(GENE_ECOLOGY), GENEGUN_MODE_PURGE)
+	return genome
+
+/datum/unit_test/proc/beekeeping_ecology_hive(var/datum/seed/genome, var/turf/T)
+	var/obj/machinery/apiary/hive = allocate(/obj/machinery/apiary, T)
+	hive.species = bees_species[BEESPECIES_NORMAL]
+	genome.lifespan = 0
+	hive.set_genome(genome)
+	hive.queen_bees_inside = 1
+	hive.worker_bees_inside = genome.production
+	hive.nutrilevel = 100
+	hive.lastcycle = world.time - hive.cycledelay - 1
+	return hive
+
+/datum/unit_test/proc/beekeeping_ecology_recall(var/obj/machinery/apiary/hive)
+	for(var/datum/bee/B in hive.bees_outside_hive)
+		qdel(B.mob)
+
+/datum/unit_test/beekeeping_ecology_spliced_vacuum/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/datum/gas_mixture/air = beekeeping_test_air(T)
+	var/list/original_gas = air.gas.Copy()
+	var/original_temperature = air.temperature
+	beekeeping_xeno_set_air(T, list())
+
+	var/datum/seed/baseline_genome = beekeeping_test_genome()
+	var/mob/living/simple_animal/bee/adminSpawned/baseline_bee = beekeeping_ecology_bee(baseline_genome, T)
+	var/datum/bee/baseline_datum = baseline_bee.bees[1]
+	baseline_bee.Life()
+	TEST_ASSERT_EQUAL(baseline_datum.health, baseline_datum.maxHealth, "A baseline bee took damage in a vacuum.")
+
+	var/datum/seed/pressured_genome = beekeeping_ecology_splice_plant(beekeeping_test_genome(), T20C, 100, 25, 200)
+	var/mob/living/simple_animal/bee/adminSpawned/pressured_bee = beekeeping_ecology_bee(pressured_genome, get_test_turf(2, 0))
+	var/datum/bee/pressured_datum = pressured_bee.bees[1]
+	pressured_bee.Life()
+	TEST_ASSERT_EQUAL(pressured_datum.health, pressured_datum.maxHealth - BEE_ENVIRONMENT_DAMAGE, "A bee carrying an ordinary plant's pressure range did not take damage in a vacuum.")
+
+	var/datum/seed/vacuum_genome = beekeeping_ecology_splice_plant(beekeeping_test_genome(), T20C, 100, 25, 200)
+	beekeeping_ecology_splice_plant(vacuum_genome, T20C, 100, 0, 200)
+	TEST_ASSERT_EQUAL(vacuum_genome.lowkpa_tolerance, 0, "Splicing a vacuum-tolerant plant's ecology did not lower the low pressure tolerance.")
+	var/mob/living/simple_animal/bee/adminSpawned/vacuum_bee = beekeeping_ecology_bee(vacuum_genome, get_test_turf(4, 0))
+	var/datum/bee/vacuum_datum = vacuum_bee.bees[1]
+	vacuum_bee.Life()
+	TEST_ASSERT_EQUAL(vacuum_datum.health, vacuum_datum.maxHealth, "A bee spliced with a vacuum-tolerant plant's ecology took damage in a vacuum.")
+
+	var/obj/machinery/apiary/pressured_hive = beekeeping_ecology_hive(beekeeping_ecology_splice_plant(beekeeping_test_genome(), T20C, 100, 25, 200), get_test_turf(0, 2))
+	var/pressured_workers = pressured_hive.worker_bees_inside
+	pressured_hive.process()
+	TEST_ASSERT_EQUAL(pressured_hive.bees_outside_hive.len, 0, "A hive whose bees need air sent workers out into a vacuum.")
+	TEST_ASSERT_EQUAL(pressured_hive.worker_bees_inside, pressured_workers - ceil(pressured_workers * BEE_HIVE_AIR_DEATH_FRACTION), "A hive whose bees need air did not lose workers in a vacuum.")
+
+	var/obj/machinery/apiary/vacuum_hive = beekeeping_ecology_hive(vacuum_genome, get_test_turf(2, 2))
+	var/vacuum_workers = vacuum_hive.worker_bees_inside
+	vacuum_hive.process()
+	TEST_ASSERT_EQUAL(vacuum_hive.bees_outside_hive.len, 1, "A hive spliced with a vacuum-tolerant plant's ecology did not send a worker out into a vacuum.")
+	TEST_ASSERT_EQUAL(vacuum_hive.worker_bees_inside, vacuum_workers - 1, "A hive spliced with a vacuum-tolerant plant's ecology lost workers in a vacuum.")
+	beekeeping_ecology_recall(vacuum_hive)
+
+	air.gas = original_gas
+	air.temperature = original_temperature
+	air.update_values()
+
+/datum/unit_test/beekeeping_ecology_burn_chamber/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/datum/gas_mixture/air = beekeeping_test_air(T)
+	var/original_temperature = air.temperature
+	var/burn_temperature = INSECT_BEE_MAX_TEMPERATURE * 3
+	air.temperature = burn_temperature
+
+	var/datum/seed/baseline_genome = beekeeping_test_genome()
+	TEST_ASSERT(burn_temperature > baseline_genome.ideal_heat + baseline_genome.heat_tolerance, "The test burn chamber is not hotter than the baseline limit.")
+	var/obj/machinery/apiary/baseline_hive = beekeeping_ecology_hive(baseline_genome, T)
+	var/baseline_workers = baseline_hive.worker_bees_inside
+	baseline_hive.process()
+	TEST_ASSERT_EQUAL(baseline_hive.bees_outside_hive.len, 0, "A baseline hive sent a worker out into a burn chamber.")
+	TEST_ASSERT_EQUAL(baseline_hive.worker_bees_inside, baseline_workers - ceil(baseline_workers * BEE_HIVE_AIR_DEATH_FRACTION), "A baseline hive did not lose workers in a burn chamber.")
+
+	var/datum/seed/hot_genome = beekeeping_ecology_splice_plant(beekeeping_test_genome(), burn_temperature, 100, 0, INSECT_GENOME_HIGHKPA_TOLERANCE)
+	var/obj/machinery/apiary/hot_hive = beekeeping_ecology_hive(hot_genome, get_test_turf(2, 0))
+	var/hot_workers = hot_hive.worker_bees_inside
+	hot_hive.process()
+	TEST_ASSERT_EQUAL(hot_hive.bees_outside_hive.len, 1, "A hive spliced with a heat-loving plant's ecology did not send a worker out into a burn chamber.")
+	TEST_ASSERT_EQUAL(hot_hive.worker_bees_inside, hot_workers - 1, "A hive spliced with a heat-loving plant's ecology lost workers in a burn chamber.")
+	beekeeping_ecology_recall(hot_hive)
+
+	air.temperature = T20C
+	var/obj/machinery/apiary/room_hive = beekeeping_ecology_hive(beekeeping_test_genome(), get_test_turf(4, 0))
+	var/room_workers = room_hive.worker_bees_inside
+	room_hive.process()
+	TEST_ASSERT_EQUAL(room_hive.bees_outside_hive.len, 1, "A baseline hive did not send a worker out at room temperature.")
+	TEST_ASSERT_EQUAL(room_hive.worker_bees_inside, room_workers - 1, "A baseline hive lost workers at room temperature.")
+	beekeeping_ecology_recall(room_hive)
+
+	air.temperature = original_temperature
+
+/datum/unit_test/beekeeping_ecology_forage_range/start()
+	var/turf/T = get_test_turf(0, 0)
+	var/datum/gas_mixture/air = beekeeping_test_air(get_test_turf(1, 0))
+	var/original_temperature = air.temperature
+	var/burn_temperature = INSECT_BEE_MAX_TEMPERATURE * 3
+	air.temperature = burn_temperature
+
+	var/obj/machinery/portable_atmospherics/hydroponics/tray = allocate(/obj/machinery/portable_atmospherics/hydroponics, get_test_turf(1, 0))
+	tray.seed = SSplant.seeds["tomato"].diverge(1)
+	tray.plant_health = tray.seed.endurance
+
+	var/mob/living/simple_animal/bee/adminSpawned/baseline_bee = beekeeping_ecology_bee(beekeeping_test_genome(), T)
+	baseline_bee.mood_change(BEE_OUT_FOR_PLANTS)
+	baseline_bee.Life()
+	TEST_ASSERT_NULL(baseline_bee.target_plant, "A baseline swarm went for a plant in air outside its range.")
+
+	var/datum/seed/hot_genome = beekeeping_ecology_splice_plant(beekeeping_test_genome(), burn_temperature, 100, 0, INSECT_GENOME_HIGHKPA_TOLERANCE)
+	var/mob/living/simple_animal/bee/adminSpawned/hot_bee = beekeeping_ecology_bee(hot_genome, get_test_turf(0, 1))
+	hot_bee.mood_change(BEE_OUT_FOR_PLANTS)
+	hot_bee.Life()
+	TEST_ASSERT_EQUAL(hot_bee.target_plant, tray, "A swarm spliced with a heat-loving plant's ecology did not go for a plant in a burn chamber.")
+
+	air.temperature = T20C
+	var/mob/living/simple_animal/bee/adminSpawned/room_bee = beekeeping_ecology_bee(beekeeping_test_genome(), get_test_turf(2, 0))
+	room_bee.mood_change(BEE_OUT_FOR_PLANTS)
+	room_bee.Life()
+	TEST_ASSERT_EQUAL(room_bee.target_plant, tray, "A baseline swarm did not go for a plant at room temperature.")
+
+	air.temperature = original_temperature
+
 /datum/unit_test/beekeeping_ecology_light/start()
 	var/datum/seed/baseline_genome = beekeeping_test_genome()
 	var/mob/living/simple_animal/bee/adminSpawned/baseline_bee = beekeeping_ecology_bee(baseline_genome, get_test_turf(0, 0))

@@ -578,6 +578,17 @@ var/global/list/gene_tag_masks = list()   // Gene obfuscation for delicious tria
 		return TRUE
 	return name == other.name && name != "new line"
 
+/datum/seed/proc/temperature_tolerated(var/datum/gas_mixture/air)
+	return abs(air.temperature - ideal_heat) <= heat_tolerance
+
+/datum/seed/proc/pressure_tolerated(var/datum/gas_mixture/air)
+	var/pressure = air.return_pressure()
+	return pressure >= lowkpa_tolerance && pressure <= highkpa_tolerance
+
+//A spot with no air at all is not held against the seed, the same as the callers that skip null air.
+/datum/seed/proc/air_tolerated(var/datum/gas_mixture/air)
+	return !air || (temperature_tolerated(air) && pressure_tolerated(air))
+
 //Place the plant products at the feet of the user.
 /datum/seed/proc/harvest(var/mob/user, var/atom/movable/holder)
 	if(!user)

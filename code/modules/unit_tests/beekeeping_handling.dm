@@ -281,6 +281,7 @@
 
 /datum/unit_test/beekeeping_campfire_wild_process/start()
 	var/obj/machinery/apiary/wild/angry/hive = allocate(/obj/machinery/apiary/wild/angry, get_test_turf(0, 0))
+	hive.genome.lifespan = 0
 	var/obj/machinery/space_heater/campfire/fire = allocate(/obj/machinery/space_heater/campfire, get_test_turf(2, 0))
 	fire.on = TRUE
 	hive.worker_bees_inside = 20

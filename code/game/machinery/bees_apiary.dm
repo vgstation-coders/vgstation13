@@ -662,6 +662,7 @@ var/list/apiaries_list = list()
 			species = bees_species[BEESPECIES_NORMAL]
 		if (!genome)
 			set_genome(new species.genome_type)
+		var/air_tolerated = genome.air_tolerated(return_air())
 
 		//HANDLE BEEZEEZ
 		if(beezeez)
@@ -749,6 +750,8 @@ var/list/apiaries_list = list()
 					B.homeCall()
 
 		age_workers()
+		if(!air_tolerated)
+			worker_bees_inside -= ceil(worker_bees_inside * BEE_HIVE_AIR_DEATH_FRACTION)
 
 		if(foreign_workers.len && world.time >= next_foreign_worker_leave)
 			var/datum/bee/B = foreign_workers[1]
@@ -789,7 +792,7 @@ var/list/apiaries_list = list()
 
 		//SENDING OUT BEES
 		var/production_threshold = genome ? genome.production : INSECT_GENOME_PRODUCTION
-		if(worker_bees_inside >= production_threshold && bees_outside_hive.len < 11)
+		if(air_tolerated && worker_bees_inside >= production_threshold && bees_outside_hive.len < 11)
 			var/turf/T = get_turf(src)
 			var/mob/living/simple_animal/bee/B_mob = new /mob/living/simple_animal/bee(T, src)
 			var/datum/bee/B = null
