@@ -188,9 +188,10 @@
 			stack_trace("Icon Lookup for state: [state] in file [file] failed.")
 		return FALSE
 
-// Frame past any real DMI animation, so BYOND hands back its blank placeholder icon.
-#define ICON_DIR_PROBE_FRAME 9999
-// Returns 1, 4 or 8 for a state's direction count, or 0 when it cannot tell (missing/empty state, non-32px art).
+// BYOND keeps only a signed byte of the frame number: 128-255 wrap negative and return frame 1, and 9999 becomes frame 15.
+// 127 is the largest frame that can still read as past the end; the 183 frame ai-database state is beyond it and reads as 8.
+#define ICON_DIR_PROBE_FRAME 127
+// Returns 1, 4 or 8 for a state's direction count, or 0 when it cannot tell (missing or empty state).
 // Pulls one frame per direction so frame count cannot be mistaken for direction count.
 // A direction whose frame 1 is fully transparent reads as missing.
 /proc/get_icon_dir_count(icon, icon_state)
@@ -212,9 +213,6 @@
 			"northeast" = icon(icon, state, NORTHEAST, 1),
 			"blank" = icon(icon, state, SOUTH, ICON_DIR_PROBE_FRAME)
 		)
-		var/icon/south = frames["south"]
-		if(south.Width() != WORLD_ICON_SIZE || south.Height() != WORLD_ICON_SIZE)
-			continue
 		var/list/texts = list()
 		for(var/frame_name in frames)
 			iconCache["misc"] = frames[frame_name]
@@ -235,6 +233,36 @@
 		icon_dir_count_cache[cache_key] = 0
 	return 0
 #undef ICON_DIR_PROBE_FRAME
+
+// Returns list(first, last, width, height): the leftmost and rightmost opaque columns of one row (1 is the bottom) of a
+// state's first frame, both 0 when the row is empty, and the frame's size. Row 0 gives the size alone.
+// Only compile-time icons are cached; a generated one is measured again each call.
+/proc/get_icon_row_extent(icon, icon_state, dir, row)
+	if(!icon)
+		return list(0, 0, WORLD_ICON_SIZE, WORLD_ICON_SIZE)
+	var/static/list/row_extent_cache = list()
+	var/cache_key = isfile(icon) ? "[icon]|[icon_state]|[dir]|[row]" : null
+	var/list/extent = cache_key ? row_extent_cache[cache_key] : null
+	if(extent)
+		return extent
+	var/icon/frame = icon(icon, icon_state, dir, 1)
+	var/width = frame.Width()
+	var/first = 0
+	var/last = 0
+	if(row >= 1 && row <= frame.Height())
+		for(var/x in 1 to width)
+			if(frame.GetPixel(x, row))
+				first = x
+				break
+		if(first)
+			for(var/x in width to first step -1)
+				if(frame.GetPixel(x, row))
+					last = x
+					break
+	extent = list(first, last, width, frame.Height())
+	if(cache_key)
+		row_extent_cache[cache_key] = extent
+	return extent
 
 //clamps the HSV brightness of an RGB color to [lower, upper]
 /proc/ColorVClamp(var/rgb, var/lower = 0, var/upper = 255)
