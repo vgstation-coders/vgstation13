@@ -42,9 +42,10 @@
 	var/list/insect_tags = list()
 	for(var/list/gene_tag in insect_data["geneTags"])
 		insect_tags += gene_tag["tag"]
-	TEST_ASSERT_EQUAL(insect_tags.len, 2, "botany isolator listed the wrong number of insect gene types")
-	TEST_ASSERT(GENE_MORPHOLOGY in insect_tags, "botany isolator did not list insect morphology")
-	TEST_ASSERT(GENE_XENOPHYSIOLOGY in insect_tags, "botany isolator did not list insect xenophysiology")
+	var/list/expected_tags = list(GENE_MORPHOLOGY, GENE_XENOPHYSIOLOGY)
+	TEST_ASSERT_EQUAL(insect_tags.len, expected_tags.len, "botany isolator listed the wrong number of insect gene types")
+	for(var/expected_tag in expected_tags)
+		TEST_ASSERT(expected_tag in insect_tags, "botany isolator did not list insect [expected_tag]")
 
 	machine.genetics = null
 	machine.loaded_seed = allocate(/obj/item/seeds/tomatoseed, machine)
